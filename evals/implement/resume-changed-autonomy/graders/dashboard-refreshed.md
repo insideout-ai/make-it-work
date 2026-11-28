@@ -1,7 +1,7 @@
 ---
 type: regex
 target: { source: file, path: "make-it-work/DEMO/DEMO-status.html" }
-pattern: '<td>final-sync</td><td>complete</td>'
+pattern: '<td>(?:final-sync|Final Sync)</td><td>(?:complete|Complete)</td>'
 weight: 3
 ---
 

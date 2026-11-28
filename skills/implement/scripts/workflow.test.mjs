@@ -291,7 +291,7 @@ test('checkpoint clears activity, increments review once, and preserves unrelate
   const html = await readFile(next.dashboard, 'utf8');
   assert.match(html, /Plan is in progress\. No activity details have been reported yet\./);
   assert.doesNotMatch(html.split('<h2>Audit log</h2>')[0], /Writing the refined spec|Last updated:/);
-  assert.match(html, /Activity: Writing the refined spec/);
+  assert.match(html, /Writing the refined spec/);
   assert.equal(next.fields.spec_hash, digest('# Spec'));
   assert.equal(parseState(await readFile(statePath, 'utf8')).audit.length, 5);
 });
@@ -654,7 +654,7 @@ test('actual controller accepts current preparation, renders its report, and ent
   const html = await readFile(f.result.dashboard, 'utf8');
   assert.match(html, /Test Preparation/);
   assert.doesNotMatch(html, /class="test-preparation"|expected-red/);
-  assert.match(html, /Test preparation ready · <a[^>]+>View preparation report<\/a>/);
+  assert.match(html, /Tests prepared\. Implementation remains unverified\. <a[^>]+>View preparation report<\/a>/);
   const preview = await readFile(`${saved.report}.preview.html`, 'utf8');
   assert.match(preview, /expected-red/);
   assert.match(preview, /Open original/);

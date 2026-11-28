@@ -6,6 +6,7 @@ import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-pat
 import { assessmentPhase, checkpointAssessment } from './assessment-audit.mjs';
 
 import { randomUUID } from 'node:crypto';
+import { auditMessage, auditLink, qualifyAuditLinks } from '../../../scripts/lib/audit-presentation.mjs';
 import { readFile, writeFile } from '../../../scripts/lib/artifact-io.mjs';
 import { rename, stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
@@ -686,30 +687,12 @@ function timingDetails(state, invalidTimestampFrom, feedback, now) {
   return { total, first, last, feedbackCollecting: feedback?.status === 'collecting', feedbackEndpoint: state.fields.status === 'Complete' && (feedback?.status === 'collecting' || Number.isFinite(Date.parse(feedback?.finalizedAt))), feedbackExcluded: state.fields.status === 'Complete' && feedback?.status !== 'collecting' && !Number.isFinite(Date.parse(feedback?.finalizedAt)) };
 }
 
-function displayOutcome(outcome) {
-  // Controller retry metadata stays in the saved audit, outside the user-facing presentation.
-  const clean = outcome.replace(/\s*\[workflow-event: [A-Za-z0-9][A-Za-z0-9._:-]*; sha256: [a-f0-9]{64}\]/g, '').trim();
-  const decision = clean.match(/^Decision: ([\s\S]*?) — ([\s\S]*?); source: (user|autopilot|policy); via: (question|chat|flag|policy); scope: ([\s\S]*)$/);
-  if (decision) {
-    const [, topic, choice, source, , tail] = decision;
-    // Scope may contain semicolons; only the serializer's optional field labels
-    // delimit reference/reason. Reference remains authoritative in the state.
-    const fields = tail.match(/^([\s\S]*?)(?:; reference: [\s\S]*?)?(?:; reason: ([\s\S]*))?$/);
-    let title = `${topic} — ${choice}`;
-    if (source === 'user' && topic === 'Delivery exact-plan approval' && choice === 'Deliver this exact plan') title = 'Delivery approved';
-    if (source === 'user' && topic === 'Delivery preparation' && choice === 'Prepare delivery') title = 'Delivery preparation requested';
-    const attribution = source === 'autopilot' ? ' (Autopilot default)' : source === 'policy' ? ' (Policy default)' : '';
-    const text = [title + attribution, fields[1], fields[2]].filter(Boolean).join(' — ');
-    return text.replace(/\bSHA-?256\s*[:=]?\s*[a-f0-9]{7,64}\b/gi, '').replace(/\s{2,}/g, ' ').trim();
-  }
-  // Controller input resolutions and queue decisions carry provenance without
-  // the structured decision serializer's scope/reference fields.
-  if (/^(Decision: |Input )/.test(clean)) {
-    return clean.replace(/; source: (user|autopilot|policy|pm); via: (question|chat|flag|policy|slack)(?=$| Autonomy applied at phase boundary:)/g,
-      (_match, source) => source === 'autopilot' ? ' (Autopilot default)' : source === 'policy' ? ' (Policy default)' : source === 'pm' ? ' (Product Manager reply)' : '');
-  }
-  return clean;
+const displayOutcome = auditMessage;
+function evidenceLink(state, reference, label, integrity) {
+  if (state.auditDirectory && reference.startsWith(state.auditDirectory + path.sep)) reference = reference.slice(state.auditDirectory.length + 1);
+  return auditLink(reference, label, state.fields.ticket, integrity);
 }
+const auditPhaseLabel = phase => ({ start: 'Start', 'spec-approval': 'Requirements approval', 'plan-approval': 'Plan approval' }[phase]) ?? PHASE_INFO[phase]?.label ?? phase;
 
 function renderReadinessResult(state, text) {
   const match = text.match(/^Result: Testing readiness completed before planning\. Baselines: (.+?)\.(?:; selection: (.+))?; evidence: (.+); (.+); sha256:([a-f0-9]{64})$/);
@@ -730,7 +713,7 @@ function renderReadinessResult(state, text) {
   const limited = rows.some(row => ['fail', 'not-run'].includes(row[2]));
   const title = passed ? 'Tests before changes passed' : limited ? 'Tests before changes have limitations' : 'Tests before changes';
   const summaries = rows.map(([, repo, baseline]) => {
-    const name = escapeHtml(repo);
+    const name = repo;
     return baseline === 'pass' ? `Existing tests passed for ${name}.` :
       baseline === 'fail' ? `Existing tests failed for ${name}.` :
       baseline === 'not-run' ? `Existing tests were not run for ${name}.` :
@@ -742,16 +725,22 @@ function renderReadinessResult(state, text) {
     if (Array.isArray(data) && data.length === rows.length && new Set(data.map(row => row?.Repo)).size === rows.length &&
         data.every(row => rows.some(item => item[1] === row?.Repo) && ['Repo', 'Behavior', 'Tests', 'Why these tests', 'Selection evidence', 'Result', 'Limitations'].every(key => typeof row[key] === 'string' && row[key].trim()))) selection = data;
   } catch { /* Historical or malformed explanations never imply coverage. */ }
-  const summary = selection ? selection.map(row => {
-    const outcome = summaries[rows.findIndex(item => item[1] === row.Repo)];
-    const limitations = row.Limitations.toLowerCase() === 'none' ? '' : `<p><strong>Limitations:</strong> ${escapeHtml(row.Limitations)}</p>`;
-    return `<p><strong>${escapeHtml(row.Repo)}</strong> — ${escapeHtml(row.Behavior)}</p><p><strong>Selected tests:</strong> ${escapeHtml(row.Tests)}<br><strong>Why:</strong> ${escapeHtml(row['Why these tests'])}<br><strong>Result:</strong> ${outcome} ${escapeHtml(row.Result)}</p>${limitations}`;
-  }).join('') :
-    `${rows.length === 1 ? `<p>${summaries[0]}</p>` : `<ul>${summaries.map(value => `<li>${value}</li>`).join('')}</ul>`}<p>The test selection reason was not recorded. See the report for available commands and results.</p>`;
-  return `<div class="readiness-result"><strong>${title}</strong><p>Check for existing failures before implementation, so they can be distinguished from failures introduced by this change.</p>${summary}<p>${limited ? 'Review the test failures or limitations before planning.' : 'Ready to create the implementation plan.'} <a href="${escapeHtml(report)}">View test report</a></p><p>This check does not verify the new feature or establish complete regression coverage.</p></div>`;
+  // Selection, rationale and exact commands already live in the readiness report.
+  // Keep observed outcomes and all recorded limitations visible here.
+  const limitations = selection?.filter(row => row.Limitations.toLowerCase() !== 'none')
+    .map(row => `${row.Repo}: ${row.Limitations}`) ?? [];
+  const observations = selection?.filter(row => /[0-9]|\b(?:skipped|failed|failures|not[- ]run|not checked|unavailable|unknown|missing|blocked|partial|manual)\b/i.test(row.Result))
+    .map(row => `${row.Repo}: ${row.Result}`) ?? [];
+  const summary = summaries.map(value => escapeHtml(value)).join(' ');
+  const results = observations.length ? ` Results: ${escapeHtml(observations.join('; '))}.` : '';
+  const qualification = limitations.length ? ` Limitations: ${escapeHtml(limitations.join('; '))}` : '';
+  const selectionMissing = selection ? '' : ' Test selection reason was not recorded.';
+  const action = limited ? ' Review the failures or missing checks before planning.' : '';
+  const link = evidenceLink(state, report, 'View test report', { hash: match[5] });
+  return `<span class="readiness-result"><strong>${title}.</strong> ${summary}${results}${qualification}${selectionMissing}${action} ${link}</span>`;
 }
 
-function renderAuditOutcome(state, outcome, acceptance = null) {
+function renderAuditOutcome(state, outcome, acceptance = null, assessment = null, row = null) {
   const text = displayOutcome(outcome);
   const gate = text.match(/^Result: Completion gate: (PASS|FAIL|NO RESULT)\. (\d+) run\(s\); (\d+) not run; (\d+) unmapped\.; evidence: regression [A-Za-z0-9][A-Za-z0-9._:-]*; manifest sha256:[a-f0-9]{64}; result sha256:[a-f0-9]{64}$/);
   if (gate) {
@@ -759,12 +748,18 @@ function renderAuditOutcome(state, outcome, acceptance = null) {
     const title = result === 'PASS' ? 'Completion tests passed.' : result === 'FAIL' ? 'Completion tests failed.' : 'Completion tests have no overall result.';
     const ran = runs === '0' ? 'No test commands ran' : runs === '1' ? 'One test command ran' : `${runs} test commands ran`;
     const notRun = skipped === '0' ? 'none were skipped' : skipped === '1' ? '1 was skipped' : `${skipped} were skipped`;
-    const gap = unmapped === '0' ? '' : ` For ${unmapped === '1' ? 'one requested check' : `${unmapped} requested checks`}, we couldn’t confirm which tests to run. See the report for details.`;
+    const gap = unmapped === '0' ? '' : ` For ${unmapped === '1' ? 'one requested check' : `${unmapped} requested checks`}, we couldn’t confirm which tests to run.`;
     return escapeHtml(`${title} ${ran}; ${notRun}.${gap}`);
   }
-  const verification = text.match(/^(Result: Verification ledger validated(?: for [A-Z_]+| \(partial check\))\. Gate: .+; acceptance: \d+\/\d+ verified\.); evidence: (.+); sha256:[a-f0-9]{64}$/);
-  if (verification && acceptance?.report && verification[2] === acceptance.source) {
-    return `${escapeHtml(verification[1].replace('Result: Verification ledger validated', 'Verification checked'))} · <a href="${escapeHtml(acceptance.report)}">View verification report</a>`;
+  const verification = text.match(/^Result: Verification ledger validated(?: for ([A-Z_]+)| (\(partial check\)))\. Gate: (.+); acceptance: (\d+)\/(\d+) verified\.; evidence: (.+); sha256:([a-f0-9]{64})$/);
+  if (verification) {
+    const [, , partial, gateResult, verified, total, reference, hash] = verification;
+    const result = ({ pass: 'passed', fail: 'failed', 'not-run': 'not run' })[gateResult.toLowerCase()] ?? gateResult.toLowerCase();
+    const summary = `Requirements verification checked${partial ? ' (partial check)' : ''}. ${verified}/${total} acceptance checks have recorded outcomes; completion tests: ${result}.`;
+    // Link the source record for historical events; a current derived Markdown
+    // report may describe a different verification result at the same path.
+    const report = acceptance?.source === reference ? acceptance.report : null;
+    return `${escapeHtml(summary)} ${evidenceLink(state, report ?? reference, report ? 'View verification report' : 'View verification record', { hash, ...(report ? { hashFile: reference } : {}) })}`;
   }
   const readiness = renderReadinessResult(state, text);
   if (readiness) return readiness;
@@ -773,7 +768,9 @@ function renderAuditOutcome(state, outcome, acceptance = null) {
     try {
       const report = validateArtifactPath(preparation[2], 'test_preparation_report', state.fields.ticket);
       if (report && /-plan-tests-[1-9]\d*\.md$/.test(report)) {
-        return `Test preparation ${escapeHtml(preparation[1])}${preparation[3] ? ' · ' + escapeHtml(preparation[3].slice(2)) : ''} · <a href="${escapeHtml(report)}">View preparation report</a>${preparation[4] ?? ''}`;
+        const status = { ready: 'Tests prepared', blocked: 'Test preparation blocked', 'not-applicable': 'Test preparation not required' }[preparation[1]];
+        const coverage = preparation[3]?.slice(2).replace('Test coverage:', 'Planned coverage:').replace('progression', 'feature');
+        return `${status}${coverage ? ' · ' + escapeHtml(coverage) : ''}. Implementation remains unverified. ${evidenceLink(state, report, 'View preparation report')}`;
       }
     } catch { /* Preserve unrecognized historical entries as plain text. */ }
   }
@@ -789,32 +786,83 @@ function renderAuditOutcome(state, outcome, acceptance = null) {
       const summary = ratings
         ? `Code complexity: ${ratings[1]} · Production risk: ${ratings[2]} · ${ratings[3] === 'partial' ? 'Partial assessment' : 'Complete assessment'}`
         : label;
-      return `${escapeHtml(summary)} · <a href="${encodeURIComponent(reference)}">View assessment report</a>`;
+      const unavailable = assessmentReportUnavailable(row, assessment);
+      const readable = summary.replace(/^Result: Change assessment — /, 'Change assessment: ').replace('; completeness: ', ' · ').replace('; reason: ', '. ');
+      return `${escapeHtml(readable)} · ${unavailable ? '<span class="none">Original report unavailable</span>' : evidenceLink(state, reference, 'View assessment report')}`;
     }
   }
   const breakdown = text.match(/^(Result: (?:Execute|Lightweight) time breakdown \(elapsed estimate\): .*); evidence: ((?:miw-)?time-breakdown-(?:execute|lightweight)-[1-9]\d*\.json)$/);
-  if (breakdown) return `${escapeHtml(breakdown[1])} · <a href="${encodeURIComponent(breakdown[2])}">Timing details</a>`;
+  if (breakdown) {
+    const total = breakdown[1].match(/^Result: (?:Execute|Lightweight) time breakdown \(elapsed estimate\): (.+?) total/)?.[1];
+    return total ? `Implementation time: about ${escapeHtml(total)} (elapsed estimate). ${evidenceLink(state, breakdown[2], 'View timing details')}` : escapeHtml(text);
+  }
   const packageResult = text.match(/^Result: Final approval package built\.?; evidence: (.+); sha256:\s*[a-f0-9]{64}(?: \[audit-note: result; id: final-package:[a-f0-9]{64}\])?$/i);
   const filename = `${state.fields.ticket}-final-package.md`;
   const expectedPath = runArtifact(state.fields.ticket, filename, state.fields.artifact_naming_version);
   if (packageResult && packageResult[1] === expectedPath) {
-    return `Final approval package built. <a href="${encodeURIComponent(filename)}" title="${escapeHtml(expectedPath)}">View package</a>`;
+    const hash = text.match(/sha256:\s*([a-f0-9]{64})/i)?.[1];
+    return `Final package ready. ${evidenceLink(state, expectedPath, 'View package', { hash, hashFile: expectedPath.replace(/\.md$/, '.json') })}`;
   }
   if (text === 'Result: Session feedback saved; evidence: workflow-feedback.md') {
-    return 'Session feedback saved. <a href="workflow-feedback.md">Read feedback</a>';
+    return `Session feedback saved. ${laterAuditNote(state, row, /^feedback-(?:saved|unavailable):/) ? '<span class="none">Original report unavailable</span>' : evidenceLink(state, 'workflow-feedback.md', 'Read feedback')}`;
   }
   if (text === 'Result: Local transcript ZIP saved (raw, potentially sensitive); evidence: miw-session-debug.zip') {
+    if (laterAuditNote(state, row, /^feedback-archive-/)) return 'Local transcript ZIP saved (raw, potentially sensitive). Original archive unavailable.';
     return 'Local transcript ZIP saved (raw, potentially sensitive). <a href="miw-session-debug.zip" download>Download ZIP</a>';
   }
-  // Evidence digests belong in the saved audit/artifacts, not ordinary progress
-  // prose. Approval hashes are rendered separately in the pending-input panel.
+  const linked = renderAdditionalAuditResult(state, text, row);
+  if (linked) return linked;
+  // Unknown prose is never truncated or reinterpreted. Retain its information,
+  // removing only typed display prefixes and documented evidence digests.
   if (!text.startsWith('Result:')) return escapeHtml(text);
-  const readable = text.replace(/(?:;\s*)?(?:(?:manifest|result)\s+)?\bSHA-?256\s*[:=]?\s*[a-f0-9]{7,64}\b/gi, '')
+  const readable = text.replace(/^Result: /, '')
+    .replace(/(?:;\s*)?(?:(?:manifest|result)\s+)?\bSHA-?256\s*[:=]?\s*[a-f0-9]{7,64}\b/gi, '')
     .replace(/;\s*;/g, ';').replace(/;\s*$/, '').replace(/\s{2,}/g, ' ').trim();
   return escapeHtml(readable);
 }
 
-function renderAuditRows(state, invalidTimestampFrom, acceptance = null) {
+function assessmentReportUnavailable(row, assessment) {
+  return row?.note?.id.startsWith('change-assessment:') && row.note.id !== assessment?.audit_id;
+}
+
+function laterAuditNote(state, row, pattern) {
+  return row && state.audit.some(other => other.number > row.number && pattern.test(other.note?.id ?? ''));
+}
+
+function renderAdditionalAuditResult(state, text, row) {
+  let match = text.match(/^Interrupted: The review agent for cycle (\d+), dispatched .+, ended without a report or handoff; review must run again; evidence: .+$/);
+  if (match) return `Review round ${match[1]} ended without a report. Review must run again.`;
+  match = text.match(/^Result: Lightweight fix round (\d+) diagnosis: (.+?); evidence: (.+?)(?:; .+)?$/);
+  if (match) {
+    // Full diagnoses remain in the existing implementation report, by round.
+    const first = match[2].match(/^[^:]+: (.+?); cause: /)?.[1];
+    const count = (match[2].match(/; cause: /g) ?? []).length;
+    const link = evidenceLink(state, match[3], 'View diagnosis');
+    return link ? `Fix round ${match[1]}: ${count > 1 ? `${count} issues diagnosed` : escapeHtml(first ?? 'diagnosis recorded')}. ${link}` : null;
+  }
+  match = text.match(/^Result: Step (\d+), fix attempt (\d+): (.+?); cause: (.+?); next: (.+?); expected: (.+?); evidence: (.+)$/);
+  if (match) {
+    const reference = match[7].split('; ')[0];
+    const link = evidenceLink(state, reference, 'View diagnosis');
+    return link ? `Fix attempt ${match[2]} for step ${match[1]}: ${escapeHtml(match[3])}. Next: ${escapeHtml(match[5])}. ${link}` : null;
+  }
+  match = text.match(/^Result: (Estimated implementation cost: .+|Implementation cost unavailable: .+); evidence: ([^;]+\.json)$/);
+  if (match) return `${escapeHtml(match[1].replace('Estimated implementation cost:', 'Estimated cost:'))}. ${laterAuditNote(state, row, /^cost-result:/) ? '<span class="none">Original report unavailable</span>' : evidenceLink(state, match[2], 'View cost details')}`;
+  match = text.match(/^Result: Local transcript ZIP unavailable \(([^)]+)\); feedback report remains saved; evidence: workflow-feedback.md$/);
+  if (match) {
+    const reasons = { ARCHIVE_FAILED: 'the archive could not be created', ENOENT: 'a required file was not found', EACCES: 'a required file could not be accessed', EPERM: 'access to a required file was denied', ENOSPC: 'there was not enough disk space', TRANSCRIPT_NOT_FOUND: 'the session transcript was not found', NO_TRANSCRIPT: 'the session transcript was not found' };
+    return `Session archive unavailable: ${escapeHtml(reasons[match[1]] ?? match[1])}. Feedback remains saved. ${evidenceLink(state, 'workflow-feedback.md', 'Read feedback')}`;
+  }
+  match = text.match(/^Result: Session feedback unavailable(?:: (.+))?; evidence: (.+)$/);
+  if (match) return `Session feedback unavailable${match[1] ? ': ' + escapeHtml(match[1]) : ''}.`;
+  match = text.match(/^Result: Guardrail stop\. Steps: (.+?)\. Stopped at: .+?\. (.+); evidence: (.+)$/);
+  if (match) return `Execution stopped at ${match[1] === 'unavailable' ? 'an unrecorded step' : `step ${escapeHtml(match[1])}`}: ${escapeHtml(match[2])} ${evidenceLink(state, match[3], 'View stop details')}`;
+  match = text.match(/^Result: Guardrail resolved with user guidance via (?:question|chat)\. Resolved at: .+?\. (.+); evidence: (.+)$/);
+  if (match) return `Execution stop resolved with your guidance: ${escapeHtml(match[1])} ${evidenceLink(state, match[2], 'View resolution details')}`;
+  return null;
+}
+
+function renderAuditRows(state, invalidTimestampFrom, acceptance = null, assessment = null) {
   return [...state.audit].reverse().map((row) => {
     let duration = '';
     if (row.number === state.realRowsFrom) {
@@ -828,9 +876,9 @@ function renderAuditRows(state, invalidTimestampFrom, acceptance = null) {
     const warning = row.number === invalidTimestampFrom
       ? ' <span class="timestamp-warning">(timestamp later than state checkpoint)</span>' : '';
     const phases = row.from === row.to
-      ? `<td colspan="2" title="Phase unchanged">${escapeHtml(PHASE_INFO[row.to]?.label ?? row.to)}</td>`
-      : `<td>${escapeHtml(row.from)}</td><td>${escapeHtml(row.to)}</td>`;
-    return `<tr><td>${row.number}</td><td class="ts" data-ts="${escapeHtml(row.time)}"></td>${phases}<td>${renderAuditOutcome(state, row.outcome, acceptance)}${warning}${duration}</td></tr>`;
+      ? `<td colspan="2" title="Phase unchanged">${escapeHtml(auditPhaseLabel(row.to))}</td>`
+      : `<td>${escapeHtml(auditPhaseLabel(row.from))}</td><td>${escapeHtml(auditPhaseLabel(row.to))}</td>`;
+    return `<tr><td>${row.number}</td><td class="ts" data-ts="${escapeHtml(row.time)}"></td>${phases}<td>${renderAuditOutcome(state, row.outcome, acceptance, assessment, row)}${warning}${duration}</td></tr>`;
   }).join('\n');
 }
 
@@ -1147,7 +1195,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     FEEDBACK_ARTIFACTS: '',
     COST_DETAILS: renderCostDetails(cost),
     COMPLETION_DETAILS: `<details id="completion-details"><summary>Verification details</summary>${renderAcceptance(acceptance)}${renderListSection('Qualifications', completion?.attention ?? summaryDetails.limitations ?? [])}${renderListSection('Testing notes', testingSummaryNotes(parseTestingSummary(state.fields.testing_summary)))}<p>Delivery status reflects actions recorded by make-it-work. External commits, pushes and pull requests are not automatically reflected here.</p></details>`,
-    AUDIT_ROWS: renderAuditRows(state, invalidTimestampFrom, acceptance),
+    AUDIT_ROWS: renderAuditRows({ ...state, auditDirectory: artifactDirectory }, invalidTimestampFrom, acceptance, assessment),
     SESSION_TIMING: renderSessionTiming(state, timing, invalidTimestampFrom),
     KNOWN_REGRESSIONS: renderListSection('Unrelated test failures', state.knownRegressions),
     DECIDED_FINDINGS: renderListSection('Review decisions', state.decidedFindings),
@@ -1300,7 +1348,8 @@ export async function generateDashboard(statePath) {
     const timing = timingDetails(state, invalidTimestampFrom, feedback, null);
     if (!incomplete && timing) summaryDetails.waitingMs = recordedWaiting(intervals, timing.first.epoch, feedbackEndpoint(feedback, null, timing.last.epoch));
   }
-  const html = await generateArtifactPreviews(renderStatus({ summaryDetails, cost, preparation, assessment, state, template, logoBase64, planStatus, invalidTimestampFrom, delivery, publication, scope, verification, feedback, usageSnapshot: await readUsage(path.dirname(absoluteStatePath)), artifactDirectory: path.dirname(absoluteStatePath) }), { dashboardPath: outputPath });
+  const rendered = renderStatus({ summaryDetails, cost, preparation, assessment, state, template, logoBase64, planStatus, invalidTimestampFrom, delivery, publication, scope, verification, feedback, usageSnapshot: await readUsage(path.dirname(absoluteStatePath)), artifactDirectory: path.dirname(absoluteStatePath) });
+  const html = await generateArtifactPreviews(await qualifyAuditLinks(rendered, outputPath), { dashboardPath: outputPath });
   const temporaryPath = `${outputPath}.${process.pid}.${randomUUID()}.tmp`;
   try {
     await writeFile(temporaryPath, html, { encoding: 'utf8', flag: 'wx' });

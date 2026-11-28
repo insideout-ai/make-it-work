@@ -35,14 +35,19 @@ Implementation dashboards contain six sections in order: title and badges, workf
 
 The completed status box contains concise Changed, Time, Delivery, Testing and Downloads lines, plus Attention when needed. Completion chat mirrors these facts after the latest dashboard refresh. Test counts describe distinct current-plan scenarios using final recorded evidence, not individual test cases or rerun totals. Missing evidence stays unknown; suite outcomes and preparation baselines do not establish scenario results. Acceptance counts use the existing validated distinct-criterion summary. Recorded waiting comes from retained activity intervals, deduplicated and clipped to workflow timing; it is explicitly partial coverage, and unavailable when timing records are missing or unreadable.
 
-Readiness audit entries are titled **Tests before changes**. They explain the
-purpose (identify existing failures before implementation), the selected tests,
-why they relate to the spec, observed results and limitations, with a **View test
-report** link. Selection reasons come from the recorded readiness explanation;
-older reports disclose when that explanation was not recorded. The report holds
-selection evidence, exact commands and outputs. The dashboard omits raw JSON
-links, paths and hashes. These checks do not verify the new feature or establish
-complete regression coverage; manual and unavailable results stay explicit.
+All user-facing audit prose follows the [audit-log writing standard](audit-log-writing.md):
+lead with the activity or outcome, retain important limitations and required action,
+and link to existing relevant reports for longer explanations. Stored audit evidence
+and its recovery/approval meaning remain unchanged. Recognized historical messages
+receive the same display translations; unfamiliar messages retain their information.
+
+Readiness audit entries are titled **Tests before changes**. They show observed
+results, manual or unavailable checks, and recorded limitations, with a **View test
+report** link. The existing report holds the purpose, selected tests, selection
+rationale, commands and outputs. Older entries disclose when a selection explanation
+was not recorded. These checks do not verify the new feature or establish complete
+regression coverage. Audit links to missing reports or evidence whose recorded
+fingerprint no longer matches are replaced with **Original report unavailable**.
 
 Completion-test audit entries describe the result, test commands run and skipped
 runs in plain language. An unmapped count is shown as requested checks for which

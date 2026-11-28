@@ -14,6 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Make Implement and epic audit messages concise and easier to read, retaining important limitations and decision scope. Link to existing reports for details, identify unavailable evidence, and keep audit tables readable on narrow screens without changing stored workflow history.
+
 - Keep assessment audit entries concise with complexity, production risk, completeness and a report link; retain full rationale in reports and preserve saved audit history.
 
 - Estimate implementation cost by default after feedback finalization and before delivery is offered; disable new calculations with `MIW_ESTIMATE_COST=0`. Show cost only when a saved snapshot exists, retaining partial/unavailable qualifications and nonblocking failure behavior.

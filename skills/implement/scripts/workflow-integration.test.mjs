@@ -172,7 +172,7 @@ for (const { autonomy, workspace, worktree } of [{ autonomy: 'autonomous' }, { a
   assert.match(preparationState, /Test coverage: 1 progression \/ 1 regression scenarios planned/);
   const preparationHtml = await readFile(artifactJoin(directory, 'DEMO-2-status.html'), 'utf8');
   assert.doesNotMatch(preparationHtml, /class="test-coverage"/);
-  assert.match(preparationHtml, /Test coverage: 1 progression \/ 1 regression scenarios planned · <a/);
+  assert.match(preparationHtml, /Planned coverage: 1 feature \/ 1 regression scenarios planned\. Implementation remains unverified\. <a/);
   assert.match(await readFile(preparation.report, 'utf8'), /Progression: 1 scenarios; Regression: 1 scenarios/);
   await apply('handoff', { handoff: await saveHandoff('tests', { outcome: 'TESTS_PREPARED', artifacts: { report: path.relative(root, preparation.report), preparation: path.relative(root, preparation.file) }, data: {} }) });
   assert.equal(parseState(await readFile(statePath, 'utf8')).fields.phase, 'execute');

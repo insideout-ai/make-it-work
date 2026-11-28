@@ -1,5 +1,7 @@
 # Activity checkpoints during implementation
 
+Write activity and result messages using the shared [audit-log writing standard](../../../docs/audit-log-writing.md). Keep long explanations in existing reports and retain material limitations in the entry. This governs prose; the exact-narration and evidence-checkpoint contracts below still apply.
+
 This contract applies to the main `implement` session, its inline stages (including testing readiness and nested regression), and work it delegates. Standalone skills do not create workflow state or dashboards for activity reporting.
 
 ## Before work
