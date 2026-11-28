@@ -33,6 +33,23 @@ as text, executable links are disabled, and remote images are not loaded.
 
 Implementation dashboards contain six sections in order: title and badges, workflow circles, one status box, repositories, artifacts, and audit log. Activity, pending input and feedback progress stay inside the status box. Repository delivery outcomes stay with locations and branches; delivery records stay in Artifacts. Session feedback and transcript ZIP downloads live in the completed status box. Detailed timing and qualifications stay in the audit section or linked reports. Epic dashboards retain their existing layout.
 
+Header badges use one semantic color convention across fields:
+
+| Color | Meaning | Examples |
+| --- | --- | --- |
+| Gray | Neutral information; no warning implied | Control, Approach (including Not yet assessed), Ticket updates Allowed or Off |
+| Green | Favorable assessment | Low initial risk, code complexity or production risk |
+| Amber | Caution or reduced confidence | Medium ratings; stale or unavailable final assessments; unverifiable ticket-update permission |
+| Red | High concern | High initial risk, code complexity or production risk |
+
+An unknown value warrants amber when uncertainty affects a current decision. An
+assessment scheduled for a later phase remains neutral. Ticket-update permission
+is neutral when known; Allowed does not establish a successful update. Keep
+explicit text labels so color is never the only way to understand a badge. Known
+settings and expected waiting states share the same neutral style, without an
+additional outline/fill convention. Existing dashboards gain these styles on
+their next regeneration.
+
 The completed status box contains concise Changed, Time, Delivery, Testing and Downloads lines, plus Attention when needed. Completion chat mirrors these facts after the latest dashboard refresh. Test counts describe distinct current-plan scenarios using final recorded evidence, not individual test cases or rerun totals. Missing evidence stays unknown; suite outcomes and preparation baselines do not establish scenario results. Acceptance counts use the existing validated distinct-criterion summary. Recorded waiting comes from retained activity intervals, deduplicated and clipped to workflow timing; it is explicitly partial coverage, and unavailable when timing records are missing or unreadable.
 
 All user-facing audit prose follows the [audit-log writing standard](audit-log-writing.md):

@@ -23,9 +23,8 @@ import { WORKFLOW_STYLES, WORKFLOW_TIMESTAMPS, renderWorkflowHeader } from '../.
 import { generateArtifactPreviews } from '../../../scripts/lib/artifact-preview.mjs';
 import { coverageSummary } from '../../../scripts/lib/test-coverage.mjs';
 import { parseSteps, nextBatch, planHash } from '../../../scripts/lib/plan.mjs';
-import { parseTestingSummary, testingSummaryNotes } from './testing-summary.mjs';
+import { parseTestingSummary } from './testing-summary.mjs';
 import { finalScenarioResults, outcomeSentence, recordedWaiting } from './completion-summary.mjs';
-import { summarizeAssurance } from './assurance-summary.mjs';
 import { summarizeAcceptance, acceptanceMarkdown } from './acceptance-summary.mjs';
 import { atomicWrite } from '../../../scripts/lib/artifacts.mjs';
 
@@ -998,7 +997,7 @@ function renderCompletion({ state, timing, invalidTimestampFrom, delivery, feedb
     ...(verification?.gate && ['fail', 'no-result'].includes(verification.gate.result) ? [`Regression gate: ${verification.gate.result}`] : []),
     ...(verification?.gate?.result === 'manual-accepted' ? ['Manual verification completed; automated regression unavailable'] : []),
     ...(state.fields.mode === 'lightweight' ? ['Lightweight — no regression gate; verified by independent review'] : []),
-    ...(parseTestingSummary(state.fields.testing_summary).length ? ['Test strategy missing; see verification details'] : []),
+    ...(parseTestingSummary(state.fields.testing_summary).length ? ['Test strategy missing'] : []),
     ...(delivery?.error ? [delivery.error] : []),
     ...(summaryDetails.limitations ?? []),
   ])];
@@ -1009,18 +1008,18 @@ function renderCompletion({ state, timing, invalidTimestampFrom, delivery, feedb
 <dl class="completion-summary">
 ${line('Changed', escapeHtml(summaryDetails.changed ?? 'See the implementation report in Artifacts.'))}
 ${line('Time', `${elapsed}. ${escapeHtml(waiting)}.`)}
-${cost ? line('Estimated Cost', renderCost(cost)) : ''}
+${cost ? line('Cost', renderCost(cost)) : ''}
 ${line('Delivery', escapeHtml(deliverySummary(delivery)))}
 ${line('Testing', `${escapeHtml(tests)}; ${escapeHtml(acceptanceText)}.`)}
 ${line('Downloads', renderCompletionDownloads(state, feedback))}
-${attention.length ? line('Attention', `${escapeHtml(attentionPreview)}${attention.length > 2 ? `; ${attention.length - 2} more qualification(s)` : ''}. <a href="#completion-details">View details</a>`) : ''}
+${attention.length ? line('Attention', `${escapeHtml(attentionPreview)}. <a href="#artifacts">View reports</a>`) : ''}
 </dl>` };
 }
 
 function renderCost(cost) {
   if (cost.status === 'calculating') return '<span role="status">Calculating cost…</span>';
   if (cost.status === 'pending') return 'Cost available after completion';
-  const amount = cost.status === 'partial' ? `~$${cost.usd.toFixed(2)} (partial)` : 'Unavailable';
+  const amount = cost.status === 'partial' ? `Estimated ~$${cost.usd.toFixed(2)} (partial)` : 'Unavailable';
   const explanation = cost.status === 'partial' ? ' — based on saved session data; some usage and later steps are excluded.' : '';
   return `${escapeHtml(amount)}${explanation} <a href="#cost-details">Cost details</a>`;
 }
@@ -1053,7 +1052,7 @@ function renderModePill(state) {
     : 'Implements a low-risk change directly from the refined spec, with tests and independent review.';
   const tooltip = `${explanation}${source === 'user' ? ' Selected by you.' : ''}`;
   const approach = `<span class="pill mode-pill mode-${mode}" title="${escapeHtml(tooltip)}">Approach: ${escapeHtml(MODE_LABELS[mode])}</span>`;
-  const riskBadge = risk === 'none' ? '' : `<span class="pill risk-pill" title="${escapeHtml(rationale === 'none' ? 'No risk rationale recorded.' : rationale)}">Initial risk: ${escapeHtml(risk[0].toUpperCase() + risk.slice(1))}</span>`;
+  const riskBadge = risk === 'none' ? '' : `<span class="pill risk-pill risk-${risk}" title="${escapeHtml(rationale === 'none' ? 'No risk rationale recorded.' : rationale)}">Initial risk: ${escapeHtml(risk[0].toUpperCase() + risk.slice(1))}</span>`;
   return approach + riskBadge;
 }
 
@@ -1125,7 +1124,7 @@ function renderAssessmentBadges(state, report) {
   if (!assessmentPhase(state) || !report?.audit_id || !state.audit.some(row => row.note?.kind === 'result' && row.note.id === report.audit_id)) return '';
   const title = escapeHtml(`Completeness: ${report.completeness}. ${report.reason ?? report.rationale ?? 'Overall ratings unavailable for the assessed scope.'}`);
   const rated = report.completeness !== 'unavailable' && [report.complexity, report.risk].every(rating => ['Low', 'Medium', 'High'].includes(rating));
-  if (report.stale || !rated) return `<span class="pill assessment-neutral" title="${title}">Assessment: ${report.stale ? 'Stale' : 'Unavailable'}</span>`;
+  if (report.stale || !rated) return `<span class="pill assessment-warning" title="${title}">Assessment: ${report.stale ? 'Stale' : 'Unavailable'}</span>`;
   return [['Code complexity', report.complexity], ['Production risk', report.risk]].map(([label, rating]) => `<span class="pill assessment-${rating.toLowerCase()}" title="${title}">${label}: ${rating}</span>`).join('');
 }
 
@@ -1169,7 +1168,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     PHASE_TIMELINE: renderTimeline(state, timeline, planStatus, invalidTimestampFrom, delivery, timingFeedback, now, cost),
     CURRENT_ACTIVITY: renderCurrentActivity(state, timeline),
     STATUS_CLASS: state.fields.status === 'Complete' ? 'complete' : state.fields.status === 'Paused' ? 'paused' : '',
-    STATUS_PANEL: `${renderCurrentActivity(state, timeline)}${banner}${cost && state.fields.status !== 'Complete' ? `<p>Estimated Cost: ${renderCost(cost)}</p>` : ''}`,
+    STATUS_PANEL: `${renderCurrentActivity(state, timeline)}${banner}${cost && state.fields.status !== 'Complete' ? `<p>Cost: ${renderCost(cost)}</p>` : ''}`,
     STATUS_BANNER: banner,
     FEEDBACK_PROGRESS: renderFeedbackProgress(feedback),
     // Older templates may still contain this placeholder. Details live in artifacts.
@@ -1194,7 +1193,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     FEEDBACK_NOTE: '',
     FEEDBACK_ARTIFACTS: '',
     COST_DETAILS: renderCostDetails(cost),
-    COMPLETION_DETAILS: `<details id="completion-details"><summary>Verification details</summary>${renderAcceptance(acceptance)}${renderListSection('Qualifications', completion?.attention ?? summaryDetails.limitations ?? [])}${renderListSection('Testing notes', testingSummaryNotes(parseTestingSummary(state.fields.testing_summary)))}<p>Delivery status reflects actions recorded by make-it-work. External commits, pushes and pull requests are not automatically reflected here.</p></details>`,
+    COMPLETION_DETAILS: '', // Compatibility with older templates; evidence lives in reports.
     AUDIT_ROWS: renderAuditRows({ ...state, auditDirectory: artifactDirectory }, invalidTimestampFrom, acceptance, assessment),
     SESSION_TIMING: renderSessionTiming(state, timing, invalidTimestampFrom),
     KNOWN_REGRESSIONS: renderListSection('Unrelated test failures', state.knownRegressions),
@@ -1330,7 +1329,15 @@ export async function generateDashboard(statePath) {
         const pkg = JSON.parse(await readFile(artifactJoin(path.dirname(absoluteStatePath), `${state.fields.ticket}-final-package.json`), 'utf8'));
         if (pkg.version !== 1 || pkg.ticket !== state.fields.ticket) throw new Error('Package mismatch');
         // Read qualifications only; a saved package is not proof of current approval.
-        summaryDetails.limitations = summarizeAssurance(pkg).limitations;
+        summaryDetails.limitations = [
+          ...(pkg.ui_verification?.status === 'pending' ? ['Browser verification pending'] : []),
+          ...(pkg.validation_notes?.length ? ['Validation has recorded limitations'] : []),
+          ...(pkg.review_scope?.some(repo => repo.status !== 'covered' || repo.limitations?.length) ? ['Delivery review has limited coverage'] : []),
+          ...(pkg.validation?.mode === 'none' ? ['No automated regression gate'] : []),
+          ...(pkg.validation?.mode !== 'lightweight' && pkg.validation?.result === 'manual-accepted' ? ['Manual verification completed; automated regression unavailable'] : []),
+          ...(pkg.validation?.mode !== 'lightweight' && !['pass', 'PASS', 'manual-accepted'].includes(pkg.validation?.result) ? ['Validation incomplete'] : []),
+          ...(pkg.open_nits?.length ? [`${pkg.open_nits.length} open review nit(s)`] : []),
+        ];
       } catch { summaryDetails.limitations = ['Final package qualifications unavailable']; }
     }
     const intervals = [];

@@ -140,7 +140,9 @@ for (const workspace of [false, true]) test(`authorized manual skip survives ${w
   const evidenceBefore = await readFile(ledgerPath, 'utf8');
   await generateDashboard(statePath);
   const page = await readFile(initialized.dashboard, 'utf8');
-  assert.match(page, /1 of 2 verified/);
+  assert.match(page, /View verification report/);
+  assert.doesNotMatch(page, /Verification details/);
+  assert.match(await readFile(artifactJoin(directory, 'DEMO-acceptance-v1.md'), 'utf8'), /1 of 2 verified/);
   assert.equal(await readFile(ledgerPath, 'utf8'), evidenceBefore);
   const validState = await readFile(statePath, 'utf8');
   const invalid = structuredClone(ledger); delete invalid.steps[1].checks[0].authorization;

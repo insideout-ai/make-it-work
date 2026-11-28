@@ -91,7 +91,7 @@ test('fresh CLI calculates a real archive offline, renders the estimate, and reu
   assert.deepEqual(parseState(after, f.statePath).fields, before.fields);
   assert.deepEqual(await readFeedbackFinalization(f.statePath, f.binding), receipt);
   assert.equal(await readFile(path.join(f.dir, 'approved-package.json'), 'utf8'), '{"approved":true}');
-  assert.match(await readFile(f.statePath.replace('-state.md', '-status.html'), 'utf8'), /Estimated Cost/);
+  assert.match(await readFile(f.statePath.replace('-state.md', '-status.html'), 'utf8'), /<dt>Cost<\/dt>/);
   // Reuse must work even if the original archive can no longer be read.
   await rm(path.join(f.dir, 'miw-session-debug.zip'));
   assert.deepEqual(runCostCli(f.statePath, '1', preload), result);
@@ -102,7 +102,7 @@ test('fresh CLI calculates a real archive offline, renders the estimate, and reu
   });
   assert.ifError(optedOutHtml.error);
   assert.equal(optedOutHtml.status, 0, optedOutHtml.stderr);
-  assert.match(await readFile(f.statePath.replace('-state.md', '-status.html'), 'utf8'), /Estimated Cost/);
+  assert.match(await readFile(f.statePath.replace('-state.md', '-status.html'), 'utf8'), /<dt>Cost<\/dt>/);
 });
 
 test('importing the cost facade and renderer in fresh processes has no CLI output or calculation', () => {
@@ -124,7 +124,7 @@ test('dashboard without a cost snapshot never promises a pending estimate or cre
   for (const finalized of [false, true]) {
     const f = await fixture(t, { finalized, archived: false });
     const html = await readFile(await generateDashboard(f.statePath), 'utf8');
-    assert.doesNotMatch(html, /Cost available after completion|Estimated Cost|Calculating cost/);
+    assert.doesNotMatch(html, /Cost available after completion|<dt>Cost<\/dt>|Calculating cost/);
     assert.ok(!(await readdir(f.dir)).some(name => /implementation-cost/.test(name)));
   }
 });
@@ -153,7 +153,7 @@ test('real ZIP/worker path saves once, records audit, and preserves workflow fie
   const reused = await calculateImplementationCost(f.statePath, { enabled: true, compute: () => { throw new Error('Must not recalculate'); } });
   assert.deepEqual(reused, result); assert.equal(await readFile(f.statePath, 'utf8'), saved);
   const html = await readFile(await generateDashboard(f.statePath), 'utf8');
-  assert.match(html, /Estimated Cost/); assert.match(html, /\(partial\)/);
+  assert.match(html, /<dt>Cost<\/dt>/); assert.match(html, /\(partial\)/);
   const artifacts = html.match(/<section data-dashboard-section="artifacts"[\s\S]*?<\/section>/)?.[0];
   assert.ok(artifacts);
   assert.match(artifacts, /id="cost-details"/);
@@ -212,7 +212,7 @@ test('new prefixed runs save the cost artifact using their established naming co
   assert.equal(result.status, 'unavailable');
   assert.equal(JSON.parse(await readFile(path.join(f.dir, 'miw-implementation-cost.json'), 'utf8')).status, 'unavailable');
   const html = await readFile(await generateDashboard(prefixed), 'utf8');
-  assert.match(html, /Estimated Cost<\/dt><dd>Unavailable/);
+  assert.match(html, /Cost<\/dt><dd>Unavailable/);
   assert.match(html, /href="miw-implementation-cost.json"/);
   assert.match(html, /No current saved transcript archive is available/);
   assert.doesNotMatch(html, /based on saved session data/);
@@ -241,7 +241,7 @@ test('rendering shows cost progress below Finalizing, retains feedback and settl
   assert.match(pending, /phase-mode[^>]*>Calculating cost…/); assert.match(pending, /current spinning/);
   assert.match(pending, /content="15"/); assert.doesNotMatch(pending, /Estimated session cost|999/);
   const settled = renderStatus({ ...base, cost: { status: 'partial', usd: 1.23, finishedAt: '2026-01-03T10:08:00Z', limitations: ['Missing child <data>'] } });
-  assert.match(settled, /Estimated Cost<\/dt><dd>~\$1.23 \(partial\)/);
+  assert.match(settled, /Cost<\/dt><dd>Estimated ~\$1.23 \(partial\)/);
   const summary = settled.slice(0, settled.indexOf('<details id="cost-details"'));
   assert.match(summary, /based on saved session data; some usage and later steps are excluded/);
   assert.match(summary, /href="#cost-details"/);

@@ -266,7 +266,7 @@ test('a complete workflow reports partial criterion verification consistently in
   await writeFile(state, completed);
   const html = await readFile(await generateDashboard(state), 'utf8');
   assert.match(html, /Finalizing session\./);
-  assert.match(html, /Acceptance checks:<\/strong> 1 of 2 verified · 1 pending/);
+  assert.match(html, /1\/2 acceptance criteria verified/);
   assert.match(html, /href="DEMO-acceptance-v1.md.preview.html"[^>]*>View verification report/);
   assert.match(html, /<div class="label">Acceptance checks<\/div>/);
   assert.doesNotMatch(html, /Pending criterion|Reference.*unavailable/);
@@ -496,7 +496,8 @@ test('new clause contract blocks name-only handoff/package claims and renders ea
   assert.match(md, /Expected: 100 \+ 25 = 125; Observed: 125/);
   await generateDashboard(state);
   const html = await readFile(state.replace('-state.md', '-status.html'), 'utf8');
-  assert.match(html, /Acceptance checks:<\/strong> 0 of 1 verified · 1 pending/);
+  assert.match(html, /View verification report/);
+  assert.doesNotMatch(html, /Verification details/);
   assert.doesNotMatch(html, /Preserve ascending output order/);
   const report = await readFile(artifactJoin(dir, 'DEMO-acceptance-v1.md'), 'utf8');
   assert.match(report, /Preserve ascending output order.*Pending verification.*No ordering assertion was executed/);
@@ -609,7 +610,7 @@ for (const suffix of ['change-assessment', 'complexity']) for (const mode of ['t
   await writeFile(artifactJoin(root,'src/existing.txt'),'changed again\n');
   await generateDashboard(state);
   const staleHtml = await readFile(html, 'utf8');
-  assert.match(header(staleHtml), /class="pill assessment-neutral"[^>]*>Assessment: Stale/);
+  assert.match(header(staleHtml), /class="pill assessment-warning"[^>]*>Assessment: Stale/);
   assert.match(header(staleHtml), /snapshot changed/);
   assert.doesNotMatch(header(staleHtml), /Code complexity:|Production risk:/);
   assert.equal((await assessmentRows()).length, 2);
@@ -622,7 +623,7 @@ for (const suffix of ['change-assessment', 'complexity']) for (const mode of ['t
   assert.doesNotMatch(await readFile(built.package,'utf8'),/Code complexity: High/);
   assert.equal(run('check',root,state).current,true);
   const failedHtml = await readFile(html, 'utf8');
-  assert.match(header(failedHtml), /class="pill assessment-neutral"[^>]*>Assessment: Unavailable/);
+  assert.match(header(failedHtml), /class="pill assessment-warning"[^>]*>Assessment: Unavailable/);
   assert.match(header(failedHtml), /analyzer crashed/);
   assert.doesNotMatch(header(failedHtml), /Code complexity:|Production risk:/);
   assert.equal((await assessmentRows()).length, 3);

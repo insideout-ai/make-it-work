@@ -25,7 +25,8 @@ export const WORKFLOW_STYLES = `
   body { font-family: -apple-system, sans-serif; width: 100%; margin: 0; padding: 1.5rem 2rem; color: #1a1a1a; }
   h1 { font-size: 1.4rem; margin: 0; }
   h2 { font-size: 1.1rem; margin: 1rem 0 0.5rem; }
-  .pill { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 1rem; font-size: 0.85rem; background: #eee; margin-right: 0.3rem; }
+  /* Badges: neutral information, favorable assessment, caution, high concern. */
+  .pill { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 1rem; font-size: 0.85rem; color: #596773; background: #eee; margin-right: 0.3rem; }
   .pill[title] { cursor: help; border-bottom: 1px dotted #999; }
   table { border-collapse: collapse; width: 100%; margin: 0.75rem 0; }
   th, td { text-align: left; border-bottom: 1px solid #ddd; padding: 0.3rem 0.5rem; font-size: 0.9rem; }
@@ -51,10 +52,9 @@ export const WORKFLOW_STYLES = `
   .pending-question { white-space: pre-wrap; }
   .complete { background: #e6f4ea; border: 1px solid #b7dfc0; padding: 0.75rem 1rem; border-radius: 0.4rem; }
   .session-timing { font-size: 0.75rem; color: #888; }
-  .assessment-low { color: #1e6231; background: #e6f4ea; }
-  .assessment-medium { color: #805400; background: #fff6e0; }
-  .assessment-high { color: #a61c00; background: #fce8e6; }
-  .assessment-neutral { color: #596773; background: #eee; }
+  .assessment-low, .risk-low { color: #1e6231; background: #e6f4ea; }
+  .assessment-medium, .risk-medium, .assessment-warning, .ticket-updates-unknown { color: #805400; background: #fff6e0; }
+  .assessment-high, .risk-high { color: #a61c00; background: #fce8e6; }
   .delivery-details { margin: 1.25rem 0; }
   .delivery-updated, .delivery-records { font-size: 0.85rem; color: #596773; }
 
@@ -65,11 +65,6 @@ export const WORKFLOW_STYLES = `
   .header-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.4rem; min-width: 0; max-width: 100%; }
   .header-badges .pill { margin-right: 0; white-space: nowrap; }
   .assessment-badge-row { display: flex; flex-wrap: wrap; flex-basis: 100%; justify-content: flex-end; gap: 0.4rem; }
-  .ticket-updates-allowed { color: #1e6231; background: #e6f4ea; }
-  .ticket-updates-off { color: #596773; }
-  .ticket-updates-unknown { color: #805400; background: #fff6e0; }
-  .mode-lightweight { color: #0b5394; background: #e8f1fb; }
-  .mode-tdd { color: #4a2a8a; background: #f0ebfa; }
 
   .phase-timeline { display: flex; align-items: flex-start; width: 100%; margin: 1rem 0 0.75rem; overflow-x: auto; overflow-y: visible; padding-top: 1rem; padding-bottom: 0.5rem; }
   .timeline-scroll-hint { display: none; }
