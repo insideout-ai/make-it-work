@@ -113,6 +113,13 @@ In standalone use, wait for the user; automatic use follows the non-blocking beh
 
 ## Finish
 
+In standalone collection, complete these operations in order, including when the user skips questions. Automatic `implement` collection retains its existing writer/finalization procedure and reuses the writer's archive result without an additional archive command.
+
+1. Save the current sanitized Markdown report.
+2. Read the **entire saved report** and wait for the successful tool result. Inspect that returned content before continuing. A line count, grep check, preview, or writer receipt is not a full readback.
+3. Only after that readback has returned, invoke the local archive helper below. Do not batch the archive command with the readback or run it before a later Read; an archive receipt cannot satisfy report verification.
+4. Present the report, archive outcome, and optional report-sharing link. If saving or full readback fails, repair that operation before creating the archive or presenting sharing links.
+
 ### Local transcript ZIP
 
 Also prepare a local debugging ZIP containing this session's feedback report, the
