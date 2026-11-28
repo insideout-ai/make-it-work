@@ -952,7 +952,7 @@ function renderCompletion({ state, timing, invalidTimestampFrom, delivery, feedb
 <dl class="completion-summary">
 ${line('Changed', escapeHtml(summaryDetails.changed ?? 'See the implementation report in Artifacts.'))}
 ${line('Time', `${elapsed}. ${escapeHtml(waiting)}.`)}
-${cost ? line('Estimated implementation cost', renderCost(cost)) : ''}
+${cost ? line('Estimated Cost', renderCost(cost)) : ''}
 ${line('Delivery', escapeHtml(deliverySummary(delivery)))}
 ${line('Testing', `${escapeHtml(tests)}; ${escapeHtml(acceptanceText)}.`)}
 ${line('Feedback', `<span data-workflow-feedback-status="${escapeHtml(feedbackStatus)}">${feedbackStatus === 'saved' ? '<a href="workflow-feedback.md">Session feedback</a> · <a href="../implement-feedback.md">Cumulative feedback</a>' : escapeHtml(feedbackText)}</span>`)}
@@ -964,11 +964,17 @@ function renderCost(cost) {
   if (cost.status === 'calculating') return '<span role="status">Calculating cost…</span>';
   if (cost.status === 'pending') return 'Cost available after completion';
   const amount = cost.status === 'partial' ? `~$${cost.usd.toFixed(2)} (partial)` : 'Unavailable';
+  const explanation = cost.status === 'partial' ? ' — based on saved session data; some usage and later steps are excluded.' : '';
+  return `${escapeHtml(amount)}${explanation} <a href="#cost-details">Cost details</a>`;
+}
+
+function renderCostDetails(cost) {
+  if (!cost || ['pending', 'calculating'].includes(cost.status)) return '';
   const details = [cost.reason, cost.capturedAt ? `Coverage ends at transcript collection: ${cost.capturedAt}.` : null,
     cost.pricing ? `Pricing: ${cost.pricing.origin}; verified ${cost.pricing.verifiedAt}; ${cost.pricing.source}` : null,
     cost.pricing?.fallbackReason, ...(cost.limitations ?? [])].filter(Boolean);
   const models = Object.entries(cost.models ?? {}).map(([model, row]) => `<li>${escapeHtml(model)}: ~$${row.usd.toFixed(4)}; ${row.requests} request(s); ${Object.entries(row.tokens).map(([kind, n]) => `${escapeHtml(kind)}: ${escapeHtml(n)}`).join(', ')} tokens. Rates per million: ${Object.entries(row.rates).map(([kind, rate]) => `${escapeHtml(kind)} $${escapeHtml(rate)}`).join(', ')}.</li>`).join('');
-  return `${escapeHtml(amount)}<details class="cost-details"><summary>Pricing and coverage</summary><ul>${details.map(value => `<li>${escapeHtml(value)}</li>`).join('')}${models}</ul></details>`;
+  return `<details id="cost-details" class="cost-details"><summary>Cost details</summary><p>Pricing and coverage for the estimated API-equivalent cost.</p><ul>${details.map(value => `<li>${escapeHtml(value)}</li>`).join('')}${models}</ul><p><a href="implementation-cost.json">Saved cost record</a></p></details>`;
 }
 
 function renderRepositoryLocations(state, scope) {
@@ -1113,7 +1119,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     PHASE_TIMELINE: renderTimeline(state, timeline, planStatus, invalidTimestampFrom, delivery, timingFeedback, now, cost),
     CURRENT_ACTIVITY: renderCurrentActivity(state, timeline),
     STATUS_CLASS: state.fields.status === 'Complete' ? 'complete' : state.fields.status === 'Paused' ? 'paused' : '',
-    STATUS_PANEL: `${renderCurrentActivity(state, timeline)}${banner}${cost && state.fields.status !== 'Complete' ? `<p>Estimated implementation cost: ${renderCost(cost)}</p>` : ''}`,
+    STATUS_PANEL: `${renderCurrentActivity(state, timeline)}${banner}${cost && state.fields.status !== 'Complete' ? `<p>Estimated Cost: ${renderCost(cost)}</p>` : ''}`,
     STATUS_BANNER: banner,
     FEEDBACK_PROGRESS: renderFeedbackProgress(feedback),
     // Older templates may still contain this placeholder. Details live in artifacts.
@@ -1137,6 +1143,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     FEEDBACK_NOTE: state.fields.status === 'Complete' ? renderFeedbackNote(feedback) : '',
     FEEDBACK_ARTIFACTS: state.fields.status === 'Complete' && feedback?.status === 'saved'
       ? `<div class="feedback-sharing"><p>Feedback files: <a href="workflow-feedback.md">Session feedback</a> · <a href="../implement-feedback.md">Cumulative feedback history</a></p><details><summary>Share feedback (optional)</summary>${renderFeedbackNote(feedback)}</details></div>` : '',
+    COST_DETAILS: renderCostDetails(cost),
     COMPLETION_DETAILS: `<details id="completion-details"><summary>Verification details</summary>${renderAcceptance(acceptance)}${renderListSection('Qualifications', completion?.attention ?? summaryDetails.limitations ?? [])}${renderListSection('Testing notes', testingSummaryNotes(parseTestingSummary(state.fields.testing_summary)))}<p>Delivery status reflects actions recorded by make-it-work. External commits, pushes and pull requests are not automatically reflected here.</p></details>`,
     AUDIT_ROWS: renderAuditRows(state, invalidTimestampFrom, acceptance),
     SESSION_TIMING: renderSessionTiming(state, timing, invalidTimestampFrom),

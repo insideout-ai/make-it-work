@@ -4,8 +4,12 @@ After feedback finalization, run the optional cost helper described in
 [Feedback retrospective](feedback.md) before reading the final dashboard or
 offering delivery. Estimation is enabled by default; set `MIW_ESTIMATE_COST=0`
 to disable it. If enabled,
-mirror the green box's **Estimated implementation cost** and partial/unavailable
-qualification in the summary. Never infer cost from session-cost telemetry or
+mirror the green box's **Estimated Cost** and partial/unavailable
+qualification in the summary. For a partial estimate, briefly explain that it uses
+saved session data and excludes some usage and later steps. Link Cost details in
+the dashboard’s Artifacts area for pricing, token counts, coverage notes and the
+saved cost record; keep that breakdown out of the completion box and chat summary.
+Never infer cost from session-cost telemetry or
 reopen feedback because optional accounting failed. When cost accounting runs,
 elapsed timing ends at its saved outcome rather than feedback finalization.
 

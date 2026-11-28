@@ -91,7 +91,7 @@ test('fresh CLI calculates a real archive offline, renders the estimate, and reu
   assert.deepEqual(parseState(after, f.statePath).fields, before.fields);
   assert.deepEqual(await readFeedbackFinalization(f.statePath, f.binding), receipt);
   assert.equal(await readFile(path.join(f.dir, 'approved-package.json'), 'utf8'), '{"approved":true}');
-  assert.match(await readFile(f.statePath.replace('-state.md', '-status.html'), 'utf8'), /Estimated implementation cost/);
+  assert.match(await readFile(f.statePath.replace('-state.md', '-status.html'), 'utf8'), /Estimated Cost/);
   // Reuse must work even if the original archive can no longer be read.
   await rm(path.join(f.dir, 'miw-session-debug.zip'));
   assert.deepEqual(runCostCli(f.statePath, '1', preload), result);
@@ -102,7 +102,7 @@ test('fresh CLI calculates a real archive offline, renders the estimate, and reu
   });
   assert.ifError(optedOutHtml.error);
   assert.equal(optedOutHtml.status, 0, optedOutHtml.stderr);
-  assert.match(await readFile(f.statePath.replace('-state.md', '-status.html'), 'utf8'), /Estimated implementation cost/);
+  assert.match(await readFile(f.statePath.replace('-state.md', '-status.html'), 'utf8'), /Estimated Cost/);
 });
 
 test('importing the cost facade and renderer in fresh processes has no CLI output or calculation', () => {
@@ -124,7 +124,7 @@ test('dashboard without a cost snapshot never promises a pending estimate or cre
   for (const finalized of [false, true]) {
     const f = await fixture(t, { finalized, archived: false });
     const html = await readFile(await generateDashboard(f.statePath), 'utf8');
-    assert.doesNotMatch(html, /Cost available after completion|Estimated implementation cost|Calculating cost/);
+    assert.doesNotMatch(html, /Cost available after completion|Estimated Cost|Calculating cost/);
     assert.ok(!(await readdir(f.dir)).some(name => /implementation-cost/.test(name)));
   }
 });
@@ -153,7 +153,12 @@ test('real ZIP/worker path saves once, records audit, and preserves workflow fie
   const reused = await calculateImplementationCost(f.statePath, { enabled: true, compute: () => { throw new Error('Must not recalculate'); } });
   assert.deepEqual(reused, result); assert.equal(await readFile(f.statePath, 'utf8'), saved);
   const html = await readFile(await generateDashboard(f.statePath), 'utf8');
-  assert.match(html, /Estimated implementation cost/); assert.match(html, /\(partial\)/);
+  assert.match(html, /Estimated Cost/); assert.match(html, /\(partial\)/);
+  const artifacts = html.match(/<section data-dashboard-section="artifacts"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(artifacts);
+  assert.match(artifacts, /id="cost-details"/);
+  assert.match(artifacts, /claude-sonnet-4-6/);
+  assert.match(artifacts, /Coverage ends at transcript collection/);
 });
 
 test('missing archive, calculator failure and timeout settle without changing completion or feedback', async t => {
@@ -199,12 +204,18 @@ test('new prefixed runs save the cost artifact using their established naming co
   const prefixed = path.join(f.dir, 'miw-DEMO-state.md');
   await writeFile(path.join(f.dir, 'miw-run.json'), '{"artifact_naming_version":1}');
   await writeFile(prefixed, (await readFile(f.statePath, 'utf8')).replace('ticket: DEMO', 'ticket: DEMO\nartifact_naming_version: 1'));
+  await rm(f.statePath);
   const state = parseState(await readFile(prefixed, 'utf8'), prefixed);
   const binding = { runId: state.fields.start_time, stateHash: feedbackStateHash(state.fields, state.audit) };
   await finalizeFeedback(prefixed, { ...binding, status: 'unavailable', reason: 'Fixture feedback unavailable' }, { refresh: false });
   const result = await calculateImplementationCost(prefixed, { enabled: true });
   assert.equal(result.status, 'unavailable');
   assert.equal(JSON.parse(await readFile(path.join(f.dir, 'miw-implementation-cost.json'), 'utf8')).status, 'unavailable');
+  const html = await readFile(await generateDashboard(prefixed), 'utf8');
+  assert.match(html, /Estimated Cost<\/dt><dd>Unavailable/);
+  assert.match(html, /href="miw-implementation-cost.json"/);
+  assert.match(html, /No current saved transcript archive is available/);
+  assert.doesNotMatch(html, /based on saved session data/);
 });
 
 test('eligible retry-limit stops retain stopped behavior when optional cost is unavailable', async t => {
@@ -223,14 +234,19 @@ test('eligible retry-limit stops retain stopped behavior when optional cost is u
 
 test('rendering shows cost progress below Finalizing, retains feedback and settles cost in the green box', async t => {
   const f = await fixture(t);
-  const template = '{{PHASE_TIMELINE}} {{STATUS_PANEL}} {{AUTO_REFRESH}} {{WORKFLOW_HEADER}} {{SESSION_TIMING}}';
+  const template = '{{PHASE_TIMELINE}} {{STATUS_PANEL}} {{AUTO_REFRESH}} {{WORKFLOW_HEADER}} {{SESSION_TIMING}} {{COST_DETAILS}}';
   const base = { state: f.state, template, logoBase64: '', feedback: { status: 'saved', finalizedAt: '2026-01-03T10:07:00Z' },
     usageSnapshot: { estimated_cost_usd: 999 }, now: Date.parse('2026-01-03T10:08:00Z') };
   const pending = renderStatus({ ...base, cost: { status: 'calculating' } });
   assert.match(pending, /phase-mode[^>]*>Calculating cost…/); assert.match(pending, /current spinning/);
   assert.match(pending, /content="15"/); assert.doesNotMatch(pending, /Estimated session cost|999/);
   const settled = renderStatus({ ...base, cost: { status: 'partial', usd: 1.23, finishedAt: '2026-01-03T10:08:00Z', limitations: ['Missing child <data>'] } });
-  assert.match(settled, /Estimated implementation cost<\/dt><dd>~\$1.23 \(partial\)/);
+  assert.match(settled, /Estimated Cost<\/dt><dd>~\$1.23 \(partial\)/);
+  const summary = settled.slice(0, settled.indexOf('<details id="cost-details"'));
+  assert.match(summary, /based on saved session data; some usage and later steps are excluded/);
+  assert.match(summary, /href="#cost-details"/);
+  assert.doesNotMatch(summary, /Missing child|Pricing and coverage|Saved cost record/);
+  assert.match(settled, /href="implementation-cost.json"/);
   assert.match(settled, /Missing child &lt;data&gt;/); assert.doesNotMatch(settled, /current spinning|Calculating cost/);
   assert.match(settled, /Elapsed time \(includes waits and pauses\): 8m\./);
 });
