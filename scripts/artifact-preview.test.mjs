@@ -89,6 +89,15 @@ test('rewrites every existing local Markdown link, preserving names and other li
   assert.match(await readFile(path.join(f.directory, `${filename}.preview.html`), 'utf8'), /<h1 id="updated-document">/);
 });
 
+test('Markdown downloads keep the original file when the same report has a preview link', async t => {
+  const f = await fixture(t);
+  await writeFile(path.join(f.directory, 'workflow-feedback.md'), '# Feedback');
+  const download = '<a href="workflow-feedback.md" download>Download feedback file</a>';
+  const html = await generateArtifactPreviews(`${download}<a href="workflow-feedback.md">Read feedback</a>`, f);
+  assert.ok(html.includes(download));
+  assert.match(html, /href="workflow-feedback.md.preview.html" target="_blank" rel="noopener noreferrer">Read feedback/);
+});
+
 test('nested artifact previews resolve their original and dashboard links correctly', async (t) => {
   const f = await fixture(t);
   await mkdir(path.join(f.directory, 'reports'));

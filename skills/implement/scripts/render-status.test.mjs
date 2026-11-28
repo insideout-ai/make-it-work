@@ -144,6 +144,29 @@ test('audit ZIP outcome links the saved archive and does not link unavailable or
   assert.doesNotMatch(render(unavailable), /Download ZIP/);
 });
 
+test('completion downloads follow the latest archive outcome after this completion', () => {
+  const terminal = ['2026-01-01T10:01:00Z', 'final-approval', 'complete', 'Completed'];
+  const outcome = (status, reference = 'miw-session-debug.zip') => ['2026-01-01T10:02:00Z', 'complete', 'complete',
+    noteCell({ kind: 'result', id: `feedback-archive-${status}:fixture`, text: status === 'saved' ? 'Local transcript ZIP saved (raw, potentially sensitive)' : 'Local transcript ZIP unavailable', reference })];
+  const render = rows => renderStatus({
+    state: parseState(stateMarkdown({ fields: { status: 'Complete', phase: 'complete' }, rows: rows.map((row, index) => [`2026-01-01T10:0${index + 1}:00Z`, ...row.slice(1)]) })),
+    template: '{{STATUS_BANNER}} {{FEEDBACK_NOTE}} {{FEEDBACK_ARTIFACTS}}', logoBase64: '', feedback: { status: 'saved' },
+  });
+  const saved = render([terminal, outcome('saved')]);
+  assert.match(saved, /href="miw-session-debug.zip" download>Download transcripts ZIP/);
+  assert.match(saved, /raw, potentially sensitive/);
+  assert.match(saved, /href="workflow-feedback.md" download>Download feedback file/);
+  for (const rows of [
+    [terminal], [terminal, outcome('saved'), outcome('unavailable')],
+    [outcome('saved'), terminal], [terminal, outcome('saved', 'https://example.com/archive.zip')],
+  ]) {
+    const html = render(rows);
+    assert.match(html, /Transcripts ZIP unavailable/);
+    assert.doesNotMatch(html, /download>Download transcripts ZIP/);
+    assert.match(html, /download>Download feedback file/);
+  }
+});
+
 test('generated dashboard opens its spec and audit links in readable previews', async t => {
   const state = stateMarkdown({ fields: { spec: 'make-it-work/DEMO/DEMO-spec.md' }, rows: [['2026-01-01T10:00:00Z', 'context-check', 'context-check', 'Checking context']] });
   const f = await renderFixture(t, state);
@@ -193,18 +216,9 @@ test('terminal dashboard collects session feedback then refreshes to saved with 
   const html = await readFile(f.outputPath, 'utf8');
   assert.match(html, /data-workflow-feedback-status="saved"/);
   assert.doesNotMatch(html, /class="feedback-progress"|Session retrospective: Feedback saved/);
-  assert.equal((html.match(/Save this session’s feedback/g) ?? []).length, 1);
-  assert.equal((html.match(/>Email feedback<\/a>/g) ?? []).length, 1);
-  const encoded = html.match(/href="(mailto:[^"]+)"/)?.[1];
-  assert.ok(encoded.includes('&amp;body='), 'The mailto query separator must be HTML-escaped.');
-  const mailto = new URL(encoded.replaceAll('&amp;', '&'));
-  assert.equal(mailto.pathname, 'insideoutaitech@gmail.com');
-  assert.equal(mailto.searchParams.get('subject'), 'make-it-work workflow feedback');
-  assert.equal(mailto.searchParams.get('body'), 'I would like to share my reviewed session feedback report.');
-  assert.deepEqual([...mailto.searchParams.keys()], ['subject', 'body']);
-  assert.equal(mailto.href, FEEDBACK_EMAIL_URL);
-  assert.doesNotMatch(mailto.href, /DEMO|make-it-work\/|workflow-feedback\.md|file:|attachment/i);
-  assert.ok(html.includes(FEEDBACK_SHARING_REMINDER));
+  assert.equal((html.match(/>Download feedback file<\/a>/g) ?? []).length, 1);
+  assert.match(html, /href="workflow-feedback.md" download>Download feedback file/);
+  assert.doesNotMatch(html, /Feedback files:|Share feedback|Email feedback|mailto:|Cumulative feedback/);
   assert.doesNotMatch(html, /http-equiv="refresh"/);
   assert.equal(withoutFeedbackNotes(await readFile(statePath, 'utf8')), state);
   assert.equal(await readFile(approvalPath, 'utf8'), 'Historical approval bytes');
@@ -217,7 +231,7 @@ test('terminal dashboard collects session feedback then refreshes to saved with 
   assert.match(await readFile(f.outputPath, 'utf8'), /data-workflow-feedback-status="collecting"/);
 });
 
-test('completion keeps assurance details in artifacts and links only the session export for sharing', async t => {
+test('completion keeps assurance details in artifacts and downloads only the session export', async t => {
   const state = stateMarkdown({ fields: { status: 'Complete', phase: 'complete', final_package_version: '1' }, rows: [['2026-01-01T10:01:00Z', 'final-approval', 'complete', 'Completed']] });
   const f = await renderFixture(t, state);
   assert.doesNotMatch(f.html, /assurance-summary|Assurance:|Recorded verification limits/);
@@ -226,10 +240,11 @@ test('completion keeps assurance details in artifacts and links only the session
   const packagePath = artifactJoin(f.directory, 'DEMO-final-package.json'), bytes = JSON.stringify(pkg);
   await writeFile(packagePath, bytes);
   await generateDashboard(artifactJoin(f.directory, 'DEMO-state.md'));
-  const html = renderStatus({ state: parseState(state), template: '{{ASSURANCE_SUMMARY}} {{FEEDBACK_NOTE}}', logoBase64: '', feedback: { status: 'saved', shareReady: true }, assurance: { label: 'Limited', browser: 'pending', limitations: ['Inherited work not fully assessed'] } });
+  const html = renderStatus({ state: parseState(state), template: '{{ASSURANCE_SUMMARY}} {{STATUS_BANNER}} {{FEEDBACK_NOTE}} {{FEEDBACK_ARTIFACTS}}', logoBase64: '', feedback: { status: 'saved', shareReady: true }, assurance: { label: 'Limited', browser: 'pending', limitations: ['Inherited work not fully assessed'] } });
   assert.doesNotMatch(html, /Assurance:|Browser verification:|Inherited work not fully assessed|ASSURANCE_SUMMARY/);
   assert.match(html, /href="workflow-feedback.md"/);
-  assert.match(html, /Share only this session export/);
+  assert.match(html, /download>Download feedback file/);
+  assert.doesNotMatch(html, /Email feedback|mailto:|Cumulative feedback|Feedback files:|Share feedback/);
   assert.equal(await readFile(packagePath, 'utf8'), bytes);
   assert.match(await readFile(f.outputPath, 'utf8'), /Inherited work not fully assessed/);
   assert.match(await readFile(f.outputPath, 'utf8'), /id="completion-details"/);
@@ -251,7 +266,7 @@ test('feedback belongs to finalization and optional delivery appears only after 
   assert.match(saved, /Implementation complete\./);
   assert.match(saved, /Optional delivery:/);
   assert.doesNotMatch(saved, /class="feedback-progress"/);
-  assert.match(saved, /Save this session’s feedback/);
+  assert.match(saved, /download>Download feedback file/);
   assert.match(saved, /phase-mode">Session feedback saved<\/div>/);
   const unavailable = renderStatus({ ...options, feedback: { status: 'unavailable' } });
   assert.match(unavailable, /phase-mode">Session feedback unavailable<\/div>/);
@@ -260,11 +275,12 @@ test('feedback belongs to finalization and optional delivery appears only after 
   assert.doesNotMatch(unavailable, /phase-dot current spinning/);
 });
 
-test('automatic and standalone completion guidance use the same generic email link as the dashboard', async () => {
+test('dashboard downloads respect artifact naming and omit email sharing', async () => {
   const state = parseState(stateMarkdown({ fields: { status: 'Complete', phase: 'complete', artifact_naming_version: '1' }, rows: [['2026-01-01T10:01:00Z', 'final-approval', 'complete', 'Completed']] }));
-  const html = renderStatus({ state, template: '{{FEEDBACK_NOTE}}', logoBase64: '', feedback: { status: 'saved', shareReady: true } });
+  const html = renderStatus({ state, template: '{{STATUS_BANNER}} {{FEEDBACK_NOTE}} {{FEEDBACK_ARTIFACTS}}', logoBase64: '', feedback: { status: 'saved', shareReady: true } });
   assert.match(html, /href="miw-workflow-feedback\.md"/);
-  assert.ok(html.includes(`href="${FEEDBACK_EMAIL_URL.replaceAll('&', '&amp;')}"`), 'Artifact naming must not rewrite the mailto URL.');
+  assert.match(html, /href="miw-workflow-feedback.md" download>Download feedback file/);
+  assert.doesNotMatch(html, /mailto:|Email feedback|Share feedback/);
   for (const relative of ['../references/feedback.md', '../../feedback-on-session/SKILL.md']) {
     const guidance = await readFile(new URL(relative, import.meta.url), 'utf8');
     const links = [...guidance.matchAll(/\[Email feedback\]\((mailto:[^)]+)\)/g)].map(match => match[1]);
@@ -358,7 +374,7 @@ test('six ordered sections contain activity, feedback, evidence and history in e
       const panel = dashboardSection(html, 'status');
       assert.match(panel, /Implementation complete/);
       assert.match(panel, /data-workflow-feedback-status="collecting"/);
-      assert.deepEqual([...panel.matchAll(/<dt>([^<]+)<\/dt>/g)].map(match => match[1]), ['Changed', 'Time', 'Delivery', 'Testing', 'Feedback', 'Attention']);
+      assert.deepEqual([...panel.matchAll(/<dt>([^<]+)<\/dt>/g)].map(match => match[1]), ['Changed', 'Time', 'Delivery', 'Testing', 'Downloads', 'Attention']);
       assert.doesNotMatch(html, /<section class="feedback-progress"/);
     } else if (status === 'In Progress') assert.match(dashboardSection(html, 'status'), /Inspecting project context/);
     else assert.match(dashboardSection(html, 'status'), /Choose the next action/);
@@ -391,8 +407,8 @@ test('completion uses final scenario outcomes and distinct criteria while reposi
   assert.match(dashboardSection(html, 'repositories'), /Push failed for web/);
   assert.match(dashboardSection(html, 'repositories'), /Not committed/);
   assert.match(dashboardSection(html, 'artifacts'), /href="DEMO-delivery-plan.md"/);
-  assert.match(dashboardSection(html, 'artifacts'), /href="\.\.\/implement-feedback.md"/);
-  assert.match(dashboardSection(html, 'artifacts'), /Sharing is optional/);
+  assert.match(panel, /href="workflow-feedback.md" download>Download feedback file/);
+  assert.doesNotMatch(dashboardSection(html, 'artifacts'), /feedback|Sharing is optional/i);
   assert.match(dashboardSection(html, 'audit'), /Regression gate: fail/);
 });
 
@@ -1010,8 +1026,8 @@ test('keeps completed stages minimal and retains approval details and fix histor
   assert.match(html, /class="phase-step optional-step"[\s\S]*class="phase-dot optional"[^>]+Optional delivery:/);
   assert.match(html, /class="phase-label">Deliver<\/div>[\s\S]*class="phase-mode">Optional<\/div>/);
   assert.doesNotMatch(html, /Optional next step:/);
-  assert.match(html, /class="feedback-note"/);
-  assert.match(html, /make-it-work\/implement-feedback\.md/);
+  assert.match(html, /download>Download feedback file/);
+  assert.doesNotMatch(html, /class="feedback-note"|implement-feedback\.md/);
   assert.match(html, /href="DEMO-final-package\.md" title="make-it-work\/DEMO\/DEMO-final-package\.md">DEMO-final-package\.md<\/a>/);
   assert.doesNotMatch(html, /spec\/plan\/execute\/review\/final package\/state\/dashboard/);
   assert.match(html, /Session timing: from row 1 through feedback finalization spans 12m/);
@@ -1622,10 +1638,10 @@ test('missing-strategy completion points to escaped verification details', () =>
   assert.match(html, /Strategy missing for &lt;api&gt;; used manual verification\./);
   assert.match(html, /Delivery status reflects/);
   assert.doesNotMatch(html, /class="feedback-progress"|Strategy missing for <api>/);
-  assert.equal((html.match(/Save this session’s feedback/g) ?? []).length, 1);
-  const unavailable = renderStatus({ state, template: '{{FEEDBACK_PROGRESS}} {{FEEDBACK_NOTE}}', logoBase64: '', feedback: { status: 'unavailable', reason: 'Could not save <report>' } });
+  assert.equal((html.match(/>Download feedback file<\/a>/g) ?? []).length, 1);
+  const unavailable = renderStatus({ state, template: '{{STATUS_BANNER}} {{FEEDBACK_PROGRESS}} {{FEEDBACK_NOTE}}', logoBase64: '', feedback: { status: 'unavailable', reason: 'Could not save <report>' } });
   assert.match(unavailable, /Could not save &lt;report&gt;/);
-  assert.doesNotMatch(unavailable, /href=|class="feedback-progress"/);
+  assert.doesNotMatch(unavailable, /download>|class="feedback-progress"/);
 });
 
 test('a dispatched review with no handoff is reported as lost once and shown as interrupted', async (t) => {

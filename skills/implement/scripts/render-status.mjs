@@ -27,7 +27,6 @@ import { finalScenarioResults, outcomeSentence, recordedWaiting } from './comple
 import { summarizeAssurance } from './assurance-summary.mjs';
 import { summarizeAcceptance, acceptanceMarkdown } from './acceptance-summary.mjs';
 import { atomicWrite } from '../../../scripts/lib/artifacts.mjs';
-import { FEEDBACK_EMAIL_URL, FEEDBACK_SHARING_REMINDER } from '../../../scripts/lib/feedback-sharing.mjs';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_PATH = artifactResolve(SCRIPT_DIR, '../assets/status-template.html');
@@ -916,6 +915,20 @@ function deliverySummary(delivery) {
   }[delivery?.status] ?? (delivery ? 'Delivery status is unavailable.' : 'Not recorded; delivery is not confirmed.');
 }
 
+function renderCompletionDownloads(state, feedback) {
+  const status = feedback?.status ?? 'unavailable';
+  const report = status === 'saved'
+    ? '<a href="workflow-feedback.md" download>Download feedback file</a>'
+    : escapeHtml(status === 'collecting' ? 'Collecting feedback' : `Feedback unavailable${feedback?.reason ? ` — ${feedback.reason}` : ''}`);
+  const terminal = state.audit.findLast(row => row.to === 'complete' && row.from !== row.to);
+  const archive = state.audit.findLast(row => row.number > (terminal?.number ?? 0) && row.note?.id.startsWith('feedback-archive-'));
+  const saved = archive?.note?.id.startsWith('feedback-archive-saved:') && archive.outcome === 'Result: Local transcript ZIP saved (raw, potentially sensitive); evidence: miw-session-debug.zip';
+  const zip = saved
+    ? '<a href="miw-session-debug.zip" download>Download transcripts ZIP</a> (raw, potentially sensitive)'
+    : `Transcripts ZIP ${status === 'collecting' && !archive ? 'pending' : 'unavailable'}`;
+  return `<span data-workflow-feedback-status="${escapeHtml(status)}">${report}</span> · ${zip}`;
+}
+
 function renderCompletion({ state, timing, invalidTimestampFrom, delivery, feedback, verification, planStatus, acceptance, summaryDetails, cost }) {
   const results = finalScenarioResults(planStatus?.coverage, verification);
   const tests = results ? Object.entries(results).map(([purpose, counts]) => {
@@ -944,10 +957,6 @@ function renderCompletion({ state, timing, invalidTimestampFrom, delivery, feedb
   const attentionText = attention.slice(0, 2).join('; ');
   const attentionPreview = attentionText.length > 200 ? `${attentionText.slice(0, 197).trimEnd()}…` : attentionText;
   const line = (label, content) => `<div><dt>${label}</dt><dd>${content}</dd></div>`;
-  const feedbackStatus = feedback?.status ?? 'unavailable';
-  const feedbackText = feedbackStatus === 'collecting' ? 'Collecting feedback'
-    : feedbackStatus === 'saved' ? 'Saved — see feedback files in Artifacts'
-      : `Unavailable${feedback?.reason ? ` — ${feedback.reason}` : ''}`;
   return { attention, html: `<strong>Implementation complete.</strong>${feedback?.status === 'collecting' || cost?.status === 'calculating' ? ' <span>Finalizing session.</span>' : ''}
 <dl class="completion-summary">
 ${line('Changed', escapeHtml(summaryDetails.changed ?? 'See the implementation report in Artifacts.'))}
@@ -955,7 +964,7 @@ ${line('Time', `${elapsed}. ${escapeHtml(waiting)}.`)}
 ${cost ? line('Estimated Cost', renderCost(cost)) : ''}
 ${line('Delivery', escapeHtml(deliverySummary(delivery)))}
 ${line('Testing', `${escapeHtml(tests)}; ${escapeHtml(acceptanceText)}.`)}
-${line('Feedback', `<span data-workflow-feedback-status="${escapeHtml(feedbackStatus)}">${feedbackStatus === 'saved' ? '<a href="workflow-feedback.md">Session feedback</a> · <a href="../implement-feedback.md">Cumulative feedback</a>' : escapeHtml(feedbackText)}</span>`)}
+${line('Downloads', renderCompletionDownloads(state, feedback))}
 ${attention.length ? line('Attention', `${escapeHtml(attentionPreview)}${attention.length > 2 ? `; ${attention.length - 2} more qualification(s)` : ''}. <a href="#completion-details">View details</a>`) : ''}
 </dl>` };
 }
@@ -1064,13 +1073,6 @@ function renderFeedbackProgress(feedback) {
   return '<section class="feedback-progress" data-workflow-feedback-status="collecting" role="status" aria-label="Session retrospective"><strong>Session retrospective: Collecting feedback</strong><p>Reviewing the session and collecting workflow feedback. The implementation result is unchanged. This page will refresh when the report is saved.</p></section>';
 }
 
-function renderFeedbackNote(feedback) {
-  if (feedback?.status === 'unavailable') return `<p class="feedback-note" data-workflow-feedback-status="unavailable" role="status"><strong>Workflow feedback:</strong> Unavailable${feedback.reason ? ` — ${escapeHtml(feedback.reason)}` : ' — collection could not be completed'}. Implementation status is unchanged.</p>`;
-  if (feedback?.status !== 'saved') return '';
-  if (!feedback.shareReady) return '<p class="feedback-note" data-workflow-feedback-status="saved"><strong>Workflow feedback:</strong> Session feedback saved. Read the saved report before sharing.</p>';
-  return `<p class="feedback-note" data-workflow-feedback-status="saved"><strong>Workflow feedback:</strong> <a href="workflow-feedback.md">Save this session’s feedback</a> · <a href="${escapeHtml(FEEDBACK_EMAIL_URL)}">Email feedback</a>. ${escapeHtml(FEEDBACK_SHARING_REMINDER)} Share only this session export. <code>make-it-work/implement-feedback.md</code> is the separate cumulative local history.</p>`;
-}
-
 function renderAssessmentBadges(state, report) {
   if (!assessmentPhase(state) || !report?.audit_id || !state.audit.some(row => row.note?.kind === 'result' && row.note.id === report.audit_id)) return '';
   const title = escapeHtml(`Completeness: ${report.completeness}. ${report.reason ?? report.rationale ?? 'Overall ratings unavailable for the assessed scope.'}`);
@@ -1140,9 +1142,9 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     FINAL_LINK: state.fields.final_package_version === '1' && ['final-approval', 'complete'].includes(state.fields.phase)
       ? artifactLink(runArtifact(state.fields.ticket, `${state.fields.ticket}-final-package.md`, state.fields.artifact_naming_version), 'final_package', state.fields.ticket)
       : '<span class="none">Not yet created</span>',
-    FEEDBACK_NOTE: state.fields.status === 'Complete' ? renderFeedbackNote(feedback) : '',
-    FEEDBACK_ARTIFACTS: state.fields.status === 'Complete' && feedback?.status === 'saved'
-      ? `<div class="feedback-sharing"><p>Feedback files: <a href="workflow-feedback.md">Session feedback</a> · <a href="../implement-feedback.md">Cumulative feedback history</a></p><details><summary>Share feedback (optional)</summary>${renderFeedbackNote(feedback)}</details></div>` : '',
+    // Legacy templates must not duplicate completion downloads or sharing controls.
+    FEEDBACK_NOTE: '',
+    FEEDBACK_ARTIFACTS: '',
     COST_DETAILS: renderCostDetails(cost),
     COMPLETION_DETAILS: `<details id="completion-details"><summary>Verification details</summary>${renderAcceptance(acceptance)}${renderListSection('Qualifications', completion?.attention ?? summaryDetails.limitations ?? [])}${renderListSection('Testing notes', testingSummaryNotes(parseTestingSummary(state.fields.testing_summary)))}<p>Delivery status reflects actions recorded by make-it-work. External commits, pushes and pull requests are not automatically reflected here.</p></details>`,
     AUDIT_ROWS: renderAuditRows(state, invalidTimestampFrom, acceptance),
