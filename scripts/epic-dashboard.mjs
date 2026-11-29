@@ -47,7 +47,7 @@ const EPIC_STYLES = `
   .status-options { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; list-style: none; padding: 0; margin: 0.25rem 0; }
   .current-activity .phase-activity { font-size: inherit; }
   .current-activity .activity-updated { margin: 0.2rem 0 0; }
-  footer { margin: 1rem 0; font-size: 0.75rem; color: #888; overflow-wrap: anywhere; }
+  footer { margin: 1rem 0; font-size: 0.75rem; color: #596773; overflow-wrap: anywhere; }
   @media (max-width: 540px) {
     .artifact-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   }
