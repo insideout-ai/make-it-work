@@ -1,0 +1,24 @@
+skills/implement/assets/status-template.html
+  s_b203b6e385d73b::t_b59aedb10a689d 11
+scripts/lib/workflow-dashboard.mjs
+  s_b203b6e385d73b::t_9245496cca1336 25-26,32-33,111
+  s_b203b6e385d73b::t_b59aedb10a689d 30-31,34,55,73,76,79,82,92,94,96-97,104,106,112,114-115
+scripts/epic-dashboard.mjs
+  s_b203b6e385d73b::t_b59aedb10a689d 50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4adcff389853c0b55362c75c1adf6ec211e6a43d",
+  "prompts": {},
+  "sessions": {
+    "s_b203b6e385d73b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22398-08e7-7e80-9585-0bbe41fb93a3",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
