@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.19.2] — 2026-11-30
+
+### Changed
+
+- Give every transcript ZIP a UTC timestamp and random suffix, preserving previous snapshots. Dashboard downloads and cost estimation follow the recorded archive filename while retaining support for older names.
+
 ## [5.19.1] — 2026-11-28
 
 ### Fixed

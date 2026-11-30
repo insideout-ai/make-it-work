@@ -161,7 +161,8 @@ On archive failure, disclose that no current ZIP was prepared; do not link an ol
 ZIP or reopen feedback/implementation finalization. A snapshot excludes later
 messages and running-agent output; do not wait for agents or repeat collection
 to capture the ZIP command itself. After a user-requested report correction,
-refresh the same ZIP once using the same original transcript source.
+generate a new uniquely named ZIP once using the same original transcript source,
+preserving previous archives and presenting the newly returned `archivePath`.
 
 ### Report verification and sharing
 

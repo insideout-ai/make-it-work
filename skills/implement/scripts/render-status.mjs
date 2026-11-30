@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { feedbackArchiveName } from '../../../scripts/lib/feedback-archive-name.mjs';
 import { readUsage } from '../../../scripts/usage.mjs';
 import { readImplementationCost } from './implementation-cost-core.mjs';
 import { artifactReference } from '../../../scripts/lib/artifact-path.mjs';
@@ -805,9 +806,10 @@ function renderAuditOutcome(state, outcome, acceptance = null, assessment = null
   if (text === 'Result: Session feedback saved; evidence: workflow-feedback.md') {
     return `Session feedback saved. ${laterAuditNote(state, row, /^feedback-(?:saved|unavailable):/) ? '<span class="none">Original report unavailable</span>' : evidenceLink(state, 'workflow-feedback.md', 'Read feedback')}`;
   }
-  if (text === 'Result: Local transcript ZIP saved (raw, potentially sensitive); evidence: miw-session-debug.zip') {
-    if (laterAuditNote(state, row, /^feedback-archive-/)) return 'Local transcript ZIP saved (raw, potentially sensitive). Original archive unavailable.';
-    return 'Local transcript ZIP saved (raw, potentially sensitive). <a href="miw-session-debug.zip" download>Download ZIP</a>';
+  const archiveName = feedbackArchiveName(text);
+  if (archiveName) {
+    if (laterAuditNote(state, row, /^feedback-archive-/)) return 'Local transcript ZIP saved (raw, potentially sensitive). See latest archive outcome below.';
+    return `Local transcript ZIP saved (raw, potentially sensitive). <a href="${escapeHtml(archiveName)}" download>Download ZIP</a>`;
   }
   const linked = renderAdditionalAuditResult(state, text, row);
   if (linked) return linked;
@@ -969,9 +971,9 @@ function renderCompletionDownloads(state, feedback) {
     : escapeHtml(status === 'collecting' ? 'Collecting feedback' : `Feedback unavailable${feedback?.reason ? ` — ${feedback.reason}` : ''}`);
   const terminal = state.audit.findLast(row => row.to === 'complete' && row.from !== row.to);
   const archive = state.audit.findLast(row => row.number > (terminal?.number ?? 0) && row.note?.id.startsWith('feedback-archive-'));
-  const saved = archive?.note?.id.startsWith('feedback-archive-saved:') && archive.outcome === 'Result: Local transcript ZIP saved (raw, potentially sensitive); evidence: miw-session-debug.zip';
-  const zip = saved
-    ? '<a href="miw-session-debug.zip" download>Download transcripts ZIP</a> (raw, potentially sensitive)'
+  const archiveName = archive?.note?.id.startsWith('feedback-archive-saved:') ? feedbackArchiveName(archive.outcome) : null;
+  const zip = archiveName
+    ? `<a href="${escapeHtml(archiveName)}" download>Download transcripts ZIP</a> (raw, potentially sensitive)`
     : `Transcripts ZIP ${status === 'collecting' && !archive ? 'pending' : 'unavailable'}`;
   return `<span data-workflow-feedback-status="${escapeHtml(status)}">${report}</span> · ${zip}`;
 }

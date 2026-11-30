@@ -108,7 +108,7 @@ existing feedback finalization, the skill calls:
 node /absolute/plugin/path/skills/implement/scripts/implementation-cost.mjs --state /absolute/project/path/make-it-work/DEMO/miw-DEMO-state.md
 ```
 
-The helper reads the already-saved `miw-session-debug.zip` locally and leaves it
+The helper reads the already-saved `miw-session-debug-<UTC-timestamp>-<unique-suffix>.zip` locally and leaves it
 unchanged. It does not search session directories, collect transcripts, upload
 anything, change approval/package contents, or become a completion gate. The
 disabled helper returns immediately. Missing archives or technical failures

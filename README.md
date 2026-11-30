@@ -337,10 +337,12 @@ After final approval and completion, `implement` automatically follows `feedback
 The combined report is saved before a single invitation to add or correct context. Each finding includes a suggested next step, owner, verification and recommendation confidence. The controller hands off to feedback explicitly; scoped hooks require the current report and any required retrospective dispatch before a terminal summary or delivery question. A genuine technical failure can instead produce a verified unavailable outcome and a local `feedback-unavailable.json` receipt when writable. That receipt is not a saved retrospective; an unperformed review or a claim of no friction does not qualify as unavailability. An unanswered invitation leaves feedback provisional without delaying the completion summary or delivery offer; later replies update the same report. Autopilot saves the review with input not requested and questions left open. The same integration runs at exhausted fix, review or replan limits. Feedback never changes the terminal workflow result or approved package, and recommendations are not applied automatically. Standalone `/make-it-work:feedback-on-session` remains available for interrupted or abandoned sessions and supplied transcripts. Nothing is uploaded automatically.
 
 Standalone and automatic feedback also prepare a local **transcript ZIP** beside
-the report: `miw-session-debug.zip` for Implement, or
-`miw-feedback-<timestamp>-session-debug.zip` for standalone reviews. It contains
+the report: `miw-session-debug-<UTC-timestamp>-<unique-suffix>.zip` for Implement, or
+`miw-feedback-<report-timestamp>-session-debug-<UTC-timestamp>-<unique-suffix>.zip` for standalone reviews. It contains
 the report, the available main and sub-agent transcripts, and `miw-manifest.json`
 with capture times, hashes, known relationships and missing-file limitations.
+Each generation creates a new ZIP with a UTC timestamp (including milliseconds)
+and a random suffix, preserving previous archives. Dashboard downloads use the latest archive outcome.
 All files inside the ZIP use `miw-` names. Discovery stays within the selected
 Claude session; unavailable transcripts and unsupported runtime layouts are
 disclosed. The ZIP is a snapshot, so later messages or running-agent output may

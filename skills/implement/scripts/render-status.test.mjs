@@ -184,6 +184,11 @@ test('audit ZIP outcome links the saved archive and does not link unavailable or
   const render = outcome => renderStatus({ state: parseState(stateMarkdown({ rows: [['2026-01-01T10:01:00Z', 'context-check', 'context-check', outcome]] })), template: '{{AUDIT_ROWS}}', logoBase64: '' });
   const saved = render(outcome('miw-session-debug.zip'));
   assert.match(saved, /href="miw-session-debug\.zip" download>Download ZIP/);
+  const unique = 'miw-session-debug-20261130T142305123Z-a1b2c3d4e5f6.zip';
+  assert.ok(render(outcome(unique)).includes(`href="${unique}" download>Download ZIP`));
+  for (const unsafe of [`../${unique}`, `subdir/${unique}`, `https://example.com/${unique}`, `${unique}"onclick="alert(1)`]) {
+    assert.doesNotMatch(render(outcome(unsafe)), /<a /);
+  }
   assert.match(saved, /raw, potentially sensitive/);
   assert.doesNotMatch(render(outcome('https://example.com/archive.zip')), /<a /);
   const unavailable = noteCell({ kind: 'result', id: 'feedback-archive-unavailable:fixture',
@@ -202,10 +207,16 @@ test('completion downloads follow the latest archive outcome after this completi
   });
   const saved = render([terminal, outcome('saved')]);
   assert.match(saved, /href="miw-session-debug.zip" download>Download transcripts ZIP/);
+  const unique = 'miw-session-debug-20261130T142305123Z-a1b2c3d4e5f6.zip';
+  const latest = render([terminal, outcome('saved'), outcome('saved', unique)]);
+  assert.ok(latest.includes(`href="${unique}" download>Download transcripts ZIP`));
+  assert.doesNotMatch(latest, /href="miw-session-debug.zip"/);
   assert.match(saved, /raw, potentially sensitive/);
   assert.match(saved, /href="workflow-feedback.md" download>Download feedback file/);
   for (const rows of [
     [terminal], [terminal, outcome('saved'), outcome('unavailable')],
+    [terminal, outcome('saved', '../miw-session-debug.zip')],
+    [terminal, outcome('saved', 'subdir/miw-session-debug.zip')],
     [outcome('saved'), terminal], [terminal, outcome('saved', 'https://example.com/archive.zip')],
   ]) {
     const html = render(rows);

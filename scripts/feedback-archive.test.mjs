@@ -78,7 +78,7 @@ test('captures raw main, nested agents and report with hashes, known relationshi
   const original = await readFile(f.transcriptPath);
   const result = await createFeedbackArchive(f);
   assert.equal(result.status, 'saved');
-  assert.equal(path.basename(result.archivePath), 'miw-session-debug.zip');
+  assert.match(path.basename(result.archivePath), /^miw-session-debug-\d{8}T\d{9}Z-[a-f0-9]{12}\.zip$/);
   assert.equal(result.capturedTranscripts, 3);
   assert.equal(result.unavailableTranscripts, 1);
   const files = unpack(await readFile(result.archivePath));
@@ -102,14 +102,15 @@ test('captures raw main, nested agents and report with hashes, known relationshi
 test('standalone and legacy inputs always produce miw-prefixed copies and unique report-bound ZIP names', async t => {
   const f = await fixture(t, 'feedback-20261127T120000Z.md');
   const result = await createFeedbackArchive({ root: f.root, reportPath: f.reportPath });
-  assert.equal(path.basename(result.archivePath), 'miw-feedback-20261127T120000Z-session-debug.zip');
+  assert.match(path.basename(result.archivePath), /^miw-feedback-20261127T120000Z-session-debug-\d{8}T\d{9}Z-[a-f0-9]{12}\.zip$/);
   const files = unpack(await readFile(result.archivePath));
   assert.deepEqual([...files.keys()], ['miw-workflow-feedback.md', 'miw-manifest.json']);
   const manifest = JSON.parse(files.get('miw-manifest.json'));
   assert.equal(manifest.entries.find(e => e.role === 'main').reason, 'TRANSCRIPT_PATH_NOT_SUPPLIED');
   await writeFile(f.reportPath, '# Corrected feedback\n');
   const update = await createFeedbackArchive({ root: f.root, reportPath: f.reportPath });
-  assert.equal(update.archivePath, result.archivePath);
+  assert.notEqual(update.archivePath, result.archivePath);
+  assert.equal(unpack(await readFile(result.archivePath)).get('miw-workflow-feedback.md').toString(), '# Feedback\n');
   assert.equal(unpack(await readFile(update.archivePath)).get('miw-workflow-feedback.md').toString(), '# Corrected feedback\n');
 });
 
@@ -162,11 +163,11 @@ test('unsupported text input is archived without pretending JSONL discovery is c
   assert.ok(!result.limitations.some(x => x.includes('unparseable')));
 });
 
-test('failed output replacement preserves existing files and remains non-blocking', async t => {
+test('failed capture preserves existing files and remains non-blocking', async t => {
   const f = await fixture(t), target = path.join(f.directory, 'miw-session-debug.zip');
   const outside = path.join(f.root, 'outside.zip'); await writeFile(outside, 'do not overwrite');
   await symlink(outside, target);
-  const result = await prepareFeedbackArchive(f);
+  const result = await prepareFeedbackArchive({ ...f, maxBytes: 0 });
   assert.equal(result.status, 'unavailable');
   assert.match(result.warning, /report saved/);
   assert.equal(await readFile(outside, 'utf8'), 'do not overwrite');
@@ -184,4 +185,15 @@ test('CLI uses the standalone helper and Git-protects the ZIP', async t => {
   assert.equal(result.status, 'saved');
   assert.equal(spawnSync('git', ['-C', f.root, 'check-ignore', '-q', '--', result.archivePath]).status, 0);
   assert.ok(unpack(await readFile(result.archivePath)).has('miw-main-transcript.jsonl'));
+});
+
+test('concurrent generations remain unique within the same millisecond', async t => {
+  const f = await fixture(t);
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 10, 30, 14, 23, 5, 123) });
+  const results = await Promise.all(Array.from({ length: 8 }, () => createFeedbackArchive(f)));
+  assert.equal(new Set(results.map(result => result.archivePath)).size, 8);
+  for (const result of results) {
+    assert.match(path.basename(result.archivePath), /^miw-session-debug-20261130T142305123Z-[a-f0-9]{12}\.zip$/);
+    assert.ok(unpack(await readFile(result.archivePath)).has('miw-main-transcript.jsonl'));
+  }
 });
