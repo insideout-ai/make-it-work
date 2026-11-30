@@ -1,4 +1,5 @@
 import { artifactJoin } from '../scripts/lib/artifact-path.mjs';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync, execFileSync } from 'node:child_process';
@@ -9,8 +10,9 @@ import path from 'node:path';
 
 test('dry-run starts every selected smoke case concurrently and leaves full sequential', () => {
   const script = new URL('./run-suite.mjs', import.meta.url);
+  const smokeCount = JSON.parse(readFileSync(new URL('./suites.json', import.meta.url), 'utf8')).smoke.length;
   for (const [args, expected] of [
-    [['smoke'], /16 cases; 16 concurrent;/],
+    [['smoke'], new RegExp(`${smokeCount} cases; ${smokeCount} concurrent;`)],
     [['smoke', '--case=deliver-no-package', '--case=rr-full-pass'], /2 cases; 2 concurrent;/],
     [['full'], /\d+ cases; 1 concurrent;/],
   ]) {

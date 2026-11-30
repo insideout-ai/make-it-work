@@ -131,12 +131,17 @@ export async function qualifyAuditLinks(html, dashboardPath) {
 
 export function epicAuditMessage(event, hasDecision) {
   const labels = {
-    intake: event.phase === 'shape' ? 'Requirements received.' : 'Requirements need attention.',
+    intake: ['shape', 'architecture-repos'].includes(event.phase) ? 'Requirements received.' : 'Requirements need attention.',
     question: 'Waiting for your answer.', answer: 'Answer recorded.', decision: 'Decision recorded.',
     epic: event.status === 'Paused' ? 'Epic saved; waiting for your review.' : 'Epic saved.',
     accept: 'Epic accepted for slicing.', slices: 'Slice preparation complete. Implementation has not started.',
     retire: 'Slice retired.', revise: 'Revision requested.', stop: 'Workflow stopped.', resume: 'Workflow resumed.',
     publication: 'Ticket publication recorded.',
+    'architecture-choice': 'Architecture stage selected.', repositories: 'Repository set saved for review.',
+    'confirm-repositories': 'Repository set confirmed.', 'supporting-documents': 'Supporting evidence recorded.',
+    architecture: 'Architecture saved.', 'accept-architecture': 'Complete architecture accepted.',
+    'architecture-publication': 'Architecture publication outcome recorded.', 'epic-link': 'Architecture linked from the Epic.',
+    'architecture-ready': 'Architecture handoff ready.',
   };
   // The decision below the heading already contains the recorded explanation.
   return [labels[event.event] ?? `${event.event}: ${event.status}`, !hasDecision && event.detail].filter(Boolean).join(' ');

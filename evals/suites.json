@@ -16,7 +16,8 @@
     "shape-the-epic-rich-input-autopilot",
     "slice-the-epic-well-specified-epic-autopilot",
     "assessment-sensitive",
-    "write-the-tests-standalone"
+    "write-the-tests-standalone",
+    "architect-the-epic-autopilot"
   ],
   "headless": [
     "implement-worktree-workspace-preview",
@@ -186,7 +187,10 @@
     "plan-behavior-boundary-coverage",
     "plan-integrated-review",
     "tests-integrated-review",
-    "plan-integrated-exhausted"
+    "plan-integrated-exhausted",
+    "architect-the-epic-autopilot",
+    "architect-the-epic-repository-review",
+    "architect-the-epic-documents-first"
   ],
   "workingDirectories": {
     "implement-repo-start-dependencies": "connector-app",
@@ -359,6 +363,10 @@
       "Bash"
     ],
     "assess-change": [
+      "Read",
+      "Bash"
+    ],
+    "architect-the-epic": [
       "Read",
       "Bash"
     ]

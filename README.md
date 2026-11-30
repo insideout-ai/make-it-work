@@ -36,6 +36,7 @@ After implementation, [deliver](skills/deliver/SKILL.md) can commit, push, and o
 | Take an idea through shaping and slicing | [drive-the-epic](skills/drive-the-epic/SKILL.md) | A reviewed epic, ordered slices, and resumable progress |
 | Take a ticket through implementation | [implement](skills/implement/SKILL.md) | A refined spec, reviewed changes, synced documentation, and a final package |
 | Define or improve an epic | [shape-the-epic](skills/shape-the-epic/SKILL.md) | Product or technical-debt requirements with explicit open questions |
+| Design an Epic architecture | [architect-the-epic](skills/architect-the-epic/SKILL.md) | Confirmed repository scope and phased HLD with key contracts |
 | Break a requirement into smaller work | [slice-the-epic](skills/slice-the-epic/SKILL.md) | Independently valuable stories, dependencies, and a starting slice |
 | Locate the affected repositories | [find-the-repos](skills/find-the-repos/SKILL.md) | An evidence-backed repository and ownership assessment |
 | Resolve gaps before development | [close-the-gaps](skills/close-the-gaps/SKILL.md) | Clarified requirements and Gherkin acceptance criteria |
@@ -146,7 +147,7 @@ Use it directly during day-to-day development to check a change against the regr
 
 ### `/make-it-work:drive-the-epic`
 
-Orchestrates **source intake → shape-the-epic → full-epic review → slice-the-epic**, with saved, resumable progress and an offline HTML dashboard. Accepts ideas, document paths, or a Jira ticket key/URL, including combined inputs. Interactive mode waits for your acceptance of the full epic before slicing; `--autopilot` runs unattended and stays local. Optional Jira publication is offered only after interactive local preparation completes.
+Orchestrates **source intake → shape-the-epic → full-epic review → optional architect-the-epic → slice-the-epic**, with saved, resumable progress and an offline HTML dashboard. Accepts ideas, document paths, or a Jira ticket key/URL, including combined inputs. Interactive mode waits for your acceptance of the full epic before slicing; `--autopilot` runs unattended and stays local. Optional Jira publication is offered only after interactive local preparation completes.
 
 ```text
 /make-it-work:drive-the-epic APP-123
@@ -154,7 +155,7 @@ Orchestrates **source intake → shape-the-epic → full-epic review → slice-t
 /make-it-work:drive-the-epic --resume make-it-work/drive-order-exports-<timestamp>
 ```
 
-Every run keeps its epic, overview, complete slice files, `miw-state.json`, and `miw-dashboard.html` in a dedicated `make-it-work/drive-<title>-<timestamp>/` folder. The dashboard reflects saved progress and waits, links two primary artifacts (Requirement and Slicing summary), and places its decision/transition audit directly after them. Slice detail, dependencies, and parallel candidates live in the summary Markdown and linked slice files. The dashboard refreshes every 15 seconds while active or waiting, then stops refreshing at completion or a stop. The state file retains inputs, decisions, and history; one temporary event file is removed after successful checkpoints. Resume reuses decisions and revisits only affected work when requirements change.
+Every run keeps its epic, optional architecture, overview, complete slice files, `miw-state.json`, and `miw-dashboard.html` in a dedicated `make-it-work/drive-<title>-<timestamp>/` folder. The dashboard reflects saved progress and waits, links Requirement and Slicing summary plus Architecture when included, and places its decision/transition audit directly after them. Slice detail, dependencies, and parallel candidates live in the summary Markdown and linked slice files. The dashboard refreshes every 15 seconds while active or waiting, then stops refreshing at completion or a stop. The state file retains inputs, decisions, and history; one temporary event file is removed after successful checkpoints. Resume reuses decisions and revisits only affected work when requirements change.
 
 Generated Markdown names stay short because the run folder already identifies the epic:
 
@@ -183,6 +184,14 @@ Product mode covers value proposition, users and permissions, KPIs, use cases, r
 When explicitly instructed to update a Jira ticket, it publishes the entire saved epic, including the complete Decision log, open items, and readiness checklist, and verifies the updated description. The separate autopilot JSONL audit file is included only if specifically requested.
 
 ---
+
+### `/make-it-work:architect-the-epic`
+
+Define the architecture and key contracts of a shaped Epic before slicing. It starts with repository discovery and presents the proposed set for confirmation or adjustment, explains the relevant current architecture, then asks for supporting documents before an adaptive architect interview. Output is a separate HLD with coherent architectural delivery phases, decisions, diagrams, evidence limits, and scoped blockers.
+
+Interactive runs review the complete design once. Optional Confluence publication asks for placement and links the published page from the associated Epic description. Local output remains available when publication is declined or unavailable. Autopilot includes design by default within new `drive-the-epic` runs but never publishes. Use `--skip-architecture` to retain direct shaping-to-slicing, or `--architecture` to explicitly include it. Existing saved runs keep their previous path unless architecture is explicitly added.
+
+Invoke standalone with `/make-it-work:architect-the-epic <shaped-epic-file> [--autopilot]`, or resume with `--resume <run-folder>`. Architecture phases describe system states; later slicing determines stories and implementation waves.
 
 ### `/make-it-work:slice-the-epic`
 

@@ -6,7 +6,8 @@ import { mkdir, readFile } from './lib/artifact-io.mjs';
 import { lstat, realpath, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { args, atomicWrite, cli, digest, fail, jsonInput, requireText, slug, withLock, within } from './lib/artifacts.mjs';
+import { args, atomicWrite, cli, digest, fail, jsonInput, requireText, slug, withLock, within, writeSet } from './lib/artifacts.mjs';
+import { validateArchitecture, validateRepositories, writeArchitecture, architectureBlockers, architectureUrl, linkArchitecture } from './epic-architecture.mjs';
 import { renderEpic, writeEpic } from './epic.mjs';
 import { sliceGraph, writeSlices } from './slices.mjs';
 import { renderEpicDashboard } from './epic-dashboard.mjs';
@@ -15,7 +16,7 @@ import { qualifyAuditLinks } from './lib/audit-presentation.mjs';
 import { normalizeEntry } from './decision-log.mjs';
 
 const prose = (value, name) => { if (typeof value !== 'string' || !value.trim() || value.includes('\0')) fail(`${name} must be nonempty text.`); return value; };
-const phases = ['intake', 'shape', 'epic-review', 'slice', 'complete'];
+const phases = ['intake', 'shape', 'epic-review', 'architecture-choice', 'architecture-repos', 'architecture', 'architecture-review', 'architecture-publication', 'slice', 'complete'];
 const list = (value, name) => {
   if (!Array.isArray(value) || value.some((item) => typeof item !== 'string' || !item.trim())) fail(`${name} must be a text array.`);
   return value;
@@ -35,7 +36,7 @@ function decision(state, event, text, source = 'user') {
   if (!['user', 'automatic', 'policy'].includes(source)) fail('Invalid decision provenance.');
   if (source === 'user') requireText(event.reference, 'User decision reference');
   const stageRecord = event.auto_resolution === undefined ? {} : (() => {
-    if (source !== 'automatic' || !['shape-the-epic', 'slice-the-epic'].includes(event.stage)) fail('Stage auto resolutions require an automatic decision and known stage.');
+    if (source !== 'automatic' || !['shape-the-epic', 'slice-the-epic', 'architect-the-epic'].includes(event.stage)) fail('Stage auto resolutions require an automatic decision and known stage.');
     return { stage: event.stage, auto_resolution: normalizeEntry(event.auto_resolution, event.stage) };
   })();
   state.decisions.push({ ...stageRecord, id: event.id, at: new Date().toISOString(), phase: state.phase,
@@ -44,6 +45,31 @@ function decision(state, event, text, source = 'user') {
 function pending(state, question, returnPhase, kind = 'question') {
   prose(question, 'Pending question');
   state.status = 'Paused'; state.pending = { id: `${state.revision}:${state.history.length + 1}`, kind, question, return_phase: returnPhase };
+}
+const architectureFingerprint = state => digest(JSON.stringify(state.epic_input ?? state.sources));
+function routeArchitecture(state) {
+  if (!state.architecture_mode || state.architecture_mode === 'skip') { state.phase = 'slice'; return; }
+  state.phase = 'architecture-repos';
+  if (state.architecture_mode === 'ask') {
+    state.phase = 'architecture-choice';
+    pending(state, 'Design the Epic architecture before slicing, or continue directly to slicing?', 'architecture-repos', 'architecture-choice');
+  }
+}
+function finishArchitecture(state) {
+  state.phase = state.workflow === 'architecture' ? 'complete' : 'slice';
+  state.status = state.workflow === 'architecture' ? 'Complete' : 'In Progress';
+}
+function architectureIsAccepted(state) {
+  return state.architecture && !state.architecture_stale && state.architecture_accepted_hash === state.architecture.hash && state.architecture_epic_hash === architectureFingerprint(state);
+}
+function validateArchitectureSlices(state, input) {
+  if (!state.architecture || state.architecture_mode === 'skip') return;
+  if (!architectureIsAccepted(state)) fail('Accept the current architecture before slicing.');
+  const known = new Set(state.architecture_input.phases.map(p => p.id));
+  for (const slice of input.slices) {
+    list(slice.architecture_phases, 'Slice architecture phases');
+    if (!slice.architecture_phases.length || new Set(slice.architecture_phases).size !== slice.architecture_phases.length || slice.architecture_phases.some(id => !known.has(id))) fail('Slices must reference known architecture phases.');
+  }
 }
 function validateSliceExtras(input) {
   sliceGraph(input);
@@ -82,12 +108,14 @@ export function evolve(previous, event) {
       if (!state.sources.some((source) => source.available && source.content.trim())) {
         if (state.autonomy === 'autopilot') { state.status = 'Stopped'; state.stop_reason = 'No usable source requirement. Supply accessible content and resume.'; }
         else pending(state, 'Please supply the inaccessible ticket content or a usable requirement.', 'intake');
-      } else state.phase = 'shape';
+      } else state.phase = state.workflow === 'architecture' ? 'architecture-repos' : 'shape';
       break;
     case 'question':
       active();
       if (state.autonomy === 'autopilot') fail('Autopilot cannot wait for a question; use stage defaults or stop.');
+      if (state.phase === 'architecture' && !state.architecture_supporting_complete && event.site !== 'supporting-documents') fail('The first architecture interview question must request supporting documents.');
       pending(state, event.question, state.phase);
+      if (event.site) state.pending.site = event.site;
       if (event.options !== undefined) {
         if (!Array.isArray(event.options) || !event.options.length) fail('Question options must be a nonempty array.');
         for (const option of event.options) prose(typeof option === 'string' ? option : option.label, 'Question option');
@@ -97,7 +125,8 @@ export function evolve(previous, event) {
       break;
     case 'answer': {
       if (state.status !== 'Paused' || state.pending?.id !== event.pending_id) fail('Answer does not match pending input.');
-      if (state.pending.kind === 'epic-review') fail('Use accept or revise for epic review.');
+      if (state.pending.kind !== 'question') fail('Use the matching acceptance, selection, or revision event for this checkpoint.');
+      if (state.pending.site === 'supporting-documents') state.architecture_supporting_complete = true;
       prose(event.answer, 'Answer'); decision(state, event, event.answer);
       state.phase = state.pending.return_phase; state.status = 'In Progress'; state.pending = null; break;
     }
@@ -111,21 +140,109 @@ export function evolve(previous, event) {
       if (event.input.categories.some((c) => c.applicable !== false && (!c.ready || c.unconfirmed)) && !state.open_items.length) state.open_items.push('Epic contains unresolved or unconfirmed requirements; inspect its readiness checklist.');
       state.epic = event.artifact; state.epic_accepted_hash = null; state.epic_stale = false; state.phase = 'epic-review';
       if (state.autonomy === 'autopilot') {
-        decision(state, event, 'Continue to slicing under autopilot; epic was not approved by a user.', 'automatic'); state.phase = 'slice';
+        decision(state, event, 'Continue preparation under autopilot; epic was not approved by a user.', 'automatic'); routeArchitecture(state);
       } else pending(state, 'Review the complete saved epic. Accept it for slicing, request revisions, or pause.', 'slice', 'epic-review');
       break;
     }
     case 'accept':
       if (state.status !== 'Paused' || state.pending?.kind !== 'epic-review' || event.pending_id !== state.pending.id) fail('No matching epic review.');
-      decision(state, event, 'Accepted the saved epic for slicing.'); state.epic_accepted_hash = state.epic.hash; state.phase = 'slice'; state.status = 'In Progress'; state.pending = null; break;
+      decision(state, event, 'Accepted the saved epic for slicing.'); state.epic_accepted_hash = state.epic.hash; state.status = 'In Progress'; state.pending = null; routeArchitecture(state); break;
+    case 'architecture-choice': {
+      if (state.phase !== 'architecture-choice' || state.status !== 'Paused' || event.pending_id !== state.pending?.id) fail('No matching architecture selection.');
+      if (typeof event.include !== 'boolean') fail('Architecture selection requires include true or false.');
+      decision(state, event, event.include ? 'Include Epic architecture.' : 'Skip optional Epic architecture.');
+      state.architecture_mode = event.include ? 'include' : 'skip'; state.status = 'In Progress'; state.pending = null;
+      routeArchitecture(state); break;
+    }
+    case 'repositories': {
+      // A revised proposal can replace a pending shortlist without first confirming it.
+      if (state.phase !== 'architecture-repos' || !['In Progress', 'Paused'].includes(state.status) || (state.pending && state.pending.kind !== 'repository-review')) fail('Repository selection requires the discovery stage.');
+      validateRepositories(event.repositories); prose(event.report, 'Repository report reference');
+      state.repositories = event.repositories; state.repository_report = event.report;
+      state.repository_hash = digest(JSON.stringify(event.repositories)); state.repositories_confirmed_hash = null;
+      state.pending = null; state.status = 'In Progress';
+      if (state.autonomy === 'autopilot') {
+        state.repositories_confirmed_hash = state.repository_hash; state.phase = 'architecture';
+        decision(state, event, 'Automatically selected the assessed repository set; no human confirmation.', 'automatic');
+      } else pending(state, 'Continue with this set of repositories, or adjust the list?', 'architecture', 'repository-review');
+      break;
+    }
+    case 'confirm-repositories':
+      if (state.phase !== 'architecture-repos' || state.pending?.kind !== 'repository-review' || state.status !== 'Paused' || event.pending_id !== state.pending.id) fail('No matching repository review.');
+      decision(state, event, 'Confirmed the repository set for architecture analysis.');
+      state.repositories_confirmed_hash = state.repository_hash; state.pending = null; state.status = 'In Progress'; state.phase = 'architecture'; break;
+    case 'supporting-documents':
+      active();
+      if (state.phase !== 'architecture' || state.autonomy !== 'autopilot') fail('Interactive supporting documents must be requested through the first interview question.');
+      prose(event.text, 'Supporting document evidence'); decision(state, event, event.text, 'automatic');
+      state.architecture_supporting_complete = true; break;
+    case 'architecture': {
+      active();
+      if (state.phase !== 'architecture' || !state.repository_hash || state.repository_hash !== state.repositories_confirmed_hash) fail('Confirm repositories before architecture design.');
+      if (!state.architecture_supporting_complete) fail('Complete supporting-document intake before saving architecture.');
+      validateArchitecture(event.input);
+      if (!isDeepStrictEqual(event.input.repositories, state.repositories)) fail('Architecture repositories must match the confirmed set.');
+      state.architecture_input = event.input; state.architecture = event.artifact;
+      state.architecture_epic_hash = architectureFingerprint(state); state.architecture_stale = false; state.architecture_accepted_hash = null;
+      state.architecture_publication = null;
+      if (state.autonomy === 'autopilot') {
+        state.architecture_accepted_hash = event.artifact?.hash;
+        decision(state, event, 'Continue with proposed architecture under autopilot; no human design approval.', 'automatic');
+        state.phase = 'architecture-publication';
+      } else {
+        state.phase = 'architecture-review';
+        pending(state, 'Review the complete architecture. Accept it with its recorded open items, request revisions, or pause.', 'architecture-publication', 'architecture-review');
+      }
+      break;
+    }
+    case 'accept-architecture':
+      if (state.phase !== 'architecture-review' || state.status !== 'Paused' || state.pending?.kind !== 'architecture-review' || event.pending_id !== state.pending.id) fail('No matching architecture review.');
+      decision(state, event, 'Accepted the complete architecture with its recorded constraints and open items.');
+      state.architecture_accepted_hash = state.architecture.hash; state.pending = null; state.status = 'In Progress'; state.phase = 'architecture-publication'; break;
+    case 'architecture-publication': {
+      active();
+      if (state.autonomy === 'autopilot') fail('Autopilot stays local.');
+      if (state.phase !== 'architecture-publication' || !architectureIsAccepted(state)) fail('Accept architecture before publication.');
+      if (!['intent', 'published', 'failed', 'uncertain', 'linked', 'link-failed', 'declined'].includes(event.outcome)) fail('Unknown architecture publication outcome.');
+      prose(event.text, 'Publication evidence');
+      const previousPublication = state.architecture_publication;
+      if (!['intent', 'declined'].includes(event.outcome) && !previousPublication?.consent) fail('Record scoped publication consent before external operations.');
+      if (event.outcome === 'published') architectureUrl(event.url);
+      if (['linked', 'link-failed'].includes(event.outcome) && !previousPublication?.url) fail('Publish a verified page before linking.');
+      if (event.outcome === 'intent' && previousPublication && !['intent', 'declined'].includes(previousPublication.outcome)) {
+        if (previousPublication.url || !['failed', 'uncertain'].includes(previousPublication.outcome) || event.retry_after_reconciliation !== true) fail('Reconcile the existing publication result before another attempt.');
+      }
+      prose(event.reference, 'Publication authorization or observation reference');
+      decision(state, event, event.text, ['intent', 'declined'].includes(event.outcome) ? 'user' : 'policy');
+      state.architecture_publication = { ...previousPublication, outcome: event.outcome, text: event.text,
+        ...(event.outcome === 'intent' ? { consent: event.reference } : {}), ...(event.outcome === 'published' ? { url: event.url } : {}) };
+      state.publication.push({ at: new Date().toISOString(), text: event.text, reference: event.reference, scope: 'architecture', outcome: event.outcome, url: state.architecture_publication.url ?? null });
+      break;
+    }
+    case 'epic-link':
+      active();
+      if (!architectureIsAccepted(state) || state.autonomy === 'autopilot') fail('Only accepted interactive architecture can be linked.');
+      if (!state.epic || !state.architecture_publication?.url || event.url !== state.architecture_publication.url) fail('Link only the verified published architecture page to a managed Epic.');
+      decision(state, event, 'Saved the published architecture link in the Epic description.');
+      state.architecture_url = event.url;
+      if (event.artifact) { const wasAccepted = state.epic_accepted_hash === state.epic.hash; state.epic = event.artifact; if (wasAccepted) state.epic_accepted_hash = state.epic.hash; }
+      break;
+    case 'architecture-ready':
+      active(); if (state.phase !== 'architecture-publication' || !architectureIsAccepted(state)) fail('Accept architecture before continuing.');
+      finishArchitecture(state); break;
     case 'slices': {
       active(); if (state.phase !== 'slice' || !state.epic || (state.autonomy === 'interactive' && state.epic_accepted_hash !== state.epic.hash)) fail('Slices require an accepted epic or autopilot continuation.');
       validateSliceExtras(event.input);
+      validateArchitectureSlices(state, event.input);
       // A slice may be edited, but an existing ID must not silently change identity or disappear.
       if (state.slices.length && state.slices.some((old) => !event.input.slices.some((s) => s.id === old.id))) fail('Retain existing IDs; explicitly record removed slices through retire.');
-      state.slices = event.input.slices.map((slice) => ({ ...slice, artifact: event.artifacts?.[slice.id],
-        preparation: state.open_items.length || (event.input.open_items ?? []).length || (slice.open_items ?? []).length || (slice.external ?? []).length ? 'Needs refinement' : 'Prepared',
-        implementation: { status: 'Not started', run: null, dashboard: null, results: [] } }));
+      state.slices = event.input.slices.map((original) => {
+        const blockers = state.architecture && state.architecture_mode !== 'skip' ? architectureBlockers(state.architecture_input, original.architecture_phases) : [];
+        const slice = { ...original, open_items: [...new Set([...(original.open_items ?? []), ...blockers])] };
+        return { ...slice, artifact: event.artifacts?.[slice.id],
+          preparation: state.open_items.length || (event.input.open_items ?? []).length || (slice.open_items ?? []).length || (slice.external ?? []).length ? 'Needs refinement' : 'Prepared',
+          implementation: { status: 'Not started', run: null, dashboard: null, results: [] } };
+      });
       let blockedChanged = true;
       while (blockedChanged) {
         blockedChanged = false;
@@ -146,13 +263,26 @@ export function evolve(previous, event) {
       decision(state, event, `Retire ${event.slice_id}: ${event.reason}`); break;
     case 'revise': {
       requireText(event.reason, 'Revision reason');
-      if (!['epic', 'slices'].includes(event.scope) && !Array.isArray(event.scope)) fail('Revision scope must be epic, slices, or slice IDs.');
-      if (event.scope !== 'epic' && (!state.epic || (state.autonomy === 'interactive' && state.epic_accepted_hash !== state.epic.hash))) fail('Accept the epic before a slice-only revision.');
+      if (!['epic', 'slices', 'architecture', 'repositories'].includes(event.scope) && !Array.isArray(event.scope)) fail('Revision scope must be epic, architecture, repositories, slices, or slice IDs.');
+      if (!['epic', 'architecture', 'repositories'].includes(event.scope) && (!state.epic || (state.autonomy === 'interactive' && state.epic_accepted_hash !== state.epic.hash))) fail('Accept the epic before a slice-only revision.');
+      if (['architecture', 'repositories'].includes(event.scope) && state.workflow !== 'architecture' && (!state.epic || (state.autonomy === 'interactive' && state.epic_accepted_hash !== state.epic.hash))) fail('Accept the Epic before architecture revision.');
+      if (['architecture', 'repositories'].includes(event.scope) && !state.architecture_mode) state.architecture_mode = 'include';
       if (Array.isArray(event.scope) && (!event.scope.length || event.scope.some((id) => !state.slices.some((s) => s.id === id)))) fail('Unknown affected slice.');
       if (event.sources) state.sources = sources(event.sources);
       state.revision += 1; state.status = 'In Progress'; state.pending = null; state.stop_reason = null;
       if (event.scope === 'epic') { state.epic_stale = true; state.epic_accepted_hash = null; }
       state.phase = !state.sources.some((s) => s.available && s.content.trim()) ? 'intake' : event.scope === 'epic' ? 'shape' : 'slice';
+      if (['epic', 'architecture', 'repositories'].includes(event.scope) && (state.architecture_mode || state.architecture)) {
+        state.architecture_stale = true; state.architecture_accepted_hash = null; state.architecture_url = null;
+        if (event.scope === 'epic' || event.scope === 'repositories' || !state.repositories_confirmed_hash) {
+          state.repositories_confirmed_hash = null; state.architecture_supporting_complete = false;
+          if (event.scope !== 'epic') state.phase = 'architecture-repos';
+        } else state.phase = 'architecture';
+        if (event.scope !== 'epic') state.architecture_mode = 'include';
+      }
+      if (state.workflow === 'architecture' && event.scope === 'epic') state.phase = 'architecture-repos';
+      if (!state.sources.some(source => source.available && source.content.trim())) state.phase = 'intake';
+
       const affected = new Set(Array.isArray(event.scope) ? event.scope : state.slices.map((s) => s.id));
       let grew = true;
       while (grew) { grew = false; for (const s of state.slices) if (!affected.has(s.id) && (s.hard ?? []).some((id) => affected.has(id))) { affected.add(s.id); grew = true; } }
@@ -211,6 +341,9 @@ async function checkpoint(dir, state) {
 export async function initEpicRun({ root, input }) {
   requireText(input.title, 'Title'); requireText(input.goal, 'Goal');
   if (!['interactive', 'autopilot'].includes(input.autonomy ?? 'interactive')) fail('Invalid autonomy.');
+  if (input.architecture !== undefined && !['include', 'skip'].includes(input.architecture)) fail('architecture must be include or skip.');
+  if (input.workflow !== undefined && !['epic', 'architecture'].includes(input.workflow)) fail('workflow must be epic or architecture.');
+  if (input.workflow === 'architecture' && input.architecture === 'skip') fail('Standalone architecture cannot skip architecture.');
   const sourceList = sources(input.sources ?? []);
   const manifest = JSON.parse(await readFile(new URL('../.claude-plugin/plugin.json', import.meta.url), 'utf8'));
   if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(manifest.version)) fail('Invalid plugin version.');
@@ -228,6 +361,8 @@ export async function initEpicRun({ root, input }) {
   await atomicWrite(artifactJoin(dir, 'miw-run.json'), JSON.stringify({ artifact_naming_version: 1 }));
   const state = { version: 1, artifact_naming_version: 1, plugin_version: manifest.version, run, title: input.title, goal: input.goal, autonomy: input.autonomy ?? 'interactive',
     phase: 'intake', status: 'In Progress', revision: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    workflow: input.workflow ?? 'epic', architecture_mode: input.workflow === 'architecture' ? 'include' : input.architecture ?? ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask'),
+    architecture: null, architecture_input: null, architecture_stale: false, architecture_accepted_hash: null, repositories: [],
     sources: sourceList, epic: null, overview: null, slices: [], retired: [], affected: [], graph: null, parallel_groups: [],
     open_items: [], decisions: [], history: [], events: [], pending: null, stop_reason: null, publication: [] };
   await checkpoint(dir, state); return { run, directory: dir, state };
@@ -242,7 +377,7 @@ export async function inspectEpicRun({ root, run }) {
   const state = JSON.parse(await readFile(statePath, 'utf8'));
   if (state.version !== 1 || state.run !== run) fail('Unsupported or mismatched run state.');
   const problems = [];
-  for (const item of [state.epic_stale ? null : state.epic, state.phase === 'complete' ? state.overview : null, ...state.slices.filter((s) => s.preparation !== 'Needs revision').map((s) => s.artifact)].filter(Boolean)) {
+  for (const item of [state.epic_stale ? null : state.epic, state.architecture_stale ? null : state.architecture, state.phase === 'complete' ? state.overview : null, ...state.slices.filter((s) => s.preparation !== 'Needs revision').map((s) => s.artifact)].filter(Boolean)) {
     try { if ((await artifact(dir, item.path)).hash !== item.hash) problems.push(`Changed artifact: ${item.path}`); }
     catch (error) { problems.push(`Unavailable artifact ${item.path}: ${error.message}`); }
   }
@@ -265,6 +400,19 @@ export async function updateEpicRun({ root, run, event }) {
       resolved.artifact = await artifact(dir, path.basename(output.files[0]));
       resolved.input = event.input;
     }
+    if (event.type === 'architecture') {
+      const output = await writeArchitecture(dir, event.input);
+      resolved.artifact = await artifact(dir, path.basename(output.files[0]));
+    }
+    if (event.type === 'epic-link') {
+      const old = await readFile(await within(dir, state.epic.path), 'utf8');
+      const body = linkArchitecture(old, event.url);
+      if (body === old) resolved.artifact = state.epic;
+      else {
+        const output = await writeSet(dir, 'requirement', prefix => ({ [`${prefix}.md`]: body }), { versioned: true });
+        resolved.artifact = await artifact(dir, path.basename(output.files[0]));
+      }
+    }
     if (event.type === 'slices') {
       if (state.retired.some((s) => event.input.slices.some((next) => next.id === s.id))) fail('Retired slice IDs must not be reused.');
       if (Array.isArray(state.affected) && state.affected.length && state.slices_input) {
@@ -273,11 +421,12 @@ export async function updateEpicRun({ root, run, event }) {
           if (!isDeepStrictEqual(next, old)) fail(`Unchanged slice ${old.id} was modified outside the revision scope.`);
         }
       }
-      const input = { ...event.input, source: [state.epic.path, ...state.sources.map((s) => s.reference)].join(' | '),
-        slices: event.input.slices.map((s) => ({ ...s, preparation: proposed.slices.find((slice) => slice.id === s.id).preparation, content: [s.content, ...(s.open_items?.length ? ['\n## Open items', ...s.open_items.map((text) => `- ${text}`)] : []), `\n## Parallel suitability\n\n${s.parallel.suitability}: ${s.parallel.reason}`].join('\n') })),
+      const input = { ...event.input, source: [state.epic.path, ...(state.architecture && state.architecture_mode !== 'skip' ? [state.architecture.path] : []), ...state.sources.map((s) => s.reference)].join(' | '),
+        ...(state.architecture && state.architecture_mode !== 'skip' ? { architecture: { reference: `[Architecture](<${state.architecture.path}>)`, phase_ids: state.architecture_input.phases.map(p => p.id) } } : {}),
+        slices: event.input.slices.map((s) => ({ ...s, preparation: proposed.slices.find((slice) => slice.id === s.id).preparation, content: [s.content, ...(proposed.slices.find(x => x.id === s.id).open_items?.length ? ['\n## Open items', ...proposed.slices.find(x => x.id === s.id).open_items.map((text) => `- ${text}`)] : []), `\n## Parallel suitability\n\n${s.parallel.suitability}: ${s.parallel.reason}`].join('\n') })),
         assumptions: event.input.assumptions ?? [],
         open_items: [...new Set([...state.open_items, ...(event.input.open_items ?? []),
-          ...event.input.slices.flatMap((s) => (s.open_items ?? []).map((text) => `${s.id}: ${text}`))])] };
+          ...proposed.slices.flatMap((s) => (s.open_items ?? []).map((text) => `${s.id}: ${text}`))])] };
       const output = await writeSlices(dir, input, { compact: true });
       resolved.overview = await artifact(dir, output.overview);
       resolved.artifacts = {};

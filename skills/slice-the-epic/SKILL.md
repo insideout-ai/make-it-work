@@ -56,6 +56,12 @@ On the interactive path, request exactly one fact and then stop. A brief explana
 
 Existing acceptance criteria may already reveal natural boundaries. Reuse those boundaries when they produce independently valuable slices.
 
+## Architecture context when supplied
+
+Read the supplied or explicitly linked Epic architecture document before choosing slices. Preserve its accepted key contracts, viable delivery phases, transition constraints, assumptions and unresolved items. Do not equate processing steps or architectural phases with implementation waves, or infer all-to-all dependencies across phases. Surface contradictions for architecture revision; do not silently override design decisions or promote open proposals to firm acceptance criteria.
+
+For standalone helper input, supply optional `architecture: {reference: <readable Markdown link>, phase_ids: [AP-1, ...]}` and each slice's applicable `architecture_phases` array. Under drive-the-epic, pass per-slice IDs to the controller, which supplies the current architecture reference and applies phase-scoped blockers. Put relevant uncertainties in affected slices' `open_items`; do not make unrelated work blocked by a global architectural TBD. Preserve the link and applicable constraints in every slice for later story planning.
+
 ## Choose an approach
 
 Build 2–3 tailored candidate approaches from the techniques below. An option may combine techniques when that produces a useful delivery strategy:
