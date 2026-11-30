@@ -22,7 +22,7 @@ Reject simultaneous `--architecture` and `--skip-architecture`. Map these to ini
 
 Inputs may be combined. Strip flags before resolving source paths or Jira references. Interactive is the default; `--autopilot` selects unattended stage behavior and always stays local, even if the source is a Jira ticket. Resume retains the saved mode; do not infer a change from a missing flag.
 
-Use the project root explicitly supplied by the user, otherwise the current working directory. Resolve the plugin root from this skill's directory (`../..`). Read [references/controller.md](references/controller.md) before starting. Use `scripts/epic-workflow.mjs` for initialization, checkpoints, artifact saving, and HTML updates. The controller calls the existing epic/slice writers; do not duplicate their renderers or maintain independent dashboard state.
+Use the project root explicitly supplied by the user, otherwise the current working directory. Resolve the plugin root from the exact absolute base directory supplied with this loaded skill (`../..`). Preserve that path literally; do not reconstruct it from a branch or commit suffix. Read [references/controller.md](references/controller.md) before starting. If that read fails, compare the attempted path with the supplied base directory and correct any spelling/truncation before declaring the installation unavailable. Do not substitute another installed plugin copy. Use `scripts/epic-workflow.mjs` for initialization, checkpoints, artifact saving, and HTML updates. The controller calls the existing epic/slice writers; do not duplicate their renderers or maintain independent dashboard state.
 
 ## Start or resume
 

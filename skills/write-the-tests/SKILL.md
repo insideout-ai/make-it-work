@@ -45,8 +45,13 @@ Preserve the existing baseline-failure policy: interactive standalone runs ask w
 
 After recording candidate preparation evidence and checking it, but before a
 successful handback, follow [bounded artifact quality review](../../docs/artifact-quality-review.md)
-for tests. Inspect actual prepared assertions with the spec and plan, not just
-scenario names or metadata. Refresh affected preparation evidence after local
+for tests. After saving the test files, reopen their actual contents and compare
+assertions, fixtures and mocks with the spec and plan before recording review.
+Writing a heredoc, hashing a file or remembering its draft is not inspection;
+do not claim a file was reopened without actually reading it. If no reviewer tool
+or supported discovery path is exposed, disclose that tool limitation for author
+self-review; budget or convenience is not tool unavailability. Refresh affected
+preparation evidence after local
 corrections. The worker returns the review-record path and disposition to its
 coordinator; it does not emit TESTS_PREPARED or write workflow activity itself.
 For manual-only plans, the coordinator reviews planned observations using this
