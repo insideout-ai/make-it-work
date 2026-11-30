@@ -1,7 +1,7 @@
 import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { chmod, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -34,21 +34,20 @@ function stateMarkdown(phase = 'final-approval', status = 'In Progress', marked 
   return `# Workflow state — DEMO\n\n\`\`\`\n${Object.entries(fields).map(([key, value]) => `${key}: ${value}`).join('\n')}\n\`\`\`\n\n## Known regressions\n\nNone\n\n## Decided findings\n\nNone\n\n## Context discoveries\n\nNone\n\n## Audit log\n\n| # | Time | From | To | Outcome / reason |\n| --- | --- | --- | --- | --- |\n| 1 | 2026-01-01T10:00:00Z | final-sync | final-approval | ready |\n`;
 }
 
-async function fixture(t, { dashboard = false, qualified = false, marked = false, initial = {}, setup } = {}) {
-  const root = await mkdtemp(artifactJoin(os.tmpdir(), 'delivery-test-'));
-  t.after(() => rm(root, { recursive: true, force: true }));
+async function fixture(t, { dashboard = false, qualified = false, marked = false, initial = {}, setup, ignore = 'make-it-work/\n', artifactLayout = 'external' } = {}) {
+  const workspace = await mkdtemp(artifactJoin(os.tmpdir(), 'delivery-test-'));
+  let root = workspace;
+  t.after(() => rm(workspace, { recursive: true, force: true }));
   const prepareBin = artifactJoin(root, 'prepare-bin');
   await mkdir(prepareBin);
   await writeFile(artifactJoin(prepareBin, 'gh'), '#!/bin/sh\ncase "$1" in --version|auth) exit 0;; esac\nif [ "$1 $2" = "pr list" ]; then echo "[]"; exit 0; fi\nexit 91\n', { mode: 0o755 });
-  fixtureEnvs.set(root, { ...process.env, PATH: `${prepareBin}:${process.env.PATH}` });
-  t.after(() => fixtureEnvs.delete(root));
   const repo = artifactJoin(root, 'service');
   const bare = artifactJoin(root, 'remote.git');
   await mkdir(repo);
   git(root, 'init', '-q', '--bare', bare);
   git(repo, 'init', '-q');
   git(repo, 'branch', '-m', 'main');
-  await writeFile(artifactJoin(repo, '.gitignore'), 'make-it-work/\n');
+  if (ignore !== null) await writeFile(artifactJoin(repo, '.gitignore'), ignore);
   await writeFile(artifactJoin(repo, 'code.txt'), 'before\n');
   for (const [file, text] of Object.entries(initial)) await writeFile(path.join(repo, file), text);
   git(repo, 'add', '.');
@@ -59,6 +58,13 @@ async function fixture(t, { dashboard = false, qualified = false, marked = false
   git(repo, 'config', 'url.' + bare + '.insteadOf', 'https://github.com/example/service.git');
   git(repo, 'remote', 'set-url', 'origin', 'https://github.com/example/service.git');
   await writeFile(artifactJoin(repo, 'code.txt'), 'after\n');
+  if (artifactLayout === 'private') {
+    root = path.join(repo, '.claude', 'miw-sessions', 'delivery');
+    const exclude = path.resolve(repo, git(repo, 'rev-parse', '--git-path', 'info/exclude'));
+    await writeFile(exclude, `${await readFile(exclude, 'utf8')}\n/.claude/miw-sessions/delivery/\n`);
+  } else if (artifactLayout === 'legacy') root = repo;
+  fixtureEnvs.set(root, { ...process.env, PATH: `${prepareBin}:${process.env.PATH}` });
+  t.after(() => fixtureEnvs.delete(root));
   const artifacts = artifactJoin(root, 'make-it-work', 'DEMO');
   await mkdir(artifacts, { recursive: true });
   if (marked) await writeFile(path.join(artifacts, 'miw-run.json'), '{"artifact_naming_version":1}');
@@ -81,14 +87,14 @@ async function fixture(t, { dashboard = false, qualified = false, marked = false
     ] } : {}),
     ui_verification: { status: 'not-applicable', note: 'No UI changes' },
   });
-  const extraRepos = await setup?.({ root, repo, state, artifacts, draft }) ?? [];
+  const extraRepos = await setup?.({ root, workspace, repo, state, artifacts, draft }) ?? [];
   const built = cli(packageCli, 'build', root, state, ['--draft', draft, '--repo', repo, ...extraRepos.flatMap(item => ['--repo', item])]);
   cli(packageCli, 'approve', root, state, ['--hash', built.sha256]);
   await writeFile(state, stateMarkdown('complete', 'Complete', marked) + '| 2 | 2026-01-01T10:01:00Z | final-approval | complete | Implementation complete |\n');
   // Optional delivery starts after terminal feedback has been collected.
   await writeFeedback(state, { sessionReview: { version: 2, status: 'pending', context: ['Available conversation reviewed'], findings: [], userInput: [], limitations: ['Browser behavior unverified'] } });
   if (dashboard) await generateDashboard(state);
-  return { root, repo, bare, state, artifacts };
+  return { root, workspace, repo, bare, state, artifacts };
 }
 
 async function select(f, repos, draft = { commit_message: 'DEMO: Selected changes', pr_title: 'DEMO: Selected changes', pr_description: 'Deliver the explicitly selected changes.' }) {
@@ -105,7 +111,7 @@ async function mockDelivery(f) {
   await writeFile(gh, '#!/bin/sh\nif [ "$1" = "--version" ] || [ "$1" = "auth" ]; then exit 0; fi\nprintf "%s\\n" "$*" >> "$GH_LOG"\nif [ "$2" = "list" ]; then echo "[]"; exit 0; fi\nif [ "$4" = "example/service-two" ] && [ "$FAIL_SECOND" = "1" ]; then echo "temporary PR failure" >&2; exit 1; fi\necho "https://github.com/$4/pull/7"\n');
   await chmod(gh, 0o755);
   for (const name of ['service', 'service-two']) {
-    const repo = artifactJoin(f.root, name);
+    const repo = artifactJoin(f.workspace ?? f.root, name);
     if (!await stat(repo).catch(error => { if (error.code === 'ENOENT') return null; throw error; })) continue;
     git(repo, 'config', 'user.name', 'Test'); git(repo, 'config', 'user.email', 'test@example.test');
   }
@@ -144,6 +150,79 @@ async function legacyPrepared(f, prepared) {
   progress.plan_sha256 = sha256;
   await writeFile(progressFile, JSON.stringify(progress));
   return { ...prepared, sha256 };
+}
+
+async function sourceSnapshot(repo) {
+  const index = path.resolve(repo, git(repo, 'rev-parse', '--git-path', 'index'));
+  return {
+    head: git(repo, 'rev-parse', 'HEAD'),
+    status: git(repo, 'status', '--porcelain=v1', '--untracked-files=all'),
+    diff: git(repo, 'diff', '--binary', 'HEAD'),
+    index: (await readFile(index)).toString('base64'),
+    ignore: await readFile(path.join(repo, '.gitignore'), 'utf8').catch(error => { if (error.code === 'ENOENT') return null; throw error; }),
+  };
+}
+
+for (const artifactLayout of ['external', 'private']) {
+  test(`${artifactLayout} artifacts do not add product ignore rules or invalidate approved multi-worktree delivery`, async t => {
+    let second;
+    const f = await fixture(t, {
+      artifactLayout, ignore: null, marked: artifactLayout === 'private',
+      setup: async ({ workspace, repo }) => {
+        second = path.join(workspace, 'service-two');
+        git(repo, 'worktree', 'add', '-qb', 'DEMO-two', second, 'HEAD');
+        await writeFile(path.join(second, 'code.txt'), 'second change\n');
+        return [second];
+      },
+    });
+    const env = await mockDelivery(f);
+    const repos = [f.repo, second];
+    const before = await Promise.all(repos.map(sourceSnapshot));
+    const authorityPaths = ['final-package.json', 'final-approval.json', 'final-draft.json'].map(name => artifactJoin(f.artifacts, `DEMO-${name}`));
+    const authority = await Promise.all(authorityPaths.map(file => readFile(file, 'utf8')));
+    const prepared = cli(deliveryCli, 'prepare', f.root, f.state);
+    const repeated = cli(deliveryCli, 'prepare', f.root, f.state);
+    assert.equal(repeated.sha256, prepared.sha256);
+    assert.deepEqual(await Promise.all(repos.map(sourceSnapshot)), before);
+    assert.deepEqual(await Promise.all(authorityPaths.map(file => readFile(file, 'utf8'))), authority);
+    const delivered = cli(deliveryCli, 'run', f.root, f.state, ['--hash', prepared.sha256], env);
+    assert.equal(delivered.delivered, true);
+    assert.equal(cli(deliveryCli, 'run', f.root, f.state, ['--hash', prepared.sha256], env).delivered, true);
+    assert.equal(git(f.repo, 'show', 'HEAD:code.txt'), 'after');
+    assert.equal(git(second, 'show', 'HEAD:code.txt'), 'second change');
+    for (const repo of repos) await assert.rejects(readFile(path.join(repo, '.gitignore')), { code: 'ENOENT' });
+  });
+}
+
+test('protected legacy artifact storage preserves source and approval through preparation', async t => {
+  const f = await fixture(t, { artifactLayout: 'legacy' });
+  const before = await sourceSnapshot(f.repo);
+  const approval = await readFile(artifactJoin(f.artifacts, 'DEMO-final-approval.json'), 'utf8');
+  const prepared = cli(deliveryCli, 'prepare', f.root, f.state);
+  assert.equal(cli(deliveryCli, 'prepare', f.root, f.state).sha256, prepared.sha256);
+  assert.deepEqual(await sourceSnapshot(f.repo), before);
+  assert.equal(await readFile(artifactJoin(f.artifacts, 'DEMO-final-approval.json'), 'utf8'), approval);
+});
+
+for (const artifactLayout of ['legacy', 'private']) {
+  for (const preparedBefore of [false, true]) {
+    test(`missing ${artifactLayout} artifact protection preserves ${preparedBefore ? 'saved' : 'absent'} delivery records`, async t => {
+      const f = await fixture(t, { artifactLayout, ignore: artifactLayout === 'private' ? null : 'make-it-work/\n' });
+      if (preparedBefore) cli(deliveryCli, 'prepare', f.root, f.state);
+      const records = [...(preparedBefore ? ['delivery-plan.json', 'delivery-progress.json'] : []), 'final-package.json', 'final-approval.json'].map(name => artifactJoin(f.artifacts, `DEMO-${name}`));
+      const beforeRecords = await Promise.all(records.map(file => readFile(file, 'utf8')));
+      const beforeFiles = await readdir(f.artifacts);
+      const protection = artifactLayout === 'legacy' ? path.join(f.repo, '.gitignore')
+        : path.resolve(f.repo, git(f.repo, 'rev-parse', '--git-path', 'info/exclude'));
+      await writeFile(protection, '# Protection removed outside preparation\n');
+      const before = await sourceSnapshot(f.repo);
+      assert.throws(() => cli(deliveryCli, 'prepare', f.root, f.state), /protection is missing|no longer ignored/);
+      assert.deepEqual(await sourceSnapshot(f.repo), before);
+      assert.deepEqual(await Promise.all(records.map(file => readFile(file, 'utf8'))), beforeRecords);
+      assert.equal(await readFile(protection, 'utf8'), '# Protection removed outside preparation\n');
+      assert.deepEqual(await readdir(f.artifacts), beforeFiles);
+    });
+  }
 }
 
 test('delivery refuses changed content before any commit', async (t) => {
