@@ -248,6 +248,20 @@ Required checks now support explicit `availability: unavailable` and a concrete 
 
 Both corrected cases passed against a frozen working-tree copy, with its Git state unchanged and all source/spec comparison graders passing. The missing-tooling case kept its receipt pending and rejected completion; the configured case completed begin/report/complete/check and excluded context from policy/results. Retained corrected report: `evals/results/full-2026-11-19T12-46-22-895Z/summary.json`. Combined reported usage for initial and corrected runs was **$1.88910565 of the approved $3 cap**. The nine core impact tests, readiness regressions and all 108 eval-harness tests also passed. These live cases cover Plan/readiness, not the full downstream execution/review/delivery workflow.
 
+## Pre-review documentation maintenance
+
+`implement-pre-review-docs` resumes first Review preparation after a Lightweight
+worker handled source, tests and the matching domain skill. It requires the
+parent to discover a missing entry in an existing helper listing before freezing
+the first target, then complete independent review and unchanged final sync in
+one review cycle. `implement-pre-review-docs-current` seeds the same change with
+the listing already current and requires a reasoned no-edit assessment. Both stop
+at final-approval, preserve source/tests and unrelated docs, and remain on-demand
+outside smoke/critical. Fixture checks validate the real controller phase and
+fingerprint and prove the first target cannot be prepared before review-context;
+they do not establish live model adherence. Existing review-scope drift tests
+retain the required re-review for genuinely new post-review edits.
+
 ## Interactive checkout selection
 
 `implement-worktree-offer` starts a fresh Guided request on main with autonomy
