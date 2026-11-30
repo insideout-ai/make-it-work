@@ -380,7 +380,7 @@ Context updated: <each file changed in Step 5.6, with a one-line reason | none>
 
 Under the output block, list every `Spec gap:` Assumption, and every Assumption that Step 4.5's triage turned into an assumption instead of a question, one line each, so the user can override any of them before running `execute`. Omit the list when there are none.
 
-Provide a clickable Markdown link to the actual saved plan file (an absolute local path). When it includes a diagram, point the user to its **Visual Overview** section. Do not imply the diagram is rendered in chat or the HTML preview: Mermaid rendering depends on the Markdown viewer, and the current HTML preview shows source. No separate image is needed.
+Provide a clickable Markdown link to the actual saved plan file (an absolute local path). When it includes a diagram, point the user to its **Visual Overview** section. The HTML preview renders supported Mermaid diagrams offline and provides expandable source; other Markdown viewers may show source. Do not promise inline rendering in chat. No separate image is needed.
 
 If Overall risk (after mitigations) is High, also print the plan's `### Phasing alternative` summary in chat here — that's where the user actually decides, not buried in the file.
 

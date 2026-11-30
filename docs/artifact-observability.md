@@ -23,6 +23,16 @@ formatted reader page in a new tab. Each preview includes **Back to dashboard**
 and **Open original** links. Headings, tables, lists, and code blocks render
 offline, including when the dashboard is opened directly through `file://`.
 
+Fenced `mermaid` blocks render as diagrams offline, with expandable **Diagram
+source**. Wide diagrams scroll horizontally to preserve readable labels; the
+reader uses additional page width when diagrams are present. Invalid or unsupported
+diagrams show a message and retain visible source. Source is also available when
+JavaScript is disabled. The bundled Mermaid tiny build supports flowcharts and
+sequences, but excludes architecture/mindmap syntax, KaTeX and ELK; use flowcharts
+for architecture overviews. Only previews containing diagrams embed the renderer.
+The preview permits hash-authorized bundled scripts, locks Mermaid configuration
+against document overrides, and blocks network connections and remote images.
+
 Dashboard generation refreshes these derived `<original>.md.preview.html` files
 alongside the source documents; the original contents and state references stay
 unchanged. Existing dashboards gain previews on their next regeneration. Missing

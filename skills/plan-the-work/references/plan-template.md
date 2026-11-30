@@ -16,7 +16,7 @@ Template for `plan-the-work`'s `### Plan structure` step. Reproduce this exact s
 
 When it helps explain the change, include one compact fenced `mermaid` diagram with a short plain-language explanation. Choose a flow, sequence, architecture, or before/after diagram to clarify the relevant behavior, interactions or dependencies. Use plain-language labels and distinguish existing behavior from proposed changes where relevant. The written plan must remain understandable without rendering the diagram. For a simple change where a visual adds no clarity, write `None — <brief reason>`.
 
-Keep the Mermaid source directly in this section; do not generate images, separate diagram files, or install rendering tools. Rendering depends on the Markdown viewer; the HTML preview shows Mermaid source.
+Keep the Mermaid source directly in this section; do not generate images, separate diagram files, or install rendering tools. The HTML preview renders supported Mermaid diagrams offline with expandable source; other Markdown viewers may show source.
 
 ## Execution Status
 

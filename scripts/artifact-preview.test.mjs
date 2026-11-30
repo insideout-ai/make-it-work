@@ -141,3 +141,33 @@ test('honors versioned miw artifact naming without duplicate prefixes', async (t
   assert.match(custom, /href="miw-custom.md.preview.html"/);
   assert.match(await readFile(path.join(directory, 'miw-custom.md.preview.html'), 'utf8'), /href="custom.md">Open original/);
 });
+
+test('Mermaid previews embed exact hash-authorized scripts and preserve escaped source', async () => {
+  const { createHash } = await import('node:crypto');
+  const { Script } = await import('node:vm');
+  const source = 'flowchart LR\n  A["$& </script><script>alert(1)</script>"] --> B["Save"]';
+  const html = renderArtifactPreview('```mermaid\n' + source + '\n```\n\n```js\nconst value = 1;\n```', options);
+  assert.match(html, /<details open><summary>Diagram source/);
+  assert.match(html, /&lt;\/script&gt;&lt;script&gt;alert/);
+  assert.match(html, /class="language-js"/);
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+  assert.equal(scripts.length, 2);
+  for (const script of scripts) {
+    const hash = createHash('sha256').update(script).digest('base64');
+    assert.ok(html.includes(`'sha256-${hash}'`));
+    new Script(script);
+  }
+  const bundle = await readFile(new URL('./vendor/mermaid/mermaid.tiny.txt', import.meta.url), 'utf8');
+  assert.equal(scripts[0], bundle.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--'));
+  assert.doesNotMatch(html, /<script[^>]+src=|script-src[^;]*(?:unsafe-inline|unsafe-eval)/);
+  assert.match(scripts[1], /securityLevel: 'strict'/);
+  assert.match(scripts[1], /Object.keys\(mermaid.mermaidAPI.getConfig\(\)\)/);
+});
+
+test('multiple diagrams each retain source and ordinary previews embed no runtime', () => {
+  const html = renderArtifactPreview('```mermaid\nflowchart LR\n A --> B\n```\n\n```mermaid\ninvalid\n```', options);
+  assert.equal((html.match(/<figure class="diagram">/g) ?? []).length, 2);
+  assert.equal((html.match(/<script>/g) ?? []).length, 2);
+  const ordinary = renderArtifactPreview('```text\nmermaid\n```', options);
+  assert.doesNotMatch(ordinary, /<script>|script-src|<figure/);
+});

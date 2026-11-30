@@ -576,7 +576,7 @@ Both dashboards show the run's starting plugin version and optional context snap
 
 The current repository and future releases are available under the [MIT License](LICENSE), copyright 2026 InsideOut AI. Individuals and organizations may use, fork, copy, modify, merge, publish, distribute, sublicense, and sell copies, including in closed-source commercial products. There is no trial limit or subscription fee for MIT-licensed versions.
 
-Include InsideOut AI’s copyright notice and the MIT permission notice in all copies or substantial portions. No additional promotional credit is required, and modifications do not have to be published as open source. The software is provided “as is,” without warranty, as stated in the license. Third-party material retains its applicable licenses and notices, including the [vendored Marked notices](scripts/vendor/marked/LICENSE.md).
+Include InsideOut AI’s copyright notice and the MIT permission notice in all copies or substantial portions. No additional promotional credit is required, and modifications do not have to be published as open source. The software is provided “as is,” without warranty, as stated in the license. Third-party material retains its applicable licenses and notices, including the [vendored Marked notices](scripts/vendor/marked/LICENSE.md) and [Mermaid notices](scripts/vendor/mermaid/THIRD_PARTY_NOTICES.txt).
 
 ### Previously published versions and existing agreements
 

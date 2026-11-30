@@ -1,0 +1,52 @@
+(async () => {
+  const figures = document.querySelectorAll('.diagram');
+  try {
+    // Lock all site settings against frontmatter and init directives, including
+    // nested diagram settings. Diagram content never supplies executable code.
+    const secure = [...new Set([...Object.keys(mermaid.mermaidAPI.getConfig()), 'secure'])];
+    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', secure,
+      suppressErrorRendering: true, maxTextSize: 50000, maxEdges: 500,
+      htmlLabels: false, theme: 'base',
+      themeVariables: { fontFamily: 'Arial, sans-serif', fontSize: '16px',
+        primaryColor: '#edf5fc', primaryTextColor: '#1a1a1a',
+        primaryBorderColor: '#6d95b5', lineColor: '#596773' },
+      flowchart: { htmlLabels: false, useMaxWidth: false } });
+    for (const [index, figure] of [...figures].entries()) {
+      const source = figure.querySelector('details');
+      const status = figure.querySelector('.diagram-status');
+      const output = figure.querySelector('.diagram-output');
+      try {
+        const { svg } = await mermaid.render(`miw-diagram-${index}`, source.querySelector('code').textContent);
+        // Keep the preview SVG-only even if a diagram type emits rich labels.
+        // Links and embedded content are unnecessary in a read-only overview.
+        const document = new DOMParser().parseFromString(svg, 'image/svg+xml');
+        const root = document.documentElement;
+        if (root.localName !== 'svg') throw new Error('Invalid SVG');
+        for (const element of [...root.querySelectorAll('*')]) {
+          if (element.namespaceURI !== 'http://www.w3.org/2000/svg' ||
+              ['script', 'foreignObject', 'image', 'use', 'a', 'animate', 'animateTransform', 'set'].includes(element.localName)) {
+            element.remove();
+            continue;
+          }
+          for (const attribute of [...element.attributes]) {
+            if (/^on/i.test(attribute.name) || /href$/i.test(attribute.name)) element.removeAttributeNode(attribute);
+          }
+        }
+        output.replaceChildren(window.document.importNode(root, true));
+        output.hidden = false;
+        status.hidden = true;
+        source.open = false;
+      } catch {
+        output.replaceChildren();
+        output.hidden = true;
+        status.textContent = 'Diagram could not be rendered. View the source below.';
+        source.open = true;
+      }
+    }
+  } catch {
+    for (const figure of figures) {
+      figure.querySelector('.diagram-status').textContent = 'Diagram could not be rendered. View the source below.';
+      figure.querySelector('details').open = true;
+    }
+  }
+})();
