@@ -1,6 +1,6 @@
 ---
 name: feedback-on-session
-description: Collect feedback on a current or supplied make-it-work session, or explicitly review transcripts and/or feedback Markdown as a maintainer to assess issues, fix risks, and decisions. Does not implement fixes.
+description: Collect session feedback, analyze supplied transcripts or reports as a maintainer, or recommend next actions from the accumulated findings ledger. Does not implement fixes.
 ---
 
 # Feedback on session
@@ -13,7 +13,12 @@ Usage: `/make-it-work:feedback-on-session [transcript path or pasted transcript]
 
 The default standalone collection and automatic `implement` integration below retain their existing behavior. A supplied transcript alone does not select maintainer review.
 
-For `/make-it-work:feedback-on-session --maintainer-review <input...>`, or an explicit request to assess supplied transcripts and/or feedback files as a maintainer and decide which workflow fixes to pursue, follow [maintainer review](references/maintainer-review.md) **instead of** the collection procedure below. Inputs may be transcript JSONL/text/Markdown, feedback Markdown, or any combination, supplied as files or pasted content. Maintainer review saves a repository findings ledger, prepares plain-language follow-up questions for the session's user when material gaps remain (it never sends them), and prepares plans only after explicit fix decisions; it does not run automatically after `implement`.
+Use these separate maintainer operations **instead of** the collection procedure below:
+
+- `/make-it-work:feedback-on-session --maintainer-review <input...>` analyzes supplied transcripts and/or feedback files and merges findings into the repository ledger. Retain candidate remedies and fix risks, but do not rank work, ask for fix selections, or automatically prepare plans.
+- `/make-it-work:feedback-on-session --recommend` prioritizes the existing ledger without requiring a transcript. It presents an explained shortlist and asks for explicit decisions; it does not implement them.
+
+Follow [maintainer analysis, recommendations and decisions](references/maintainer-review.md) for either operation and for explicit natural-language requests for the same work. Inputs to analysis may be JSONL/text/Markdown or pasted evidence. `--recommend` is standalone: if combined with `--maintainer-review` or analysis inputs, explain the separate commands and request separation without performing either. Neither operation runs automatically after `implement`. Preparing selected plans requires a separate explicit request; supplied decisions alone are recorded without automatically planning.
 
 ## Feedback collection (existing default)
 
