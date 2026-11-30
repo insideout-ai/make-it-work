@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { escapeHtml as escape, renderWorkflowHeader, WORKFLOW_STYLES, WORKFLOW_TIMESTAMPS } from './lib/workflow-dashboard.mjs';
+import { epicAuditMessage, epicDecisionMessage, auditLink } from './lib/audit-presentation.mjs';
 
 const logo = readFileSync(new URL('../skills/implement/assets/insideout-ai-logo-base64.txt', import.meta.url), 'utf8').trim();
 const localLink = (artifact, label) => artifact
@@ -34,6 +35,7 @@ const EPIC_STYLES = `
   .audit-table td { overflow-wrap: anywhere; }
   .audit-table { min-width: 700px; }
   .audit-table td { vertical-align: top; }
+  .audit-table td:last-child { min-width: 360px; }
   .audit-table .ts { white-space: nowrap; }
   .audit-table th:nth-child(3), .audit-table td:nth-child(3),
   .audit-table th:nth-child(4), .audit-table td:nth-child(4) {
@@ -45,7 +47,7 @@ const EPIC_STYLES = `
   .status-options { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; list-style: none; padding: 0; margin: 0.25rem 0; }
   .current-activity .phase-activity { font-size: inherit; }
   .current-activity .activity-updated { margin: 0.2rem 0 0; }
-  footer { margin: 1rem 0; font-size: 0.75rem; color: #888; overflow-wrap: anywhere; }
+  footer { margin: 1rem 0; font-size: 0.75rem; color: #596773; overflow-wrap: anywhere; }
   @media (max-width: 540px) {
     .artifact-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   }
@@ -96,7 +98,7 @@ function renderAudit(state) {
     const matching = eventId ? decisions.filter((d) => d.id === eventId) : [];
     matching.forEach((d) => consumed.add(d));
     return { at: h.at, from: state.history[i - 1]?.phase ?? 'intake', to: h.phase,
-      outcome: `${h.event}: ${h.status}${h.detail && !matching.some((d) => d.text === h.detail) ? ` — ${h.detail}` : ''}`, decisions: matching };
+      outcome: epicAuditMessage(h, matching.some((d) => d.text === h.detail)), decisions: matching };
   });
   // Legacy decisions without an event link retain their own captured time and provenance.
   for (const d of decisions) if (!consumed.has(d)) entries.push({ at: d.at, from: d.phase, to: d.phase, outcome: 'Decision recorded', decisions: [d] });
@@ -110,7 +112,7 @@ function renderAudit(state) {
     <thead><tr><th>#</th><th>Time</th><th>From</th><th>To</th><th>Outcome / reason</th></tr></thead><tbody>
     ${entries.map((e, i) => `<tr><td>${entries.length - i}</td><td>${e.at ? timestamp(e.at) : 'Not captured'}</td>
       <td>${escape(phaseLabel(e.from))}</td><td>${escape(phaseLabel(e.to))}</td><td>${escape(e.outcome)}
-      ${e.decisions.map((d) => `<div class="audit-decision"><strong>Decision:</strong> ${escape(d.text)}<small>Source: ${escape(d.source)} · Scope: ${escape(Array.isArray(d.scope) ? d.scope.join(', ') : d.scope ?? 'epic')}${d.reference ? ` · Reference: ${escape(d.reference)}` : ''}</small></div>`).join('')}
+      ${e.decisions.map((d) => `<div class="audit-decision">${escape(epicDecisionMessage(d))}${d.reference ? ` <small>${auditLink(d.reference, 'View decision details', state.run) || escape(d.reference)}</small>` : ''}</div>`).join('')}
       </td></tr>`).join('')}
     </tbody></table></div>`;
 }

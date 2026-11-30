@@ -79,8 +79,11 @@ test('manual-only plans are exempt preparation, never a manual verification pass
   const f = await fixture(t), plan = f.plan.replace('| Unit |', '| Manual |');
   await writeFile(f.file, plan);
   const input = { version: 1, plan_hash: planHash(plan), status: 'not-applicable', entries: [{ scenario: f.entry.scenario, repo: 'app', step: 1, kind: 'manual', result: 'exempt', reason: 'Explicit manual policy' }] };
-  await recordPreparation(f.file, input);
+  const saved = await recordPreparation(f.file, input);
   assert.equal((await checkPreparation(f.file)).status, 'not-applicable');
+  const opening = (await readFile(saved.report, 'utf8')).split('## Preparation details')[0];
+  assert.match(opening, /planned verification is manual/);
+  assert.match(opening, /not yet verified/);
   assert.throws(() => validatePreparation({ ...input, entries: [{ ...input.entries[0], result: 'pass' }] }, plan), /never a verification pass/);
 });
 
@@ -95,8 +98,36 @@ test('an accepted baseline failure remains explicitly failed and needs a decisio
   const f = await fixture(t);
   const entry = { ...f.entry, kind: 'regression', result: 'accepted-failure' };
   assert.throws(() => validatePreparation({ ...f.input, entries: [entry] }, f.plan), /decision/);
-  await recordPreparation(f.file, { ...f.input, entries: [{ ...entry, decision: 'User accepted unrelated baseline failure in chat' }] });
+  const saved = await recordPreparation(f.file, { ...f.input, entries: [{ ...entry, decision: 'User accepted unrelated baseline failure in chat' }] });
   assert.equal((await checkPreparation(f.file)).entries[0].result, 'accepted-failure');
+  const opening = (await readFile(saved.report, 'utf8')).split('## Preparation details')[0];
+  assert.match(opening, /Known failing regression baselines/);
+  assert.match(opening, /User accepted unrelated baseline failure in chat/);
+  assert.match(opening, /not final acceptance results/);
+});
+
+test('preparation openings disclose the meaning of each recorded result without changing evidence', async t => {
+  const f = await fixture(t);
+  const cases = [
+    ['pass', 'ready', /Passing checks recorded during preparation/],
+    ['expected-red', 'ready', /planned behavior is not implemented yet/],
+    ['not-run', 'ready', /Checks not run/],
+    ['fail', 'blocked', /Test preparation is blocked/],
+  ];
+  for (const [result, status, expected] of cases) {
+    const entries = [{ ...f.entry, result, reason: 'Recorded observation for this scenario' }];
+    const saved = await recordPreparation(f.file, { ...f.input, status, entries });
+    const stored = JSON.parse(await readFile(saved.file, 'utf8'));
+    assert.equal(stored.status, status);
+    assert.deepEqual(stored.entries, entries);
+    const report = await readFile(saved.report, 'utf8');
+    const opening = report.split('## Preparation details')[0];
+    assert.match(opening, expected);
+    assert.match(opening, /not final acceptance results/);
+    assert.ok(report.includes(f.entry.command));
+    assert.ok(report.includes(f.entry.evidence));
+    assert.equal(await readFile(f.file, 'utf8'), f.plan);
+  }
 });
 
 test('marked runs can prepare an existing legacy-named plan and discover its prefixed reports', async t => {

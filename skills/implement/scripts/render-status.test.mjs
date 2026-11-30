@@ -21,6 +21,54 @@ import { FEEDBACK_EMAIL_URL, FEEDBACK_SHARING_REMINDER } from '../../../scripts/
 import { noteCell } from './audit-notes.mjs';
 import { createPendingInput } from './pending-input.mjs';
 
+test('audit messages summarize evidence-heavy results while retaining complete saved diagnoses and limitations', () => {
+  const cases = [
+    ['result', 'fix-diagnosis-1', 'Step 3, fix attempt 2: Permission check missing; cause: Incorrect branch; next: Validate the caller; expected: Unauthorized calls fail; previous result: First attempt missed a caller', 'make-it-work/DEMO/DEMO-plan.md.execution.json#attempt-2; test evidence', /Fix attempt 2 for step 3: Permission check missing\. Next: Validate the caller\./, /View diagnosis/],
+    ['result', 'lightweight-diagnosis-1', 'Lightweight fix round 1 diagnosis: F1: Permission check missing; cause: Incorrect branch; next: Validate the caller', 'make-it-work/DEMO/DEMO-lightweight.md#fix-round-1; review.md', /Fix round 1: Permission check missing\./, /href="DEMO-lightweight.md#fix-round-1"/],
+    ['result', 'lightweight-diagnosis-2', 'Lightweight fix round 2 diagnosis: F1: First issue; cause: One cause; next: First fix; F2: Second issue; cause: Other cause; next: Second fix', 'make-it-work/DEMO/DEMO-lightweight.md#fix-round-2; review.md', /Fix round 2: 2 issues diagnosed\./, /View diagnosis/],
+    ['interruption', 'lost-review:1', 'The review agent for cycle 2, dispatched 2026-01-01T10:00:00Z, ended without a report or handoff; review must run again', 'DEMO-review-target-2.json', /Review round 2 ended without a report\. Review must run again\./, /Review round 2/],
+    ['result', 'guardrail-stop:1', 'Guardrail stop. Steps: 3. Stopped at: 2026-01-01T10:00:00.000Z. Requirement needs clarification.', 'make-it-work/DEMO/DEMO-plan.md.execution.json#stop-1', /Execution stopped at step 3: Requirement needs clarification\./, /View stop details/],
+    ['result', 'guardrail-resolve:1', 'Guardrail resolved with user guidance via chat. Resolved at: 2026-01-01T10:01:00Z. Reject unauthorized callers.', 'make-it-work/DEMO/DEMO-plan.md.execution.json#stop-1', /Execution stop resolved with your guidance: Reject unauthorized callers\./, /View resolution details/],
+    ['result', 'cost-result:1', 'Estimated implementation cost: ~$0.42 (partial)', 'implementation-cost.json', /Estimated cost: ~\$0.42 \(partial\)\./, /View cost details/],
+    ['result', 'cost-result:2', 'Implementation cost unavailable: No current saved transcript archive is available.', 'implementation-cost.json', /Implementation cost unavailable: No current saved transcript archive is available\./, /View cost details/],
+    ['result', 'time-breakdown:execute:1', 'Execute time breakdown (elapsed estimate): 12m 0s total — coding 10m 0s; tests/verification 2m 0s', 'time-breakdown-execute-1.json', /Implementation time: about 12m 0s \(elapsed estimate\)\./, /View timing details/],
+    ['result', 'feedback-archive-unavailable:1', 'Local transcript ZIP unavailable (ENOSPC); feedback report remains saved', 'workflow-feedback.md', /Session archive unavailable: there was not enough disk space\. Feedback remains saved\./, /Read feedback/],
+  ];
+  for (const [kind, id, text, reference, summary, details] of cases) {
+    const state = parseState(stateMarkdown({ rows: [['2026-01-01T10:00:00Z', 'context-check', 'context-check', noteCell({ kind, id, text, reference })]] }));
+    const original = JSON.stringify(state);
+    const html = renderStatus({ state, template: '{{AUDIT_ROWS}}', logoBase64: '' });
+    assert.match(html, summary, id);
+    assert.match(html, details, id);
+    assert.doesNotMatch(html, /; cause:|; expected:|Stopped at:|; evidence:|dispatched 2026|ARCHIVE_FAILED|ENOSPC/, id);
+    assert.equal(JSON.stringify(state), original, id);
+    assert.ok(state.audit[0].outcome.includes(text));
+  }
+});
+
+test('audit readiness keeps limitations visible while selection and long rationale stay in the existing report', () => {
+  const selection = [{ Repo: 'web', Behavior: 'Customer export', Tests: 'export tests', 'Why these tests': 'Long selection rationale '.repeat(50), 'Selection evidence': 'test map', Result: 'passed selected tests', Limitations: 'Payment integration was not checked' }];
+  const note = noteCell({ kind: 'result', id: 'readiness:1', text: `Testing readiness completed before planning. Baselines: web=pass.; selection: ${JSON.stringify(selection)}`,
+    reference: `make-it-work/DEMO/DEMO-readiness-v1.json; make-it-work/DEMO/DEMO-testing-readiness.md; sha256:${'a'.repeat(64)}` });
+  const state = parseState(stateMarkdown({ rows: [['2026-01-01T10:00:00Z', 'context-check', 'context-check', note]] }));
+  const html = renderStatus({ state, template: '{{AUDIT_ROWS}}', logoBase64: '' });
+  assert.match(html, /Tests before changes passed/);
+  assert.match(html, /Limitations: web: Payment integration was not checked/);
+  assert.match(html, /View test report/);
+  assert.doesNotMatch(html, /Long selection rationale|Selected tests:|; evidence:|sha256:/);
+  assert.ok(state.audit[0].outcome.includes('Long selection rationale'));
+});
+
+test('verification audit counts recorded evidence without claiming validated requirements passed', () => {
+  const text = 'Verification ledger validated (partial check). Gate: fail; acceptance: 2/4 verified.';
+  const note = noteCell({ kind: 'result', id: 'verification:1', text, reference: `make-it-work/DEMO/DEMO-verification-v1.json; sha256:${'a'.repeat(64)}` });
+  const state = parseState(stateMarkdown({ rows: [['2026-01-01T10:00:00Z', 'context-check', 'context-check', note]] }));
+  const html = renderStatus({ state, template: '{{AUDIT_ROWS}}', logoBase64: '' });
+  assert.match(html, /Requirements verification checked \(partial check\)\. 2\/4 acceptance checks have recorded outcomes; completion tests: failed/);
+  assert.doesNotMatch(html, /requirements passed|ledger validated|sha256:/);
+  assert.match(html, /View verification record/);
+});
+
 async function reportReadEvents(reportPath) {
   const timestamp = new Date(Date.now() + 1000).toISOString();
   return [
@@ -140,8 +188,31 @@ test('audit ZIP outcome links the saved archive and does not link unavailable or
   assert.doesNotMatch(render(outcome('https://example.com/archive.zip')), /<a /);
   const unavailable = noteCell({ kind: 'result', id: 'feedback-archive-unavailable:fixture',
     text: 'Local transcript ZIP unavailable (EACCES); feedback report remains saved', reference: 'workflow-feedback.md' });
-  assert.match(render(unavailable), /ZIP unavailable/);
+  assert.match(render(unavailable), /Session archive unavailable: a required file could not be accessed/);
   assert.doesNotMatch(render(unavailable), /Download ZIP/);
+});
+
+test('completion downloads follow the latest archive outcome after this completion', () => {
+  const terminal = ['2026-01-01T10:01:00Z', 'final-approval', 'complete', 'Completed'];
+  const outcome = (status, reference = 'miw-session-debug.zip') => ['2026-01-01T10:02:00Z', 'complete', 'complete',
+    noteCell({ kind: 'result', id: `feedback-archive-${status}:fixture`, text: status === 'saved' ? 'Local transcript ZIP saved (raw, potentially sensitive)' : 'Local transcript ZIP unavailable', reference })];
+  const render = rows => renderStatus({
+    state: parseState(stateMarkdown({ fields: { status: 'Complete', phase: 'complete' }, rows: rows.map((row, index) => [`2026-01-01T10:0${index + 1}:00Z`, ...row.slice(1)]) })),
+    template: '{{STATUS_BANNER}} {{FEEDBACK_NOTE}} {{FEEDBACK_ARTIFACTS}}', logoBase64: '', feedback: { status: 'saved' },
+  });
+  const saved = render([terminal, outcome('saved')]);
+  assert.match(saved, /href="miw-session-debug.zip" download>Download transcripts ZIP/);
+  assert.match(saved, /raw, potentially sensitive/);
+  assert.match(saved, /href="workflow-feedback.md" download>Download feedback file/);
+  for (const rows of [
+    [terminal], [terminal, outcome('saved'), outcome('unavailable')],
+    [outcome('saved'), terminal], [terminal, outcome('saved', 'https://example.com/archive.zip')],
+  ]) {
+    const html = render(rows);
+    assert.match(html, /Transcripts ZIP unavailable/);
+    assert.doesNotMatch(html, /download>Download transcripts ZIP/);
+    assert.match(html, /download>Download feedback file/);
+  }
 });
 
 test('generated dashboard opens its spec and audit links in readable previews', async t => {
@@ -193,18 +264,9 @@ test('terminal dashboard collects session feedback then refreshes to saved with 
   const html = await readFile(f.outputPath, 'utf8');
   assert.match(html, /data-workflow-feedback-status="saved"/);
   assert.doesNotMatch(html, /class="feedback-progress"|Session retrospective: Feedback saved/);
-  assert.equal((html.match(/Save this session’s feedback/g) ?? []).length, 1);
-  assert.equal((html.match(/>Email feedback<\/a>/g) ?? []).length, 1);
-  const encoded = html.match(/href="(mailto:[^"]+)"/)?.[1];
-  assert.ok(encoded.includes('&amp;body='), 'The mailto query separator must be HTML-escaped.');
-  const mailto = new URL(encoded.replaceAll('&amp;', '&'));
-  assert.equal(mailto.pathname, 'insideoutaitech@gmail.com');
-  assert.equal(mailto.searchParams.get('subject'), 'make-it-work workflow feedback');
-  assert.equal(mailto.searchParams.get('body'), 'I would like to share my reviewed session feedback report.');
-  assert.deepEqual([...mailto.searchParams.keys()], ['subject', 'body']);
-  assert.equal(mailto.href, FEEDBACK_EMAIL_URL);
-  assert.doesNotMatch(mailto.href, /DEMO|make-it-work\/|workflow-feedback\.md|file:|attachment/i);
-  assert.ok(html.includes(FEEDBACK_SHARING_REMINDER));
+  assert.equal((html.match(/>Download feedback file<\/a>/g) ?? []).length, 1);
+  assert.match(html, /href="workflow-feedback.md" download>Download feedback file/);
+  assert.doesNotMatch(html, /Feedback files:|Share feedback|Email feedback|mailto:|Cumulative feedback/);
   assert.doesNotMatch(html, /http-equiv="refresh"/);
   assert.equal(withoutFeedbackNotes(await readFile(statePath, 'utf8')), state);
   assert.equal(await readFile(approvalPath, 'utf8'), 'Historical approval bytes');
@@ -217,22 +279,26 @@ test('terminal dashboard collects session feedback then refreshes to saved with 
   assert.match(await readFile(f.outputPath, 'utf8'), /data-workflow-feedback-status="collecting"/);
 });
 
-test('completion keeps assurance details in artifacts and links only the session export for sharing', async t => {
+test('completion keeps assurance details in artifacts and downloads only the session export', async t => {
   const state = stateMarkdown({ fields: { status: 'Complete', phase: 'complete', final_package_version: '1' }, rows: [['2026-01-01T10:01:00Z', 'final-approval', 'complete', 'Completed']] });
   const f = await renderFixture(t, state);
   assert.doesNotMatch(f.html, /assurance-summary|Assurance:|Recorded verification limits/);
   assert.match(f.html, /href="DEMO-final-package\.md"/);
-  const pkg = { version: 1, ticket: 'DEMO', repos: [{ name: 'app' }], review_scope: [{ repo: 'app', status: 'covered', limitations: [{ depth: 'skimmed', paths: ['old.js'], reason: 'Inherited work not fully assessed' }] }], ui_verification: { status: 'pending', note: 'No browser observations' }, validation: { mode: 'lightweight', result: 'No regression gate' }, open_nits: ['A nonblocking note'], known_regressions: [] };
+  const pkg = { version: 1, ticket: 'DEMO', repos: [{ name: 'app' }], review_scope: [{ repo: 'app', status: 'covered', limitations: [{ depth: 'skimmed', paths: ['old.js'], reason: 'Inherited work not fully assessed' }] }], ui_verification: { status: 'pending', note: 'No browser observations' }, validation_notes: ['Detailed compiler baseline investigation stays in the report'], validation: { mode: 'lightweight', result: 'No regression gate' }, open_nits: ['A nonblocking note'], known_regressions: [] };
   const packagePath = artifactJoin(f.directory, 'DEMO-final-package.json'), bytes = JSON.stringify(pkg);
   await writeFile(packagePath, bytes);
   await generateDashboard(artifactJoin(f.directory, 'DEMO-state.md'));
-  const html = renderStatus({ state: parseState(state), template: '{{ASSURANCE_SUMMARY}} {{FEEDBACK_NOTE}}', logoBase64: '', feedback: { status: 'saved', shareReady: true }, assurance: { label: 'Limited', browser: 'pending', limitations: ['Inherited work not fully assessed'] } });
+  const html = renderStatus({ state: parseState(state), template: '{{ASSURANCE_SUMMARY}} {{STATUS_BANNER}} {{FEEDBACK_NOTE}} {{FEEDBACK_ARTIFACTS}}', logoBase64: '', feedback: { status: 'saved', shareReady: true }, assurance: { label: 'Limited', browser: 'pending', limitations: ['Inherited work not fully assessed'] } });
   assert.doesNotMatch(html, /Assurance:|Browser verification:|Inherited work not fully assessed|ASSURANCE_SUMMARY/);
   assert.match(html, /href="workflow-feedback.md"/);
-  assert.match(html, /Share only this session export/);
+  assert.match(html, /download>Download feedback file/);
+  assert.doesNotMatch(html, /Email feedback|mailto:|Cumulative feedback|Feedback files:|Share feedback/);
   assert.equal(await readFile(packagePath, 'utf8'), bytes);
-  assert.match(await readFile(f.outputPath, 'utf8'), /Inherited work not fully assessed/);
-  assert.match(await readFile(f.outputPath, 'utf8'), /id="completion-details"/);
+  assert.match(await readFile(f.outputPath, 'utf8'), /Browser verification pending/);
+  assert.match(await readFile(f.outputPath, 'utf8'), /Validation has recorded limitations/);
+  assert.match(await readFile(f.outputPath, 'utf8'), /id="artifacts"/);
+  assert.match(await readFile(f.outputPath, 'utf8'), /View reports/);
+  assert.doesNotMatch(await readFile(f.outputPath, 'utf8'), /Inherited work not fully assessed|Detailed compiler baseline investigation|completion-details|Verification details|Delivery status reflects/);
   assert.equal(await readFile(artifactJoin(f.directory, 'DEMO-state.md'), 'utf8'), state);
 });
 
@@ -251,7 +317,7 @@ test('feedback belongs to finalization and optional delivery appears only after 
   assert.match(saved, /Implementation complete\./);
   assert.match(saved, /Optional delivery:/);
   assert.doesNotMatch(saved, /class="feedback-progress"/);
-  assert.match(saved, /Save this session’s feedback/);
+  assert.match(saved, /download>Download feedback file/);
   assert.match(saved, /phase-mode">Session feedback saved<\/div>/);
   const unavailable = renderStatus({ ...options, feedback: { status: 'unavailable' } });
   assert.match(unavailable, /phase-mode">Session feedback unavailable<\/div>/);
@@ -260,11 +326,12 @@ test('feedback belongs to finalization and optional delivery appears only after 
   assert.doesNotMatch(unavailable, /phase-dot current spinning/);
 });
 
-test('automatic and standalone completion guidance use the same generic email link as the dashboard', async () => {
+test('dashboard downloads respect artifact naming and omit email sharing', async () => {
   const state = parseState(stateMarkdown({ fields: { status: 'Complete', phase: 'complete', artifact_naming_version: '1' }, rows: [['2026-01-01T10:01:00Z', 'final-approval', 'complete', 'Completed']] }));
-  const html = renderStatus({ state, template: '{{FEEDBACK_NOTE}}', logoBase64: '', feedback: { status: 'saved', shareReady: true } });
+  const html = renderStatus({ state, template: '{{STATUS_BANNER}} {{FEEDBACK_NOTE}} {{FEEDBACK_ARTIFACTS}}', logoBase64: '', feedback: { status: 'saved', shareReady: true } });
   assert.match(html, /href="miw-workflow-feedback\.md"/);
-  assert.ok(html.includes(`href="${FEEDBACK_EMAIL_URL.replaceAll('&', '&amp;')}"`), 'Artifact naming must not rewrite the mailto URL.');
+  assert.match(html, /href="miw-workflow-feedback.md" download>Download feedback file/);
+  assert.doesNotMatch(html, /mailto:|Email feedback|Share feedback/);
   for (const relative of ['../references/feedback.md', '../../feedback-on-session/SKILL.md']) {
     const guidance = await readFile(new URL(relative, import.meta.url), 'utf8');
     const links = [...guidance.matchAll(/\[Email feedback\]\((mailto:[^)]+)\)/g)].map(match => match[1]);
@@ -293,7 +360,8 @@ test('assessment badges appear only in final approval/completion after a recorde
       assert.ok(html.indexOf('>Code complexity: Low') > row);
       assert.ok(html.indexOf('>Production risk: Medium') > row);
       const audit = renderStatus({ ...options, template: '{{AUDIT_ROWS}}' });
-      assert.match(audit, /rationale: Missing analyzer; inspected &quot;scope&quot; &lt;boundary&gt;.*View assessment report/);
+      assert.match(audit, /Code complexity: Low · Production risk: Medium · Partial assessment · .*View assessment report/);
+      assert.doesNotMatch(audit, /rationale:|Missing analyzer/);
       assert.doesNotMatch(audit, /<boundary>/);
       assert.doesNotMatch(renderStatus({ ...options, template: '{{AUDIT_ROWS}}', assessment: { ...report, audit_id: 'another-assessment' } }), /rationale:/);
       assert.doesNotMatch(renderStatus({ ...options, assessment: { ...report, audit_id: 'not-recorded' } }), /Code complexity:|Production risk:|Assessment:/);
@@ -303,11 +371,28 @@ test('assessment badges appear only in final approval/completion after a recorde
   }
 });
 
-test('partial unknown overall ratings use a neutral badge without borrowing individual repo ratings', () => {
+test('assessment audit summaries stay concise for current and historical reports', () => {
+  for (const suffix of ['change-assessment', 'complexity']) for (const completeness of ['complete', 'partial']) for (const verbose of [false, true]) {
+    const rationale = 'Detailed rationale <boundary> with evidence: details; '.repeat(100);
+    const reference = `DEMO-${suffix}.md`;
+    const text = `Change assessment — Code complexity: Low; Production risk: Medium; completeness: ${completeness}${verbose ? `; rationale: ${rationale}` : ''}`;
+    const rows = [['2026-01-01T10:00:00Z', 'final-approval', 'final-approval', noteCell({ kind: 'result', id: 'change-assessment:historical', text, reference })]];
+    const state = parseState(stateMarkdown({ fields: { phase: 'final-approval', final_package_version: '1' }, rows }));
+    const before = JSON.stringify(state);
+    // A later report must never replace the ratings of an earlier audit result.
+    const html = renderStatus({ state, template: '{{AUDIT_ROWS}}', logoBase64: '', assessment: { audit_id: 'change-assessment:later', complexity: 'High', risk: 'High', rationale: 'Later rationale' } });
+    assert.match(html, new RegExp(`Code complexity: Low · Production risk: Medium · ${completeness === 'partial' ? 'Partial' : 'Complete'} assessment · <span class="none">Original report unavailable</span>`));
+    assert.doesNotMatch(html, /rationale|Detailed|boundary|High/);
+    assert.ok(html.length < 500, 'Verbose historical evidence must not expand the audit row.');
+    assert.equal(JSON.stringify(state), before, 'Rendering must preserve the saved audit history.');
+  }
+});
+
+test('partial unknown overall ratings use a caution badge without borrowing individual repo ratings', () => {
   const id = 'change-assessment:partial';
   const state = parseState(stateMarkdown({ fields: { phase: 'final-approval', final_package_version: '1', change_assessment_version: '1' }, rows: [['2026-01-01T10:00:00Z', 'final-approval', 'final-approval', noteCell({ kind: 'result', id, text: 'Partial assessment', reference: 'DEMO-complexity.md' })]] }));
   const html = renderStatus({ state, template: '{{WORKFLOW_HEADER}} {{CHANGE_ASSESSMENT}}', logoBase64: '', assessment: { audit_id: id, complexity: null, risk: null, completeness: 'partial', rationale: 'One repository could not be assessed', repos: [{ complexity: 'Low', risk: 'Low' }] } });
-  assert.match(html, /class="pill assessment-neutral"[^>]*>Assessment: Unavailable/);
+  assert.match(html, /class="pill assessment-warning"[^>]*>Assessment: Unavailable/);
   assert.match(html, /Completeness: partial\. One repository could not be assessed/);
   assert.doesNotMatch(html, /Code complexity:|Production risk:|CHANGE_ASSESSMENT/);
 });
@@ -315,7 +400,7 @@ test('partial unknown overall ratings use a neutral badge without borrowing indi
 test('completion without an AC ledger never acquires a verified acceptance label', async (t) => {
   const rows = [['2026-01-01T10:01:00Z', 'final-approval', 'complete', 'Completed']];
   const current = await renderFixture(t, stateMarkdown({ fields: { status: 'Complete', phase: 'complete', verification_version: '1' }, rows }));
-  assert.match(current.html, /Acceptance checks:<\/strong> Not recorded/);
+  assert.match(current.html, /Acceptance checks: Not recorded/);
   assert.doesNotMatch(current.html, /of \d+ verified|View verification report/);
   const legacy = await renderFixture(t, stateMarkdown({ fields: { status: 'Complete', phase: 'complete' }, rows }));
   assert.doesNotMatch(legacy.html, /class="acceptance-summary"/);
@@ -340,7 +425,7 @@ test('six ordered sections contain activity, feedback, evidence and history in e
       const panel = dashboardSection(html, 'status');
       assert.match(panel, /Implementation complete/);
       assert.match(panel, /data-workflow-feedback-status="collecting"/);
-      assert.deepEqual([...panel.matchAll(/<dt>([^<]+)<\/dt>/g)].map(match => match[1]), ['Changed', 'Time', 'Delivery', 'Testing', 'Feedback', 'Attention']);
+      assert.deepEqual([...panel.matchAll(/<dt>([^<]+)<\/dt>/g)].map(match => match[1]), ['Changed', 'Time', 'Delivery', 'Testing', 'Downloads', 'Attention']);
       assert.doesNotMatch(html, /<section class="feedback-progress"/);
     } else if (status === 'In Progress') assert.match(dashboardSection(html, 'status'), /Inspecting project context/);
     else assert.match(dashboardSection(html, 'status'), /Choose the next action/);
@@ -373,9 +458,9 @@ test('completion uses final scenario outcomes and distinct criteria while reposi
   assert.match(dashboardSection(html, 'repositories'), /Push failed for web/);
   assert.match(dashboardSection(html, 'repositories'), /Not committed/);
   assert.match(dashboardSection(html, 'artifacts'), /href="DEMO-delivery-plan.md"/);
-  assert.match(dashboardSection(html, 'artifacts'), /href="\.\.\/implement-feedback.md"/);
-  assert.match(dashboardSection(html, 'artifacts'), /Sharing is optional/);
-  assert.match(dashboardSection(html, 'audit'), /Regression gate: fail/);
+  assert.match(panel, /href="workflow-feedback.md" download>Download feedback file/);
+  assert.doesNotMatch(dashboardSection(html, 'artifacts'), /feedback|Sharing is optional/i);
+  assert.match(panel, /Regression gate: fail/);
 });
 
 test('generated completion reads the outcome and recorded waiting without altering source evidence', async t => {
@@ -412,13 +497,15 @@ test('manual completion retains its automated-regression limitation in the short
   assert.doesNotMatch(html, /automated PASS/);
 });
 
-test('long qualifications stay concise in the status box and complete in audit details', () => {
+test('completion links to reports and omits the legacy verification details section', () => {
   const state = parseState(stateMarkdown({ fields: { status: 'Complete', phase: 'complete' }, rows: [['2026-01-01T10:01:00Z', 'final-approval', 'complete', 'Completed']] }));
   const limitation = 'Review pending for ' + 'some/long/path.js; '.repeat(40);
   const html = renderStatus({ state, template: '{{STATUS_PANEL}}<hr>{{COMPLETION_DETAILS}}', logoBase64: '', summaryDetails: { limitations: [limitation] } });
   assert.ok(html.split('<hr>')[0].includes('…'));
   assert.ok(!html.split('<hr>')[0].includes(limitation));
-  assert.ok(html.split('<hr>')[1].includes(limitation));
+  assert.equal(html.split('<hr>')[1], '');
+  assert.match(html, /href="#artifacts">View reports/);
+  assert.doesNotMatch(html, /completion-details|Verification details|Delivery status reflects/);
 });
 
 test('renders a fresh run with active Context Check and no timing paragraph', async (t) => {
@@ -459,7 +546,8 @@ test('hides controller retry markers while preserving outcome text and saved aud
 });
 
 test('package build audit links the package without displaying its approval fingerprint', async (t) => {
-  const hash = createHash('sha256').update('final package').digest('hex');
+  const pkg = { version: 1, ticket: 'DEMO' };
+  const hash = createHash('sha256').update(JSON.stringify(pkg)).digest('hex');
   const reference = `make-it-work/DEMO/DEMO-final-package.md; sha256:${hash}`;
   const state = stateMarkdown({
     fields: { phase: 'final-approval', final_package_version: '1' },
@@ -470,7 +558,12 @@ test('package build audit links the package without displaying its approval fing
     ],
   });
   const { directory, html } = await renderFixture(t, state);
-  assert.match(html, /Final approval package built\. <a href="DEMO-final-package\.md"[^>]*>View package<\/a>/);
+  assert.match(html, /Final package ready\. <span class="none">Original report unavailable<\/span>/);
+  await writeFile(artifactJoin(directory, 'DEMO-final-package.md'), '# Final package\n');
+  await writeFile(artifactJoin(directory, 'DEMO-final-package.json'), JSON.stringify(pkg));
+  await generateDashboard(artifactJoin(directory, 'DEMO-state.md'));
+  const linked = await readFile(artifactJoin(directory, 'DEMO-status.html'), 'utf8');
+  assert.match(linked, /Final package ready\. <a href="DEMO-final-package\.md.preview.html"[^>]*>View package<\/a>/);
   assert.doesNotMatch(html, new RegExp(hash));
   assert.match(html, /\(\+1m\)/);
   const saved = await readFile(artifactJoin(directory, 'DEMO-state.md'), 'utf8');
@@ -569,7 +662,7 @@ test('dashboard checkpoint updates activity and its rendered snapshot together',
   assert.equal(parseState(await readFile(statePath, 'utf8')).fields.current_activity_updated_at, 'none');
   const cleared = await readFile(outputPath, 'utf8');
   assert.match(cleared, /No activity details have been reported yet/);
-  assert.match(cleared, /Activity: Inspecting project context/);
+  assert.match(cleared, /Inspecting project context/);
   assert.doesNotMatch(cleared, /Last updated:|audit-note:/);
 });
 
@@ -592,7 +685,7 @@ test('retains a delegated-work description through refresh and decisions until t
   const finished = await readFile(outputPath, 'utf8');
   assert.match(finished, /The test strategy is ready; drafting the implementation plan\./);
   assert.ok(!finished.includes(`<p class="phase-activity">${activity}</p>`));
-  assert.ok(finished.includes(`Activity: ${activity}`));
+  assert.ok(finished.includes(`<td>${activity}`));
 });
 
 test('activity audit survives a render failure and identical retry repairs without a duplicate', async (t) => {
@@ -630,7 +723,7 @@ test('informational results are idempotent, escape text, and never replace resum
   assert.equal(lastWorkRow(state.audit).number, 1);
   assert.equal(state.audit.at(-1).outcome, 'Result: Built <package> | ready; evidence: file.md \\ & evidence');
   const html = await readFile(outputPath, 'utf8');
-  assert.match(html, /Result: Built &lt;package&gt; \| ready/);
+  assert.match(html, /Built &lt;package&gt; \| ready/);
   assert.doesNotMatch(html, /audit-note:|package-1/);
 });
 
@@ -662,7 +755,7 @@ test('readiness results summarize the baseline and open reports without changing
   for (const prefix of ['', 'miw-']) {
     const report = `make-it-work/DEMO/${prefix}DEMO-testing-readiness.md`;
     const receipt = `make-it-work/DEMO/${prefix}DEMO-readiness-v1.json`;
-    const hash = createHash('sha256').update('readiness evidence').digest('hex');
+    const hash = createHash('sha256').update('# Testing readiness\n\nBaseline passed.\n').digest('hex');
     const outcome = `Result: Testing readiness completed before planning. Baselines: app=pass.; evidence: ${receipt}; ${report}; sha256:${hash}`;
     const state = stateMarkdown({ fields: { phase: 'plan' }, rows: [
       ['2026-01-01T10:00:00Z', 'close-the-gaps', 'plan', 'Planning started'],
@@ -672,12 +765,12 @@ test('readiness results summarize the baseline and open reports without changing
     await writeFile(artifactJoin(f.directory, `${prefix}DEMO-testing-readiness.md`), '# Testing readiness\n\nBaseline passed.\n');
     await generateDashboard(artifactJoin(f.directory, 'DEMO-state.md'));
     const html = await readFile(f.outputPath, 'utf8');
-    assert.match(html, /<strong>Tests before changes passed<\/strong>/);
+    assert.match(html, /<strong>Tests before changes passed\.<\/strong>/);
     assert.match(html, /Existing tests passed for app\./);
-    assert.match(html, /Ready to create the implementation plan\./);
+    assert.doesNotMatch(html, /Selected tests:|Check for existing failures before implementation/);
     assert.ok(html.includes(`href="${prefix}DEMO-testing-readiness.md.preview.html"`));
     assert.match(html, /<td colspan="2" title="Phase unchanged">Plan<\/td>/);
-    assert.match(html, /<td>close-the-gaps<\/td><td>plan<\/td>/);
+    assert.match(html, /<td>Refinement<\/td><td>Plan<\/td>/);
     assert.doesNotMatch(html, /Technical details|Open readiness record|Baselines:|; evidence:|make-it-work\/DEMO\/|readiness-v1\.json|sha256:/);
     assert.ok(!html.includes(hash));
     assert.equal(await readFile(artifactJoin(f.directory, 'DEMO-state.md'), 'utf8'), state);
@@ -692,14 +785,14 @@ test('readiness summaries retain each repo failure, unrun baseline and manual po
       ['2026-01-01T10:00:00Z', 'plan', 'plan', outcome],
     ] }));
     const html = renderStatus({ state, template: '{{AUDIT_ROWS}}', logoBase64: '' });
-    assert.match(html, /href="DEMO-testing-readiness-v2.md">View test report/);
+    assert.match(html, /href="DEMO-testing-readiness-v2.md"[^>]*>View test report/);
     assert.match(html, /Manual verification selected for docs; no automated tests were run\./);
-    assert.doesNotMatch(html, /<strong>Tests before changes passed<\/strong>/);
+    assert.doesNotMatch(html, /<strong>Tests before changes passed\.<\/strong>/);
     if (baselines.includes('fail')) {
-      assert.match(html, /<li>Existing tests passed for api\.<\/li>/);
-      assert.match(html, /<li>Existing tests failed for web\.<\/li>/);
-      assert.match(html, /<li>Existing tests were not run for jobs\.<\/li>/);
-      assert.match(html, /Review the test failures or limitations before planning\./);
+      assert.match(html, /Existing tests passed for api\./);
+      assert.match(html, /Existing tests failed for web\./);
+      assert.match(html, /Existing tests were not run for jobs\./);
+      assert.match(html, /Review the failures or missing checks before planning\./);
       assert.doesNotMatch(html, /Ready to create the implementation plan\./);
     }
   }
@@ -725,8 +818,8 @@ test('readiness rendering escapes repo names and leaves unknown or unsafe eviden
 test('completion audit summaries explain commands, skipped runs and unmatched checks without changing evidence', () => {
   const hash = 'a'.repeat(64);
   for (const [result, runs, skipped, unmapped, expected] of [
-    ['PASS', 1, 0, 2, 'Completion tests passed. One test command ran; none were skipped. For 2 requested checks, we couldn’t confirm which tests to run. See the report for details.'],
-    ['FAIL', 2, 1, 1, 'Completion tests failed. 2 test commands ran; 1 was skipped. For one requested check, we couldn’t confirm which tests to run. See the report for details.'],
+    ['PASS', 1, 0, 2, 'Completion tests passed. One test command ran; none were skipped. For 2 requested checks, we couldn’t confirm which tests to run.'],
+    ['FAIL', 2, 1, 1, 'Completion tests failed. 2 test commands ran; 1 was skipped. For one requested check, we couldn’t confirm which tests to run.'],
     ['NO RESULT', 0, 2, 0, 'Completion tests have no overall result. No test commands ran; 2 were skipped.'],
     ['NO RESULT', 1, 1, 0, 'Completion tests have no overall result. One test command ran; 1 was skipped.'],
     ['PASS', 1, 0, 0, 'Completion tests passed. One test command ran; none were skipped.'],
@@ -776,7 +869,7 @@ test('result history survives render failure and retry repairs it without anothe
   await writeFile(artifactJoin(directory, 'DEMO-plan.md'), planMarkdown());
   await checkpointResult(statePath, result);
   assert.equal(await readFile(statePath, 'utf8'), saved);
-  assert.match(await readFile(dashboardPath, 'utf8'), /Result: Completion gate: FAIL/);
+  assert.match(await readFile(dashboardPath, 'utf8'), /Completion gate: FAIL/);
 });
 
 test('regression CLI retains observed evidence when audit rendering fails, without rerunning for repair', async (t) => {
@@ -985,15 +1078,15 @@ test('keeps completed stages minimal and retains approval details and fix histor
   assert.match(completedStages, /phase-mode">Session feedback saved/);
   assert.doesNotMatch(completedStages, /Spec approved by user|Approved as-is|Step 2 of 2 complete/);
   assert.ok(html.includes(approval));
-  assert.match(html, /Decision: Fix round 1: added 2 steps covering 1 finding/);
+  assert.match(html, /Fix round 1: added 2 steps covering 1 finding/);
   assert.match(completedStages, /phase-duration">2m<\/div>/);
   assert.match(html, /class="implementation-status complete"/);
   assert.match(html, /<dt>Time<\/dt><dd>Elapsed time \(includes waits and pauses\): 12m\./);
   assert.match(html, /class="phase-step optional-step"[\s\S]*class="phase-dot optional"[^>]+Optional delivery:/);
   assert.match(html, /class="phase-label">Deliver<\/div>[\s\S]*class="phase-mode">Optional<\/div>/);
   assert.doesNotMatch(html, /Optional next step:/);
-  assert.match(html, /class="feedback-note"/);
-  assert.match(html, /make-it-work\/implement-feedback\.md/);
+  assert.match(html, /download>Download feedback file/);
+  assert.doesNotMatch(html, /class="feedback-note"|implement-feedback\.md/);
   assert.match(html, /href="DEMO-final-package\.md" title="make-it-work\/DEMO\/DEMO-final-package\.md">DEMO-final-package\.md<\/a>/);
   assert.doesNotMatch(html, /spec\/plan\/execute\/review\/final package\/state\/dashboard/);
   assert.match(html, /Session timing: from row 1 through feedback finalization spans 12m/);
@@ -1493,7 +1586,7 @@ test('mode pill appears only for adaptive runs and cycle counters stay out of th
   const forced = await renderFixture(t, stateMarkdown({ fields: { ...ADAPTIVE_FIELDS, risk: 'high', mode: 'tdd', mode_source: 'user' }, rows }));
   assert.match(forced.html, />Approach: TDD<\/span>.*Initial risk: High<\/span>/);
   assert.match(forced.html, /Selected by you/);
-  assert.match(lightweight.html, /class="pill risk-pill" title="Single-file &lt;copy&gt; change">Initial risk: Low/);
+  assert.match(lightweight.html, /class="pill risk-pill risk-low" title="Single-file &lt;copy&gt; change">Initial risk: Low/);
   assert.doesNotMatch(forced.html, /phase-dot skipped|Skipped \(Lightweight\)/);
   for (const fixture of [legacy, pending, lightweight, forced]) {
     assert.doesNotMatch(fixture.html, /Cycle counters|Review cycles:|Fix cycles:|Replans used:|Escalations:/);
@@ -1596,18 +1689,18 @@ test('final approval feedback retains separate finalization attempts', async (t)
   for (const step of finalSteps) assert.match(step, /phase-duration">2m/);
 });
 
-test('missing-strategy completion points to escaped verification details', () => {
+test('missing-strategy completion points to reports without duplicating testing notes', () => {
   const fields = { status: 'Complete', phase: 'complete', testing_summary: JSON.stringify([{ repo: '<api>', strategy: 'missing', verification: 'manual' }]) };
   const state = parseState(stateMarkdown({ fields, rows: [['2026-01-01T10:01:00Z', 'final-approval', 'complete', 'Completed']] }));
   const html = renderStatus({ state, template: '{{STATUS_BANNER}} {{FEEDBACK_PROGRESS}} {{FEEDBACK_NOTE}} {{COMPLETION_DETAILS}}', logoBase64: '', feedback: { status: 'saved', shareReady: true } });
-  assert.match(html, /Test strategy missing; see verification details/);
-  assert.match(html, /Strategy missing for &lt;api&gt;; used manual verification\./);
-  assert.match(html, /Delivery status reflects/);
+  assert.match(html, /Test strategy missing/);
+  assert.match(html, /href="#artifacts">View reports/);
+  assert.doesNotMatch(html, /Strategy missing for|Delivery status reflects|Verification details|completion-details/);
   assert.doesNotMatch(html, /class="feedback-progress"|Strategy missing for <api>/);
-  assert.equal((html.match(/Save this session’s feedback/g) ?? []).length, 1);
-  const unavailable = renderStatus({ state, template: '{{FEEDBACK_PROGRESS}} {{FEEDBACK_NOTE}}', logoBase64: '', feedback: { status: 'unavailable', reason: 'Could not save <report>' } });
+  assert.equal((html.match(/>Download feedback file<\/a>/g) ?? []).length, 1);
+  const unavailable = renderStatus({ state, template: '{{STATUS_BANNER}} {{FEEDBACK_PROGRESS}} {{FEEDBACK_NOTE}}', logoBase64: '', feedback: { status: 'unavailable', reason: 'Could not save <report>' } });
   assert.match(unavailable, /Could not save &lt;report&gt;/);
-  assert.doesNotMatch(unavailable, /href=|class="feedback-progress"/);
+  assert.doesNotMatch(unavailable, /download>|class="feedback-progress"/);
 });
 
 test('a dispatched review with no handoff is reported as lost once and shown as interrupted', async (t) => {
@@ -1718,7 +1811,7 @@ test('Write Tests keeps timing and audit evidence with its report in artifacts',
   assert.match(html, /Write Tests/);
   assert.match(html, /write-the-tests/);
   assert.match(html, /implementation has not advanced/);
-  assert.match(html, /Test preparation ready · <a href="DEMO-plan-tests-1.md">View preparation report<\/a>/);
+  assert.match(html, /Tests prepared\. Implementation remains unverified\. <a href="DEMO-plan-tests-1.md"[^>]*>View preparation report<\/a>/);
   assert.equal((html.match(/class="artifact-tile"/g) ?? []).length, 1);
   assert.doesNotMatch(html, /class="test-preparation"|Preparation pending|Expected red confirms/);
   assert.doesNotMatch(html, /Step 0 of|phase-dot failed/);
@@ -1751,10 +1844,10 @@ test('preparation audit links preserve historical reports and leave unsafe refer
     [`2026-01-01T10:0${index}:00Z`, 'write-tests', 'write-tests', outcome]) }));
   const html = renderStatus({ state, template: '{{AUDIT_ROWS}}', logoBase64: '' });
   assert.equal((html.match(/View preparation report/g) ?? []).length, 4);
-  assert.match(html, /Test coverage: 5 progression \/ 1 regression scenarios planned · <a href="DEMO-plan-tests-3.md"/);
-  assert.match(html, /Test coverage: unavailable · <a href="DEMO-plan-tests-4.md"/);
+  assert.match(html, /Planned coverage: 5 feature \/ 1 regression scenarios planned\. Implementation remains unverified\. <a href="DEMO-plan-tests-3.md"/);
+  assert.match(html, /Planned coverage: unavailable\. Implementation remains unverified\. <a href="DEMO-plan-tests-4.md"/);
   assert.match(html, /href="DEMO-plan-tests-1.md"/);
-  assert.match(html, /href="miw-DEMO-plan-tests-2.md"[^>]*>View preparation report<\/a>\. Implementation remains unverified\./);
+  assert.match(html, /Test preparation not required\. Implementation remains unverified\. <a href="miw-DEMO-plan-tests-2.md"[^>]*>View preparation report<\/a>/);
   assert.doesNotMatch(html, /href="https:|href="[^"]*\.\.\//);
   assert.match(html, /&lt;invalid&gt;/);
 });

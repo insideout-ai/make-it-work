@@ -58,7 +58,7 @@ test('decision points join their transition once with actual choice, source, sco
     { id: 'choose-slicing', at: '2026-01-01T10:01:00Z', event: 'decision', phase: 'slice', status: 'In Progress', detail: 'Choose functional slicing' },
   ], decisions: [{ id: 'choose-slicing', at: '2026-01-01T10:01:00Z', phase: 'slice', text: 'Choose functional slicing', source: 'user', scope: ['S-1', 'S-2'], reference: 'User chose option 1' }] }));
   assert.equal((html.match(/Choose functional slicing/g) ?? []).length, 1);
-  assert.match(html, /Source: user · Scope: S-1, S-2 · Reference: User chose option 1/);
+  assert.match(html, /Your decision: Choose functional slicing — S-1, S-2/);
   assert.equal((html.match(/class="audit-decision"/g) ?? []).length, 1);
 });
 test('legacy event ordering joins saved decisions and unlinked decisions keep their recorded chronology', () => {
@@ -70,7 +70,7 @@ test('legacy event ordering joins saved decisions and unlinked decisions keep th
   ] }));
   assert.equal((html.match(/class="audit-decision"/g) ?? []).length, 2);
   assert.ok(html.indexOf('Retain source constraints') > html.indexOf('Continue automatically'));
-  assert.match(html, /Source: automatic/); assert.doesNotMatch(html, /Source: user[^<]*no user approval/);
+  assert.match(html, /Automatic decision:/); assert.doesNotMatch(html, /Your decision:[^<]*no user approval/);
 });
 test('audit displays latest first with descending stable row numbers and reverses tied timestamps by event order', () => {
   const html = renderEpicDashboard(state({ history: [

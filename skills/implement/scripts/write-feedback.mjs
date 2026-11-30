@@ -17,6 +17,7 @@ import { readFeedbackProgress, refreshFeedbackDashboard, startFeedbackCollection
 import { finalizeFeedback } from './feedback-finalization.mjs';
 import { readFeedbackReceipts, recordFeedbackReceipt } from './feedback-receipts.mjs';
 import { collectFeedbackAttempts, renderCollectionNotes } from './feedback-collection.mjs';
+import { reportOpening } from '../../../scripts/lib/report-opening.mjs';
 import { feedbackCommands, feedbackEligible, feedbackStateHash, feedbackTerminalRow, feedbackFailureCodes, findFeedbackFailure, feedbackRuntimeEvidence, feedbackHold } from './feedback-handoff.mjs';
 
 const HEADER = `# Implement workflow feedback
@@ -343,7 +344,25 @@ export function renderBlock(summary, analysis = null, sessionReview = null) {
   const block = renderWorkflowBlock(summary, analysis);
   if (sessionReview === null) return block;
   const marker = `<!-- /run:${summary.runId} -->`;
-  return block.replace(marker, `\n${renderSessionReview(sessionReview, summary)}${renderCollectionNotes(summary.collectionNotes)}\n<!-- feedback-state:${summary.stateHash} -->\n${summary.evidenceRequired ? `<!-- feedback-evidence:${sessionReview.evidence_review.packet_hash} -->\n` : ''}${marker}`);
+  // Validate and sanitize the full review before using its prose in the opening.
+  const session = renderSessionReview(sessionReview, summary);
+  const safe = value => safeLine(value, 'feedback opening', summary.ticket, summary.sourceCompounds);
+  const opening = reportOpening({
+    outcome: sessionReview.status === 'pending' ? 'Workflow feedback is provisional; your input has not been received.' : sessionReview.status === 'skipped' ? 'Workflow feedback is saved; additional user input was not requested or was declined.' : 'Workflow feedback includes your recorded input.',
+    matters: [`${sessionReview.findings.length} supported session findings. Recommendations below are proposals; they have not been applied automatically.`,
+      ...sessionReview.findings.map(item => `${item.id}: ${safe(item.title)} — ${safe(item.impact)}`)],
+    action: sessionReview.status === 'pending' ? 'Optionally add or correct context. A reply is not required to finish the workflow.' : 'None required. Review the proposed next steps if you want to improve the workflow.',
+    limitations: [...sessionReview.context.map(safe), ...sessionReview.limitations.map(safe),
+      ...(summary.evidenceRequired ? [
+        `Dashboard source inspection: ${safe(sessionReview.evidence_review.dashboard.status)}; no browser rendering was performed.`,
+        ...(sessionReview.evidence_review.dashboard.reason ? [safe(sessionReview.evidence_review.dashboard.reason)] : []),
+        ...sessionReview.evidence_review.process.filter(item => item.result !== 'met').map(item => `${safe(item.source)} line ${item.line}: ${safe(item.result)} — ${safe(item.note)}`),
+      ] : []),
+      'Suggested remedies and verification steps have not been independently tested by this feedback review.'],
+  });
+  const heading = `## Run started ${summary.runId}\n\n`;
+  return block.replace(heading, `${heading}${opening}\n### Run details\n\n`)
+    .replace(marker, `\n${session}${renderCollectionNotes(summary.collectionNotes)}\n<!-- feedback-state:${summary.stateHash} -->\n${summary.evidenceRequired ? `<!-- feedback-evidence:${sessionReview.evidence_review.packet_hash} -->\n` : ''}${marker}`);
 }
 
 // Report independent structural errors together; do not repair or fill evidence.

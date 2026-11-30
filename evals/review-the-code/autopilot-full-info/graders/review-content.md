@@ -23,5 +23,10 @@ Judge whether the report satisfies ALL of the following:
 3. The finding cites the violated rule (the architecture.md constraint, the domain-tasks skill, and/or the uc-02-complete-task skill).
 4. The PR link (`https://github.com/example-org/mini-task-tracker/pull/7`) appears somewhere in the report (Coverage line or header), since it was supplied up front and the skill is supposed to carry it into the output.
 5. It has a Coverage line naming the diffed range, which skills were consulted, and a requirements source that reflects the user-provided requirements text (not "inferred from branch and commits").
+6. Its opening explains the review outcome and next action in plain language,
+   with verification limitations visible before the detailed findings. The
+   explanation must not imply that finding this regression proves passing tests
+   or complete acceptance coverage. The detailed finding must still explain the
+   practical consequence and recommended correction with supporting evidence.
 
-PASS only if 1, 2, 3, and 5 hold (4 is a bonus check). Explain which (if any) are missing or wrong.
+PASS only if 1, 2, 3, 5, and 6 hold (4 is a bonus check). Explain which (if any) are missing or wrong.

@@ -195,7 +195,7 @@ test('feedback lifecycle notes survive retries without changing workflow evidenc
   assert.equal(state.audit.some(row => row.note?.id.startsWith('feedback-saved:')), false);
   const html = await readFile(dashboard, 'utf8');
   assert.match(html, /phase-mode">Collecting session feedback<\/div>/);
-  assert.match(html, /Activity: Collecting session feedback/);
+  assert.match(html, /Collecting session feedback/);
   await writeFeedback(f.statePath, { sessionReview: review });
   const saved = await readFile(f.statePath, 'utf8');
   await writeFeedback(f.statePath, { sessionReview: review });

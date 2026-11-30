@@ -35,6 +35,11 @@ test('checkpoint requires a real diagnosis and saves it before a resumable, dupl
   }
   assert.equal(await readFile(f.report, 'utf8'), original);
   const ready = await f.checkpoint();
+  const savedReport = await readFile(f.report, 'utf8');
+  assert.ok(savedReport.includes(`- Problem: ${input().findings[0].failure}`));
+  assert.ok(savedReport.includes(`- Suspected cause: ${input().findings[0].cause}`));
+  assert.ok(savedReport.includes(`- Next correction: ${input().findings[0].next_change}`));
+  assert.ok(savedReport.includes(`- Expected result: ${input().findings[0].expected_result}`));
   assert.equal(ready.round, 1); assert.equal(ready.report, 'make-it-work/DIAG-1/miw-DIAG-1-lightweight.md');
   assert.match(ready.next_action, /fresh fix subagent/);
   assert.equal((await f.notes()).length, 1);

@@ -1,5 +1,7 @@
 ## Workflow state
 
+All user-facing audit prose follows the [audit-log writing standard](../../../../docs/audit-log-writing.md). Display summaries preserve the original saved evidence and its workflow meaning. Put long explanations in existing relevant reports, with a named link when supported.
+
 **Scripted checkpoints:** Read [references/controller.md](../controller.md) before Start. New runs are initialized and transitioned by `scripts/workflow.mjs`; its `controller_version: 1` contract replaces manual state/counter/hash/audit writes described below. New initialization reads `assets/workflow-defaults.json`; the annotated template below remains the legacy/manual reference. Existing runs without the field retain their original behavior.
 
 **Waiting for input:** Once state exists, read the reference's pending-input lifecycle before any user question or approval. Blocking waits are persisted as Paused with their actual question/choices, cleared activity and refreshed HTML before asking. Resolve the saved ID explicitly before continuing; optional permission requests can remain nonblocking. Delivery after Complete retains its separate journal. This replaces ad hoc question/pause bookkeeping below.

@@ -76,6 +76,13 @@ A successful report save does not trigger another closing check. If collection f
 
 ## Prepare the report and invite input
 
+Follow [report-writing guidance](../../docs/report-writing.md) for report prose.
+Standalone reports open with outcome, significant findings, optional next action,
+and verification limitations before the required sections below. Automatic
+integration uses the existing report writer for that opening. Keep provisional
+status and evidence gaps visible, preserve anonymity, and distinguish proposed
+remedies from changes actually performed.
+
 Save a provisional Markdown report before asking for feedback. For each new standalone review, generate the timestamp from the current UTC clock **in the resolver call**:
 
 ```sh
@@ -112,6 +119,13 @@ Show a concise initial summary and the saved report link, then ask once. For a s
 In standalone use, wait for the user; automatic use follows the non-blocking behavior above. Do not answer for them. If they already supplied retrospective comments, incorporate them before inviting anything additional unless they explicitly declined further questions. Follow up only when a material ambiguity would change a finding. An unanswered invitation leaves the saved report provisional with input pending; silence is not a skip. An explicit skip completes it with `User declined additional input`. On a later reply, update the existing review rather than creating a duplicate.
 
 ## Finish
+
+In standalone collection, complete these operations in order, including when the user skips questions. Automatic `implement` collection retains its existing writer/finalization procedure and reuses the writer's archive result without an additional archive command.
+
+1. Save the current sanitized Markdown report.
+2. Read the **entire saved report** and wait for the successful tool result. Inspect that returned content before continuing. A line count, grep check, preview, or writer receipt is not a full readback.
+3. Only after that readback has returned, invoke the local archive helper below. Do not batch the archive command with the readback or run it before a later Read; an archive receipt cannot satisfy report verification.
+4. Present the report, archive outcome, and optional report-sharing link. If saving or full readback fails, repair that operation before creating the archive or presenting sharing links.
 
 ### Local transcript ZIP
 

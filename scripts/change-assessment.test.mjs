@@ -100,6 +100,32 @@ test('report drift is unavailable; a missing report cannot produce a Low rating'
   assert.match((await readAssessment(root,'DEMO')).reason,/disagree/);
 });
 
+test('readable assessment retains ratings, per-repository gaps and exact evidence without mutating the record', async t => {
+  const { root, snapshot } = await fixture(t);
+  const input = evidence(snapshot, { risk: 'High' });
+  input.repos[0].verification = 'Unit checks passed; browser behavior was not checked';
+  const report = assess(snapshot, input);
+  const before = structuredClone(report);
+  const markdown = assessmentMarkdown(report);
+  const opening = markdown.split('## Assessment details')[0];
+  assert.match(opening, /Production change risk: High.*partial/);
+  assert.match(opening, /Analyzer unavailable; qualitative judgment only/);
+  assert.match(opening, /adds no approval gate/);
+  assert.match(markdown, /Callers and dependencies/);
+  assert.ok(markdown.includes(input.repos[0].verification));
+  assert.ok(markdown.includes(JSON.stringify(report, null, 2)));
+  assert.deepEqual(report, before);
+  await saveAssessment(root, 'DEMO', report);
+  const checked = await readAssessment(root, 'DEMO');
+  assert.equal(checked.risk, 'High');
+  assert.equal(checked.completeness, 'partial');
+
+  const unknown = assess(snapshot, { ...input, repos: [{ ...input.repos[0], full_scope: false }] });
+  assert.match(assessmentMarkdown(unknown).split('## Assessment details')[0], /Unknown.*partial[\s\S]*not fully assessed/);
+  const failed = unavailable(snapshot, 'Source access failed');
+  assert.match(assessmentMarkdown(failed).split('## Assessment details')[0], /Assessment unavailable.*Source access failed/);
+});
+
 test('new reports and stale history use change-assessment filenames', async t => {
   const { root, snapshot } = await fixture(t);
   const saved = await saveAssessment(root, 'DEMO', assess(snapshot, evidence(snapshot)));

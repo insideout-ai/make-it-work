@@ -64,7 +64,7 @@ test('completion is idempotent and accepts later progression-red tests without r
   assert.equal((await f.check(await readFile(f.planPath, 'utf8'))).results[0].Baseline, 'pass');
 });
 
-test('recorded test selection reaches the audit with results and limitations, survives resume and escapes markup', async t => {
+test('recorded test selection stays in its report while audit results and limitations survive resume and escape markup', async t => {
   const f = await fixture(t);
   await testingReadiness(f.statePath, 'begin');
   const explanation = `\n## Tests before changes\n\nIdentify existing failures before implementation; this does not verify the new feature.\n\n| Repo | Behavior | Tests | Why these tests | Selection evidence | Result | Limitations |\n| --- | --- | --- | --- | --- | --- | --- |\n| app | Add payment details to session rows | Whole Unit and Component suites | Row display changes; no reliable focused selector exists | Spec AC1; inspected sessions.test.js assertions | 24 passed; 1 skipped | New payment behavior needs planned tests; <img src=x> |\n`;
@@ -79,12 +79,15 @@ test('recorded test selection reaches the audit with results and limitations, su
   assert.equal(await readFile(f.statePath, 'utf8'), saved);
   const html = renderStatus({ state: await f.state(), template: '{{AUDIT_ROWS}}', logoBase64: '' });
   assert.match(html, /Tests before changes passed/);
-  assert.match(html, /existing failures before implementation/);
-  assert.match(html, /Whole Unit and Component suites/);
-  assert.match(html, /no reliable focused selector exists/);
+  const detail = await readFile(artifactJoin(f.root, f.paths.report), 'utf8');
+  assert.match(detail, /existing failures before implementation/);
+  assert.match(detail, /Whole Unit and Component suites/);
+  assert.match(detail, /no reliable focused selector exists/);
+  assert.doesNotMatch(html, /Whole Unit and Component suites|no reliable focused selector exists/);
+  assert.match(html, /View test report/);
   assert.match(html, /24 passed; 1 skipped/);
   assert.match(html, /New payment behavior needs planned tests; &lt;img src=x&gt;/);
-  assert.match(html, /does not verify the new feature or establish complete regression coverage/);
+  assert.match(detail, /does not verify the new feature/);
   assert.doesNotMatch(html, /<img|sha256:|selection:|Selection evidence|Technical details/);
   // The explanation belongs to the sealed evidence, so late edits still reject.
   await f.save(report() + explanation.replace('24 passed', '25 passed'));
@@ -102,8 +105,8 @@ test('test-selection tables must cover exactly the policy repos with complete ex
   // Existing reports without the new section keep their saved-run contract.
   await f.save(); await testingReadiness(f.statePath, 'complete');
   const html = renderStatus({ state: await f.state(), template: '{{AUDIT_ROWS}}', logoBase64: '' });
-  assert.match(html, /test selection reason was not recorded/);
-  assert.doesNotMatch(html, /24|Whole Unit/);
+  assert.match(html, /Test selection reason was not recorded/);
+  assert.doesNotMatch(html.replace(/<[^>]*>/g, ''), /24 passed|Whole Unit/);
 });
 
 test('pending/blocked reports and failed new setup cannot be completed; existing baseline failures stay explicit', async (t) => {

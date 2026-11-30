@@ -207,8 +207,8 @@ test('the audit preserves the interview question and actual answer together with
   const paused = await f.apply({ type: 'question', question: 'Which export outcome should come first?' });
   const result = await f.apply({ type: 'answer', pending_id: paused.state.pending.id, answer: 'Own-order CSV export', reference: 'User interview answer', scope: 'epic' });
   const html = await readFile(artifactJoin(f.directory, 'dashboard.html'), 'utf8');
-  assert.match(html, /Which export outcome should come first\?/); assert.match(html, /Decision:<\/strong> Own-order CSV export/);
-  assert.match(html, /Source: user/); assert.equal(result.state.history.at(-1).id, result.state.decisions.at(-1).id);
+  assert.match(html, /Which export outcome should come first\?/); assert.match(html, /Your decision: Own-order CSV export/);
+  assert.match(html, /Your decision:/); assert.equal(result.state.history.at(-1).id, result.state.decisions.at(-1).id);
 });
 test('fresh runs grow only with deliverables, not decisions or a duplicate journal', async (t) => {
   const f = await fixture(t, 'autopilot');

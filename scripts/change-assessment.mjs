@@ -7,6 +7,7 @@ import { access, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { snapshotDeliveryRepo } from './lib/delivery-scope.mjs';
+import { reportOpening } from './lib/report-opening.mjs';
 
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const fail = message => { throw new Error(message); };
@@ -88,7 +89,33 @@ export function assess(snapshot, input) {
     rationale: text(input.rationale, 'Deciding rationale'), limitations, repos };
 }
 export function assessmentMarkdown(report) {
-  return `# Change assessment — ${report.scope.label}\n\n${assessmentSummary(report)}\n\n${report.rationale}\n\nSnapshot: ${report.scope.snapshot_id}\n\nTimestamp: ${report.timestamp}; rubric: ${report.rubric_version}\n\n[JSON report](./${report.json_name})\n\n## Evidence and exact revisions\n\n\`\`\`json\n${JSON.stringify(report, null, 2)}\n\`\`\`\n`;
+  const limitations = [...report.limitations];
+  const repositories = report.repos.map(repo => {
+    if (repo.completeness === 'unavailable') {
+      limitations.push(`${repo.path}: not assessed — ${repo.reason}`);
+      return `### ${repo.path}\n\nAssessment unavailable: ${repo.reason}`;
+    }
+    if (!repo.full_scope) limitations.push(`${repo.path}: relevant scope was not fully assessed.`);
+    if (repo.measurements === 'missing') limitations.push(`${repo.path}: ${repo.measurement_limitation}`);
+    const unsupported = repo.coverage.filter(item => item.status !== 'assessed');
+    limitations.push(...unsupported.map(item => `${repo.path} / ${item.file}: ${item.evidence}`));
+    const dimensions = [...repo.complexity_dimensions.map(item => `Code complexity — ${item.dimension}: ${item.rating}. ${item.evidence}`),
+      ...repo.risk_dimensions.map(item => `Production risk — ${item.dimension}: ${item.rating}. ${item.evidence}`)];
+    return `### ${repo.path}\n\nCode complexity: ${repo.complexity ?? 'Unknown'}; production change risk: ${repo.risk ?? 'Unknown'}; evidence: ${repo.completeness}.\n\n` +
+      dimensions.map(item => `- ${item}`).join('\n') +
+      `\n\n**Callers and dependencies:** ${repo.dependencies}\n\n**Verification evidence:** ${repo.verification}\n\n**Changed paths:**\n\n` +
+      repo.coverage.map(item => `- \`${item.file}\`: ${item.status} — ${item.evidence}`).join('\n') +
+      `\n\n**Measurements:** ${repo.measurements}${repo.measurements === 'missing' ? ` — ${repo.measurement_limitation}` : ''}\n\n` +
+      repo.metrics.map(metric => `- \`${metric.file}\` / ${metric.symbol}: ${metric.kind} ${metric.value}${metric.threshold ? ` (configured threshold: ${metric.threshold})` : ''}. ${metric.inheritance}\n  Command: \`${metric.command}\`; evidence: ${metric.evidence}`).join('\n');
+  });
+  const opening = reportOpening({
+    outcome: assessmentSummary(report),
+    matters: [report.rationale],
+    action: report.completeness === 'complete' ? 'None required by this informational assessment.' : 'Consider the evidence gaps below before relying on the ratings. This assessment adds no approval gate.',
+    limitations: [...new Set(limitations), ...(report.completeness !== 'complete' ? ['Assessment evidence is incomplete; unknown values do not mean low risk.'] : []),
+      'Assessment completeness describes the assessment evidence, not implementation correctness or acceptance verification.'],
+  });
+  return `# Change assessment — ${report.scope.label}\n\n${opening}\n## Assessment details\n\n${repositories.join('\n\n')}\n\n## Evidence and exact revisions\n\nSnapshot: ${report.scope.snapshot_id}\n\nTimestamp: ${report.timestamp}; rubric: ${report.rubric_version}\n\n[JSON report](./${report.json_name})\n\n\`\`\`json\n${JSON.stringify(report, null, 2)}\n\`\`\`\n`;
 }
 export function assessmentSummary(report) {
   if (report.completeness === 'unavailable') return `Assessment unavailable — ${report.reason ?? report.rationale}. Code complexity: Unknown · Production change risk: Unknown · unavailable`;

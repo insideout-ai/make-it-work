@@ -31,18 +31,40 @@ as text, executable links are disabled, and remote images are not loaded.
 
 ## Implementation dashboard layout
 
-Implementation dashboards contain six sections in order: title and badges, workflow circles, one status box, repositories, artifacts, and audit log. Activity, pending input and feedback progress stay inside the status box. Repository delivery outcomes stay with locations and branches; feedback and delivery records stay in Artifacts. Detailed timing and qualifications stay in the audit section or linked reports. Epic dashboards retain their existing layout.
+Implementation dashboards contain six sections in order: title and badges, workflow circles, one status box, repositories, artifacts, and audit log. Activity, pending input and feedback progress stay inside the status box. Repository delivery outcomes stay with locations and branches; delivery records stay in Artifacts. Session feedback and transcript ZIP downloads live in the completed status box. Detailed timing and qualifications stay in the audit section or linked reports. Epic dashboards retain their existing layout.
 
-The completed status box contains concise Changed, Time, Delivery, Testing and Feedback lines, plus Attention when needed. Completion chat mirrors these facts after the latest dashboard refresh. Test counts describe distinct current-plan scenarios using final recorded evidence, not individual test cases or rerun totals. Missing evidence stays unknown; suite outcomes and preparation baselines do not establish scenario results. Acceptance counts use the existing validated distinct-criterion summary. Recorded waiting comes from retained activity intervals, deduplicated and clipped to workflow timing; it is explicitly partial coverage, and unavailable when timing records are missing or unreadable.
+Header badges use one semantic color convention across fields:
 
-Readiness audit entries are titled **Tests before changes**. They explain the
-purpose (identify existing failures before implementation), the selected tests,
-why they relate to the spec, observed results and limitations, with a **View test
-report** link. Selection reasons come from the recorded readiness explanation;
-older reports disclose when that explanation was not recorded. The report holds
-selection evidence, exact commands and outputs. The dashboard omits raw JSON
-links, paths and hashes. These checks do not verify the new feature or establish
-complete regression coverage; manual and unavailable results stay explicit.
+| Color | Meaning | Examples |
+| --- | --- | --- |
+| Gray | Neutral information; no warning implied | Control, Approach (including Not yet assessed), Ticket updates Allowed or Off |
+| Green | Favorable assessment | Low initial risk, code complexity or production risk |
+| Amber | Caution or reduced confidence | Medium ratings; stale or unavailable final assessments; unverifiable ticket-update permission |
+| Red | High concern | High initial risk, code complexity or production risk |
+
+An unknown value warrants amber when uncertainty affects a current decision. An
+assessment scheduled for a later phase remains neutral. Ticket-update permission
+is neutral when known; Allowed does not establish a successful update. Keep
+explicit text labels so color is never the only way to understand a badge. Known
+settings and expected waiting states share the same neutral style, without an
+additional outline/fill convention. Existing dashboards gain these styles on
+their next regeneration.
+
+The completed status box contains concise Changed, Time, Delivery, Testing and Downloads lines, plus Attention when needed. Completion chat mirrors these facts after the latest dashboard refresh. Test counts describe distinct current-plan scenarios using final recorded evidence, not individual test cases or rerun totals. Missing evidence stays unknown; suite outcomes and preparation baselines do not establish scenario results. Acceptance counts use the existing validated distinct-criterion summary. Recorded waiting comes from retained activity intervals, deduplicated and clipped to workflow timing; it is explicitly partial coverage, and unavailable when timing records are missing or unreadable.
+
+All user-facing audit prose follows the [audit-log writing standard](audit-log-writing.md):
+lead with the activity or outcome, retain important limitations and required action,
+and link to existing relevant reports for longer explanations. Stored audit evidence
+and its recovery/approval meaning remain unchanged. Recognized historical messages
+receive the same display translations; unfamiliar messages retain their information.
+
+Readiness audit entries are titled **Tests before changes**. They show observed
+results, manual or unavailable checks, and recorded limitations, with a **View test
+report** link. The existing report holds the purpose, selected tests, selection
+rationale, commands and outputs. Older entries disclose when a selection explanation
+was not recorded. These checks do not verify the new feature or establish complete
+regression coverage. Audit links to missing reports or evidence whose recorded
+fingerprint no longer matches are replaced with **Original report unavailable**.
 
 Completion-test audit entries describe the result, test commands run and skipped
 runs in plain language. An unmapped count is shown as requested checks for which
@@ -95,7 +117,10 @@ the result can be saved.
 
 During calculation the Finalizing subtitle reads **Calculating cost…**. One
 informational activity note and one result note appear in the audit; the green
-completion box shows the total with expandable pricing/coverage details. The
+completion box labels the total **Estimated Cost**, with a short explanation that
+partial estimates use saved session data and exclude some usage and later steps.
+Its **Cost details** link leads to an expandable breakdown in **Artifacts**,
+including pricing, token counts, coverage notes and the saved cost record. The
 estimate is saved in the run's `implementation-cost.json` (with the usual `miw-`
 prefix for new runs). Refresh/resume reuse that outcome, including unavailable
 outcomes, without recalculation. Without a saved snapshot, rendering shows no

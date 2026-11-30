@@ -198,7 +198,9 @@ test('dashboard updates at dispatch, verified completion and failure without tre
   assert.equal(parseState(await readFile(statePath, 'utf8')).fields.current_activity_updated_at, later);
   await run({ action: 'complete', steps: [evidence(1)] });
   assert.doesNotMatch((await html()).split('<h2>Audit log</h2>')[0], /Running step 1/); assert.match(await html(), /1 of 2 steps verified complete/);
-  assert.match(await html(), /Activity: Running step 1/);
+  assert.match(await html(), /Running step 1/);
+  assert.doesNotMatch(await html(), /Activity: Running step 1/);
+  assert.ok(parseState(await readFile(statePath, 'utf8')).audit.some(row => row.outcome.startsWith('Activity: Running step 1')));
   await checkpointDashboard(statePath, { activity: 'Preparing the second step inputs.' });
   const completedAt = parseState(await readFile(statePath, 'utf8')).fields.current_activity_updated_at;
   await run({ action: 'complete', steps: [evidence(1)] });

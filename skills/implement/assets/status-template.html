@@ -8,7 +8,7 @@
 <style>
 {{WORKFLOW_STYLES}}
   .implementation-dashboard [data-dashboard-section] { min-width: 0; }
-  .implementation-dashboard .implementation-status { margin: .75rem 0 1rem; padding: .75rem 1rem; background: #f0f7fe; border-left: 3px solid #2196f3; border-radius: .3rem; overflow-wrap: anywhere; }
+  .implementation-dashboard .implementation-status { margin: .75rem 0 1rem; padding: .75rem 1rem; background: #f0f7fe; border-left: 3px solid #096bae; border-radius: .3rem; overflow-wrap: anywhere; }
   .implementation-dashboard .implementation-status.paused { background: #fff6e0; border-left-color: #b78012; }
   .implementation-dashboard .implementation-status.complete { background: #e6f4ea; border: 1px solid #b7dfc0; }
   .implementation-dashboard .implementation-status .current-activity,
@@ -19,10 +19,17 @@
   .implementation-dashboard .completion-summary dt { flex: 0 0 5.5rem; font-weight: 600; white-space: nowrap; }
   .implementation-dashboard .completion-summary dd { margin: 0; min-width: 0; }
   .implementation-dashboard .table-scroll { overflow-x: auto; }
+  .implementation-dashboard [data-dashboard-section="audit"] table { min-width: 760px; table-layout: fixed; }
+  .implementation-dashboard [data-dashboard-section="audit"] th:nth-child(1) { width: 32px; }
+  .implementation-dashboard [data-dashboard-section="audit"] th:nth-child(2) { width: 168px; }
+  .implementation-dashboard [data-dashboard-section="audit"] th:nth-child(3),
+  .implementation-dashboard [data-dashboard-section="audit"] th:nth-child(4) { width: 120px; }
+  .implementation-dashboard [data-dashboard-section="audit"] td:last-child { overflow-wrap: anywhere; }
+  .implementation-dashboard .audit-scroll-hint { display: none; }
   .implementation-dashboard .delivery-details { margin: .5rem 0; }
   .implementation-dashboard .delivery-details h3 { font-size: .9rem; margin: .5rem 0; }
-  .implementation-dashboard .feedback-sharing { font-size: .8rem; color: #596773; }
   @media (max-width: 600px) { .implementation-dashboard { padding: 1rem; } }
+  @media (max-width: 760px) { .implementation-dashboard .audit-scroll-hint { display: block; font-size: .8rem; color: #596773; } }
 
 </style>
 </head>
@@ -46,7 +53,7 @@
 {{WORKSPACE_PANEL}}
 {{DELIVERY_STATUS}}
 </section>
-<section data-dashboard-section="artifacts" aria-label="Artifacts">
+<section data-dashboard-section="artifacts" id="artifacts" aria-label="Artifacts">
 
 <h2>Artifacts</h2>
 <div class="artifact-grid">
@@ -59,11 +66,12 @@
   <div class="artifact-tile"><div class="label">Final package</div>{{FINAL_LINK}}</div>
 </div>
 {{DELIVERY_LINKS}}
-{{FEEDBACK_ARTIFACTS}}
+{{COST_DETAILS}}
 </section>
 <section data-dashboard-section="audit" aria-label="Audit log">
 
 <h2>Audit log</h2>
+<p class="audit-scroll-hint">Scroll the audit table to see outcomes and report links.</p>
 <div class="table-scroll" tabindex="0" aria-label="Audit history"><table>
 <tr><th>#</th><th>Time</th><th>From</th><th>To</th><th>Outcome / reason</th></tr>
 {{AUDIT_ROWS}}
@@ -72,7 +80,6 @@
 
 {{KNOWN_REGRESSIONS}}
 {{DECIDED_FINDINGS}}
-{{COMPLETION_DETAILS}}
 </section>
 {{WORKFLOW_TIMESTAMPS}}
 </body>
