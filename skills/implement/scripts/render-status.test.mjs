@@ -983,9 +983,9 @@ test('Jira ticket link uses the bound journal even with ticket writes off and do
       rows: [['2026-01-01T10:00:00Z', 'start', 'context-check', 'Run created']] });
     await writeFile(statePath, markdown);
     const html = await readFile(await generateDashboard(statePath), 'utf8');
-    assert.match(html, /<\/h1>[\s\S]*Jira ticket: <a href="https:\/\/tracker\.example\.test\/browse\/DEMO\?view=full&amp;origin=dashboard" target="_blank" rel="noopener noreferrer">DEMO &lt;script&gt;label&lt;\/script&gt;<\/a>/);
+    assert.match(html, /<p class="workflow-metadata"><span class="plugin-version">[^<]+<\/span> · <a class="jira-ticket" href="https:\/\/tracker\.example\.test\/browse\/DEMO\?view=full&amp;origin=dashboard" target="_blank" rel="noopener noreferrer">DEMO &lt;script&gt;label&lt;\/script&gt;<\/a>/);
     assert.match(html, mode === 'local' ? /Ticket updates: Off/ : /Ticket updates: Allowed/);
-    assert.doesNotMatch(html, /PRIVATE TICKET DESCRIPTION|<script>label<\/script>/);
+    assert.doesNotMatch(html, /Jira ticket:|PRIVATE TICKET DESCRIPTION|<script>label<\/script>/);
     assert.equal(await readFile(statePath, 'utf8'), markdown);
     assert.deepEqual(JSON.parse(await readFile(artifactJoin(directory, filename), 'utf8')), journal);
   }
@@ -998,7 +998,7 @@ test('ticket link is omitted for local requirements, unknown targets, other trac
     { status: 'off', target: { ...target, tracker: 'ado' } },
     ...['javascript:alert(1)', 'data:text/html,hello', '/browse/DEMO', 'https://user:secret@tracker.example.test/browse/DEMO'].map(url => ({ status: 'off', target: { ...target, url } }))]) {
     const html = renderStatus({ state, template: '{{WORKFLOW_HEADER}}', logoBase64: '', publication });
-    assert.doesNotMatch(html, /Jira ticket:|href="(?:javascript:|data:|\/browse\/|https:\/\/user:secret@)/);
+    assert.doesNotMatch(html, /class="jira-ticket"|href="(?:javascript:|data:|\/browse\/|https:\/\/user:secret@)/);
     assert.match(html, /<em>DEMO<\/em>/);
   }
 });
@@ -1016,7 +1016,7 @@ test('unverifiable referenced permission shows Unknown without preventing dashbo
     const html = await readFile(await generateDashboard(statePath), 'utf8');
     assert.match(html, /ticket-updates-unknown[^>]*>Ticket updates: Unknown<\/span>/);
     assert.doesNotMatch(html, />Ticket updates: Allowed</);
-    assert.doesNotMatch(html, /Jira ticket:/);
+    assert.doesNotMatch(html, /class="jira-ticket"/);
   };
   await assertUnknown(); // Missing journal.
   await writeFile(journalPath, '{invalid JSON');

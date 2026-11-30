@@ -4,7 +4,7 @@
 
 ## Start and consent
 
-Once a Jira target is saved in the run's journal, the HTML dashboard shows its ticket link below the title, including when ticket writes are off. This read-only link uses the verified journal target and requires no additional Jira call or write consent. Local requirements and runs without a verifiable target show no ticket link; never guess a Jira site from a ticket key.
+Once a Jira target is saved in the run's journal, the HTML dashboard shows its clickable ticket number beside the plugin version, including when ticket writes are off. This read-only link opens the full Jira ticket URL from the verified journal target and requires no additional Jira call or write consent. Local requirements and runs without a verifiable target show no ticket link; never guess a Jira site from a ticket key.
 
 Configure publication only after the early context precheck passes and a new run's state/dashboard exist, before the ordinary Context check. For the interactive autonomy question, perform only read-only eligibility discovery beforehand so **Autopilot + update ticket** can be offered with its exact target and supported scope. Only offer publication for the **implementation ticket explicitly supplied by the user**, once its tracker, site, issue identity and URL have been resolved read-only through the available connector. Do not choose a site when a key is ambiguous, borrow a linked ticket, infer a destination from a filename/branch, or contact a tracker for an explicit local spec/pasted requirement without an explicitly supplied tracker destination. If resolution or connector access fails, continue the normal local workflow and report publication unavailable; the refinement stage still owns its ticket-ingestion fallback.
 

@@ -1,7 +1,7 @@
 // Shared presentation for the implement and drive-the-epic dashboards.
 export const escapeHtml = (value) => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 
-export function renderWorkflowHeader({ workflow, title, logoBase64, badges, assessmentBadges = '', pluginVersion = null, usageSnapshot = null }) {
+export function renderWorkflowHeader({ workflow, title, logoBase64, badges, assessmentBadges = '', pluginVersion = null, usageSnapshot = null, ticketLinkHtml = '' }) {
   const usage = usageSnapshot;
   const metadata = [`<span class="plugin-version">${pluginVersion ? `Plugin v${escapeHtml(pluginVersion)}` : 'Plugin version: Unknown'}</span>`];
   if (usage?.context_percent != null) {
@@ -10,6 +10,7 @@ export function renderWorkflowHeader({ workflow, title, logoBase64, badges, asse
   }
   if (usage?.estimated_cost_usd != null) metadata.push(`Estimated session cost: ${escapeHtml(`~$${usage.estimated_cost_usd.toFixed(2)}`)}`);
   if (metadata.length > 1 && usage?.captured_at) metadata.push(`Captured at ${escapeHtml(usage.captured_at)}`);
+  if (ticketLinkHtml) metadata.splice(1, 0, ticketLinkHtml);
   return `<div class="header-row">
   <a href="https://insideoutai.io/make-it-work" target="_blank" rel="noopener noreferrer">
     <img src="data:image/png;base64,${escapeHtml(logoBase64)}" alt="InsideOut AI">

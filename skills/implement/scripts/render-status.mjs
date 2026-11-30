@@ -1086,7 +1086,7 @@ function renderTicketReference(publication) {
   let url;
   try { url = new URL(target.url); } catch { return ''; }
   if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return '';
-  return `<p class="workflow-metadata">Jira ticket: <a href="${escapeHtml(url.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(target.issue)}</a></p>`;
+  return `<a class="jira-ticket" href="${escapeHtml(url.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(target.issue)}</a>`;
 }
 
 function renderPublicationBadge(permission) {
@@ -1167,7 +1167,8 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
       badges: renderAutonomyBadge(state) +
         renderPublicationBadge(publication ?? { status: state.fields.ticket_publication && state.fields.ticket_publication !== 'none' ? 'unknown' : 'off' }) + renderModePill(state),
       assessmentBadges: renderAssessmentBadges(state, assessment),
-    }) + renderTicketReference(publication),
+      ticketLinkHtml: renderTicketReference(publication),
+    }),
     TICKET: escapeHtml(state.fields.ticket),
     AUTO_REFRESH: cost?.status === 'calculating' || feedback?.status === 'collecting' || state.fields.status === 'In Progress' || state.pendingInputs?.length > 0 || (state.fields.status === 'Complete' && state.fields.final_package_version === '1' && DELIVERY_PENDING.has(delivery?.status ?? 'not-started'))
       ? '<meta http-equiv="refresh" content="15">' : '',

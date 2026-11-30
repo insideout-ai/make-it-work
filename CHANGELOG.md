@@ -11,7 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Give every transcript ZIP a UTC timestamp and random suffix, preserving previous snapshots. Dashboard downloads and cost estimation follow the recorded archive filename while retaining support for older names.
-- Link the resolved Jira ticket below the Implement dashboard title, including when ticket updates are off.
+- Show the resolved Jira ticket number as a link beside the plugin version in the Implement dashboard, including when ticket updates are off.
 
 ### Fixed
 
