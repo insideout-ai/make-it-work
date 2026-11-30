@@ -188,10 +188,10 @@ Read the actual code paths the spec implies will change across **all affected re
 - Cross-service interfaces (API contracts, event schemas, shared packages) that must stay in sync.
 - Downstream consumers of the changed APIs or events.
 
-**Codebase gaps** — document explicitly what is currently absent and must be added:
+**Codebase gaps** — distinguish missing prerequisites from observations outside this ticket's scope:
 
 - Missing validations or invariants the spec assumes exist but do not.
-- Missing test coverage on paths this ticket touches — with a strategy, a touched token with no current mapped relationship after complete assessment across all locations. Distinguish unresolved/stale mappings and incomplete discovery from confirmed gaps; absence of annotations is never a coverage gap.
+- Missing test coverage on paths this ticket touches — assess it using the regression selection policy below rather than automatically adding work. With a strategy, confirm gaps across all Test Locations; distinguish unresolved/stale mappings and incomplete discovery from confirmed gaps. Absence of annotations is never a coverage gap.
 - Missing logging or error handling in affected code.
 - Technical debt relevant to this ticket that must be addressed.
 
@@ -289,6 +289,12 @@ Guidelines:
 - When `implement` supplies testing readiness, copy its per-repo `## Verification Policy` table into the plan. Active automated rows must describe actual configured tooling; a `## Recommended Setup` section is a proposal, never a source of runnable commands. Manual rows require a user's choice, an explicit project policy, or implement's recorded missing-strategy/absent-tooling `autonomy-default`. Copy that source unchanged; never create a late manual fallback. Without a strategy, use readiness's actual commands, prerequisites, test destinations and scoped code/test evidence; do not require or generate strategy/map metadata. Record the supplied setup files as an accepted baseline in Pre-flight and Affected Code; do not discard them or treat their intentional dirty worktree as a failed clean-tree check. Outside `implement`, record a policy only when the modes and manual authorization have actually been resolved; otherwise write `None` and retain legacy behavior.
 
 ### Define each step's coverage
+
+**Regression selection: reuse first, add by justification.** Inspect relevant existing assertions and supported selectors before proposing new regression tests. Reuse adequate coverage unchanged; do not duplicate or restructure tests merely to match this plan. Missing coverage, a touched file, domain membership or an absent mapping alone does not require a new test.
+
+For each proposed new or extended regression test, record in Regression Impact's existing **Reason / evidence** field: the existing behavior at risk, how the planned change could break it, and why existing assertions are insufficient. When important affected behavior lacks protection, select the smallest useful test through an existing interface and plan a passing pre-implementation baseline. A test depending on a future helper cannot establish that baseline. Tests of new helpers are Progression coverage even when they preserve old semantics; use an existing entry point if a regression baseline is needed.
+
+Leave unrelated or low-value historical gaps outside the feature, with a brief reason where relevant; do not enumerate the codebase's testing debt. Document substantial test setup or refactoring explicitly in the proposed scope and use existing scope/readiness decisions. Routine selection needs no additional user confirmation. This policy does not weaken feature acceptance coverage, configured verification policies, required suites or failure triage. Select supported scoped commands, reuse command observations where adequate, and retain full-suite checks already required by the project.
 
 Define concrete progression and regression scenarios, expected assertions, test layer, repo-relative test paths, supported selectors/commands, working directories and prerequisites. Inspect existing assertions to identify reusable coverage. Every new method, branch and enumerated error/status/fallback needs named coverage that reaches the layer owning that behavior. Stubbing, mocking or bypassing that layer covers its callers rather than the new behavior; name which layer each test exercises and stub only below it. Use selected configured layers and preserve manual-policy decisions; a required layer needing setup returns to implement's testing readiness before completing the plan.
 

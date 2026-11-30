@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: write-the-tests-regression-plan-conflict
+tags: [write-the-tests, regression-selection]
+context:
+  scaffold_script: fixture.sh

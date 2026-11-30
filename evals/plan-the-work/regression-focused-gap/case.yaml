@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: plan-the-work-regression-focused-gap
+tags: [plan-the-work, regression-selection]
+context:
+  scaffold_script: fixture.sh

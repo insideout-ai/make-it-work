@@ -190,7 +190,12 @@
     "plan-integrated-exhausted",
     "architect-the-epic-autopilot",
     "architect-the-epic-repository-review",
-    "architect-the-epic-documents-first"
+    "architect-the-epic-documents-first",
+    "plan-the-work-regression-reuse",
+    "plan-the-work-regression-focused-gap",
+    "plan-the-work-regression-adjacent-gap",
+    "write-the-tests-regression-reuse",
+    "write-the-tests-regression-plan-conflict"
   ],
   "workingDirectories": {
     "implement-repo-start-dependencies": "connector-app",
@@ -310,6 +315,51 @@
       "ledger-and-boundaries.md": [
         "docs/workflow-findings.md",
         "session.txt"
+      ]
+    },
+    "plan-the-work-regression-reuse": {
+      "behavior.md": [
+        "make-it-work/REG-1/REG-1-plan.md",
+        "make-it-work/REG-1/miw-REG-1-plan.md",
+        "test/price.test.cjs",
+        "test/premium.test.cjs",
+        "test/future-price.test.cjs"
+      ]
+    },
+    "plan-the-work-regression-focused-gap": {
+      "behavior.md": [
+        "make-it-work/REG-1/REG-1-plan.md",
+        "make-it-work/REG-1/miw-REG-1-plan.md",
+        "test/price.test.cjs",
+        "test/premium.test.cjs",
+        "test/future-price.test.cjs"
+      ]
+    },
+    "plan-the-work-regression-adjacent-gap": {
+      "behavior.md": [
+        "make-it-work/REG-1/REG-1-plan.md",
+        "make-it-work/REG-1/miw-REG-1-plan.md",
+        "test/price.test.cjs",
+        "test/premium.test.cjs",
+        "test/future-price.test.cjs"
+      ]
+    },
+    "write-the-tests-regression-reuse": {
+      "behavior.md": [
+        "make-it-work/REG-1/REG-1-plan.md",
+        "make-it-work/REG-1/miw-REG-1-plan.md",
+        "test/price.test.cjs",
+        "test/premium.test.cjs",
+        "test/future-price.test.cjs"
+      ]
+    },
+    "write-the-tests-regression-plan-conflict": {
+      "behavior.md": [
+        "make-it-work/REG-1/REG-1-plan.md",
+        "make-it-work/REG-1/miw-REG-1-plan.md",
+        "test/price.test.cjs",
+        "test/premium.test.cjs",
+        "test/future-price.test.cjs"
       ]
     }
   },
