@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.19.2] — 2026-11-30
+
+### Changed
+
+- Give every transcript ZIP a UTC timestamp and random suffix, preserving previous snapshots. Dashboard downloads and cost estimation follow the recorded archive filename while retaining support for older names.
+- Show the resolved Jira ticket number as a link beside the plugin version in the Implement dashboard, including when ticket updates are off.
+
+### Fixed
+
+- Connect inline refinement question batches to the existing pending-input checkpoint so the dashboard shows when it is waiting for the user.
+
 ## [5.19.1] — 2026-11-28
 
 ### Fixed

@@ -17,7 +17,7 @@ Do not write an entry for a pause, user-requested stop, branch/context/setup fai
 
 The terminal state-file write and dashboard regeneration happen first. Feedback failure or unanswered feedback questions never re-open, downgrade, or block the implementation run.
 
-Each successful writer save also attempts a local `miw-session-debug.zip` beside
+Each successful writer save also attempts a local `miw-session-debug-<UTC-timestamp>-<unique-suffix>.zip` beside
 the session report. Its `archive` result supplies the actual path, captured and
 unavailable transcript counts, or a non-blocking failure. It contains the current
 report, raw main/sub-agent transcript snapshots and `miw-manifest.json`; every

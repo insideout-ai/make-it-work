@@ -65,7 +65,8 @@ export function validateHandoff(input) {
     }
     if (h.status === 'blocked') {
       string(h.reason, 'handoff.reason');
-      if (h.code !== undefined && h.code !== 'PRE_EXISTING_REGRESSION') fail('Unknown blocker code.');
+      if (h.code !== undefined && !['PRE_EXISTING_REGRESSION', 'PREPARATION_PLAN_CONFLICT'].includes(h.code)) fail('Unknown blocker code.');
+      if (h.code === 'PREPARATION_PLAN_CONFLICT' && h.stage !== 'tests') fail('Preparation plan conflicts require a tests handoff.');
       if (h.code === 'PRE_EXISTING_REGRESSION' && !['plan', 'tests'].includes(h.stage)) fail('Baseline blocker is only valid for planning/test preparation.');
     }
     if (h.status === 'needs_input') {
@@ -233,6 +234,13 @@ function decideCore(state, handoff, { relatedFailures = null, previousReview = n
     return escalation(escalate);
   }
   if (h.status === 'blocked') {
+    if (h.code === 'PREPARATION_PLAN_CONFLICT' && fields.test_writing_version === '1' && mode === 'tdd') {
+      const used = Number(fields.replans_used);
+      if (!Number.isSafeInteger(used) || used < 0) fail('State loop counters are invalid.');
+      if (used >= 2) return outcome('stop', 'Replan limit reached.');
+      const replan = outcome('phase', h.reason, { phase: 'plan', operation: 'replan' });
+      return fields.autonomy === 'guided' ? ask('Correct the preparation plan in this run?', { replan, stop: outcome('stop', 'Developer stopped at preparation conflict.') }) : replan;
+    }
     if (h.code === 'PRE_EXISTING_REGRESSION' && fields.autonomy !== 'autopilot') {
       return ask(h.reason, {
         'call-out-and-proceed': outcome('phase', 'Retry planning with the accepted baseline failure.', { phase: fields.phase, operation: 'resume-with-baseline-decision' }),

@@ -86,3 +86,7 @@ An implementation handoff may add `data.risk_reassessment`, a nonempty single-li
 ## Test preparation compatibility
 
 New states have `test_writing_version: 1`, `test_preparation` and `test_preparation_report`. Completed plans route to plan approval in Guided, otherwise Write Tests; approval and nonempty accepted fix amendments route to Write Tests. The `tests` handoff routes to Execute. Manual-only preparation returns not-applicable evidence; Lightweight skips this stage. Legacy states keep prior routing and evidence without marker backfill. Preparation results never edit the approved plan or establish acceptance/implementation completion.
+
+## Recoverable test-preparation plan conflict
+
+A new TDD run may return a blocked `tests` handoff with optional `code: "PREPARATION_PLAN_CONFLICT"`, plan version and reason for a bounded technical plan/coverage correction consistent with the accepted spec. Other stages cannot use this code. Guided resolves Replan/Stop through the existing saved input; an already explicit replan choice can be supplied on the handoff. Autonomous/Autopilot use the bounded replan route, with the existing cap. Generic blocked handoffs remain stops and legacy runs do not opt into recovery. The controller freezes validated test bytes/evidence, increments the plan version and replan count once, and retains run identity and resolved compaction. Follow planning's same-run recovery instructions before reauthorizing tests; this handoff never grants production writes or successful preparation.

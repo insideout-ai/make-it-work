@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const SKILLS = new Set([
   'close-the-gaps', 'define-test-strategy', 'execute', 'find-the-repos',
   'go-deep', 'implement', 'plan-the-work', 'review-the-code', 'review-the-pr', 'run-regression',
-  'shape-the-epic', 'slice-the-epic',
+  'shape-the-epic', 'slice-the-epic', 'architect-the-epic',
 ]);
 const KINDS = new Set(['askUserQuestion', 'checkpoint', 'open_text']);
 const CORE = ['phase', 'site', 'kind', 'chosen', 'rationale'];

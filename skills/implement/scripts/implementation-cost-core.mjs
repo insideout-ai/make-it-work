@@ -1,3 +1,4 @@
+import { feedbackArchiveName } from '../../../scripts/lib/feedback-archive-name.mjs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { open, rename, unlink, lstat } from 'node:fs/promises';
@@ -86,7 +87,7 @@ export async function calculateImplementationCost(statePath, { enabled = costEna
     } catch { /* Optional audit recording must not prevent calculation from settling. */ }
     await refreshFeedbackDashboard(statePath);
     const archiveNote = state.audit.findLast(row => row.note?.id.startsWith('feedback-archive-'));
-    const archiveName = archiveNote?.outcome.match(/; evidence: (miw-session-debug\.zip)$/)?.[1];
+    const archiveName = feedbackArchiveName(archiveNote?.outcome);
     let estimate;
     try {
       estimate = archiveName && archiveNote.note.id.startsWith('feedback-archive-saved:')

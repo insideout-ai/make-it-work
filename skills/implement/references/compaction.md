@@ -27,6 +27,14 @@ the recovery-file link and `next_action.resume_invocation`, then say:
 > Planning is complete and your progress is saved. Run the compaction command
 > above, then say **continue**. I'll resume at Write Tests using the accepted plan.
 
+Present the saved question in full, including its context usage prefix before the
+choice. The checkpoint refreshes the existing optional telemetry for the run's
+explicitly bound session and saves percentage used, available window capacity and
+capture timestamp in the question. This is the latest recorded reading, not a
+live measurement. Missing, invalid or unbound telemetry shows **Context usage
+unavailable** without blocking the offer. Do not infer usage, select a session or
+change status-line settings. Redisplay the saved reading with the saved question.
+
 End the turn at this legitimate saved wait. Do not try to invoke `/compact`
 through Skill, Bash or a nested CLI. The user can continue without compacting;
 record continuation without claiming compaction occurred. No test worker may be

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { open, lstat, readdir, realpath, rename, unlink } from 'node:fs/promises';
+import { open, lstat, readdir, realpath, link, unlink } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import path from 'node:path';
@@ -61,8 +61,11 @@ export async function createFeedbackArchive({ root, reportPath, transcriptPath, 
   reportPath = await within(root, path.join(await realpath(path.dirname(requestedReport)), path.basename(requestedReport)));
   const directory = path.dirname(reportPath);
   const stem = path.basename(reportPath, '.md').replace(/^miw-/, '');
+  const timestamp = new Date().toISOString().replace(/[-:.]/g, '');
+  const suffix = randomUUID().replaceAll('-', '').slice(0, 12);
+  const baseName = stem === 'workflow-feedback' ? 'miw-session-debug' : `miw-${stem}-session-debug`;
   const output = await resolveArtifactOutput({ root, directory: path.relative(root, directory),
-    name: stem === 'workflow-feedback' ? 'miw-session-debug.zip' : `miw-${stem}-session-debug.zip` });
+    name: `${baseName}-${timestamp}-${suffix}.zip` });
   const budget = { remaining: maxBytes }, files = [], entries = [], limitations = [];
   const references = new Map(), capturedAgents = new Set();
   async function capture(file, name, role, agentId = null) {
@@ -134,7 +137,8 @@ export async function createFeedbackArchive({ root, reportPath, transcriptPath, 
     handle = await open(temporary, 'wx', 0o600);
     await handle.writeFile(zip(files));
     await handle.close(); handle = null;
-    await rename(temporary, output.file);
+    // Publish the finished snapshot without replacing an existing archive.
+    await link(temporary, output.file);
   } finally { await handle?.close(); await unlink(temporary).catch(error => { if (error.code !== 'ENOENT') throw error; }); }
   return { status: 'saved', archivePath: output.file, capturedTranscripts: entries.filter(e => e.role !== 'report' && e.status === 'captured').length,
     unavailableTranscripts: entries.filter(e => e.status === 'unavailable').length, limitations, sensitive: true };

@@ -1,9 +1,29 @@
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { lstat, readFile, realpath } from 'node:fs/promises';
 import { Marked } from '../vendor/marked/marked.mjs';
 import { artifactPath } from './artifact-path.mjs';
 import { atomicWrite } from './artifacts.mjs';
 import { escapeHtml as escape } from './workflow-dashboard.mjs';
+import { jsonArtifactMarkdown } from './json-artifact-preview.mjs';
+
+let diagramScripts;
+function diagramRuntime() {
+  if (!diagramScripts) {
+    // Escape script-tokenizer delimiters before hashing the exact embedded bytes.
+    const safeScript = text => text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
+    const scripts = [
+      readFileSync(new URL('../vendor/mermaid/mermaid.tiny.txt', import.meta.url), 'utf8'),
+      readFileSync(new URL('./artifact-diagrams-client.txt', import.meta.url), 'utf8'),
+    ].map(safeScript);
+    diagramScripts = {
+      policy: scripts.map(script => "'sha256-" + createHash('sha256').update(script).digest('base64') + "'").join(' '),
+      html: scripts.map(script => `<script>${script}</script>`).join('\n'),
+    };
+  }
+  return diagramScripts;
+}
 
 const encodePath = (value) => value.split(path.sep).map(encodeURIComponent).join('/');
 const unescape = (value) => value.replace(/&(amp|quot|#39|lt|gt);/g, (_, entity) => ({ amp: '&', quot: '"', '#39': "'", lt: '<', gt: '>' })[entity]);
@@ -26,10 +46,16 @@ function safeUrl(value, image = false) {
   return value;
 }
 
-export function renderArtifactPreview(markdown, { filename, dashboardHref, originalHref }) {
+export function renderArtifactPreview(markdown, { filename, dashboardHref, originalHref, originalLabel = 'Open original', wideTables = false }) {
+  let hasDiagrams = false;
   const slugs = new Map();
   const parser = new Marked({ gfm: true, renderer: {
     html({ text }) { return escape(text); },
+    code(token) {
+      if (token.lang?.trim().split(/\s+/)[0].toLowerCase() !== 'mermaid') return this.constructor.prototype.code.call(this, token);
+      hasDiagrams = true;
+      return `<figure class="diagram"><p class="diagram-status" role="status">Diagram preview requires JavaScript. Source is available below.</p><div class="diagram-output" role="region" aria-label="Diagram" tabindex="0" hidden></div><details open><summary>Diagram source</summary><pre><code class="language-mermaid">${escape(token.text)}</code></pre></details></figure>\n`;
+    },
     heading({ tokens, depth }) {
       const text = this.parser.parseInline(tokens);
       const base = text.replace(/<[^>]*>/g, '').toLowerCase().replace(/[^\p{L}\p{N}_\s-]/gu, '').trim().replace(/\s/g, '-') || 'section';
@@ -49,12 +75,13 @@ export function renderArtifactPreview(markdown, { filename, dashboardHref, origi
     table(token) { return `<div class="table-scroll" role="region" aria-label="Document table" tabindex="0">${this.constructor.prototype.table.call(this, token)}</div>`; },
   } });
   const content = parser.parse(markdown);
+  const runtime = hasDiagrams ? diagramRuntime() : null;
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src file: 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; ${runtime ? `script-src ${runtime.policy}; ` : ''}style-src 'unsafe-inline'; img-src file: 'self'; base-uri 'none'; form-action 'none'">
 <title>${escape(filename)} — Make-It-Work</title>
 <style>
   :root { color-scheme: light; --ink: #1a1a1a; --muted: #596773; --blue: #096bae; --line: #dce3e9; --paper: #fff; --canvas: #f3f6f9; }
@@ -77,9 +104,18 @@ export function renderArtifactPreview(markdown, { filename, dashboardHref, origi
   code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: .86em; background: #edf2f7; padding: .15em .35em; border-radius: 3px; }
   pre { margin: 1.5rem 0; padding: 20px 24px; background: #f3f6f9; border: 1px solid var(--line); border-radius: 4px; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
   pre code { padding: 0; background: transparent; border-radius: 0; }
+  .diagram { margin: 1.5rem 0; }
+  .diagram-output { overflow-x: auto; padding: 20px; border: 1px solid var(--line); border-radius: 4px; background: #fafcfe; }
+  .diagram-output svg { display: block; max-width: none !important; height: auto; margin: auto; }
+  .diagram summary { cursor: pointer; color: var(--muted); margin-top: 12px; }
+  body:has(.diagram) main { max-width: 1640px; }
+  body:has(.diagram) article { max-width: none; }
+  body:has(.diagram) article > p { max-width: 76ch; }
+  @media print { .diagram-output svg { max-width: 100% !important; } .diagram details:not([open]) { display: none; } }
   .table-scroll { overflow-x: auto; margin: 1.5rem 0; }
   table { width: 100%; border-collapse: collapse; font-size: .9rem; line-height: 1.5; }
-  th, td { text-align: left; padding: 12px 16px; border: 1px solid var(--line); vertical-align: top; min-width: 100px; }
+  th, td { text-align: left; padding: 12px 16px; border: 1px solid var(--line); vertical-align: top; min-width: ${wideTables ? '130px' : '100px'}; }
+  ${wideTables ? 'td { white-space: pre-wrap; }' : ''}
   th { background: #edf2f7; font-weight: 600; }
   tr:nth-child(even) td { background: #f8fafc; }
   blockquote { border-left: 3px solid var(--blue); padding: .1rem 1.25rem; color: var(--muted); margin-left: 0; }
@@ -91,13 +127,21 @@ export function renderArtifactPreview(markdown, { filename, dashboardHref, origi
 </style>
 </head>
 <body>
-<nav class="reader-nav" aria-label="Artifact navigation"><a href="${escape(dashboardHref)}">Back to dashboard</a><span class="filename">${escape(filename)}</span><a href="${escape(originalHref)}">Open original</a></nav>
+<nav class="reader-nav" aria-label="Artifact navigation"><a href="${escape(dashboardHref)}">Back to dashboard</a><span class="filename">${escape(filename)}</span><a href="${escape(originalHref)}">${escape(originalLabel)}</a></nav>
 <main><article>${content}</article></main>
+${runtime?.html ?? ''}
 </body>
 </html>\n`;
 }
 
-// Work on the finished dashboard so every Markdown link is covered, including
+export function renderJsonArtifactPreview(source, options) {
+  const { markdown, completeJson } = jsonArtifactMarkdown(source, options.filename);
+  const html = renderArtifactPreview(markdown, { ...options, originalLabel: 'Open original JSON', wideTables: true });
+  // Only this generated disclosure is trusted HTML. All record content is escaped.
+  return html.replace('</article>', () => `<details><summary>Complete JSON / source</summary><pre><code>${escape(completeJson)}</code></pre></details></article>`);
+}
+
+// Work on the finished dashboard so every Markdown and JSON link is covered, including
 // audit and feedback links and links rewritten for versioned artifact naming.
 export async function generateArtifactPreviews(html, { dashboardPath }) {
   const directory = path.dirname(dashboardPath);
@@ -105,18 +149,20 @@ export async function generateArtifactPreviews(html, { dashboardPath }) {
   const previews = new Map();
   const matches = [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>/g)];
   for (const match of matches) {
+    if (/\sdownload(?:\s|=|>)/i.test(match[0])) continue;
     if (previews.has(match[1])) continue;
     let href;
     try { href = decodeURIComponent(unescape(match[1])); } catch { continue; }
     const [relative, fragment = ''] = href.split('#');
-    if (!/\.md$/i.test(relative) || /^[a-z][a-z0-9+.-]*:|^[\/\\]/i.test(relative) || relative.includes('\\')) continue;
+    if (!/\.(md|json)$/i.test(relative) || /^[a-z][a-z0-9+.-]*:|^[\/\\]/i.test(relative) || relative.includes('\\')) continue;
     const source = path.resolve(artifactPath(path.resolve(directory, relative)));
     if (!inside(path.resolve(directory), source)) continue;
     try {
       if (!(await lstat(source)).isFile() || !inside(base, await realpath(source))) continue;
       const previewPath = artifactPath(`${source}.preview.html`);
-      const markdown = await readFile(source, 'utf8');
-      await atomicWrite(previewPath, renderArtifactPreview(markdown, {
+      const contents = await readFile(source, 'utf8');
+      const render = /\.json$/i.test(source) ? renderJsonArtifactPreview : renderArtifactPreview;
+      await atomicWrite(previewPath, render(contents, {
         filename: path.basename(source), originalHref: encodePath(path.basename(source)),
         dashboardHref: encodePath(path.relative(path.dirname(source), dashboardPath)),
       }));

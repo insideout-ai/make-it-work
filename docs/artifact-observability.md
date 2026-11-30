@@ -14,7 +14,7 @@ The resolver performs Git protection, preserves an established legacy path, and 
 
 Always use paths returned by helpers and preserve actual saved references. Do not reconstruct names from documentation examples. Older examples denote logical artifact roles; shared artifact path/IO helpers resolve those names to the marked run's actual filenames. An existing unmarked run retains its original naming, including artifacts created on later resumes. Existing standalone artifacts retain their paths; new standalone outputs under `make-it-work/` get the prefix. User-supplied input files are not renamed. Never create a marker in an existing run or rename its history.
 
-Before writing artifacts, shared IO checks the containing Git worktree, rejects staged/tracked artifacts, adds the artifact directory's anchored rule to `.gitignore` when needed, and verifies effective exclusion. Preserve that `.gitignore` edit for ordinary review. Fix reported tracked paths deliberately; the plugin never unstages, deletes or rewrites history automatically. Delivery also checks outgoing commits, including artifacts removed by later commits. `.gitignore` cannot prevent manual force-adds or external pushes. Non-Git workspaces can keep local artifacts.
+Before writing artifacts, shared IO checks the containing Git worktree, rejects staged/tracked artifacts, adds the artifact directory's anchored rule to `.gitignore` when needed, and verifies effective exclusion. Preserve that `.gitignore` edit for ordinary review. Delivery preparation validates the actual artifact location's existing protection without adding ignore rules to product repositories. Missing protection stops preparation before artifact writes; restore the intended exclusion and review any source changes before retrying. Fix reported tracked paths deliberately; the plugin never unstages, deletes or rewrites history automatically. Delivery also checks outgoing commits, including artifacts removed by later commits. `.gitignore` cannot prevent manual force-adds or external pushes. Non-Git workspaces can keep local artifacts.
 
 ## Readable artifact previews
 
@@ -23,7 +23,27 @@ formatted reader page in a new tab. Each preview includes **Back to dashboard**
 and **Open original** links. Headings, tables, lists, and code blocks render
 offline, including when the dashboard is opened directly through `file://`.
 
-Dashboard generation refreshes these derived `<original>.md.preview.html` files
+Local JSON report links also open readable previews through the same reader.
+Current verification, timing, cost, and delivery-progress records have dedicated
+sections; other JSON uses structured fields and tables. JSON previews include
+**Open original JSON** and expandable **Complete JSON / source**. Values remain
+literal text, including Markdown and HTML in evidence. Malformed JSON displays a
+readable error and the escaped source. Explicit downloads retain their original
+targets, and audit evidence checks run before preview generation. No migration or
+regeneration of past runs is required.
+
+Fenced `mermaid` blocks render as diagrams offline, with expandable **Diagram
+source**. Wide diagrams scroll horizontally to preserve readable labels; the
+reader uses additional page width when diagrams are present. Invalid or unsupported
+diagrams show a message and retain visible source. Source is also available when
+JavaScript is disabled. The bundled Mermaid tiny build supports flowcharts and
+sequences, but excludes architecture/mindmap syntax, KaTeX and ELK; use flowcharts
+for architecture overviews. Only previews containing diagrams embed the renderer.
+The preview permits hash-authorized bundled scripts, locks Mermaid configuration
+against document overrides, and blocks network connections and remote images.
+
+Dashboard generation refreshes these derived `<original>.md.preview.html` and
+`<original>.json.preview.html` files
 alongside the source documents; the original contents and state references stay
 unchanged. Existing dashboards gain previews on their next regeneration. Missing
 artifacts and other file types retain their original links. Raw HTML is displayed
@@ -94,7 +114,7 @@ node /absolute/plugin/path/scripts/usage.mjs list --root /absolute/project/path
 node /absolute/plugin/path/scripts/usage.mjs bind --root /absolute/project/path --run /absolute/project/path/make-it-work/DEMO --session SESSION_ID
 ```
 
-Never guess among sessions. Rebind when resuming in a different Claude session. Binding takes effect at the next main workflow stage boundary or resume. Usage snapshots update only at those boundaries and session finalization, not on every response or dashboard refresh. Keep the capture timestamp visible alongside available usage values. Missing/invalid telemetry is omitted from the dashboard and never blocks workflow progress. Unsupported hosts do not collect it.
+Never guess among sessions. Rebind when resuming in a different Claude session. Binding takes effect at the next main workflow stage boundary or resume. Usage snapshots update at those boundaries, the optional compaction offer and session finalization, not on every response or dashboard refresh. The compaction question saves the latest recorded context percentage, available capacity and capture timestamp; redisplays preserve that reading. Missing/invalid or unbound telemetry shows **Context usage unavailable** in that question. Keep the capture timestamp visible alongside available usage values. Missing/invalid telemetry is omitted from the dashboard and never blocks workflow progress. Unsupported hosts do not collect it.
 
 ## Optional implementation cost estimate
 
@@ -108,7 +128,7 @@ existing feedback finalization, the skill calls:
 node /absolute/plugin/path/skills/implement/scripts/implementation-cost.mjs --state /absolute/project/path/make-it-work/DEMO/miw-DEMO-state.md
 ```
 
-The helper reads the already-saved `miw-session-debug.zip` locally and leaves it
+The helper reads the already-saved `miw-session-debug-<UTC-timestamp>-<unique-suffix>.zip` locally and leaves it
 unchanged. It does not search session directories, collect transcripts, upload
 anything, change approval/package contents, or become a completion gate. The
 disabled helper returns immediately. Missing archives or technical failures

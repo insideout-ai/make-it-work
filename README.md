@@ -1,4 +1,4 @@
-> Anthropic runtime distribution, generated from [source a1c2afb7c279dcc15504a4132c8999c041df7556](https://github.com/insideout-ai/make-it-work/tree/a1c2afb7c279dcc15504a4132c8999c041df7556). Development fixtures and tooling remain in the source repository.
+> Anthropic runtime distribution, generated from [source fcd42bef2b7ed4a598e0fe32ba86af021fc5b93b](https://github.com/insideout-ai/make-it-work/tree/fcd42bef2b7ed4a598e0fe32ba86af021fc5b93b). Development fixtures and tooling remain in the source repository.
 
 # Make It Work
 
@@ -38,6 +38,7 @@ After implementation, [deliver](skills/deliver/SKILL.md) can commit, push, and o
 | Take an idea through shaping and slicing | [drive-the-epic](skills/drive-the-epic/SKILL.md) | A reviewed epic, ordered slices, and resumable progress |
 | Take a ticket through implementation | [implement](skills/implement/SKILL.md) | A refined spec, reviewed changes, synced documentation, and a final package |
 | Define or improve an epic | [shape-the-epic](skills/shape-the-epic/SKILL.md) | Product or technical-debt requirements with explicit open questions |
+| Design an Epic architecture | [architect-the-epic](skills/architect-the-epic/SKILL.md) | Confirmed repository scope and phased HLD with key contracts |
 | Break a requirement into smaller work | [slice-the-epic](skills/slice-the-epic/SKILL.md) | Independently valuable stories, dependencies, and a starting slice |
 | Locate the affected repositories | [find-the-repos](skills/find-the-repos/SKILL.md) | An evidence-backed repository and ownership assessment |
 | Resolve gaps before development | [close-the-gaps](skills/close-the-gaps/SKILL.md) | Clarified requirements and Gherkin acceptance criteria |
@@ -148,7 +149,7 @@ Use it directly during day-to-day development to check a change against the regr
 
 ### `/make-it-work:drive-the-epic`
 
-Orchestrates **source intake → shape-the-epic → full-epic review → slice-the-epic**, with saved, resumable progress and an offline HTML dashboard. Accepts ideas, document paths, or a Jira ticket key/URL, including combined inputs. Interactive mode waits for your acceptance of the full epic before slicing; `--autopilot` runs unattended and stays local. Optional Jira publication is offered only after interactive local preparation completes.
+Orchestrates **source intake → shape-the-epic → full-epic review → optional architect-the-epic → slice-the-epic**, with saved, resumable progress and an offline HTML dashboard. Accepts ideas, document paths, or a Jira ticket key/URL, including combined inputs. Interactive mode waits for your acceptance of the full epic before slicing; `--autopilot` runs unattended and stays local. Optional Jira publication is offered only after interactive local preparation completes.
 
 ```text
 /make-it-work:drive-the-epic APP-123
@@ -156,7 +157,7 @@ Orchestrates **source intake → shape-the-epic → full-epic review → slice-t
 /make-it-work:drive-the-epic --resume make-it-work/drive-order-exports-<timestamp>
 ```
 
-Every run keeps its epic, overview, complete slice files, `miw-state.json`, and `miw-dashboard.html` in a dedicated `make-it-work/drive-<title>-<timestamp>/` folder. The dashboard reflects saved progress and waits, links two primary artifacts (Requirement and Slicing summary), and places its decision/transition audit directly after them. Slice detail, dependencies, and parallel candidates live in the summary Markdown and linked slice files. The dashboard refreshes every 15 seconds while active or waiting, then stops refreshing at completion or a stop. The state file retains inputs, decisions, and history; one temporary event file is removed after successful checkpoints. Resume reuses decisions and revisits only affected work when requirements change.
+Every run keeps its epic, optional architecture, overview, complete slice files, `miw-state.json`, and `miw-dashboard.html` in a dedicated `make-it-work/drive-<title>-<timestamp>/` folder. The dashboard reflects saved progress and waits, links Requirement and Slicing summary plus Architecture when included, and places its decision/transition audit directly after them. Slice detail, dependencies, and parallel candidates live in the summary Markdown and linked slice files. The dashboard refreshes every 15 seconds while active or waiting, then stops refreshing at completion or a stop. The state file retains inputs, decisions, and history; one temporary event file is removed after successful checkpoints. Resume reuses decisions and revisits only affected work when requirements change.
 
 Generated Markdown names stay short because the run folder already identifies the epic:
 
@@ -185,6 +186,14 @@ Product mode covers value proposition, users and permissions, KPIs, use cases, r
 When explicitly instructed to update a Jira ticket, it publishes the entire saved epic, including the complete Decision log, open items, and readiness checklist, and verifies the updated description. The separate autopilot JSONL audit file is included only if specifically requested.
 
 ---
+
+### `/make-it-work:architect-the-epic`
+
+Define the architecture and key contracts of a shaped Epic before slicing. It starts with repository discovery and presents the proposed set for confirmation or adjustment, explains the relevant current architecture, then asks for supporting documents before an adaptive architect interview. Output is a separate HLD with coherent architectural delivery phases, decisions, diagrams, evidence limits, and scoped blockers.
+
+Interactive runs review the complete design once. Optional Confluence publication asks for placement and links the published page from the associated Epic description. Local output remains available when publication is declined or unavailable. Autopilot includes design by default within new `drive-the-epic` runs but never publishes. Use `--skip-architecture` to retain direct shaping-to-slicing, or `--architecture` to explicitly include it. Existing saved runs keep their previous path unless architecture is explicitly added.
+
+Invoke standalone with `/make-it-work:architect-the-epic <shaped-epic-file> [--autopilot]`, or resume with `--resume <run-folder>`. Architecture phases describe system states; later slicing determines stories and implementation waves.
 
 ### `/make-it-work:slice-the-epic`
 
@@ -259,6 +268,8 @@ Use it to review a pull request or diff in any repo that keeps the `go-deep` kno
 ### `/make-it-work:implement`
 
 New TDD runs in Guided and Autonomous offer **Compact first / Continue** once after the accepted plan is saved, before test preparation. Choosing compaction saves a recovery point: run the supplied `/compact` command, then say **continue**. Autopilot continues without asking and relies on Claude Code’s native auto-compaction. Lightweight runs skip this offer.
+
+Before the compaction choice, the prompt shows the latest recorded context percentage, window capacity when available, and capture timestamp using [optional session telemetry](docs/artifact-observability.md#version-and-optional-usage). Without valid telemetry for an explicitly bound session, it shows **Context usage unavailable** and offers the same choices.
 
 Orchestrates the whole pipeline for one ticket: it inventories available project context, runs `close-the-gaps`, assesses the ticket's risk, implements it in the matching mode, reviews it with `review-the-code`, and finishes by syncing the project's existing documentation with what was actually built. It stays thin — each stage skill keeps owning its own reasoning; `implement` decides what runs next, reads each stage's outcome, and enforces the loop limits.
 
@@ -339,10 +350,12 @@ After final approval and completion, `implement` automatically follows `feedback
 The combined report is saved before a single invitation to add or correct context. Each finding includes a suggested next step, owner, verification and recommendation confidence. The controller hands off to feedback explicitly; scoped hooks require the current report and any required retrospective dispatch before a terminal summary or delivery question. A genuine technical failure can instead produce a verified unavailable outcome and a local `feedback-unavailable.json` receipt when writable. That receipt is not a saved retrospective; an unperformed review or a claim of no friction does not qualify as unavailability. An unanswered invitation leaves feedback provisional without delaying the completion summary or delivery offer; later replies update the same report. Autopilot saves the review with input not requested and questions left open. The same integration runs at exhausted fix, review or replan limits. Feedback never changes the terminal workflow result or approved package, and recommendations are not applied automatically. Standalone `/make-it-work:feedback-on-session` remains available for interrupted or abandoned sessions and supplied transcripts. Nothing is uploaded automatically.
 
 Standalone and automatic feedback also prepare a local **transcript ZIP** beside
-the report: `miw-session-debug.zip` for Implement, or
-`miw-feedback-<timestamp>-session-debug.zip` for standalone reviews. It contains
+the report: `miw-session-debug-<UTC-timestamp>-<unique-suffix>.zip` for Implement, or
+`miw-feedback-<report-timestamp>-session-debug-<UTC-timestamp>-<unique-suffix>.zip` for standalone reviews. It contains
 the report, the available main and sub-agent transcripts, and `miw-manifest.json`
 with capture times, hashes, known relationships and missing-file limitations.
+Each generation creates a new ZIP with a UTC timestamp (including milliseconds)
+and a random suffix, preserving previous archives. Dashboard downloads use the latest archive outcome.
 All files inside the ZIP use `miw-` names. Discovery stays within the selected
 Claude session; unavailable transcripts and unsupported runtime layouts are
 disclosed. The ZIP is a snapshot, so later messages or running-agent output may
@@ -565,7 +578,7 @@ Both dashboards show the run's starting plugin version and optional context snap
 
 The current repository and future releases are available under the [MIT License](LICENSE), copyright 2026 InsideOut AI. Individuals and organizations may use, fork, copy, modify, merge, publish, distribute, sublicense, and sell copies, including in closed-source commercial products. There is no trial limit or subscription fee for MIT-licensed versions.
 
-Include InsideOut AI’s copyright notice and the MIT permission notice in all copies or substantial portions. No additional promotional credit is required, and modifications do not have to be published as open source. The software is provided “as is,” without warranty, as stated in the license. Third-party material retains its applicable licenses and notices, including the [vendored Marked notices](scripts/vendor/marked/LICENSE.md).
+Include InsideOut AI’s copyright notice and the MIT permission notice in all copies or substantial portions. No additional promotional credit is required, and modifications do not have to be published as open source. The software is provided “as is,” without warranty, as stated in the license. Third-party material retains its applicable licenses and notices, including the [vendored Marked notices](scripts/vendor/marked/LICENSE.md) and [Mermaid notices](scripts/vendor/mermaid/THIRD_PARTY_NOTICES.txt).
 
 ### Previously published versions and existing agreements
 

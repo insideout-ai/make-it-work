@@ -90,3 +90,7 @@ delivery diff, including tests, for production changes or weakened assertions.
 If a checkpoint fails, correct its inputs before editing. If edits already exist,
 preserve them and continue the documented recovery through authorized execution
 and independent review; never rewrite a baseline/receipt to hide the violation.
+
+## Preparation recovery receipts
+
+A controller-validated `PREPARATION_PLAN_CONFLICT` recovery records immutable prior authorization and frozen file images in a run-bound `test_recovery` reference. During Plan/approval only those exact existing bytes may remain; this grants no further edits. After current plan approval/readiness, the normal authorize command uses `<TICKET>-planning-tests-v<N>.json` for this recovery-marked revision, inheriting original pre-edit images and protected embedded regions. Keep the old receipt and reports. Current declarations must still include retained paths; removed paths require explicit resolution. Do not widen regions, recapture edited bytes, glob for receipts or manually set recovery state. Unmarked/legacy runs retain their original receipt path and behavior. New Write Tests requests for `kind: "stub"` are rejected; declaring a production stub in a plan does not override that restriction.

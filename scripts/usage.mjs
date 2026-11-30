@@ -40,6 +40,7 @@ export async function captureUsage(run) {
     const binding = JSON.parse(await readFile(artifactJoin(run, 'usage-binding.json'), 'utf8'));
     const value = JSON.parse(await readFile(path.join(cache(binding.root), `miw-${hash(binding.session_id)}.json`), 'utf8'));
     if (value.workspace !== binding.root || value.session_id !== binding.session_id) throw new Error('Mismatched usage session.');
+    if (value.version !== 1 || typeof value.captured_at !== 'string' || !Number.isFinite(Date.parse(value.captured_at))) throw new Error('Invalid usage reading.');
     const checked = usageReading({ session_id: value.session_id, context_window: { used_percentage: value.context_percent, context_window_size: value.context_capacity }, cost: { total_cost_usd: value.estimated_cost_usd } }, value.captured_at);
     await atomicWrite(artifactJoin(run, 'usage-snapshot.json'), JSON.stringify(checked)); return checked;
   } catch { return null; } // Telemetry is optional and cannot block workflow progress.
