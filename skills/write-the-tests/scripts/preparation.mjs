@@ -9,6 +9,29 @@ import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import { args, atomicWrite, cli, digest, fail, jsonInput, section, table, within, withLock } from '../../../scripts/lib/artifacts.mjs';
 import { planImpact } from '../../implement/scripts/repo-impact.mjs';
 import { planHash, parseSteps } from '../../../scripts/lib/plan.mjs';
+import { reportOpening } from '../../../scripts/lib/report-opening.mjs';
+
+function preparationOpening(data) {
+  const count = result => data.entries.filter(entry => entry.result === result).length;
+  const descriptions = {
+    pass: 'Passing checks recorded during preparation',
+    'expected-red': 'Tests failed as expected because the planned behavior is not implemented yet (expected red)',
+    'accepted-failure': 'Known failing regression baselines retained by explicit decision',
+    fail: 'Preparation failures',
+    'not-run': 'Checks not run',
+    exempt: 'Manual scenarios exempt from test preparation; not yet verified',
+  };
+  const limitations = data.entries.filter(entry => ['fail', 'not-run', 'accepted-failure', 'exempt'].includes(entry.result))
+    .map(entry => `${entry.repo ?? 'manual'} / ${entry.scenario}: ${descriptions[entry.result]} — ${entry.reason}${entry.decision ? `; decision: ${entry.decision}` : ''}`);
+  return reportOpening({
+    outcome: data.status === 'blocked' ? 'Test preparation is blocked.' : data.status === 'not-applicable' ? 'Automated preparation does not apply; planned verification is manual.' : 'Test preparation is ready for execution.',
+    matters: Object.entries(descriptions).filter(([result]) => count(result)).map(([result, label]) => `${label}: ${count(result)} scenarios.`)
+      .concat(data.entries.length ? [] : ['No scenario preparation evidence was recorded.']),
+    action: data.status === 'blocked' ? 'Resolve the preparation blockers before execution.' : 'Continue through the existing execution and verification steps; preparation is not implementation completion.',
+    limitations: ['These are preparation observations, not final acceptance results. Expected red is successful preparation, not a passing implementation.',
+      ...(data.status === 'blocked' ? ['Preparation may be incomplete; missing scenarios remain unverified.'] : []), ...limitations],
+  });
+}
 
 export const requiresPreparation = plan => /^\*\*Test preparation contract:\*\* 1\s*$/m.test(plan);
 const text = (value, label) => {
@@ -102,8 +125,8 @@ export async function recordPreparation(planPath, input) {
     const base = stem(planPath) + number;
     const file = path.join(path.dirname(planPath), base + '.json'), report = base + '.md';
     const saved = { ...data, files: await images(data.entries), report };
-    const lines = data.entries.map(entry => `- ${entry.scenario} (${entry.repo ?? 'manual'}, step ${entry.step}): ${entry.result} — ${entry.reason}${entry.command ? `\n  Command: ${entry.command}\n  Run from: ${entry.cwd}\n  Test: ${entry.file}\n  Evidence: ${entry.evidence}` : ''}`);
-    await atomicWrite(path.join(path.dirname(planPath), report), `# Test Preparation\n\nPlan: ${path.basename(planPath)}\n\nPlan revision: ${data.plan_hash}\n\nPreparation outcome: ${data.status}\n\nExpected red is successful preparation, not a passing implementation. Unavailable checks remain unverified. Earlier numbered preparation reports are historical.\n\n${coverageMarkdown(coverageSummary(plan, data))}\n${lines.join('\n\n')}\n`);
+    const lines = data.entries.map(entry => `- ${entry.scenario} (${entry.repo ?? 'manual'}, step ${entry.step}): ${entry.result} — ${entry.reason}${entry.decision ? `\n  Decision: ${entry.decision}` : ''}${entry.command ? `\n  Command: ${entry.command}\n  Run from: ${entry.cwd}\n  Test: ${entry.file}\n  Evidence: ${entry.evidence}` : ''}`);
+    await atomicWrite(path.join(path.dirname(planPath), report), `# Test Preparation\n\n${preparationOpening(data)}\n## Preparation details\n\nPlan: ${path.basename(planPath)}\n\nPlan revision: ${data.plan_hash}\n\nPreparation outcome: ${data.status}\n\nEarlier numbered preparation reports are historical.\n\n${coverageMarkdown(coverageSummary(plan, data))}\n${lines.join('\n\n')}\n`);
     await atomicWrite(file, JSON.stringify(saved, null, 2) + '\n');
     return { file, report: path.join(path.dirname(planPath), report), status: data.status };
   });

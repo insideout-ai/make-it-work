@@ -124,7 +124,7 @@ export async function generateArtifactPreviews(html, { dashboardPath }) {
     } catch (error) { if (error.code !== 'ENOENT') throw error; }
   }
   return html.replace(/<a\b[^>]*\bhref="([^"]+)"[^>]*>/g, (tag, href) => {
-    if (!previews.has(href)) return tag;
+    if (/\sdownload(?:\s|=|>)/i.test(tag) || !previews.has(href)) return tag;
     return tag.replace(`href="${href}"`, `href="${escape(previews.get(href))}"`)
       .replace(/\s(?:target|rel)="[^"]*"/g, '').replace(/>$/, ' target="_blank" rel="noopener noreferrer">');
   });

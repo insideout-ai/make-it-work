@@ -88,7 +88,8 @@ export async function checkpointLightweightFix(root, statePath, input) {
     if (original.includes(marker(record.round))) {
       if (JSON.stringify(savedRecord(original, record.round)) !== JSON.stringify(record)) fail('This round already has a different diagnosis; reconcile it instead of overwriting its history.');
     } else {
-      await atomicWrite(ctx.report, `${original.trimEnd()}\n\n## Fix round ${record.round}\n\n### Diagnosis before correction\n\n${marker(record.round)}\n\`\`\`json\n${JSON.stringify(record, null, 2)}\n\`\`\`\n<!-- /lightweight-fix-diagnosis -->\n`);
+      const diagnosis = record.findings.map(item => `#### ${item.id}\n\n- Problem: ${item.failure}\n- Evidence: ${item.evidence}\n- Suspected cause: ${item.cause}\n- Next correction: ${item.next_change}\n- Expected result: ${item.expected_result}${item.prior_result ? `\n- Previous result: ${item.prior_result}` : ''}${item.related_cases ? `\n- Related checks: ${item.related_cases.join('; ')}` : ''}`).join('\n\n');
+      await atomicWrite(ctx.report, `${original.trimEnd()}\n\n## Fix round ${record.round}\n\n### Diagnosis before correction\n\n${diagnosis}\n\n${marker(record.round)}\n\`\`\`json\n${JSON.stringify(record, null, 2)}\n\`\`\`\n<!-- /lightweight-fix-diagnosis -->\n`);
     }
     // Persist the report first. An identical call repairs audit/render failure.
     await checkpointResult(statePath, auditNote(ctx, record));

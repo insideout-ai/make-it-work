@@ -148,6 +148,12 @@ Record manual mode from a user's choice, explicit project policy, or the missing
 
 ## Handoff to planning
 
+Write the report's opening using [report-writing guidance](../../../docs/report-writing.md).
+Explain whether testing is ready for planning, what failed or remains unavailable,
+and any actual user decision needed. Readiness is not acceptance verification.
+Place this prose before the required tables; preserve their headings, columns,
+values and selection evidence unchanged. Finish the report before sealing readiness.
+
 Before completing the report on any path, follow **Explain tests before changes**
 above and reconcile its selection explanation with the observed results.
 

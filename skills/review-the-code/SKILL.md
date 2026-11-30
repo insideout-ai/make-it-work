@@ -185,6 +185,12 @@ Supply `ui_verification: {status, note}`. For UI changes, check the available br
 
 Deliver the review in **two tiers** — a durable, pasteable report in a file, and a scannable summary in chat. Both lead with a verdict so the reader knows the outcome before reading a single finding.
 
+For the saved report, follow [report-writing guidance](../../docs/report-writing.md).
+Write each finding's claim and evidence in plain language: problem, practical
+consequence, and recommended correction. Supply meaningful coverage and
+verification limitations; the renderer adds the opening from these existing facts.
+Keep the compact chat summary and required machine-readable lines unchanged.
+
 ### Tier 1 — Full report (file)
 
 Save to `make-it-work/{TICKET}/{TICKET}-review.md` (create the `make-it-work/{TICKET}/` directory at the repo root if it doesn't exist), or to the path the user specifies. PR-comment style — verdict first, then findings, no checklist boilerplate:

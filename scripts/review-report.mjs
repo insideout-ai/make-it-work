@@ -9,6 +9,7 @@ import { validateHandoff } from '../skills/implement/scripts/handoff.mjs';
 import { reviewCommandFacts, validateReviewScopeInput } from '../skills/implement/scripts/review-scope.mjs';
 import { captureReviewEvidence, uiVerification, validationNotes } from './lib/review-evidence.mjs';
 import { reviewChecksText } from '../skills/implement/scripts/review-checks.mjs';
+import { reportOpening } from './lib/report-opening.mjs';
 
 export function reviewResult(input) {
   if (input.version !== 1 || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(input.ticket ?? '') || !Array.isArray(input.findings)) fail('Invalid review input.');
@@ -47,8 +48,28 @@ export function renderReview(input) {
   const result = reviewResult(input);
   const countText = Object.entries(result.counts).filter(([, value]) => value).map(([name, count]) => `${count} ${name}`).join(', ') || 'no issues found';
   const lines = [`### Code review — ${input.ticket} (${input.branch}, ${input.commit})`, '', `**Verdict:** ${result.verdict} — ${countText}`];
+  const ui = uiVerification(input.ui_verification);
+  const notes = validationNotes(input.validation_notes);
+  const actionable = result.findings.filter(finding => finding.actionable).length;
+  const leadingFinding = ['Critical', 'Major', 'Minor'].map(severity => result.findings.find(finding => finding.severity === severity)).find(Boolean);
+  const actions = {
+    CLEAN: result.findings.length ? 'Consider the optional suggestions below; they do not block this review.' : 'None required by this review.',
+    FIX_REQUIRED: 'Address the actionable findings below and have the changes reviewed again.',
+    REPLAN_REQUIRED: 'Revise the implementation plan to address the findings marked for replanning.',
+    HUMAN_DECISION: 'Resolve the findings requiring a human decision before dependent work continues.',
+  };
+  lines.push('', reportOpening({
+    outcome: actionable ? 'This review requires changes or a decision.' : 'No blocking issues were found in the reviewed scope.',
+    matters: [`Requiring changes or a decision: ${actionable}; optional suggestions: ${result.findings.length - actionable}. Full findings and evidence follow.`,
+      ...(leadingFinding ? [`Highest-severity finding (${leadingFinding.severity}): ${leadingFinding.claim}`] : [])],
+    action: actions[result.outcome],
+    limitations: [input.coverage, `Browser verification: ${ui.status} — ${ui.note}`, ...notes,
+      ...(input.review_limitations ?? []).map(item => `${item.repo}: ${item.depth} — ${item.paths.join(', ')}; ${item.reason}`),
+      ...(input.known_regressions ?? []).map(item => `Known unrelated regression: ${item}`),
+      'A review verdict does not by itself establish passing tests or complete acceptance verification.'],
+  }));
   if (input.solid) lines.push(`**Solid:** ${requireText(input.solid, 'Solid observation')}`);
-  lines.push('', `Found ${result.findings.length} issues:`, '');
+  lines.push('', `Found ${result.findings.length} ${result.findings.length === 1 ? 'issue' : 'issues'}:`, '');
   const summary = [`Verdict: ${result.verdict} (${countText})`];
   for (const finding of result.findings) {
     const locations = finding.locations.map((location) => `${location.repo ? `${location.repo}/` : ''}${location.file}:${location.line}`);
@@ -67,13 +88,11 @@ export function renderReview(input) {
   for (const [name, items] of [['Pre-existing (not blocking)', input.preexisting], ['Context gaps (for final sync)', input.context_gaps], ['Known unrelated regressions (documented, out of scope)', input.known_regressions], ['Decided (not re-raised)', input.decided]]) {
     if (items?.length) lines.push(`**${name}:**`, ...items.map((item) => `- ${requireText(item, name)}`), '');
   }
-  const ui = uiVerification(input.ui_verification);
   if (input.review_checks) {
     const checks = reviewChecksText(input.review_checks);
     lines.push('**Required review checks:**', checks, '');
     summary.push('Required review checks recorded in the report.');
   }
-  const notes = validationNotes(input.validation_notes);
   if (notes.length) {
     lines.push('**Validation qualifications:**', ...notes.map(note => `- ${note}`), '');
     summary.push(...notes.map(note => `Validation qualification: ${note}`));
