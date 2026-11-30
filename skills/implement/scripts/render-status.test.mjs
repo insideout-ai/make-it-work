@@ -968,6 +968,41 @@ test('ticket permission badge is independent of autonomy and shows scoped consen
   assert.match(revoked, /Control: Guided<\/span>/);
 });
 
+test('Jira ticket link uses the bound journal even with ticket writes off and does not expose the description', async (t) => {
+  const directory = await workspace(t);
+  const statePath = artifactJoin(directory, 'DEMO-state.md');
+  for (const mode of ['local', 'comments']) {
+    const journal = initializePublication({ ticket: 'DEMO', workflow_start: DEFAULT_FIELDS.start_time }, {
+      target: { tracker: 'jira', site: 'https://tracker.example.test', issue: 'DEMO <script>label</script>', url: 'https://tracker.example.test/browse/DEMO?view=full&origin=dashboard' },
+      original_description: 'PRIVATE TICKET DESCRIPTION', mode,
+      decision: { source: 'user', text: 'Use the selected ticket update mode.' },
+    });
+    const filename = `DEMO-ticket-publication-${journal.run_id}.json`;
+    await writeFile(artifactJoin(directory, filename), JSON.stringify(journal));
+    const markdown = stateMarkdown({ fields: { ticket_publication: `make-it-work/DEMO/${filename}` },
+      rows: [['2026-01-01T10:00:00Z', 'start', 'context-check', 'Run created']] });
+    await writeFile(statePath, markdown);
+    const html = await readFile(await generateDashboard(statePath), 'utf8');
+    assert.match(html, /<\/h1>[\s\S]*Jira ticket: <a href="https:\/\/tracker\.example\.test\/browse\/DEMO\?view=full&amp;origin=dashboard" target="_blank" rel="noopener noreferrer">DEMO &lt;script&gt;label&lt;\/script&gt;<\/a>/);
+    assert.match(html, mode === 'local' ? /Ticket updates: Off/ : /Ticket updates: Allowed/);
+    assert.doesNotMatch(html, /PRIVATE TICKET DESCRIPTION|<script>label<\/script>/);
+    assert.equal(await readFile(statePath, 'utf8'), markdown);
+    assert.deepEqual(JSON.parse(await readFile(artifactJoin(directory, filename), 'utf8')), journal);
+  }
+});
+
+test('ticket link is omitted for local requirements, unknown targets, other trackers and unsafe URLs', () => {
+  const state = parseState(stateMarkdown({ rows: [['2026-01-01T10:00:00Z', 'start', 'context-check', 'Run created']] }));
+  const target = { tracker: 'jira', issue: 'DEMO', url: 'https://tracker.example.test/browse/DEMO' };
+  for (const publication of [null, { status: 'off' }, { status: 'unknown', target },
+    { status: 'off', target: { ...target, tracker: 'ado' } },
+    ...['javascript:alert(1)', 'data:text/html,hello', '/browse/DEMO', 'https://user:secret@tracker.example.test/browse/DEMO'].map(url => ({ status: 'off', target: { ...target, url } }))]) {
+    const html = renderStatus({ state, template: '{{WORKFLOW_HEADER}}', logoBase64: '', publication });
+    assert.doesNotMatch(html, /Jira ticket:|href="(?:javascript:|data:|\/browse\/|https:\/\/user:secret@)/);
+    assert.match(html, /<em>DEMO<\/em>/);
+  }
+});
+
 test('unverifiable referenced permission shows Unknown without preventing dashboard rendering', async (t) => {
   const directory = await workspace(t);
   const statePath = artifactJoin(directory, 'DEMO-state.md');
@@ -981,6 +1016,7 @@ test('unverifiable referenced permission shows Unknown without preventing dashbo
     const html = await readFile(await generateDashboard(statePath), 'utf8');
     assert.match(html, /ticket-updates-unknown[^>]*>Ticket updates: Unknown<\/span>/);
     assert.doesNotMatch(html, />Ticket updates: Allowed</);
+    assert.doesNotMatch(html, /Jira ticket:/);
   };
   await assertUnknown(); // Missing journal.
   await writeFile(journalPath, '{invalid JSON');
