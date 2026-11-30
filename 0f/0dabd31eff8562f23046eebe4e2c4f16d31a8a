@@ -1,0 +1,27 @@
+skills/implement/scripts/render-status.test.mjs
+  s_401d2730957669::t_905d04ed01c7fe 986,988,1001,1019
+CHANGELOG.md
+  s_401d2730957669::t_905d04ed01c7fe 14
+skills/implement/scripts/render-status.mjs
+  s_401d2730957669::t_905d04ed01c7fe 1089,1170-1171
+scripts/lib/workflow-dashboard.mjs
+  s_401d2730957669::t_905d04ed01c7fe 4,13
+skills/implement/references/ticket-publication.md
+  s_401d2730957669::t_905d04ed01c7fe 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0f0dabd31eff8562f23046eebe4e2c4f16d31a8a",
+  "prompts": {},
+  "sessions": {
+    "s_401d2730957669": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22b30-9c99-7b50-9e11-4e5c05b38e2f",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
