@@ -96,6 +96,25 @@ function sessionReview() {
   };
 }
 
+test('feedback opening preserves provisional input, evidence limits and proposed remedies', async () => {
+  const summary = inspectState(finish(await fixture('feedback-clean')));
+  const review = sessionReview();
+  const opening = renderBlock(summary, null, review).split('### Run details')[0];
+  assert.match(opening, /provisional; your input has not been received/);
+  assert.ok(opening.includes(review.findings[0].impact));
+  assert.ok(opening.includes(review.limitations[0]));
+  assert.match(opening, /earlier context unavailable/);
+  assert.match(opening, /have not been applied automatically/);
+  assert.match(opening, /not been independently tested/);
+  assert.match(opening, /reply is not required/);
+  review.status = 'complete';
+  review.userInput = ['User confirmed the observation'];
+  const complete = renderBlock(summary, null, review).split('### Run details')[0];
+  assert.doesNotMatch(complete, /provisional/);
+  assert.match(complete, /includes your recorded input/);
+  assert.match(complete, /None required/);
+});
+
 test('writer prepares a prefixed transcript ZIP and preserves it in compact receipts', async t => {
   const f = await workspace(t, finish(await fixture('feedback-clean')));
   const transcriptPath = path.join(path.dirname(f.statePath), 'source.jsonl');

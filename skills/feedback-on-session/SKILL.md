@@ -76,6 +76,13 @@ A successful report save does not trigger another closing check. If collection f
 
 ## Prepare the report and invite input
 
+Follow [report-writing guidance](../../docs/report-writing.md) for report prose.
+Standalone reports open with outcome, significant findings, optional next action,
+and verification limitations before the required sections below. Automatic
+integration uses the existing report writer for that opening. Keep provisional
+status and evidence gaps visible, preserve anonymity, and distinguish proposed
+remedies from changes actually performed.
+
 Save a provisional Markdown report before asking for feedback. For each new standalone review, generate the timestamp from the current UTC clock **in the resolver call**:
 
 ```sh

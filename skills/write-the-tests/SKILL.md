@@ -56,6 +56,11 @@ structural check passes.
 
 ## Save evidence and return
 
+Follow [report-writing guidance](../../docs/report-writing.md) when supplying
+scenario reasons and verification limitations. The existing writer adds the
+readable opening; keep reasons factual and distinguish preparation from final
+verification. Do not manually rewrite generated reports.
+
 Use `scripts/preparation.mjs record --plan <absolute-plan> --input <json>` to create a numbered JSON evidence artifact and readable Markdown report. The helper returns actual paths and never edits the plan. Follow artifact-output resolution for manually written inputs/logs. Keep full diagnostic logs retrievable locally and return only relevant excerpts, unresolved errors and paths.
 
 Input schema:

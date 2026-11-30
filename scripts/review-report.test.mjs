@@ -4,6 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { createHash } from 'node:crypto';
 import { renderReview, writeReview } from './review-report.mjs';
 import { decideNext } from '../skills/implement/scripts/handoff.mjs';
 const finding = (severity = 'Major', route = 'fix') => ({ severity, route, region: 'src.js:save', claim: 'Save drops data', evidence: 'The empty-input path returns before persisting.', locations: [{ file: 'src.js', line: 1 }] });
@@ -98,6 +99,9 @@ test('source bounds are checked before saving and repeated reviews allocate fres
   const value = { ...input([finding()]), repo_roots: { app: root } };
   const first = await writeReview(root, value); assert.match(first.handoff, /review-1.json$/);
   const saved = await readFile(first.report, 'utf8');
+  const bound = JSON.parse(await readFile(first.archivedReport.replace(/\.md$/, '.evidence.json'), 'utf8'));
+  assert.equal(bound.report_sha256, createHash('sha256').update(saved).digest('hex'));
+  assert.notEqual(bound.report_sha256, createHash('sha256').update(saved.replace('Your next action', 'Changed action')).digest('hex'));
   const invalid = structuredClone(value); invalid.findings[0].locations[0].line = 99;
   await assert.rejects(writeReview(root, invalid), /outside/); assert.equal(await readFile(first.report, 'utf8'), saved);
   const second = await writeReview(root, value); assert.match(second.handoff, /review-2.json$/);
@@ -105,6 +109,21 @@ test('source bounds are checked before saving and repeated reviews allocate fres
   assert.equal(await readFile(second.archivedReport, 'utf8'), await readFile(second.report, 'utf8'));
   assert.ok(JSON.parse(await readFile(first.archivedReport.replace(/\.md$/, '.evidence.json'), 'utf8')).report_sha256);
   assert.equal(JSON.parse(await readFile(second.handoff, 'utf8')).outcome, 'FIX_REQUIRED');
+});
+
+test('a clean report exposes unverified behavior and limited review depth before detailed findings', () => {
+  const rendered = renderReview({ ...input(),
+    validation_notes: ['Integration tests were not run: database unavailable'],
+    review_limitations: [{ repo: 'app', paths: ['src.js'], depth: 'partial', reason: 'Caller unavailable' }],
+    known_regressions: ['Existing import test fails'],
+  });
+  const opening = rendered.markdown.split('Found 0 issues:')[0];
+  assert.equal(rendered.outcome, 'CLEAN');
+  assert.equal(rendered.handoff.outcome, 'CLEAN');
+  assert.match(opening, /No blocking issues were found in the reviewed scope/);
+  for (const evidence of ['database unavailable', 'Caller unavailable', 'Existing import test fails', 'No browser verification was recorded']) assert.ok(opening.includes(evidence));
+  assert.match(opening, /does not by itself establish passing tests/);
+  assert.equal((rendered.markdown.match(/^Orchestrator outcome:/gm) ?? []).length, 1);
 });
 test('empty and standalone reviews do not invent findings or orchestrator handoffs', () => {
   const result = renderReview({ ...input(), implement: null }); assert.equal(result.verdict, 'Approve'); assert.equal(result.handoff, null); assert.doesNotMatch(result.markdown, /Orchestrator outcome:/);

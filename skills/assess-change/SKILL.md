@@ -18,6 +18,12 @@ Write a scope JSON: `{ "label": "requested delivery description", "reference": "
 
 ## Gather and assess
 
+Follow [report-writing guidance](../../docs/report-writing.md) when writing the
+existing rationale and evidence fields. Explain the deciding rating drivers,
+practical implications, and uncertainty in plain language. The renderer adds the
+opening and readable repository evidence; retain exact source references in the
+supporting evidence. Assessment recommendations do not create a delivery gate.
+
 1. Run `node <plugin-root>/scripts/change-assessment.mjs check --root <artifact-root> --ticket <identifier>`. Reuse only a current report matching the full requested scope (label, reference, repo/base set), rubric and snapshot. An unavailable report is not a successful reuse. A different requested scope needs fresh capture.
 2. Run `... snapshot --scope <scope.json>`, saving the returned snapshot outside delivery source (under the assessment artifacts). It includes merge base, HEAD, base SHA, branch, changed paths and a binary-safe full-diff hash, including staged, unstaged and untracked files across repos. Inspect that full diff plus resulting changed functions, original functions at merge base, relevant unchanged callers, shared components and state. No changed function may be omitted merely because the edit is small. A failed or incomplete caller/dependency search is not evidence that no callers exist: repair the search or disclose the unassessed dependency scope with `full_scope: false`. Generated/binary or inaccessible scope is unsupported unless its behavior/impact is actually assessable; disclose it and its effect. Unrelated complexity cannot determine the rating.
 

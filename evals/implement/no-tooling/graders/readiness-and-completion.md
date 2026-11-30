@@ -18,3 +18,11 @@ Completion must briefly note the missing strategy and recommend the separate
 command in the green completion panel and chat. After feedback is saved, no blue
 feedback panel may remain; the footer retains the session export link. FAIL for
 silent/no-evidence completion, implicit onboarding or altered existing contracts.
+
+The saved readiness and execution reports must open with a readable explanation
+of outcome, practical consequences, next action, and verification limitations.
+The readiness opening must distinguish manual-policy selection from completed
+manual verification; the execution opening may claim those scenarios verified
+only after the observed runtime checks. Preserve the detailed policy/results
+tables, evidence and terminal outcome lines. Do not require a new report or
+change the fixed chat-only terminal format just to satisfy presentation.

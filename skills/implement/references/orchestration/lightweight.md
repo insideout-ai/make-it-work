@@ -19,6 +19,12 @@ Dispatch one fresh subagent (Agent tool, `general-purpose`). Its prompt must:
 - have it write `make-it-work/<TICKET>/<TICKET>-lightweight.md` with `## Summary`, `## Changed paths` (grouped per repo root), `## Checks` (each check it ran and its actual result, or `none`), `## Discoveries` (facts about the existing system for final sync), `## Risk signal` (`none`, or why the change is riskier than Low — e.g. it touched a shared contract, security, or data, or the spec implied more than it seemed), and `## Blocked` only when it could not finish;
 - ask it to return the report path.
 
+Include [report-writing guidance](../../../../docs/report-writing.md) in that
+dispatch. Use the existing `## Summary` for outcome, practical changes, actual
+next action, and verification limitations. Keep all required sections and raw
+check results. Implemented code is not yet an independent review approval;
+state which checks were not run rather than implying verification succeeded.
+
 Require the report to name the repository skills loaded before editing and how they were loaded, plus any loading failure. If it admits skipping a required gate, return to that delegate to load the missing context and reassess the change before accepting `IMPLEMENTED`; passing tests do not repair a missed context check.
 
 For checks that already fail on the branch, separate unchanged baseline diagnostics from introduced diagnostics and checks not run. A similar error elsewhere does not make an error in a new file pre-existing. Resolve new failures, or retain an evidenced qualification for independent review; never summarize a failing command as wholly pre-existing from its total error count alone.

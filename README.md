@@ -529,6 +529,13 @@ Issue-tracker access is not included in this plugin. Looking up a ticket by ID r
 
 Pipeline artifacts under `make-it-work/<TICKET>/`—including specs, plans, handoffs, verification ledgers, review reports, final packages, delivery progress, and status dashboards—are working documents, not deliverables. Add `make-it-work/` to your project's `.gitignore` so they're never committed by accident. If a project was onboarded with `go-deep`, its generated `CLAUDE.md` also reminds Claude to flag a ticket's stale artifacts for deletion right after that ticket's code is committed. The cumulative `make-it-work/miw-implement-feedback.md` file is also uncommitted working data, but it is not ticket-scoped: keep it when deleting a ticket directory if you intend to review or manually share the workflow feedback.
 
+Fresh workflow reports open with the outcome, what matters, your next action,
+and verification limitations, followed by full technical evidence. Review, test
+preparation, readiness, implementation, assessment, and feedback reports follow
+the [report-writing standard](docs/report-writing.md). A readable summary does
+not change the workflow verdict or turn incomplete checks into verified results.
+Reports from previous runs are not backfilled.
+
 ## Troubleshooting
 
 - **A skill is not available:** run `/reload-plugins` or restart Claude Code, then confirm the plugin is enabled with `/plugin`.
