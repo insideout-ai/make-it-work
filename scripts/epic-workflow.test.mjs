@@ -6,6 +6,19 @@ import path from 'node:path';
 import test from 'node:test';
 import { initEpicRun, updateEpicRun, inspectEpicRun, applyEpicEventFile } from './epic-workflow.mjs';
 import { renderEpicDashboard } from './epic-dashboard.mjs';
+import { generateArtifactPreviews } from './lib/artifact-preview.mjs';
+import { qualifyAuditLinks } from './lib/audit-presentation.mjs';
+
+test('Epic JSON decision details use the shared readable preview', async t => {
+  const f = await fixture(t, 'autopilot');
+  const { state } = await prepare(f);
+  state.decisions.push({ id: 'json-decision', at: '2026-11-30T10:00:00Z', phase: 'shape', source: 'user', text: 'Use selected options', reference: 'miw-decision-details.json' });
+  await writeFile(path.join(f.directory, 'miw-decision-details.json'), '{"selected":true,"reason":"Fits the requirements"}');
+  const dashboardPath = path.join(f.directory, 'dashboard.html');
+  const html = await generateArtifactPreviews(await qualifyAuditLinks(renderEpicDashboard(state), dashboardPath), { dashboardPath });
+  assert.match(html, /href="miw-decision-details.json.preview.html"[^>]*>View decision details/);
+  assert.match(await readFile(path.join(f.directory, 'miw-decision-details.json.preview.html'), 'utf8'), /Fits the requirements/);
+});
 
 const input = (autonomy = 'interactive') => ({ architecture: 'skip', title: 'Order exports', goal: 'Reconcile purchases', autonomy, sources: [{ id: 'brief', reference: 'https://example.invalid/browse/APP-1', available: true, content: 'Customers export their own orders; add date selection later.' }] });
 const epic = () => ({ version: 1, title: 'Order exports', mode: 'product', categories: [{ id: 3, assessed: true, ready: true, content: 'Customers reconcile purchases using an order export.' }, { id: 5, assessed: true, ready: true, content: 'Given a customer\nWhen they export\nThen only their orders appear.' }] });

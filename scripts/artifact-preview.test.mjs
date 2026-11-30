@@ -4,6 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { generateArtifactPreviews, renderArtifactPreview } from './lib/artifact-preview.mjs';
+import { createHash } from 'node:crypto';
+import { auditLink, qualifyAuditLinks } from './lib/audit-presentation.mjs';
 
 const options = { filename: 'Session spec.md', originalHref: 'Session%20spec.md', dashboardHref: 'status.html' };
 const example = `# Add payment details to the session line
@@ -96,6 +98,59 @@ test('Markdown downloads keep the original file when the same report has a previ
   const html = await generateArtifactPreviews(`${download}<a href="workflow-feedback.md">Read feedback</a>`, f);
   assert.ok(html.includes(download));
   assert.match(html, /href="workflow-feedback.md.preview.html" target="_blank" rel="noopener noreferrer">Read feedback/);
+});
+
+test('JSON previews cover nested encoded paths, regenerate content, and preserve originals and downloads', async t => {
+  const f = await fixture(t);
+  await mkdir(path.join(f.directory, 'reports'));
+  const filename = 'record פרטים & details.json';
+  const relative = `reports/${filename}`;
+  const encoded = `reports/${encodeURIComponent(filename)}`;
+  const source = '{"value":false,"number":9007199254740993}';
+  await writeFile(path.join(f.directory, relative), source);
+  const download = `<a href="${encoded}" download>Download</a>`;
+  const input = `${download}<a href="${encoded}">Read</a><a href="missing.json">Missing</a><a href="https://example.com/data.json">Remote</a>`;
+  let html = await generateArtifactPreviews(input, f);
+  assert.ok(html.includes(download));
+  assert.ok(html.includes(`href="${encoded}.preview.html" target="_blank" rel="noopener noreferrer">Read`));
+  assert.match(html, /href="missing.json">Missing/);
+  assert.match(html, /href="https:\/\/example.com\/data.json">Remote/);
+  const previewPath = path.join(f.directory, `${relative}.preview.html`);
+  let preview = await readFile(previewPath, 'utf8');
+  assert.ok(preview.includes(`href="${encodeURIComponent(filename)}">Open original JSON`));
+  assert.match(preview, /href="..\/status.html">Back to dashboard/);
+  assert.match(preview, /9007199254740993/); // source bytes survive numeric parsing
+  assert.equal(await readFile(path.join(f.directory, relative), 'utf8'), source);
+  await writeFile(path.join(f.directory, relative), '{bad');
+  html = await generateArtifactPreviews(input, f);
+  preview = await readFile(previewPath, 'utf8');
+  assert.match(preview, /not valid JSON/);
+  assert.match(html, /\.json.preview.html/);
+  await rm(previewPath);
+  await generateArtifactPreviews(download, f);
+  await assert.rejects(readFile(previewPath), { code: 'ENOENT' });
+});
+
+test('JSON previews honor audit integrity and filesystem boundaries', async t => {
+  const f = await fixture(t);
+  const source = '{"version":1,"status":"partial","usd":0}';
+  const filename = 'implementation-cost.json';
+  await writeFile(path.join(f.directory, filename), source);
+  const hash = createHash('sha256').update(source).digest('hex');
+  const link = auditLink(filename, 'View cost details', 'DEMO', { hash });
+  const qualify = html => qualifyAuditLinks(html, f.dashboardPath);
+  assert.match(await generateArtifactPreviews(await qualify(link), f), /implementation-cost.json.preview.html/);
+  await writeFile(path.join(f.directory, filename), '{"status":"changed"}');
+  const unavailable = await generateArtifactPreviews(await qualify(link), f);
+  assert.match(unavailable, /Original report unavailable/);
+  assert.doesNotMatch(unavailable, /<a /);
+  await symlink(path.join(f.directory, filename), path.join(f.directory, 'linked.json'));
+  const skipped = '<a href="linked.json">Linked</a><a href="../outside.json">Outside</a>';
+  assert.equal(await generateArtifactPreviews(skipped, f), skipped);
+  await rm(path.join(f.directory, `${filename}.preview.html`));
+  await symlink(path.join(f.directory, filename), path.join(f.directory, `${filename}.preview.html`));
+  await assert.rejects(generateArtifactPreviews(`<a href="${filename}">Read</a>`, f), /Not a regular file/);
+  assert.equal(await readFile(path.join(f.directory, filename), 'utf8'), '{"status":"changed"}');
 });
 
 test('nested artifact previews resolve their original and dashboard links correctly', async (t) => {

@@ -215,7 +215,8 @@ test('new prefixed runs save the cost artifact using their established naming co
   assert.equal(JSON.parse(await readFile(path.join(f.dir, 'miw-implementation-cost.json'), 'utf8')).status, 'unavailable');
   const html = await readFile(await generateDashboard(prefixed), 'utf8');
   assert.match(html, /Cost<\/dt><dd>Unavailable/);
-  assert.match(html, /href="miw-implementation-cost.json"/);
+  assert.match(html, /href="miw-implementation-cost.json.preview.html"/);
+  assert.match(await readFile(path.join(f.dir, 'miw-implementation-cost.json.preview.html'), 'utf8'), /href="miw-implementation-cost.json">Open original JSON/);
   assert.match(html, /No current saved transcript archive is available/);
   assert.doesNotMatch(html, /based on saved session data/);
 });

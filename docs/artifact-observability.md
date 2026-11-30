@@ -23,6 +23,15 @@ formatted reader page in a new tab. Each preview includes **Back to dashboard**
 and **Open original** links. Headings, tables, lists, and code blocks render
 offline, including when the dashboard is opened directly through `file://`.
 
+Local JSON report links also open readable previews through the same reader.
+Current verification, timing, cost, and delivery-progress records have dedicated
+sections; other JSON uses structured fields and tables. JSON previews include
+**Open original JSON** and expandable **Complete JSON / source**. Values remain
+literal text, including Markdown and HTML in evidence. Malformed JSON displays a
+readable error and the escaped source. Explicit downloads retain their original
+targets, and audit evidence checks run before preview generation. No migration or
+regeneration of past runs is required.
+
 Fenced `mermaid` blocks render as diagrams offline, with expandable **Diagram
 source**. Wide diagrams scroll horizontally to preserve readable labels; the
 reader uses additional page width when diagrams are present. Invalid or unsupported
@@ -33,7 +42,8 @@ for architecture overviews. Only previews containing diagrams embed the renderer
 The preview permits hash-authorized bundled scripts, locks Mermaid configuration
 against document overrides, and blocks network connections and remote images.
 
-Dashboard generation refreshes these derived `<original>.md.preview.html` files
+Dashboard generation refreshes these derived `<original>.md.preview.html` and
+`<original>.json.preview.html` files
 alongside the source documents; the original contents and state references stay
 unchanged. Existing dashboards gain previews on their next regeneration. Missing
 artifacts and other file types retain their original links. Raw HTML is displayed

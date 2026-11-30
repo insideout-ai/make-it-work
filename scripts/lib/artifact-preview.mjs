@@ -6,6 +6,7 @@ import { Marked } from '../vendor/marked/marked.mjs';
 import { artifactPath } from './artifact-path.mjs';
 import { atomicWrite } from './artifacts.mjs';
 import { escapeHtml as escape } from './workflow-dashboard.mjs';
+import { jsonArtifactMarkdown } from './json-artifact-preview.mjs';
 
 let diagramScripts;
 function diagramRuntime() {
@@ -45,7 +46,7 @@ function safeUrl(value, image = false) {
   return value;
 }
 
-export function renderArtifactPreview(markdown, { filename, dashboardHref, originalHref }) {
+export function renderArtifactPreview(markdown, { filename, dashboardHref, originalHref, originalLabel = 'Open original', wideTables = false }) {
   let hasDiagrams = false;
   const slugs = new Map();
   const parser = new Marked({ gfm: true, renderer: {
@@ -113,7 +114,8 @@ export function renderArtifactPreview(markdown, { filename, dashboardHref, origi
   @media print { .diagram-output svg { max-width: 100% !important; } .diagram details:not([open]) { display: none; } }
   .table-scroll { overflow-x: auto; margin: 1.5rem 0; }
   table { width: 100%; border-collapse: collapse; font-size: .9rem; line-height: 1.5; }
-  th, td { text-align: left; padding: 12px 16px; border: 1px solid var(--line); vertical-align: top; min-width: 100px; }
+  th, td { text-align: left; padding: 12px 16px; border: 1px solid var(--line); vertical-align: top; min-width: ${wideTables ? '130px' : '100px'}; }
+  ${wideTables ? 'td { white-space: pre-wrap; }' : ''}
   th { background: #edf2f7; font-weight: 600; }
   tr:nth-child(even) td { background: #f8fafc; }
   blockquote { border-left: 3px solid var(--blue); padding: .1rem 1.25rem; color: var(--muted); margin-left: 0; }
@@ -125,14 +127,21 @@ export function renderArtifactPreview(markdown, { filename, dashboardHref, origi
 </style>
 </head>
 <body>
-<nav class="reader-nav" aria-label="Artifact navigation"><a href="${escape(dashboardHref)}">Back to dashboard</a><span class="filename">${escape(filename)}</span><a href="${escape(originalHref)}">Open original</a></nav>
+<nav class="reader-nav" aria-label="Artifact navigation"><a href="${escape(dashboardHref)}">Back to dashboard</a><span class="filename">${escape(filename)}</span><a href="${escape(originalHref)}">${escape(originalLabel)}</a></nav>
 <main><article>${content}</article></main>
 ${runtime?.html ?? ''}
 </body>
 </html>\n`;
 }
 
-// Work on the finished dashboard so every Markdown link is covered, including
+export function renderJsonArtifactPreview(source, options) {
+  const { markdown, completeJson } = jsonArtifactMarkdown(source, options.filename);
+  const html = renderArtifactPreview(markdown, { ...options, originalLabel: 'Open original JSON', wideTables: true });
+  // Only this generated disclosure is trusted HTML. All record content is escaped.
+  return html.replace('</article>', () => `<details><summary>Complete JSON / source</summary><pre><code>${escape(completeJson)}</code></pre></details></article>`);
+}
+
+// Work on the finished dashboard so every Markdown and JSON link is covered, including
 // audit and feedback links and links rewritten for versioned artifact naming.
 export async function generateArtifactPreviews(html, { dashboardPath }) {
   const directory = path.dirname(dashboardPath);
@@ -140,18 +149,20 @@ export async function generateArtifactPreviews(html, { dashboardPath }) {
   const previews = new Map();
   const matches = [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>/g)];
   for (const match of matches) {
+    if (/\sdownload(?:\s|=|>)/i.test(match[0])) continue;
     if (previews.has(match[1])) continue;
     let href;
     try { href = decodeURIComponent(unescape(match[1])); } catch { continue; }
     const [relative, fragment = ''] = href.split('#');
-    if (!/\.md$/i.test(relative) || /^[a-z][a-z0-9+.-]*:|^[\/\\]/i.test(relative) || relative.includes('\\')) continue;
+    if (!/\.(md|json)$/i.test(relative) || /^[a-z][a-z0-9+.-]*:|^[\/\\]/i.test(relative) || relative.includes('\\')) continue;
     const source = path.resolve(artifactPath(path.resolve(directory, relative)));
     if (!inside(path.resolve(directory), source)) continue;
     try {
       if (!(await lstat(source)).isFile() || !inside(base, await realpath(source))) continue;
       const previewPath = artifactPath(`${source}.preview.html`);
-      const markdown = await readFile(source, 'utf8');
-      await atomicWrite(previewPath, renderArtifactPreview(markdown, {
+      const contents = await readFile(source, 'utf8');
+      const render = /\.json$/i.test(source) ? renderJsonArtifactPreview : renderArtifactPreview;
+      await atomicWrite(previewPath, render(contents, {
         filename: path.basename(source), originalHref: encodePath(path.basename(source)),
         dashboardHref: encodePath(path.relative(path.dirname(source), dashboardPath)),
       }));

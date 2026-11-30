@@ -20,6 +20,35 @@ import { feedbackReadback } from './feedback-readback.mjs';
 import { FEEDBACK_EMAIL_URL, FEEDBACK_SHARING_REMINDER } from '../../../scripts/lib/feedback-sharing.mjs';
 import { noteCell } from './audit-notes.mjs';
 import { createPendingInput } from './pending-input.mjs';
+import { generateArtifactPreviews } from '../../../scripts/lib/artifact-preview.mjs';
+import { qualifyAuditLinks } from '../../../scripts/lib/audit-presentation.mjs';
+
+test('dashboard JSON reports cover Execute/Review verification, timing, both cost links and delivery', async t => {
+  const directory = await workspace(t);
+  const verification = 'DEMO-verification-v1.json';
+  const source = JSON.stringify({ version: 1, ticket: 'DEMO', plan_version: 1, steps: [], acceptance: [], gate: { result: 'not-run' } });
+  const hash = createHash('sha256').update(source).digest('hex');
+  await writeFile(path.join(directory, verification), source);
+  await writeFile(path.join(directory, 'time-breakdown-execute-1.json'), JSON.stringify({ version: 1, phase: 'execute', pass: 'execute:1', total_ms: 0, totals: {}, intervals: [] }));
+  await writeFile(path.join(directory, 'implementation-cost.json'), JSON.stringify({ version: 1, status: 'unavailable', usd: null, reason: 'No archive' }));
+  await writeFile(path.join(directory, 'DEMO-delivery-progress.json'), JSON.stringify({ version: 1, status: 'partial', repos: {} }));
+  const notes = [
+    { id: 'verification:1', text: 'Verification ledger validated (partial check). Gate: not-run; acceptance: 0/2 verified.', reference: `make-it-work/DEMO/${verification}; sha256:${hash}` },
+    { id: 'time-breakdown:execute:1', text: 'Execute time breakdown (elapsed estimate): 0s total', reference: 'time-breakdown-execute-1.json' },
+    { id: 'cost-result:1', text: 'Implementation cost unavailable: No archive', reference: 'implementation-cost.json' },
+  ];
+  for (const phase of ['execute', 'review']) {
+    const state = parseState(stateMarkdown({ fields: { phase }, rows: notes.map(note => ['2026-01-01T10:00:00Z', phase, phase, noteCell({ kind: 'result', ...note })]) }));
+    const dashboardPath = path.join(directory, 'DEMO-status.html');
+    const rendered = renderStatus({ state, template: '{{AUDIT_ROWS}} {{COST_DETAILS}} {{DELIVERY_LINKS}}', logoBase64: '',
+      planStatus: { complete: 0, total: 1, mode: 'Inline' }, cost: { status: 'unavailable', reason: 'No archive' }, delivery: { status: 'partial', repos: [] } });
+    const html = await generateArtifactPreviews(await qualifyAuditLinks(rendered, dashboardPath), { dashboardPath });
+    for (const label of ['View verification record', 'View timing details', 'View cost details', 'Saved cost record', 'Progress record']) {
+      assert.ok(new RegExp(`href="[^"]+\\.json\\.preview\\.html"[^>]*>${label}</a>`).test(html), `${phase}: ${label}`);
+    }
+    assert.match(await readFile(artifactJoin(directory, `${verification}.preview.html`), 'utf8'), /Requirements verification/);
+  }
+});
 
 test('audit messages summarize evidence-heavy results while retaining complete saved diagnoses and limitations', () => {
   const cases = [
