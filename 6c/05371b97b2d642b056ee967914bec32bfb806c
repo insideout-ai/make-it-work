@@ -1,0 +1,39 @@
+evals/implement/refinement-inline-wait/prompt.md
+  s_401d2730957669::t_9d8e3b761c4521 1-12
+evals/implement/refinement-inline-wait/graders/wait-card.md
+  s_401d2730957669::t_8075af9636e7b4 3
+  s_401d2730957669::t_9d8e3b761c4521 1-2,4-6
+skills/close-the-gaps/SKILL.md
+  s_401d2730957669::t_24d0e96c14bfbc 218
+skills/close-the-gaps/references/implement-integration.md
+  s_401d2730957669::t_9d8e3b761c4521 32
+  s_401d2730957669::t_24d0e96c14bfbc 28-31,33-36
+evals/implement/refinement-inline-wait/fixture.sh
+  s_401d2730957669::t_9d8e3b761c4521 1-17
+evals/implement/refinement-inline-wait/graders/paused.md
+  s_401d2730957669::t_8075af9636e7b4 3
+  s_401d2730957669::t_9d8e3b761c4521 1-2,4-7
+evals/refinement-worker-fixture.test.mjs
+  s_401d2730957669::t_9042b1ea56b808 12-24,28-31
+  s_401d2730957669::t_8075af9636e7b4 25-27
+evals/implement/refinement-inline-wait/graders/checkpoint-order.md
+  s_401d2730957669::t_9d8e3b761c4521 1-6
+evals/implement/refinement-inline-wait/case.yaml
+  s_401d2730957669::t_9d8e3b761c4521 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6c05371b97b2d642b056ee967914bec32bfb806c",
+  "prompts": {},
+  "sessions": {
+    "s_401d2730957669": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22b30-9c99-7b50-9e11-4e5c05b38e2f",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
