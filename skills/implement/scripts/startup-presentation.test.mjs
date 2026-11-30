@@ -401,7 +401,7 @@ test('one fix then Complete requires retrospective dispatch and saved combined f
   const directory = path.dirname(run.result.state), receiptPath = artifactJoin(directory, 'feedback-finalized.json');
   const receipt = await readFile(receiptPath, 'utf8');
   assert.equal(JSON.parse(receipt).writerId, 'feedback-written');
-  assert.match(await readFile(run.result.dashboard, 'utf8'), /href="miw-session-debug\.zip" download>Download ZIP<\/a>/);
+  assert.ok((await readFile(run.result.dashboard, 'utf8')).includes(`href="${path.basename(written.archive.archivePath)}" download>Download ZIP</a>`));
   assert.deepEqual(await startupHook(offerInput), {});
   assert.deepEqual(await delivery(), {});
   assert.deepEqual(await run.check(), {});

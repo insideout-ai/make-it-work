@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import { parseState } from '../skills/implement/scripts/render-status.mjs';
+import { snapshot } from '../scripts/lib/repo-state.mjs';
+import { digest } from '../scripts/lib/artifacts.mjs';
+import { prepareReviewScope } from '../skills/implement/scripts/review-scope.mjs';
+
+for (const current of [false, true]) test(`pre-review docs fixture starts before target freeze with ${current ? 'current' : 'missing'} listing`, async t => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'pre-review-docs-')));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const fixture = path.resolve(`evals/implement/pre-review-docs${current ? '-current' : ''}/fixture.sh`);
+  execFileSync('bash', [fixture], { cwd: root, stdio: 'pipe' });
+  const statePath = path.join(root, 'make-it-work/DOCS-1/miw-DOCS-1-state.md');
+  const state = parseState(await readFile(statePath, 'utf8'), statePath);
+  assert.equal(state.fields.phase, 'review');
+  assert.equal(state.fields.review_cycle, '1');
+  assert.equal(state.fields.mode, 'lightweight');
+  assert.equal(state.fields.autonomy, 'autonomous');
+  assert.equal(state.fields.status, 'In Progress');
+  assert.deepEqual(state.pendingInputs, []);
+  assert.equal(state.fields.worktree_fingerprint, digest(JSON.stringify(await snapshot([root]))));
+  await assert.rejects(prepareReviewScope(root, statePath), /checkpoint review-context/);
+  const before = JSON.parse(await readFile(path.join(root, 'make-it-work/DOCS-1/fixture-before.json'), 'utf8'));
+  assert.equal(before.current, current);
+  for (const [file, bytes] of Object.entries(before.files)) assert.equal(await readFile(path.join(root, file), 'utf8'), bytes);
+  assert.equal(before.files['.claude/rules/architecture.md'].includes('src/formatName.cjs'), current);
+  assert.match(before.files['src/greeting.cjs'], /require\('\.\/formatName.cjs'\)/);
+  const baseListing = execFileSync('git', ['show', 'main:.claude/rules/architecture.md'], { cwd: root, encoding: 'utf8' });
+  assert.equal(baseListing.includes('formatName'), false);
+  assert.equal(execFileSync('git', ['diff', '--name-only', 'main'], { cwd: root, encoding: 'utf8' }).includes('.claude/rules/architecture.md'), current);
+  assert.match(await readFile(path.join(root, state.fields.implementation_report), 'utf8'), /parent-owned/);
+});

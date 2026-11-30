@@ -16,7 +16,7 @@ Template for `plan-the-work`'s `### Plan structure` step. Reproduce this exact s
 
 When it helps explain the change, include one compact fenced `mermaid` diagram with a short plain-language explanation. Choose a flow, sequence, architecture, or before/after diagram to clarify the relevant behavior, interactions or dependencies. Use plain-language labels and distinguish existing behavior from proposed changes where relevant. The written plan must remain understandable without rendering the diagram. For a simple change where a visual adds no clarity, write `None — <brief reason>`.
 
-Keep the Mermaid source directly in this section; do not generate images, separate diagram files, or install rendering tools. Rendering depends on the Markdown viewer; the HTML preview shows Mermaid source.
+Keep the Mermaid source directly in this section; do not generate images, separate diagram files, or install rendering tools. The HTML preview renders supported Mermaid diagrams offline with expandable source; other Markdown viewers may show source.
 
 ## Execution Status
 
@@ -77,7 +77,7 @@ One line per product repo — `execute`'s gate reads this section:
 
 ## Codebase Gaps
 
-What is currently absent and must be added as part of this ticket (validations, tests, logging/error handling, relevant tech debt).
+Distinguish missing prerequisites selected for this ticket from relevant observations left outside its scope. Missing test coverage is assessed under Regression Impact below; it does not automatically become work. Briefly explain exclusions where relevant without inventorying unrelated testing debt.
 
 ## Verification Policy
 
@@ -144,7 +144,9 @@ For new coverage-contract plans, assess candidate regression UCs by tracing chan
 | --- | --- | --- | --- | --- | --- |
 | <repo:path> | <domain or undocumented> | <UC or concrete behavior> | Required / Excluded / Unresolved | <dependency/assertion evidence> | <exact regression scenario names separated by semicolons, or None> |
 
-This records existing selection reasoning; do not broaden selectors or run additional tests for metadata. Genuine coverage gaps retain existing planning/replan handling.
+Reuse adequate existing assertions and supported selectors first. For each new or extended regression test, use **Reason / evidence** to identify the existing behavior at risk, how the planned change could break it, and why existing coverage is insufficient. Select the smallest useful protection through an existing interface with a passing pre-implementation baseline; future helpers cannot supply that baseline. A missing test or domain relationship alone does not require authoring one. Leave unrelated or low-value historical gaps outside the feature with a brief reason where relevant. Make substantial setup/refactoring explicit in proposed scope and use existing scope/readiness decisions. Preserve feature coverage and required checks.
+
+This records selection reasoning; do not broaden selectors or run additional tests for metadata. Material coverage conflicts retain existing planning/replan handling. No new columns, approval steps or test-authoring authority are implied.
 
 ## Test Plan
 

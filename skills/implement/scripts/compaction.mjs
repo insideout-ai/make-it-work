@@ -5,6 +5,7 @@ import { atomicWrite, digest, fail, within } from '../../../scripts/lib/artifact
 import { resolveArtifactOutput } from '../../../scripts/artifact-output.mjs';
 import { pendingInputs } from './pending-input.mjs';
 import { planHash } from '../../../scripts/lib/plan.mjs';
+import { captureUsage } from '../../../scripts/usage.mjs';
 
 export const compactionRequired = f => f.compaction_version === '1' && f.phase === 'write-tests'
   && !['declined', 'continued', 'skipped', 'cancelled'].includes(f.compaction_checkpoint);
@@ -14,10 +15,18 @@ function question(id, question, choices, recovery) {
     binding: { kind: 'artifact', path: recovery, strict: true } };
 }
 
+async function contextSummary(statePath) {
+  const usage = await captureUsage(path.dirname(statePath));
+  if (usage?.context_percent == null || !Number.isFinite(Date.parse(usage.captured_at))) return 'Context usage unavailable.';
+  const capacity = usage.context_capacity > 0 ? ` · ${usage.context_capacity.toLocaleString('en-US')}-token capacity` : '';
+  return `Latest recorded context: ${usage.context_percent}% used${capacity} · captured at ${new Date(usage.captured_at).toISOString()}.`;
+}
+
 export async function prepareCompaction(root, statePath, f, input) {
   if (f.autonomy === 'autopilot') { f.compaction_checkpoint = 'skipped'; return null; }
   const notes = input.notes ?? '';
   if (typeof notes !== 'string' || notes.length > 4000) fail('Compaction notes must be at most 4,000 characters; reference longer decisions in saved artifacts.');
+  const context = await contextSummary(statePath);
   const output = await resolveArtifactOutput({ root, directory: path.relative(root, path.dirname(statePath)), name: `${f.ticket}-compaction.json` });
   const recovery = { version: 1, runId: f.start_time, ticket: f.ticket, state: statePath,
     next: 'write-tests', plan_version: f.plan_version, spec: f.spec, spec_hash: f.spec_hash,
@@ -28,7 +37,7 @@ export async function prepareCompaction(root, statePath, f, input) {
   await atomicWrite(output.file, JSON.stringify(recovery, null, 2) + '\n');
   f.compaction_recovery = output.relative;
   f.compaction_checkpoint = 'offered';
-  return question(`${input.id}:compact`, 'Planning is complete and saved. Compact before implementation?',
+  return question(`${input.id}:compact`, `${context} Planning is complete and saved. Compact before implementation?`,
     [{ id: 'compact', label: 'Compact first (Recommended)' }, { id: 'continue', label: 'Continue' }], output.relative);
 }
 

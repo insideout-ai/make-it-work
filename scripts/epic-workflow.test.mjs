@@ -6,8 +6,21 @@ import path from 'node:path';
 import test from 'node:test';
 import { initEpicRun, updateEpicRun, inspectEpicRun, applyEpicEventFile } from './epic-workflow.mjs';
 import { renderEpicDashboard } from './epic-dashboard.mjs';
+import { generateArtifactPreviews } from './lib/artifact-preview.mjs';
+import { qualifyAuditLinks } from './lib/audit-presentation.mjs';
 
-const input = (autonomy = 'interactive') => ({ title: 'Order exports', goal: 'Reconcile purchases', autonomy, sources: [{ id: 'brief', reference: 'https://example.invalid/browse/APP-1', available: true, content: 'Customers export their own orders; add date selection later.' }] });
+test('Epic JSON decision details use the shared readable preview', async t => {
+  const f = await fixture(t, 'autopilot');
+  const { state } = await prepare(f);
+  state.decisions.push({ id: 'json-decision', at: '2026-11-30T10:00:00Z', phase: 'shape', source: 'user', text: 'Use selected options', reference: 'miw-decision-details.json' });
+  await writeFile(path.join(f.directory, 'miw-decision-details.json'), '{"selected":true,"reason":"Fits the requirements"}');
+  const dashboardPath = path.join(f.directory, 'dashboard.html');
+  const html = await generateArtifactPreviews(await qualifyAuditLinks(renderEpicDashboard(state), dashboardPath), { dashboardPath });
+  assert.match(html, /href="miw-decision-details.json.preview.html"[^>]*>View decision details/);
+  assert.match(await readFile(path.join(f.directory, 'miw-decision-details.json.preview.html'), 'utf8'), /Fits the requirements/);
+});
+
+const input = (autonomy = 'interactive') => ({ architecture: 'skip', title: 'Order exports', goal: 'Reconcile purchases', autonomy, sources: [{ id: 'brief', reference: 'https://example.invalid/browse/APP-1', available: true, content: 'Customers export their own orders; add date selection later.' }] });
 const epic = () => ({ version: 1, title: 'Order exports', mode: 'product', categories: [{ id: 3, assessed: true, ready: true, content: 'Customers reconcile purchases using an order export.' }, { id: 5, assessed: true, ready: true, content: 'Given a customer\nWhen they export\nThen only their orders appear.' }] });
 const slice = (id, title, hard = [], recommended = []) => ({ id, title, summary: title, content: `Given a customer\nWhen they ${title}\nThen their own order data is available.`, hard, recommended, reasons: Object.fromEntries([...hard, ...recommended].map((id) => [id, 'Reuses export capability'])), parallel: { suitability: 'candidate', reason: 'Distinct outcomes; concurrency conditions need assessment before execution.' } });
 const backlog = () => ({ version: 1, title: 'Order exports', goal: 'Reconcile purchases', approach: 'Functional', rationale: 'Smallest useful export first.', slices: [slice('S-1', 'Export orders'), slice('S-2', 'Select dates', ['S-1']), slice('S-3', 'Format amounts', ['S-1'])], parallel_groups: [['S-2', 'S-3']] });

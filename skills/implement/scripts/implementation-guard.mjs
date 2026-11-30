@@ -4,8 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import { lstat, readlink, realpath } from 'node:fs/promises';
 import path from 'node:path';
-import { declaredStub, declaredTest, dedicatedTestFile, draftPlanPath, fileImage, planningReceiptPath, STUB_MARKER, STUB_MAX_LINES } from './planning-tests.mjs';
-import { parseSteps } from '../../../scripts/lib/plan.mjs';
+import { declaredStub, declaredTest, dedicatedTestFile, draftPlanPath, fileImage, planningReceiptPath, readTestRecovery, inheritedTestEntries, STUB_MARKER, STUB_MAX_LINES } from './planning-tests.mjs';
+import { planHash, parseSteps } from '../../../scripts/lib/plan.mjs';
 import { digest, fail, within } from '../../../scripts/lib/artifacts.mjs';
 
 const paths = ['.', ':!make-it-work', ':!.claude', ':!docs', ':(exclude,glob)**/*.md'];
@@ -71,18 +71,29 @@ async function originalImage(repo, file) {
   return { mode, git_blob: record.split(' ')[2].split('\t')[0] };
 }
 // Returns the receipt-authorized paths per repo, or null when no valid receipt applies.
-async function authorizedPlanningPaths(initialized, state, baseline) {
+export async function authorizedPlanningPaths(initialized, state, baseline) {
   const f = state.fields;
-  if (!initialized.state || (f.adaptive_version === '1' && f.mode !== 'tdd') || !(f.test_writing_version === '1' ? ['write-tests'] : ['plan', 'plan-approval']).includes(f.phase) || baseline.some((repo) => !Array.isArray(repo.changes))) return null;
+  const recovering = f.test_recovery && f.test_recovery !== 'none';
+  if (!initialized.state || (f.adaptive_version === '1' && f.mode !== 'tdd') || !(f.test_writing_version === '1' ? (recovering ? ['plan', 'plan-approval', 'write-tests'] : ['write-tests']) : ['plan', 'plan-approval']).includes(f.phase) || baseline.some((repo) => !Array.isArray(repo.changes))) return null;
   try {
-    const info = await lstat(planningReceiptPath(initialized.state));
-    if (!info.isFile()) return null;
-    const receipt = JSON.parse(await readFile(planningReceiptPath(initialized.state), 'utf8'));
-    if (receipt.version !== 1 || receipt.ticket !== f.ticket || receipt.start_time !== f.start_time || receipt.plan_version !== f.plan_version || receipt.spec_hash !== f.spec_hash || !Array.isArray(receipt.entries) || !receipt.entries.length) return null;
+    const recovery = await readTestRecovery(initialized.state, f);
+    let receipt, frozen = false;
+    try {
+      const target = planningReceiptPath(initialized.state, f);
+      const info = await lstat(target);
+      if (!info.isFile() || info.isSymbolicLink()) return null;
+      receipt = JSON.parse(await readFile(target, 'utf8'));
+    } catch (error) { if (!recovery || error.code !== 'ENOENT') throw error; }
+    if (recovery && (f.phase !== 'write-tests' || !receipt)) { receipt = recovery.receipt; frozen = true; }
+    if (!receipt || receipt.version !== 1 || receipt.ticket !== f.ticket || receipt.start_time !== f.start_time || receipt.plan_version !== (frozen ? recovery.prior_version : f.plan_version) || receipt.spec_hash !== f.spec_hash || !Array.isArray(receipt.entries)) return null;
     const artifactRoot = path.dirname(path.dirname(path.dirname(initialized.state)));
-    const plan = await within(artifactRoot, path.relative(artifactRoot, draftPlanPath(initialized.state, f)));
+    const plan = frozen ? recovery.plan : await readFile(await within(artifactRoot, path.relative(artifactRoot, draftPlanPath(initialized.state, f))), 'utf8');
     if (digest(await readFile(await within(artifactRoot, f.spec))) !== f.spec_hash) return null;
-    const steps = parseSteps(await readFile(plan, 'utf8'));
+    const steps = parseSteps(plan);
+    if (recovery && f.phase === 'write-tests') inheritedTestEntries(recovery, parseSteps(await readFile(await within(artifactRoot, f.plan), 'utf8')));
+    if (frozen) for (const saved of recovery.files) {
+      if (JSON.stringify((await fileImage(saved.repo, saved.file)).image) !== JSON.stringify(saved.image)) return null;
+    }
     const excluded = new Map(baseline.map((repo) => [repo.root, new Set()]));
     for (const entry of receipt.entries) {
       const repo = baseline.find((repo) => repo.root === entry.repo);
@@ -158,4 +169,31 @@ export async function prematureImplementation(initialized, state) {
   if (authorized && !changed.length) return null;
   const shown = changed.slice(0, 10).join(', ') + (changed.length > 10 ? `, and ${changed.length - 10} more` : '');
   return `Application files changed before an authorized implementation stage (saved phase: ${fields.phase})${changed.length ? `: ${shown}` : ''}. Preserve the local edits; do not commit, discard them, or claim completion. Continue the required refinement, risk assessment, approved implementation route and independent review. Recording Stopped because stages were bypassed does not complete recovery. If an external blocker prevents recovery, report the violation explicitly and ask the user how to proceed.`;
+}
+
+// Called only by the controller on the typed preparation-replan route.
+export async function freezeTestRecovery(root, statePath, state, eventId) {
+  const f = state.fields;
+  if (digest(await readFile(await within(root, f.spec))) !== f.spec_hash) fail('Accepted spec changed before preparation recovery.');
+  const baseline = JSON.parse(f.implementation_baseline);
+  if (baseline.version !== 1 || baseline.runId !== f.start_time) fail('Preparation recovery requires an original startup baseline.');
+  const initialized = { state: statePath, implementation_baseline: baseline.repos };
+  const violation = await prematureImplementation(initialized, state);
+  if (violation) fail(violation);
+  const excluded = await authorizedPlanningPaths(initialized, state, baseline.repos);
+  const receiptPath = planningReceiptPath(statePath, f);
+  let receipt, receiptBytes;
+  try { receiptBytes = await readFile(receiptPath); receipt = JSON.parse(receiptBytes);
+    if (!excluded) fail('Preparation recovery requires valid test authorization.'); }
+  catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    const recovery = await readTestRecovery(statePath, f);
+    receipt = recovery ? { ...recovery.receipt, plan_version: f.plan_version, entries: inheritedTestEntries(recovery, parseSteps(await readFile(await within(root, f.plan), 'utf8'))) } : { version: 1, ticket: f.ticket, start_time: f.start_time, spec_hash: f.spec_hash, plan_version: f.plan_version, entries: [] };
+  }
+  const files = await Promise.all(receipt.entries.map(async entry => ({ repo: entry.repo, file: entry.file, image: (await fileImage(entry.repo, entry.file)).image })));
+  const plan = await readFile(await within(root, f.plan), 'utf8');
+  if (planHash(plan) !== f.plan_hash) fail('Accepted plan changed before preparation recovery.');
+  return { version: 1, ticket: f.ticket, start_time: f.start_time, spec_hash: f.spec_hash, event_id: eventId,
+    prior_version: f.plan_version, plan_version: String(Number(f.plan_version) + 1), prior_plan_hash: f.plan_hash,
+    plan, receipt, files, ...(receiptBytes ? { receipt_path: path.relative(root, receiptPath), receipt_hash: digest(receiptBytes) } : {}) };
 }

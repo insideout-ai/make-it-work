@@ -19,6 +19,13 @@ Dispatch one fresh subagent (Agent tool, `general-purpose`). Its prompt must:
 - have it write `make-it-work/<TICKET>/<TICKET>-lightweight.md` with `## Summary`, `## Changed paths` (grouped per repo root), `## Checks` (each check it ran and its actual result, or `none`), `## Discoveries` (facts about the existing system for final sync), `## Risk signal` (`none`, or why the change is riskier than Low — e.g. it touched a shared contract, security, or data, or the spec implied more than it seemed), and `## Blocked` only when it could not finish;
 - ask it to return the report path.
 
+Keep documentation assignments scoped to affected existing guidance, rather than
+only files containing an old label or symbol. If the implementation agent owns
+only some documentation, have it return remaining relevant obligations in its
+existing Discoveries/handback; the parent retains responsibility for reconciling
+them during [review preparation](review.md#review-dispatch). A narrow assignment
+does not establish that the rest of the affected documentation is current.
+
 Include [report-writing guidance](../../../../docs/report-writing.md) in that
 dispatch. Use the existing `## Summary` for outcome, practical changes, actual
 next action, and verification limitations. Keep all required sections and raw

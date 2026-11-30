@@ -121,7 +121,7 @@ test('writer prepares a prefixed transcript ZIP and preserves it in compact rece
   await writeFile(transcriptPath, '{"type":"user","message":{"content":"hello"}}\n');
   const result = await writeFeedback(f.statePath, { sessionReview: sessionReview(), transcriptPath });
   assert.equal(result.archive.status, 'saved');
-  assert.equal(path.basename(result.archive.archivePath), 'miw-session-debug.zip');
+  assert.match(path.basename(result.archive.archivePath), /^miw-session-debug-\d{8}T\d{9}Z-[a-f0-9]{12}\.zip$/);
   assert.equal(result.archive.capturedTranscripts, 1);
   assert.equal(result.archive.auditRecorded, true);
   assert.equal((await readFile(result.archive.archivePath)).readUInt32LE(0), 0x04034b50);
@@ -129,42 +129,38 @@ test('writer prepares a prefixed transcript ZIP and preserves it in compact rece
   const before = parseState(await readFile(f.statePath, 'utf8'));
   const note = before.audit.filter(row => row.note?.id.startsWith('feedback-archive-saved:'));
   assert.equal(note.length, 1);
-  assert.match(note[0].outcome, /evidence: miw-session-debug\.zip$/);
+  assert.ok(note[0].outcome.endsWith(`evidence: ${path.basename(result.archive.archivePath)}`));
   const again = await writeFeedback(f.statePath, { sessionReview: sessionReview(), transcriptPath });
   const after = parseState(await readFile(f.statePath, 'utf8'));
   assert.deepEqual(after.fields, before.fields);
-  assert.equal(after.audit.filter(row => row.note?.id.startsWith('feedback-archive-saved:')).length, 1);
+  assert.equal(after.audit.filter(row => row.note?.id.startsWith('feedback-archive-saved:')).length, 2);
+  assert.notEqual(again.archive.archivePath, result.archive.archivePath);
+  assert.ok((await readFile(result.archive.archivePath)).length);
   assert.equal(again.stateHash, result.stateHash);
 });
 
-test('archive failure cannot fail the feedback write or overwrite an unrelated target', async t => {
+test('archive outcomes retain failures and recoveries without touching unrelated files', async t => {
   const f = await workspace(t, finish(await fixture('feedback-clean')));
   const target = path.join(path.dirname(f.statePath), 'private.txt'); await writeFile(target, 'private');
-  await symlink(target, path.join(path.dirname(f.statePath), 'miw-session-debug.zip'));
+  const legacyArchive = path.join(path.dirname(f.statePath), 'miw-session-debug.zip');
+  await symlink(target, legacyArchive);
+  const unavailable = { status: 'unavailable', reason: 'EACCES' };
+  const summary = inspectState(await readFile(f.statePath, 'utf8'));
+  assert.equal((await recordFeedbackArchive(f.statePath, summary, unavailable)).auditRecorded, true);
   const result = await writeFeedback(f.statePath, { sessionReview: sessionReview() });
   assert.equal(result.feedbackReport, 'combined');
-  assert.equal(result.archive.status, 'unavailable');
+  assert.equal(result.archive.status, 'saved');
   assert.equal(result.archive.auditRecorded, true);
-  const unavailable = parseState(await readFile(f.statePath, 'utf8')).audit.find(row => row.note?.id.startsWith('feedback-archive-unavailable:'));
-  assert.match(unavailable.outcome, /Local transcript ZIP unavailable/);
-  assert.match(unavailable.outcome, /evidence: workflow-feedback\.md$/);
-  assert.doesNotMatch(unavailable.outcome, /evidence: miw-session-debug.zip/);
-  assert.match(await readFile(result.sessionOutputPath, 'utf8'), /### Session review/);
   assert.equal(await readFile(target, 'utf8'), 'private');
-  await rm(path.join(path.dirname(f.statePath), 'miw-session-debug.zip'));
-  const recovered = await writeFeedback(f.statePath, { sessionReview: sessionReview() });
-  assert.equal(recovered.archive.status, 'saved');
+  assert.equal(await readFile(legacyArchive, 'utf8'), 'private');
   const notes = parseState(await readFile(f.statePath, 'utf8')).audit.filter(row => row.note?.id.startsWith('feedback-archive-'));
   assert.equal(notes.length, 2);
-  assert.match(notes.at(-1).outcome, /Local transcript ZIP saved/);
-  await rm(recovered.archive.archivePath);
-  await symlink(target, recovered.archive.archivePath);
-  await writeFeedback(f.statePath, { sessionReview: sessionReview() });
-  await rm(recovered.archive.archivePath);
+  assert.match(notes[0].outcome, /Local transcript ZIP unavailable/);
+  assert.match(notes[1].outcome, /Local transcript ZIP saved/);
+  await recordFeedbackArchive(f.statePath, summary, unavailable);
   await writeFeedback(f.statePath, { sessionReview: sessionReview() });
   const later = parseState(await readFile(f.statePath, 'utf8')).audit.filter(row => row.note?.id.startsWith('feedback-archive-'));
   assert.equal(later.length, 4, 'each changed outcome is retained, including a second recovery');
-  assert.match(later.at(-1).outcome, /Local transcript ZIP saved/);
 });
 
 test('audit logging failure preserves the saved ZIP result and reports the missing audit note', async () => {
@@ -617,7 +613,8 @@ test('CLI inspect records collection and CLI write emits the summary', async (t)
   assert.equal(receipt.stateHash, JSON.parse(write.stdout).stateHash);
   assert.equal(receipt.hookAnalysis, undefined); assert.equal(receipt.omitted_detail_counts.hookAnalysis, 0);
   assert.equal(await readFile(feedbackPath, 'utf8'), before);
-  assert.equal(await readFile(statePath, 'utf8'), savedState);
+  assert.equal(withoutFeedbackNotes(await readFile(statePath, 'utf8')), withoutFeedbackNotes(savedState));
+  assert.notEqual(receipt.archive.archivePath, JSON.parse(write.stdout).archive.archivePath);
 });
 
 function adaptiveState(rows, { status = 'Complete', phase = 'complete', mode = 'lightweight', risk = 'low', source = 'assessed', escalations = 0, pause = 'none' } = {}) {

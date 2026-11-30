@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtemp, readFile, writeFile, rm, realpath } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile, rm, realpath, readdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
@@ -10,6 +10,7 @@ import { parseState } from './render-status.mjs';
 import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
 import { compactionRequired, compactionHold } from './compaction.mjs';
 import { authorizePlanningTests } from './planning-tests.mjs';
+import { collectUsage, bindUsage, captureUsage } from '../../../scripts/usage.mjs';
 
 async function fixture(t, autonomy = 'autonomous', phase = 'write-tests') {
   const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'miw compact ')));
@@ -36,6 +37,57 @@ async function fixture(t, autonomy = 'autonomous', phase = 'write-tests') {
     answer: value, source: 'user', via: 'chat', ...extra });
   return { root, statePath, spec, plan, initialized, apply, answer, current, git };
 }
+
+for (const scenario of ['available', 'zero', 'no-capacity', 'no-percentage', 'unbound', 'corrupt', 'invalid-timestamp', 'missing-timestamp']) test(`compaction context: ${scenario}`, async t => {
+  const f = await fixture(t);
+  const run = path.dirname(f.statePath);
+  const payload = percent => ({ session_id: 'current', workspace: { project_dir: f.root },
+    context_window: { used_percentage: percent, ...(scenario === 'no-capacity' ? {} : { context_window_size: 200000 }) } });
+  const reading = await collectUsage(f.root, payload(scenario === 'zero' ? 0 : scenario === 'no-percentage' ? -1 : 72));
+  if (scenario !== 'unbound') await bindUsage(f.root, run, 'current');
+  if (['corrupt', 'invalid-timestamp', 'missing-timestamp'].includes(scenario)) {
+    // Leave a valid old snapshot behind: an invalid cache must not reuse it.
+    await captureUsage(run);
+    const cache = path.join(f.root, 'make-it-work', 'miw-usage-cache');
+    const file = path.join(cache, (await readdir(cache))[0]);
+    await writeFile(file, scenario === 'corrupt' ? '{broken' : JSON.stringify({ ...reading, captured_at: scenario === 'missing-timestamp' ? undefined : 'invalid' }));
+  }
+  const offered = await f.apply('compaction-checkpoint');
+  const prompt = offered.pending[0].question;
+  if (['no-percentage', 'unbound', 'corrupt', 'invalid-timestamp', 'missing-timestamp'].includes(scenario)) {
+    assert.match(prompt, /^Context usage unavailable\./);
+    assert.doesNotMatch(prompt, /72%|captured at/);
+  } else {
+    assert.ok(prompt.startsWith(`Latest recorded context: ${scenario === 'zero' ? 0 : 72}% used`));
+    assert.ok(prompt.includes(`captured at ${reading.captured_at}`));
+    if (scenario === 'no-capacity') assert.doesNotMatch(prompt, /token capacity/);
+    else assert.match(prompt, /200,000-token capacity/);
+  }
+  assert.match(prompt, /Compact before implementation\?$/);
+  assert.deepEqual(offered.pending[0].choices.map(choice => choice.id), ['compact', 'continue']);
+});
+
+test('compaction uses the latest bound-session reading and preserves it across replay and resume', async t => {
+  const f = await fixture(t);
+  const run = path.dirname(f.statePath);
+  const payload = (session_id, percent) => ({ session_id, workspace: { project_dir: f.root },
+    context_window: { used_percentage: percent, context_window_size: 200000 } });
+  await collectUsage(f.root, payload('current', 10));
+  await bindUsage(f.root, run, 'current'); await captureUsage(run);
+  await collectUsage(f.root, payload('current', 72));
+  await collectUsage(f.root, payload('other', 99));
+  const input = { id: 'context-offer', event: 'compaction-checkpoint', expected_hash: digest(await readFile(f.statePath)), repos: [f.root] };
+  const offered = await applyWorkflow({ root: f.root, statePath: f.statePath, input });
+  assert.match(offered.pending[0].question, /^Latest recorded context: 72%/);
+  await collectUsage(f.root, payload('current', 80));
+  const replay = await applyWorkflow({ root: f.root, statePath: f.statePath, input });
+  assert.deepEqual(replay.pending, offered.pending);
+  const resumed = await f.apply('resume', { blocker_resolved: true });
+  assert.deepEqual(resumed.pending, offered.pending);
+  const continued = await f.answer(resumed, 'continue');
+  assert.equal(continued.fields.compaction_checkpoint, 'declined');
+});
+
 for (const mode of ['guided', 'autonomous']) test(`${mode}: saves offer and continuation, resumes without losing accepted revisions`, async t => {
   const f = await fixture(t, mode, mode === 'guided' ? 'plan-approval' : 'write-tests');
   if (mode === 'guided') {

@@ -12,12 +12,19 @@ const bullets = (items, empty) => items.length
 const timestamp = (value) => `<span class="ts" data-ts="${escape(value)}">${escape(value)}</span>`;
 const PHASES = [
   ['intake', 'Intake', ''], ['shape', 'Shape', 'shape-the-epic'], ['epic-review', 'Epic review', ''],
-  ['slice', 'Slice', 'slice-the-epic'], ['complete', 'Prepared', ''],
+  ['architecture-choice', 'Design choice', ''], ['architecture-repos', 'Repositories', 'find-the-repos'],
+  ['architecture', 'Architecture', 'architect-the-epic'], ['architecture-review', 'Design review', ''],
+  ['architecture-publication', 'Save / publish', ''], ['slice', 'Slice', 'slice-the-epic'], ['complete', 'Prepared', ''],
 ];
 const phaseLabel = (phase) => PHASES.find(([id]) => id === phase)?.[1] ?? phase;
 const NEXT = {
   intake: 'Read the supplied sources.', shape: 'Continue the shaping interview or generate the epic.',
   'epic-review': 'Review the saved epic.', slice: 'Choose an approach and prepare the slices.',
+  'architecture-choice': 'Choose architecture design or direct slicing.',
+  'architecture-repos': 'Assess repositories and confirm the proposed set.',
+  architecture: 'Describe current architecture and continue the design interview.',
+  'architecture-review': 'Review the complete architecture document.',
+  'architecture-publication': 'Choose a save destination or optional Confluence publication.',
   complete: 'Review the slices and start a separate implement run when ready.',
 };
 const EPIC_STYLES = `
@@ -55,12 +62,14 @@ const EPIC_STYLES = `
 `;
 
 function renderTimeline(state) {
-  const current = PHASES.findIndex(([phase]) => phase === state.phase);
-  return PHASES.map(([phase, label, skill], i) => {
+  const timeline = PHASES.filter(([id]) => !(state.workflow === 'architecture' && ['shape', 'epic-review', 'architecture-choice', 'slice'].includes(id)) && !(!state.architecture_mode && id.startsWith('architecture')));
+  const current = timeline.findIndex(([phase]) => phase === state.phase);
+  return timeline.map(([phase, label, skill], i) => {
     const active = i === current && state.status !== 'Complete';
     const passed = i < current || state.status === 'Complete';
-    const automatic = phase === 'epic-review' && state.autonomy === 'autopilot';
-    const status = automatic ? passed ? 'Automatic continuation' : 'Automatic after shaping'
+    const skipped = phase.startsWith('architecture') && state.architecture_mode === 'skip';
+    const automatic = ['epic-review', 'architecture-review'].includes(phase) && state.autonomy === 'autopilot';
+    const status = skipped ? 'Skipped' : automatic ? passed ? 'Automatic continuation' : phase === 'architecture-review' ? 'Automatic after design' : 'Automatic after shaping'
       : active ? state.status : passed ? 'Complete' : 'Pending';
     const dotClass = passed ? 'passed' : active ? state.status === 'Stopped' ? 'failed'
       : state.status === 'Paused' ? 'current paused' : 'current spinning' : '';
@@ -74,6 +83,7 @@ function renderTimeline(state) {
   }).join('\n');
 }
 function renderBanner(state, next) {
+  if (state.status === 'Complete' && state.workflow === 'architecture') return '<div class="complete" role="status"><strong>Architecture saved.</strong> See the document for decisions, evidence limitations, and open items. Implementation has not started.</div>';
   if (state.status === 'Complete') {
     const unresolved = state.slices.filter((s) => s.preparation !== 'Prepared').length;
     return `<div class="complete" role="status"><strong>Preparation complete.</strong>
@@ -120,30 +130,31 @@ function renderAudit(state) {
 export function renderEpicDashboard(state, { usageSnapshot = null } = {}) {
   const next = state.pending?.question ?? state.stop_reason ?? NEXT[state.phase];
   const refresh = ['In Progress', 'Paused'].includes(state.status);
-  const badges = `<span class="pill autonomy-pill" title="${state.autonomy === 'autopilot' ? 'Unattended shaping and slicing; all outputs stay local.' : 'Interactive shaping, complete-epic review, and slicing.'}">Autonomy: ${escape(state.autonomy)}</span>`;
+  const badges = `<span class="pill autonomy-pill" title="${state.autonomy === 'autopilot' ? 'Unattended Epic preparation; all outputs stay local.' : 'Interactive Epic preparation with repository and design review when architecture is included.'}">Autonomy: ${escape(state.autonomy)}</span>`;
   const artifacts = [
     ['Requirement', localLink(state.epic, state.epic_stale ? 'Requirement (needs revision)' : 'Requirement')],
+    ...(state.architecture_mode && state.architecture_mode !== 'skip' ? [['Architecture', localLink(state.architecture, state.architecture_stale ? 'Architecture (needs revision)' : 'Architecture')]] : []),
     ['Slicing summary', localLink(state.overview, state.phase === 'complete' ? 'Slicing summary' : state.overview ? 'Earlier slicing summary' : 'Slicing summary')],
-  ].map(([label, content]) => `<div class="artifact-tile"><div class="label">${label}</div>${content}</div>`).join('\n');
-  const blockers = [...state.open_items, ...(state.slice_open_items ?? []), ...state.slices.flatMap((s) => [
+  ].filter(([label]) => state.workflow !== 'architecture' || label === 'Architecture').map(([label, content]) => `<div class="artifact-tile"><div class="label">${label}</div>${content}</div>`).join('\n');
+  const blockers = [...state.open_items, ...(state.slice_open_items ?? []), ...(state.architecture_input?.open_items ?? []).map(q => q.question), ...state.slices.flatMap((s) => [
     ...(s.open_items ?? []).map((x) => `${s.id}: ${x}`), ...(s.external ?? []).map((x) => `${s.id} prerequisite: ${x}`),
   ]), ...(state.stop_reason ? [state.stop_reason] : [])];
   const audit = renderAudit(state);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 ${refresh ? '<meta http-equiv="refresh" content="15">' : ''}
-<title>${escape(state.title)} — drive-the-epic status</title>
+<title>${escape(state.title)} — ${state.workflow === 'architecture' ? 'architect-the-epic' : 'drive-the-epic'} status</title>
 <style>${WORKFLOW_STYLES}\n${EPIC_STYLES}</style></head><body>
-${renderWorkflowHeader({ workflow: 'Epic Workflow', title: state.title, pluginVersion: state.plugin_version, usageSnapshot, logoBase64: logo, badges })}
+${renderWorkflowHeader({ workflow: state.workflow === 'architecture' ? 'Epic Architecture' : 'Epic Workflow', title: state.title, pluginVersion: state.plugin_version, usageSnapshot, logoBase64: logo, badges })}
 <main><ol class="phase-timeline" tabindex="0" aria-label="Workflow phases">${renderTimeline(state)}</ol>
 <p class="timeline-scroll-hint">Scroll the timeline to see later steps.</p>
 ${renderBanner(state, next)}
 <h2>Artifacts</h2><div class="artifact-grid">${artifacts}</div>
 <h2>Audit log</h2>${audit}
 <p class="session-timing">Started ${timestamp(state.created_at)}. Last saved ${timestamp(state.updated_at)}.</p>
-<section><h2>Open items and blockers</h2>${blockers.length ? `<p>${new Set(blockers).size} open items or prerequisites. See the requirement and slicing summary for details.</p>` : '<p class="muted">None recorded.</p>'}</section>
-<h2>Jira publication</h2>${bullets(state.publication.map((p) => p.text), state.autonomy === 'autopilot' ? 'Skipped: autopilot stays local.' : 'No publication recorded. Local deliverables remain available.')}
-<p class="future-phase"><strong>Future phase:</strong> Coordinate separate implement runs for each slice. This preparation workflow has not started implementation.</p>
+<section><h2>Open items and blockers</h2>${blockers.length ? `<p>${new Set(blockers).size} open items or prerequisites. ${state.workflow === 'architecture' ? 'See the architecture document for details.' : 'See the requirement, architecture, and slicing summary for details.'}</p>` : '<p class="muted">None recorded.</p>'}</section>
+<h2>Publication</h2>${bullets(state.publication.map((p) => p.text), state.autonomy === 'autopilot' ? 'Skipped: autopilot stays local.' : 'No publication recorded. Local deliverables remain available.')}
+<p class="future-phase"><strong>Future phase:</strong> ${state.workflow === 'architecture' ? 'Use slice-the-epic with this architecture and the shaped Epic before planning individual stories.' : 'Coordinate separate implement runs for each slice. This preparation workflow has not started implementation.'}</p>
 </main><footer>Saved locally in ${escape(state.run)}. ${refresh ? 'Refreshes every 15 seconds while active or waiting.' : 'Automatic refresh is off.'} Decisions remain in the orchestration conversation.</footer>
 ${WORKFLOW_TIMESTAMPS}
 </body></html>\n`;

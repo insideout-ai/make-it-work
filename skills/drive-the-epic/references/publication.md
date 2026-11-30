@@ -1,5 +1,7 @@
 # Optional Jira publication
 
+Architecture-only Confluence publication is handled earlier by [the architecture publication contract](../../architect-the-epic/references/publication.md), after full-design acceptance. Do not repeat that offer here. Preserve its recorded page URL in the local Epic and in any later full description update; reread the latest remote description so backlog publication does not erase an already added architecture link.
+
 Read only after the interactive run has a complete saved local epic and slice set. Autopilot never enters this phase.
 
 Make one concrete offer using the available Jira connector's actual capabilities. Name the target project, whether an existing ticket is updated or a new Epic is created, every proposed slice Story/Task and its parent, and any native hard-dependency links or source overview comment. Clarify missing mandatory destinations/values only where required. The source ticket need not be the destination or a valid parent; never convert or overwrite it merely because it was supplied as input.

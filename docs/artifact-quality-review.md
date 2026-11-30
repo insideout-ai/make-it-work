@@ -98,6 +98,17 @@ Progression/Regression purposes and Required/Excluded/Unresolved Regression Impa
 reasoning. Domain membership discovers candidates; it does not itself require
 coverage. Respect existing scope, configured layers and manual verification policy.
 
+Check regression selection in both directions: inadequate protection and
+unjustified expansion. Reuse adequate existing assertions/selectors first. Each
+new or extended regression test needs a concrete existing behavior exposed by
+the planned change and evidence that existing assertions are insufficient, in
+Regression Impact's existing Reason / evidence field. A request to add regression
+coverage needs the same justification; a missing test, touched file or domain
+link alone is insufficient. Leave unrelated or low-value historical gaps outside
+the feature; substantial setup/refactoring must be explicit scope. Preserve
+feature acceptance coverage and required checks. Apply this to new/amended
+coverage decisions without retroactively rewriting accepted plans or reports.
+
 ### Tests
 
 Inspect actual assertions and fixture values, independent expected results and
@@ -106,6 +117,11 @@ tests reach the layer owning required behavior, and that a test claimed to prote
 multiple scenarios actually asserts them. Distinguish progression expected-red,
 already implemented passing coverage and regression baseline observations.
 Check purpose against preparation kind without requiring duplicate command runs.
+Existing tests selected for reuse need no duplicate or cosmetic rewrite. Check
+new regression assertions against current behavior through existing interfaces;
+dependencies on future helpers cannot establish a pre-change baseline. A
+material coverage conflict follows the existing planning route; test authors
+cannot add unplanned tests or silently remove approved scenarios.
 Manual preparation is exempt, not executed; review actions/expected observations
 only. Unavailable checks remain unavailable. Missing production behavior is
 expected here. Do not manufacture red, production edits or unsupported pass claims.

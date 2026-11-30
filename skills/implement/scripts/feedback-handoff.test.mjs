@@ -198,15 +198,17 @@ test('feedback lifecycle notes survive retries without changing workflow evidenc
   assert.match(html, /Collecting session feedback/);
   await writeFeedback(f.statePath, { sessionReview: review });
   const saved = await readFile(f.statePath, 'utf8');
-  await writeFeedback(f.statePath, { sessionReview: review });
-  assert.equal(await readFile(f.statePath, 'utf8'), saved);
+  const regenerated = await writeFeedback(f.statePath, { sessionReview: review });
+  const refreshed = await readFile(f.statePath, 'utf8');
+  assert.equal(withoutFeedbackNotes(refreshed), withoutFeedbackNotes(saved));
+  assert.equal(parseState(refreshed).audit.filter(row => row.note?.id.startsWith('feedback-archive-saved:')).length, 2);
   assert.equal(parseState(saved).audit.filter(row => row.note?.id.startsWith('feedback-saved:')).length, 1);
   assert.equal(withoutFeedbackNotes(saved), f.markdown);
   assert.equal((await inspectFeedback(f.statePath)).analysisRequired, summary.analysisRequired);
   assert.match(await readFile(dashboard, 'utf8'), /Session feedback saved\. <a href="workflow-feedback.md.preview.html" target="_blank" rel="noopener noreferrer">Read feedback<\/a>/);
-  assert.match(await readFile(dashboard, 'utf8'), /href="miw-session-debug\.zip" download>Download ZIP<\/a>/);
+  assert.ok((await readFile(dashboard, 'utf8')).includes(`href="${path.basename(regenerated.archive.archivePath)}" download>Download ZIP</a>`));
   assert.equal(spawnSync(process.execPath, args, { encoding: 'utf8' }).status, 0);
-  assert.equal(await readFile(f.statePath, 'utf8'), saved);
+  assert.equal(await readFile(f.statePath, 'utf8'), refreshed);
 });
 
 test('retry-limit feedback notes preserve the stopped workflow boundary', async t => {

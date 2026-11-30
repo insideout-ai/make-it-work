@@ -159,3 +159,34 @@ test('preparation report retains coverage purposes, protected behavior and basel
   const blocked = await recordPreparation(f.file, { ...input, status: 'blocked', entries: [] });
   assert.match(await readFile(blocked.report, 'utf8'), /Pending — no matching pre-change baseline recorded/);
 });
+
+test('missing planned export retains failed linker evidence and unexecuted assertions until implementation', async t => {
+  const f = await fixture(t);
+  f.plan = f.plan.replaceAll('test/change.test.js', 'test/change.test.mjs');
+  f.entry.file = 'test/change.test.mjs';
+  f.input.plan_hash = planHash(f.plan);
+  await writeFile(f.file, f.plan);
+  await writeFile(path.join(f.root, 'feature.mjs'), 'export const oldBehavior = 1;\n');
+  await writeFile(path.join(f.root, f.entry.file), "import { newBehavior } from '../feature.mjs';\nimport assert from 'node:assert/strict';\nassert.equal(newBehavior(), 2);\n");
+  const args = [f.entry.file];
+  let failure;
+  try { execFileSync(process.execPath, args, { cwd: f.root, stdio: 'pipe' }); }
+  catch (error) { failure = error; }
+  assert.equal(failure.status, 1);
+  assert.match(failure.stderr.toString(), /does not provide an export named 'newBehavior'/);
+  const evidence = path.join(f.root, 'linker-output.txt');
+  await writeFile(evidence, failure.stderr);
+  const entry = { ...f.entry, result: 'not-run', command: `node ${args.join(' ')}`,
+    reason: 'Prerequisite command ran and exited 1: planned newBehavior export is absent until Step 1; assertions did not execute', evidence };
+  const saved = await recordPreparation(f.file, { ...f.input, entries: [entry] });
+  const checked = await checkPreparation(f.file);
+  assert.equal(checked.entries[0].result, 'not-run');
+  const report = await readFile(saved.report, 'utf8');
+  assert.match(report, /assertion evidence remains incomplete/);
+  assert.match(report, /command ran and exited 1/);
+  assert.match(report, /New behavior .*not-run/);
+  assert.equal((await executionControl(f.file, { action: 'start', id: 'implement', steps: [1] })).active_steps[0], 1);
+  await writeFile(path.join(f.root, 'feature.mjs'), 'export const newBehavior = () => 2;\n');
+  execFileSync(process.execPath, args, { cwd: f.root, stdio: 'pipe' });
+  assert.equal((await checkPreparation(f.file)).entries[0].result, 'not-run', 'later passing execution does not rewrite preparation history');
+});

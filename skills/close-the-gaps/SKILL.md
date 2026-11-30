@@ -215,6 +215,7 @@ not replace it with an unnumbered paraphrase.
 3. Each subsequent wave = questions whose dependencies were fully resolved by the previous wave's answers, plus any new follow-up questions those answers surfaced.
 
 **Ask each wave in one `AskUserQuestion` call:**
+- In an Implement-owned inline controller run, apply the integration guide's **Questions** lifecycle before this call and resolve the saved request after actual answers. The host prompt alone does not update the dashboard. Standalone runs retain the live-question flow below.
 - If a wave has more than 4 questions, split it into consecutive batch calls of ≤4 — order between those calls doesn't matter, since everything in the wave is mutually independent.
 - If a wave contains a genuinely open-ended question with no pre-enumerable answer, ask that one separately as plain text; do not force it into the `AskUserQuestion` array. (autopilot: see Autopilot Mode — resolved as `open_text`.)
 

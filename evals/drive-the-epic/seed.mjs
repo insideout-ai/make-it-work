@@ -4,7 +4,7 @@ import path from 'node:path';
 import { initEpicRun, updateEpicRun } from '../../scripts/epic-workflow.mjs';
 const kind = process.argv[2], root = process.cwd();
 const unavailable = kind === 'jira-unavailable';
-const result = await initEpicRun({ root, input: { title: 'Order exports', goal: 'Let customers reconcile purchases', autonomy: kind === 'review-gate' ? 'interactive' : 'autopilot', sources: [{ id: 'brief', reference: unavailable ? 'https://example.invalid/browse/APP-404' : 'Completed discovery interview', available: !unavailable, content: unavailable ? '' : 'Logged-in customers export only their own orders as CSV. Columns: order_id,date,item,amount,status. Empty exports contain headers. Add inclusive start/end date filtering and friendly amount formatting after basic export. Use Product mode and all applicable categories. No rollout or KPI commitments have been supplied; preserve unknowns.' }] } });
+const result = await initEpicRun({ root, input: { architecture: 'skip', title: 'Order exports', goal: 'Let customers reconcile purchases', autonomy: kind === 'review-gate' ? 'interactive' : 'autopilot', sources: [{ id: 'brief', reference: unavailable ? 'https://example.invalid/browse/APP-404' : 'Completed discovery interview', available: !unavailable, content: unavailable ? '' : 'Logged-in customers export only their own orders as CSV. Columns: order_id,date,item,amount,status. Empty exports contain headers. Add inclusive start/end date filtering and friendly amount formatting after basic export. Use Product mode and all applicable categories. No rollout or KPI commitments have been supplied; preserve unknowns.' }] } });
 await writeFile('run-location.txt', path.relative(root, result.directory));
 if (kind === 'scoped-resume') {
   let n = 0;

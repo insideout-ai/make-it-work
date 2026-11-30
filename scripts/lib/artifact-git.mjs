@@ -6,7 +6,7 @@ function git(root, args) {
   if (result.error) throw result.error;
   return result;
 }
-export async function ensureArtifactIgnored(directory) {
+async function artifactIgnored(directory, repair) {
   // Find an existing parent without creating unprotected artifacts.
   let existing = path.resolve(directory);
   while (true) {
@@ -16,6 +16,7 @@ export async function ensureArtifactIgnored(directory) {
     }
   }
   if ((await lstat(existing)).isSymbolicLink()) throw new Error('Artifact root must be a real directory, not a symlink.');
+  if (!repair && !(await lstat(existing)).isDirectory()) throw new Error('Artifact root must be a directory.');
   const top = git(existing, ['rev-parse', '--show-toplevel']);
   if (top.status !== 0) {
     if (!/not a git repository/i.test(top.stderr)) throw new Error(`Cannot inspect artifact Git worktree: ${top.stderr}`);
@@ -45,12 +46,16 @@ export async function ensureArtifactIgnored(directory) {
   const pattern = effective.stdout.match(/^.*?:\d+:(.*?)\t/)?.[1] ?? '';
   const locallyIgnored = effective.status === 0 && pattern.endsWith('/') && !pattern.startsWith('!') && !path.isAbsolute(source) && source.endsWith('.gitignore') && git(root, ['check-ignore', '--no-index', '-q', '--', probe]).status === 0;
   if (!locallyIgnored) {
+    if (!repair) throw new Error(`Workflow artifact protection is missing or ineffective for ${relative}; restore its repository-local directory exclusion and review any source changes before preparing delivery again.`);
     const newline = text.includes('\r\n') ? '\r\n' : '\n';
     await writeFile(ignore, text + (text && !text.endsWith('\n') ? newline : '') + rule + newline);
   }
   if (git(root, ['check-ignore', '--no-index', '-q', '--', probe]).status !== 0) throw new Error(`Git does not ignore ${relative}; resolve conflicting ignore rules.`);
   return { applicable: true, root, relative };
 }
+export const ensureArtifactIgnored = directory => artifactIgnored(directory, true);
+// Delivery validates established protection; it must not repair reviewed source.
+export const assertArtifactIgnored = directory => artifactIgnored(directory, false);
 export function assertNoOutgoingArtifacts(root, head = 'HEAD') {
   const refs = git(root, ['for-each-ref', '--format=%(refname)', 'refs/remotes/origin/']);
   if (refs.status !== 0 || !refs.stdout.trim()) throw new Error('Cannot establish outgoing commits: origin remote refs are unavailable. Fetch origin and retry.');

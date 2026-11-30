@@ -242,3 +242,22 @@ test rerun, history rewrite, model call or advisory approval gate is added.
 ## Multi-repo impact
 
 Fresh multi-repo Implement runs use `skills/implement/scripts/repo-impact.mjs` and the controller's `repo-impact` event. See [repository impact](../skills/implement/references/repository-impact.md) for the exact definition, state binding, evidence and verification contracts. `inspect` derives branch-to-base observations; the controller saves the assessed definition and hashed evidence; `check` rejects stale scope/spec/dependency facts and edits in skipped repos. `manifest` supplies only required commands to the existing regression runner. Context-only repos remain in review/package scope without readiness, suites, setup or maintenance. Existing runs without the marker retain their behavior.
+
+## Epic architecture artifacts
+
+`node scripts/epic-architecture.mjs check|render|write --input INPUT.json [--directory DIRECTORY]` validates and renders Epic-level HLDs. `write` uses the existing collision-safe set writer and returns actual paths; the logical file is `epic-architecture.md`, with managed naming prefixes and preserved revisions. Orchestrated and standalone architecture skills use the shared workflow controller, which calls this writer rather than saving a second document.
+
+Version-1 input:
+
+- `title`, `epic_reference` (readable reference or Markdown link).
+- `repositories`: `{name,path,available,evidence}` array, exactly matching the confirmed architecture scope. Empty is permitted for genuinely unknown/greenfield scope with limits recorded in the report and HLD.
+- `sections`: objects keyed `information`, `summary`, `overview`, `design`, `nfrs`, `quality`, `operations`, `migration`, `risks`, `alternatives`, `questions`, `appendices`. Each is `{applicable:true,content:<Markdown>}` or `{applicable:false,reason:<explanation>}`. Semantic completeness is the skill's responsibility; nonempty text alone does not establish adequacy.
+- `phases`: nonempty ordered array of `{id:AP-1,title,state,changes,contracts,transition,evidence,depends_on:[]}`. State describes a viable system state; changes includes responsibilities; contracts names affected repositories and key contracts; transition describes compatibility/coexistence; evidence describes progression conditions. Hard prerequisites must reference distinct earlier phases. Do not create phases for processing steps alone.
+- Optional `open_items`: `{id,question,blocking,phases:[AP-1]}`. Blocking items require affected phases. Keep deferrable or informational items distinct from blockers.
+- Optional `decisions`: `{topic,decision,rationale,status,source,reference}`. Status is Confirmed, Proposed, or Deferred. For Confirmed, `source` must be the literal string `user` or `project-policy`, and `reference` must identify the actual answer or rule. For automatic recommendations use `status: Proposed` and `source: automatic`; do not substitute descriptive source labels for those exact confirmed-source values.
+
+The renderer supplies repository and delivery-phase sections, scoped open items and the decision log alongside the HLD prose. Mermaid stays in Markdown fences. The saved workflow records full-document acceptance separately; rendering never manufactures an Approved status.
+
+Slice inputs optionally accept `architecture: {reference,phase_ids:[AP-1,...]}` and per-slice `architecture_phases`. The renderer includes context in overview and individual files. The Epic controller supplies its accepted architecture reference, checks known phases, copies blocking phase questions into affected slices, and propagates unreadiness through hard prerequisites. Architecture questions do not populate global Epic blockers automatically. Existing `stages` remain implementation waves, not architectural delivery phases.
+
+The architecture renderer owns the Involved repositories and Delivery Phases subsections. Put their data in `repositories` and `phases`; do not repeat those headings in `sections.overview.content`. Overview prose holds the current/target architecture, diagrams, use cases, and important flows. A proposed system state is not a verified feasibility claim; preserve its blockers and progression evidence.

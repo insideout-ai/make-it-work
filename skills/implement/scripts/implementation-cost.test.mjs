@@ -23,6 +23,7 @@ async function fixture(t, { finalized = true, archived = true } = {}) {
   const state = parseState(await readFile(statePath, 'utf8'), statePath);
   const binding = { runId: state.fields.start_time, stateHash: feedbackStateHash(state.fields, state.audit) };
   if (finalized) await finalizeFeedback(statePath, { ...binding, status: 'saved', kind: 'legacy-minimal' }, { refresh: false });
+  let archivePath;
   if (archived) {
     const reportPath = path.join(dir, 'workflow-feedback.md');
     await writeFile(reportPath, `<!-- run:${binding.runId} -->\n<!-- feedback-state:${binding.stateHash} -->\n`);
@@ -32,11 +33,12 @@ async function fixture(t, { finalized = true, archived = true } = {}) {
       { type: 'assistant', timestamp: '2026-01-03T10:01:00Z', message: { id: 'msg-1', model: 'claude-sonnet-4-6', usage: { input_tokens: 1000, output_tokens: 100 } } },
     ].map(e => JSON.stringify(e)).join('\n'));
     const archive = await createFeedbackArchive({ root, reportPath, transcriptPath });
+    archivePath = archive.archivePath;
     await recordFeedbackArchive(statePath, binding, archive);
   }
   // Other artifacts remain byte-identical throughout cost accounting.
   await writeFile(path.join(dir, 'approved-package.json'), '{"approved":true}');
-  return { root, dir, statePath, state, binding };
+  return { root, dir, statePath, state, binding, archivePath };
 }
 const offlineCompute = input => computeCost({ ...input, pricing: BUNDLED_PRICING });
 
@@ -93,7 +95,7 @@ test('fresh CLI calculates a real archive offline, renders the estimate, and reu
   assert.equal(await readFile(path.join(f.dir, 'approved-package.json'), 'utf8'), '{"approved":true}');
   assert.match(await readFile(f.statePath.replace('-state.md', '-status.html'), 'utf8'), /<dt>Cost<\/dt>/);
   // Reuse must work even if the original archive can no longer be read.
-  await rm(path.join(f.dir, 'miw-session-debug.zip'));
+  await rm(f.archivePath);
   assert.deepEqual(runCostCli(f.statePath, '1', preload), result);
   assert.equal(await readFile(result.resultPath, 'utf8'), snapshot);
   assert.equal(await readFile(f.statePath, 'utf8'), after);
@@ -213,7 +215,8 @@ test('new prefixed runs save the cost artifact using their established naming co
   assert.equal(JSON.parse(await readFile(path.join(f.dir, 'miw-implementation-cost.json'), 'utf8')).status, 'unavailable');
   const html = await readFile(await generateDashboard(prefixed), 'utf8');
   assert.match(html, /Cost<\/dt><dd>Unavailable/);
-  assert.match(html, /href="miw-implementation-cost.json"/);
+  assert.match(html, /href="miw-implementation-cost.json.preview.html"/);
+  assert.match(await readFile(path.join(f.dir, 'miw-implementation-cost.json.preview.html'), 'utf8'), /href="miw-implementation-cost.json">Open original JSON/);
   assert.match(html, /No current saved transcript archive is available/);
   assert.doesNotMatch(html, /based on saved session data/);
 });
@@ -249,4 +252,26 @@ test('rendering shows cost progress below Finalizing, retains feedback and settl
   assert.match(settled, /href="implementation-cost.json"/);
   assert.match(settled, /Missing child &lt;data&gt;/); assert.doesNotMatch(settled, /current spinning|Calculating cost/);
   assert.match(settled, /Elapsed time \(includes waits and pauses\): 8m\./);
+});
+
+test('cost reads only the latest safe archive outcome, including legacy filenames', async t => {
+  for (const name of ['miw-session-debug.zip', 'miw-session-debug-20261130T142305123Z-a1b2c3d4e5f6.zip', '../miw-session-debug.zip', 'https://example.com/miw-session-debug.zip', null]) {
+    const f = await fixture(t);
+    if (name === null) {
+      await recordFeedbackArchive(f.statePath, f.binding, { status: 'unavailable', reason: 'EACCES' });
+    } else {
+      // Use a literal audit outcome so unsafe references reach the reader unchanged.
+      const state = await readFile(f.statePath, 'utf8');
+      await writeFile(f.statePath, state.replace(path.basename(f.archivePath), name));
+    }
+    const safe = name !== null && !name.includes('/');
+    let calls = 0;
+    const result = await calculateImplementationCost(f.statePath, { enabled: true, compute: input => {
+      calls++;
+      assert.equal(input.archivePath, path.join(f.dir, name));
+      return { status: 'partial', usd: 0, models: {} };
+    } });
+    assert.equal(calls, safe ? 1 : 0);
+    assert.equal(result.status, safe ? 'partial' : 'unavailable');
+  }
 });

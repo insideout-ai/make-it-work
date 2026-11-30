@@ -1,6 +1,6 @@
 ---
 name: drive-the-epic
-description: "Orchestrate an idea, documents, or Jira ticket into a shaped epic and ordered slices, with resumable progress and an HTML dashboard. Use for the full shaping-to-slicing workflow and its revisions; individual slice implementation remains a separate implement run."
+description: "Orchestrate an idea, documents, or Jira ticket into a shaped epic, optional phased architecture, and ordered slices, with resumable progress and an HTML dashboard. Use for the full shaping-to-slicing workflow and its revisions; individual slice implementation remains a separate implement run."
 ---
 
 # Drive the Epic
@@ -9,18 +9,20 @@ Use the shared [audit-log writing standard](../../docs/audit-log-writing.md) for
 
 For generated files under `make-it-work/`, follow the [artifact naming, Git protection, usage and timing contract](../../docs/artifact-observability.md). Use helper-returned paths; new runs use `miw-` filenames and existing runs retain their saved convention. Before manually writing a new Markdown/JSON artifact, resolve its actual output with `node "<base>/../../scripts/artifact-output.mjs" resolve --root <project-root> --directory <artifact-directory-relative-to-project> --name <logical-filename>` and write/link the returned `file`/`relative`. Literal filenames below identify logical roles; do not bypass this resolver by writing those examples directly.
 
-Act as a thin orchestrator: source intake → `shape-the-epic` → full-epic review → `slice-the-epic` → prepared handoff. The existing skills own their stage reasoning. This phase prepares work; it does not dispatch `implement`, edit implementation code, or claim delivery. The saved handoff anticipates a later phase coordinating sequential and parallel `implement` runs.
+Act as a thin orchestrator: source intake → `shape-the-epic` → full-epic review → optional `architect-the-epic` with repository confirmation and full-design review → `slice-the-epic` → prepared handoff. The existing skills own their stage reasoning. This phase prepares work; it does not dispatch `implement`, edit implementation code, or claim delivery. The saved handoff anticipates a later phase coordinating sequential and parallel `implement` runs.
 
 ## Usage
 
 ```text
-/make-it-work:drive-the-epic <idea | document paths | Jira key or URL> [--autopilot]
+/make-it-work:drive-the-epic <idea | document paths | Jira key or URL> [--autopilot] [--architecture | --skip-architecture]
 /make-it-work:drive-the-epic --resume <run-folder> [additional context]
 ```
 
+Reject simultaneous `--architecture` and `--skip-architecture`. Map these to init `architecture: include|skip`. Without either, interactive runs offer the stage after Epic acceptance, while new Autopilot runs include it by default. Resume retains the saved choice; an explicit request to add design to an older run uses `revise` with `scope: architecture` after Epic acceptance. Do not restart completed or older runs automatically.
+
 Inputs may be combined. Strip flags before resolving source paths or Jira references. Interactive is the default; `--autopilot` selects unattended stage behavior and always stays local, even if the source is a Jira ticket. Resume retains the saved mode; do not infer a change from a missing flag.
 
-Use the project root explicitly supplied by the user, otherwise the current working directory. Resolve the plugin root from this skill's directory (`../..`). Read [references/controller.md](references/controller.md) before starting. Use `scripts/epic-workflow.mjs` for initialization, checkpoints, artifact saving, and HTML updates. The controller calls the existing epic/slice writers; do not duplicate their renderers or maintain independent dashboard state.
+Use the project root explicitly supplied by the user, otherwise the current working directory. Resolve the plugin root from the exact absolute base directory supplied with this loaded skill (`../..`). Preserve that path literally; do not reconstruct it from a branch or commit suffix. Read [references/controller.md](references/controller.md) before starting. If that read fails, compare the attempted path with the supplied base directory and correct any spelling/truncation before declaring the installation unavailable. Do not substitute another installed plugin copy. Use `scripts/epic-workflow.mjs` for initialization, checkpoints, artifact saving, and HTML updates. The controller calls the existing epic/slice writers; do not duplicate their renderers or maintain independent dashboard state.
 
 ## Start or resume
 
@@ -35,6 +37,7 @@ Use the project root explicitly supplied by the user, otherwise the current work
 Resolve and read the sibling skill file **when its stage begins**:
 
 - `<plugin-root>/skills/shape-the-epic/SKILL.md`
+- `<plugin-root>/skills/architect-the-epic/SKILL.md` when architecture is included
 - `<plugin-root>/skills/slice-the-epic/SKILL.md`
 
 Run them inline with their `When run by drive-the-epic` contracts. Pass the current mode, full source evidence and source references, saved decisions and stage progress, run name and absolute directory, controller path, and latest accepted epic for slicing. Missing stage files stop the workflow with their exact paths; do not substitute the orchestrator's own product reasoning.
@@ -45,11 +48,21 @@ Follow `shape-the-epic`'s mode/category selection and discovery interview, reusi
 
 Interactive: present the **complete epic** or its readable saved artifact with a substantive review summary, then ask the persisted full-epic review question. Wait for explicit acceptance before slicing. A revision request returns to shaping; the revised epic gets its own review. No category-by-category approval round is added.
 
-Autopilot: forward `--autopilot` to shaping and slicing. The controller records automatic continuation to slicing, never user approval. Preserve stage assumptions and real TBDs. A preparation run can finish with unresolved requirements, but affected slices are marked **Needs refinement** rather than ready for implementation.
+Autopilot: forward `--autopilot` to shaping, architecture when included, and slicing. The controller records automatic continuation through preparation, never user approval. Preserve stage assumptions and real TBDs. A preparation run can finish with unresolved requirements, but affected slices are marked **Needs refinement** rather than ready for implementation.
+
+### Architecture and repository review
+
+After the accepted Epic, follow the controller's phase. If `architecture-choice` is pending, present its choice and checkpoint `architecture-choice` with `include` and the actual answer reference. Skip goes directly to slicing. Include enters repository discovery.
+
+Read and run `architect-the-epic` inline using [its workflow integration](../architect-the-epic/references/workflow.md). Pass the accepted Epic, sources, mode, run directory and existing decisions. The architecture skill owns repository discovery, the single confirm-or-adjust checkpoint, current-state explanation, supporting-document-first adaptive interview, phase design, complete-document review, and optional Confluence publication. Use the existing controller and `.event.json`; never initialize a nested standalone run or duplicate confirmation questions/logs.
+
+Only after the complete design is accepted (or automatically continued with recorded proposals in Autopilot), let the architecture stage offer its save destination and optional Confluence page plus Epic-description link. This scoped offer precedes slicing; later combined Jira backlog publication remains a separate offer after local preparation. Suppress duplicate offers. Autopilot stays local throughout.
+
+Submit `architecture-ready` to hand the accepted local artifact, phase definitions, assumptions, decisions, and scoped unresolved items to slicing. Material repository changes use `revise` scope `repositories`; design changes use `architecture`; product conflicts return to `epic`. Resume from pending checkpoints rather than replaying earlier questions.
 
 ### Slice and hand off
 
-Follow `slice-the-epic`'s approach preview and choice, complete story/evidence requirements, graph validation, and visible summary table. Save the semantic slice set through the controller. Supply each slice's explicit parallel suitability (`candidate`, `sequential`, or `unassessed`) and reason. Identify proposed parallel groups only where justified; hard-dependency independence alone does not prove concurrent implementation is safe. Do not invent a staffing plan or start workers.
+Follow `slice-the-epic`'s approach preview and choice, complete story/evidence requirements, graph validation, and visible summary table. Save the semantic slice set through the controller. When architecture exists, supply each slice's applicable `architecture_phases` IDs and preserve its key contracts, transition constraints and unresolved decisions. Architectural phases are viable system states, not implementation waves. The controller applies phase-scoped blockers without promoting them to global Epic blockers. Supply each slice's explicit parallel suitability (`candidate`, `sequential`, or `unassessed`) and reason. Identify proposed parallel groups only where justified; hard-dependency independence alone does not prove concurrent implementation is safe. Do not invent a staffing plan or start workers.
 
 Before submitting the slice set, compare each proposed requirement and acceptance
 criterion with the latest epic and recorded decisions. Carry unresolved questions,
@@ -78,7 +91,7 @@ The saved handoff retains stable IDs, full requirements, source/epic context, ha
 
 Persist every blocking question **before** asking it, with its exact text and stage; resume from the saved answer rather than replaying the interview. Record each substantive user or automatic decision with provenance and scope. For stage progress already resolved before interruption, save brief progress notes as scoped decisions. In autopilot, use stage defaults for their documented choices; a missing required source or unavailable required skill/helper is a stop, not a speculative workaround.
 
-When input or feedback changes, assess its semantic impact. Issue `revise` with an explained scope: `epic`, `slices`, or affected slice IDs. Record changed source evidence when relevant. Epic changes reopen full-epic review in interactive mode and revisit downstream slices. Slice-only changes preserve the epic and unaffected slice content; hard dependents are invalidated transitively. Do not recycle retired IDs or silently remove a slice. Retain prior artifacts as history; newly derived overview/slice versions may be regenerated with unchanged content preserved. Do not restart or silently adopt altered files: `show` reports artifact integrity problems, which must be reconciled by an explicit revision.
+When input or feedback changes, assess its semantic impact. Issue `revise` with an explained scope: `epic`, `architecture`, `repositories`, `slices`, or affected slice IDs. Record changed source evidence when relevant. Epic changes reopen full-epic review in interactive mode and revisit downstream slices. Slice-only changes preserve the epic and unaffected slice content; hard dependents are invalidated transitively. Do not recycle retired IDs or silently remove a slice. Retain prior artifacts as history; newly derived overview/slice versions may be regenerated with unchanged content preserved. Do not restart or silently adopt altered files: `show` reports artifact integrity problems, which must be reconciled by an explicit revision.
 
 If a helper/file write fails, report what is saved, preserve the latest recoverable checkpoint, and provide unsaved content in chat where possible. Do not report the run Complete or publish an incomplete local set. Resume does not require git branches or a clean implementation worktree; this workflow writes preparation artifacts only.
 
@@ -88,6 +101,6 @@ Only after all local deliverables are saved, interactive runs may offer optional
 
 ## Finish
 
-Link the dashboard, epic, and overview; show the controller's full slice summary. State the recommended starting slice, hard prerequisites, parallel candidates, unresolved requirements, and Jira results or reason for skipping. Provide a separate `/make-it-work:implement <absolute-slice-file-path>` invocation for the recommended starting point. Report **preparation complete**, never implementation or delivery complete. The HTML dashboard is an offline saved view updated at checkpoints. It uses the shared implement styling and header, with a horizontal timeline and status banners. Show exactly two primary artifact tiles: Requirement (the shaped epic) and Slicing summary (the slicing overview). Place the audit table immediately after those tiles, including recorded questions, answers, decisions, provenance, scope, and transitions. Detailed slice criteria, dependencies, sequencing, parallel suitability, and readiness belong in the linked Markdown summary and its individual slice files. Progress and the complete audit remain in the single state file; temporary helper inputs are consumed after successful checkpoints. Show audit entries newest first with descending row numbers. Keep all sections visible without collapse/expand controls so refreshes do not reset disclosure state. Use compact inline status banners for completion, waits, and current activity. Keep only the autonomy badge in the header; omit the subtitle, revision/status badges, and source-material section. Keep audit From/To labels on one line. While active or paused it reloads every 15 seconds; completion and stopped runs do not reload. Decisions remain in the conversation.
+Link the dashboard, epic, architecture when present, and overview; show the controller's full slice summary. State the recommended starting slice, hard prerequisites, parallel candidates, unresolved requirements, and Jira results or reason for skipping. Provide a separate `/make-it-work:implement <absolute-slice-file-path>` invocation for the recommended starting point. Report **preparation complete**, never implementation or delivery complete. The HTML dashboard is an offline saved view updated at checkpoints. It uses the shared implement styling and header, with a horizontal timeline and status banners. Show Requirement and Slicing summary tiles, plus an Architecture tile when that stage is included; show skipped stages honestly. Place the audit table immediately after those tiles, including recorded questions, answers, decisions, provenance, scope, and transitions. Detailed slice criteria, dependencies, sequencing, parallel suitability, and readiness belong in the linked Markdown summary and its individual slice files. Progress and the complete audit remain in the single state file; temporary helper inputs are consumed after successful checkpoints. Show audit entries newest first with descending row numbers. Keep all sections visible without collapse/expand controls so refreshes do not reset disclosure state. Use compact inline status banners for completion, waits, and current activity. Keep only the autonomy badge in the header; omit the subtitle, revision/status badges, and source-material section. Keep audit From/To labels on one line. While active or paused it reloads every 15 seconds; completion and stopped runs do not reload. Decisions remain in the conversation.
 
 Compact artifact names: `requirement.md`, `slicing-summary.md`, and `S-1-short-description.md`. Supply an optional 2–5 word `short_title` per slice when its full title is verbose; the writer bounds filename length and keeps the full title in the document. Preserved revisions use `-v2`, `-v3`, etc. Always use returned artifact paths rather than reconstructing names. Standalone stage commands retain their original naming.

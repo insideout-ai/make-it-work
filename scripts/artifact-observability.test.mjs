@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtemp, mkdir, readFile, writeFile, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile, readdir, rm, symlink } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { artifactJoin } from './lib/artifact-path.mjs';
-import { ensureArtifactIgnored, assertNoOutgoingArtifacts } from './lib/artifact-git.mjs';
+import { ensureArtifactIgnored, assertArtifactIgnored, assertNoOutgoingArtifacts } from './lib/artifact-git.mjs';
 import { collectUsage, bindUsage, captureUsage, readUsage, usageReading } from './usage.mjs';
 import { summarizeIntervals } from './lib/activity-timing.mjs';
 import { initEpicRun, updateEpicRun, inspectEpicRun } from './epic-workflow.mjs';
@@ -46,6 +46,58 @@ test('tracked artifacts block without modifying index or local files', async t =
   await writeFile(path.join(directory, 'private.md'), 'private'); git(root, 'add', 'make-it-work/private.md');
   const before = git(root, 'ls-files', '--stage'); await assert.rejects(ensureArtifactIgnored(directory), /already staged or tracked/);
   assert.equal(git(root, 'ls-files', '--stage'), before); assert.equal(await readFile(path.join(directory, 'private.md'), 'utf8'), 'private');
+});
+test('read-only artifact protection accepts protected storage and refuses repairs', async t => {
+  const root = await fixture(t, true), directory = path.join(root, 'make-it-work');
+  await mkdir(directory);
+  const ignore = path.join(root, '.gitignore');
+  for (const text of [null, 'make-it-work/*\n!make-it-work/private.md\n', '/make-it-work/\n!/make-it-work/\n']) {
+    if (text === null) await rm(ignore, { force: true }); else await writeFile(ignore, text);
+    const before = git(root, 'status', '--porcelain=v1', '--untracked-files=all');
+    await assert.rejects(assertArtifactIgnored(directory), /protection is missing or ineffective/);
+    assert.equal(git(root, 'status', '--porcelain=v1', '--untracked-files=all'), before);
+    if (text === null) await assert.rejects(readFile(ignore), { code: 'ENOENT' });
+    else assert.equal(await readFile(ignore, 'utf8'), text);
+  }
+  await rm(ignore);
+  const globalIgnore = path.join(root, 'global-ignore');
+  await writeFile(globalIgnore, 'make-it-work/\n');
+  git(root, 'config', 'core.excludesFile', globalIgnore);
+  await assert.rejects(assertArtifactIgnored(directory), /protection is missing or ineffective/);
+  await assert.rejects(readFile(ignore), { code: 'ENOENT' });
+  await ensureArtifactIgnored(directory);
+  const protectedText = await readFile(ignore, 'utf8');
+  assert.equal((await assertArtifactIgnored(directory)).applicable, true);
+  assert.equal(await readFile(ignore, 'utf8'), protectedText);
+  await writeFile(path.join(directory, 'private.md'), 'private');
+  git(root, 'add', '-f', 'make-it-work/private.md');
+  const index = git(root, 'ls-files', '--stage');
+  await assert.rejects(assertArtifactIgnored(directory), /already staged or tracked/);
+  assert.equal(git(root, 'ls-files', '--stage'), index);
+  assert.equal(await readFile(path.join(directory, 'private.md'), 'utf8'), 'private');
+});
+test('read-only private exclusions and non-Git storage retain their existing policy', async t => {
+  const root = await fixture(t, true), directory = path.join(root, '.claude', 'miw-sessions', 'sample', 'make-it-work');
+  await mkdir(directory, { recursive: true });
+  const exclude = path.join(root, '.git', 'info', 'exclude');
+  const text = `${await readFile(exclude, 'utf8')}\n/.claude/miw-sessions/sample/\n`;
+  await writeFile(exclude, text);
+  assert.equal((await assertArtifactIgnored(directory)).applicable, true);
+  assert.equal(await readFile(exclude, 'utf8'), text);
+  await assert.rejects(readFile(path.join(root, '.gitignore')), { code: 'ENOENT' });
+  await writeFile(exclude, '');
+  await assert.rejects(assertArtifactIgnored(directory), /no longer ignored/);
+  assert.equal(await readFile(exclude, 'utf8'), '');
+  const external = await fixture(t);
+  assert.equal((await assertArtifactIgnored(path.join(external, 'make-it-work'))).applicable, false);
+  assert.deepEqual(await readdir(external), []);
+  const link = path.join(root, 'linked-artifacts');
+  await symlink(directory, link);
+  await assert.rejects(assertArtifactIgnored(link), /symlink/);
+  const file = path.join(root, 'file-artifacts');
+  await writeFile(file, 'keep');
+  await assert.rejects(assertArtifactIgnored(file), /must be a directory/);
+  assert.equal(await readFile(file, 'utf8'), 'keep');
 });
 test('outgoing history detects artifacts added then deleted, and requires remote refs', async t => {
   const root = await fixture(t, true); await writeFile(path.join(root, 'app.txt'), 'app'); git(root, 'add', '.'); git(root, 'commit', '-m', 'base');

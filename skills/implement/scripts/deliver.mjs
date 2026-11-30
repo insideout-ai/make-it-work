@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { ensureArtifactIgnored, assertNoOutgoingArtifacts } from '../../../scripts/lib/artifact-git.mjs';
+import { assertArtifactIgnored, assertNoOutgoingArtifacts } from '../../../scripts/lib/artifact-git.mjs';
 import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 
 import { createHash } from 'node:crypto';
@@ -177,6 +177,8 @@ async function withDeliveryLock(context, operation) {
 }
 
 async function prepare(context, selectionFile) {
+  // Check real storage before any lock, artifact write or mutating failure report.
+  await assertArtifactIgnored(path.dirname(runDirectory(context.root, context.state.fields.ticket)));
   return withDeliveryLock(context, async () => {
     try {
       const input = selectionFile ? JSON.parse(await readFile(artifactResolve(selectionFile), 'utf8')) : undefined;
@@ -203,7 +205,6 @@ async function prepareLocked(context, selectionInput) {
     const full = selection ? null : await savedFullScope(context, original);
     const repo = { ...original, paths: full?.paths ?? original.paths };
     if (repo.paths.length === 0) continue; // Supporting repos stay bound; canceled inherited work may still need a commit.
-    await ensureArtifactIgnored(artifactJoin(repo.path, 'make-it-work'));
     assertNoOutgoingArtifacts(repo.path);
     assertSafeRepo(repo);
     if (utf8(git(repo.path, ['rev-parse', 'HEAD']).stdout) !== repo.head) fail(`HEAD changed in ${repo.name}.`);

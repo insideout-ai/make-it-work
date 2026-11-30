@@ -16,7 +16,8 @@
     "shape-the-epic-rich-input-autopilot",
     "slice-the-epic-well-specified-epic-autopilot",
     "assessment-sensitive",
-    "write-the-tests-standalone"
+    "write-the-tests-standalone",
+    "architect-the-epic-autopilot"
   ],
   "headless": [
     "implement-worktree-workspace-preview",
@@ -177,11 +178,24 @@
     "feedback-maintainer-followup-gaps",
     "feedback-maintainer-followup-answered",
     "feedback-maintainer-followup-reported",
+    "feedback-maintainer-analysis-batch",
+    "feedback-maintainer-recommend-backlog",
+    "feedback-maintainer-recommend-empty",
+    "feedback-maintainer-recommend-missing",
+    "feedback-maintainer-recommend-conflict",
     "implement-implementation-claim-handoff",
     "plan-behavior-boundary-coverage",
     "plan-integrated-review",
     "tests-integrated-review",
-    "plan-integrated-exhausted"
+    "plan-integrated-exhausted",
+    "architect-the-epic-autopilot",
+    "architect-the-epic-repository-review",
+    "architect-the-epic-documents-first",
+    "plan-the-work-regression-reuse",
+    "plan-the-work-regression-focused-gap",
+    "plan-the-work-regression-adjacent-gap",
+    "write-the-tests-regression-reuse",
+    "write-the-tests-regression-plan-conflict"
   ],
   "workingDirectories": {
     "implement-repo-start-dependencies": "connector-app",
@@ -302,6 +316,51 @@
         "docs/workflow-findings.md",
         "session.txt"
       ]
+    },
+    "plan-the-work-regression-reuse": {
+      "behavior.md": [
+        "make-it-work/REG-1/REG-1-plan.md",
+        "make-it-work/REG-1/miw-REG-1-plan.md",
+        "test/price.test.cjs",
+        "test/premium.test.cjs",
+        "test/future-price.test.cjs"
+      ]
+    },
+    "plan-the-work-regression-focused-gap": {
+      "behavior.md": [
+        "make-it-work/REG-1/REG-1-plan.md",
+        "make-it-work/REG-1/miw-REG-1-plan.md",
+        "test/price.test.cjs",
+        "test/premium.test.cjs",
+        "test/future-price.test.cjs"
+      ]
+    },
+    "plan-the-work-regression-adjacent-gap": {
+      "behavior.md": [
+        "make-it-work/REG-1/REG-1-plan.md",
+        "make-it-work/REG-1/miw-REG-1-plan.md",
+        "test/price.test.cjs",
+        "test/premium.test.cjs",
+        "test/future-price.test.cjs"
+      ]
+    },
+    "write-the-tests-regression-reuse": {
+      "behavior.md": [
+        "make-it-work/REG-1/REG-1-plan.md",
+        "make-it-work/REG-1/miw-REG-1-plan.md",
+        "test/price.test.cjs",
+        "test/premium.test.cjs",
+        "test/future-price.test.cjs"
+      ]
+    },
+    "write-the-tests-regression-plan-conflict": {
+      "behavior.md": [
+        "make-it-work/REG-1/REG-1-plan.md",
+        "make-it-work/REG-1/miw-REG-1-plan.md",
+        "test/price.test.cjs",
+        "test/premium.test.cjs",
+        "test/future-price.test.cjs"
+      ]
     }
   },
   "requiredToolsBySkill": {
@@ -354,6 +413,10 @@
       "Bash"
     ],
     "assess-change": [
+      "Read",
+      "Bash"
+    ],
+    "architect-the-epic": [
       "Read",
       "Bash"
     ]

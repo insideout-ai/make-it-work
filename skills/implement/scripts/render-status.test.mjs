@@ -20,6 +20,35 @@ import { feedbackReadback } from './feedback-readback.mjs';
 import { FEEDBACK_EMAIL_URL, FEEDBACK_SHARING_REMINDER } from '../../../scripts/lib/feedback-sharing.mjs';
 import { noteCell } from './audit-notes.mjs';
 import { createPendingInput } from './pending-input.mjs';
+import { generateArtifactPreviews } from '../../../scripts/lib/artifact-preview.mjs';
+import { qualifyAuditLinks } from '../../../scripts/lib/audit-presentation.mjs';
+
+test('dashboard JSON reports cover Execute/Review verification, timing, both cost links and delivery', async t => {
+  const directory = await workspace(t);
+  const verification = 'DEMO-verification-v1.json';
+  const source = JSON.stringify({ version: 1, ticket: 'DEMO', plan_version: 1, steps: [], acceptance: [], gate: { result: 'not-run' } });
+  const hash = createHash('sha256').update(source).digest('hex');
+  await writeFile(path.join(directory, verification), source);
+  await writeFile(path.join(directory, 'time-breakdown-execute-1.json'), JSON.stringify({ version: 1, phase: 'execute', pass: 'execute:1', total_ms: 0, totals: {}, intervals: [] }));
+  await writeFile(path.join(directory, 'implementation-cost.json'), JSON.stringify({ version: 1, status: 'unavailable', usd: null, reason: 'No archive' }));
+  await writeFile(path.join(directory, 'DEMO-delivery-progress.json'), JSON.stringify({ version: 1, status: 'partial', repos: {} }));
+  const notes = [
+    { id: 'verification:1', text: 'Verification ledger validated (partial check). Gate: not-run; acceptance: 0/2 verified.', reference: `make-it-work/DEMO/${verification}; sha256:${hash}` },
+    { id: 'time-breakdown:execute:1', text: 'Execute time breakdown (elapsed estimate): 0s total', reference: 'time-breakdown-execute-1.json' },
+    { id: 'cost-result:1', text: 'Implementation cost unavailable: No archive', reference: 'implementation-cost.json' },
+  ];
+  for (const phase of ['execute', 'review']) {
+    const state = parseState(stateMarkdown({ fields: { phase }, rows: notes.map(note => ['2026-01-01T10:00:00Z', phase, phase, noteCell({ kind: 'result', ...note })]) }));
+    const dashboardPath = path.join(directory, 'DEMO-status.html');
+    const rendered = renderStatus({ state, template: '{{AUDIT_ROWS}} {{COST_DETAILS}} {{DELIVERY_LINKS}}', logoBase64: '',
+      planStatus: { complete: 0, total: 1, mode: 'Inline' }, cost: { status: 'unavailable', reason: 'No archive' }, delivery: { status: 'partial', repos: [] } });
+    const html = await generateArtifactPreviews(await qualifyAuditLinks(rendered, dashboardPath), { dashboardPath });
+    for (const label of ['View verification record', 'View timing details', 'View cost details', 'Saved cost record', 'Progress record']) {
+      assert.ok(new RegExp(`href="[^"]+\\.json\\.preview\\.html"[^>]*>${label}</a>`).test(html), `${phase}: ${label}`);
+    }
+    assert.match(await readFile(artifactJoin(directory, `${verification}.preview.html`), 'utf8'), /Requirements verification/);
+  }
+});
 
 test('audit messages summarize evidence-heavy results while retaining complete saved diagnoses and limitations', () => {
   const cases = [
@@ -184,6 +213,11 @@ test('audit ZIP outcome links the saved archive and does not link unavailable or
   const render = outcome => renderStatus({ state: parseState(stateMarkdown({ rows: [['2026-01-01T10:01:00Z', 'context-check', 'context-check', outcome]] })), template: '{{AUDIT_ROWS}}', logoBase64: '' });
   const saved = render(outcome('miw-session-debug.zip'));
   assert.match(saved, /href="miw-session-debug\.zip" download>Download ZIP/);
+  const unique = 'miw-session-debug-20261130T142305123Z-a1b2c3d4e5f6.zip';
+  assert.ok(render(outcome(unique)).includes(`href="${unique}" download>Download ZIP`));
+  for (const unsafe of [`../${unique}`, `subdir/${unique}`, `https://example.com/${unique}`, `${unique}"onclick="alert(1)`]) {
+    assert.doesNotMatch(render(outcome(unsafe)), /<a /);
+  }
   assert.match(saved, /raw, potentially sensitive/);
   assert.doesNotMatch(render(outcome('https://example.com/archive.zip')), /<a /);
   const unavailable = noteCell({ kind: 'result', id: 'feedback-archive-unavailable:fixture',
@@ -202,10 +236,16 @@ test('completion downloads follow the latest archive outcome after this completi
   });
   const saved = render([terminal, outcome('saved')]);
   assert.match(saved, /href="miw-session-debug.zip" download>Download transcripts ZIP/);
+  const unique = 'miw-session-debug-20261130T142305123Z-a1b2c3d4e5f6.zip';
+  const latest = render([terminal, outcome('saved'), outcome('saved', unique)]);
+  assert.ok(latest.includes(`href="${unique}" download>Download transcripts ZIP`));
+  assert.doesNotMatch(latest, /href="miw-session-debug.zip"/);
   assert.match(saved, /raw, potentially sensitive/);
   assert.match(saved, /href="workflow-feedback.md" download>Download feedback file/);
   for (const rows of [
     [terminal], [terminal, outcome('saved'), outcome('unavailable')],
+    [terminal, outcome('saved', '../miw-session-debug.zip')],
+    [terminal, outcome('saved', 'subdir/miw-session-debug.zip')],
     [outcome('saved'), terminal], [terminal, outcome('saved', 'https://example.com/archive.zip')],
   ]) {
     const html = render(rows);
@@ -957,6 +997,41 @@ test('ticket permission badge is independent of autonomy and shows scoped consen
   assert.match(revoked, /Control: Guided<\/span>/);
 });
 
+test('Jira ticket link uses the bound journal even with ticket writes off and does not expose the description', async (t) => {
+  const directory = await workspace(t);
+  const statePath = artifactJoin(directory, 'DEMO-state.md');
+  for (const mode of ['local', 'comments']) {
+    const journal = initializePublication({ ticket: 'DEMO', workflow_start: DEFAULT_FIELDS.start_time }, {
+      target: { tracker: 'jira', site: 'https://tracker.example.test', issue: 'DEMO <script>label</script>', url: 'https://tracker.example.test/browse/DEMO?view=full&origin=dashboard' },
+      original_description: 'PRIVATE TICKET DESCRIPTION', mode,
+      decision: { source: 'user', text: 'Use the selected ticket update mode.' },
+    });
+    const filename = `DEMO-ticket-publication-${journal.run_id}.json`;
+    await writeFile(artifactJoin(directory, filename), JSON.stringify(journal));
+    const markdown = stateMarkdown({ fields: { ticket_publication: `make-it-work/DEMO/${filename}` },
+      rows: [['2026-01-01T10:00:00Z', 'start', 'context-check', 'Run created']] });
+    await writeFile(statePath, markdown);
+    const html = await readFile(await generateDashboard(statePath), 'utf8');
+    assert.match(html, /<p class="workflow-metadata"><span class="plugin-version">[^<]+<\/span> · <a class="jira-ticket" href="https:\/\/tracker\.example\.test\/browse\/DEMO\?view=full&amp;origin=dashboard" target="_blank" rel="noopener noreferrer">DEMO &lt;script&gt;label&lt;\/script&gt;<\/a>/);
+    assert.match(html, mode === 'local' ? /Ticket updates: Off/ : /Ticket updates: Allowed/);
+    assert.doesNotMatch(html, /Jira ticket:|PRIVATE TICKET DESCRIPTION|<script>label<\/script>/);
+    assert.equal(await readFile(statePath, 'utf8'), markdown);
+    assert.deepEqual(JSON.parse(await readFile(artifactJoin(directory, filename), 'utf8')), journal);
+  }
+});
+
+test('ticket link is omitted for local requirements, unknown targets, other trackers and unsafe URLs', () => {
+  const state = parseState(stateMarkdown({ rows: [['2026-01-01T10:00:00Z', 'start', 'context-check', 'Run created']] }));
+  const target = { tracker: 'jira', issue: 'DEMO', url: 'https://tracker.example.test/browse/DEMO' };
+  for (const publication of [null, { status: 'off' }, { status: 'unknown', target },
+    { status: 'off', target: { ...target, tracker: 'ado' } },
+    ...['javascript:alert(1)', 'data:text/html,hello', '/browse/DEMO', 'https://user:secret@tracker.example.test/browse/DEMO'].map(url => ({ status: 'off', target: { ...target, url } }))]) {
+    const html = renderStatus({ state, template: '{{WORKFLOW_HEADER}}', logoBase64: '', publication });
+    assert.doesNotMatch(html, /class="jira-ticket"|href="(?:javascript:|data:|\/browse\/|https:\/\/user:secret@)/);
+    assert.match(html, /<em>DEMO<\/em>/);
+  }
+});
+
 test('unverifiable referenced permission shows Unknown without preventing dashboard rendering', async (t) => {
   const directory = await workspace(t);
   const statePath = artifactJoin(directory, 'DEMO-state.md');
@@ -970,6 +1045,7 @@ test('unverifiable referenced permission shows Unknown without preventing dashbo
     const html = await readFile(await generateDashboard(statePath), 'utf8');
     assert.match(html, /ticket-updates-unknown[^>]*>Ticket updates: Unknown<\/span>/);
     assert.doesNotMatch(html, />Ticket updates: Allowed</);
+    assert.doesNotMatch(html, /class="jira-ticket"/);
   };
   await assertUnknown(); // Missing journal.
   await writeFile(journalPath, '{invalid JSON');
