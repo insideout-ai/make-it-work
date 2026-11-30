@@ -94,7 +94,7 @@ node /absolute/plugin/path/scripts/usage.mjs list --root /absolute/project/path
 node /absolute/plugin/path/scripts/usage.mjs bind --root /absolute/project/path --run /absolute/project/path/make-it-work/DEMO --session SESSION_ID
 ```
 
-Never guess among sessions. Rebind when resuming in a different Claude session. Binding takes effect at the next main workflow stage boundary or resume. Usage snapshots update only at those boundaries and session finalization, not on every response or dashboard refresh. Keep the capture timestamp visible alongside available usage values. Missing/invalid telemetry is omitted from the dashboard and never blocks workflow progress. Unsupported hosts do not collect it.
+Never guess among sessions. Rebind when resuming in a different Claude session. Binding takes effect at the next main workflow stage boundary or resume. Usage snapshots update at those boundaries, the optional compaction offer and session finalization, not on every response or dashboard refresh. The compaction question saves the latest recorded context percentage, available capacity and capture timestamp; redisplays preserve that reading. Missing/invalid or unbound telemetry shows **Context usage unavailable** in that question. Keep the capture timestamp visible alongside available usage values. Missing/invalid telemetry is omitted from the dashboard and never blocks workflow progress. Unsupported hosts do not collect it.
 
 ## Optional implementation cost estimate
 
