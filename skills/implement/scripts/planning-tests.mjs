@@ -8,7 +8,7 @@ import { lstat, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { args, atomicWrite, cli, digest, fail, jsonInput, within, withLock } from '../../../scripts/lib/artifacts.mjs';
 import { validateMap } from '../../../scripts/test-map.mjs';
-import { parseSteps } from '../../../scripts/lib/plan.mjs';
+import { planHash, parseSteps } from '../../../scripts/lib/plan.mjs';
 import { parseState } from './render-status.mjs';
 import { checkRepoImpact } from './repo-impact.mjs';
 import { checkTestingReadiness } from './testing-readiness.mjs';
@@ -34,7 +34,32 @@ export function declaredTest(steps, step, file) { return steps.find((item) => it
 export const STUB_MARKER = 'plan-the-work stub — pending implementation';
 export const STUB_MAX_LINES = 120;
 export function declaredStub(steps, step, file) { return steps.find((item) => item.number === step)?.files?.includes(file) ?? false; }
-export const planningReceiptPath = (statePath) => statePath.replace(/-state\.md$/, '-planning-tests.json');
+export const planningReceiptPath = (statePath, fields = {}) => statePath.replace(/-state\.md$/, fields.test_recovery && fields.test_recovery !== 'none' ? `-planning-tests-v${fields.plan_version}.json` : '-planning-tests.json');
+
+export async function readTestRecovery(statePath, fields) {
+  if (!fields.test_recovery || fields.test_recovery === 'none') return null;
+  const root = path.dirname(path.dirname(path.dirname(statePath)));
+  const ref = JSON.parse(fields.test_recovery);
+  const bytes = await readFile(await within(root, ref.path), 'utf8');
+  if (digest(bytes) !== ref.sha256) fail('Test recovery evidence changed.');
+  const data = JSON.parse(bytes);
+  if (data.version !== 1 || data.ticket !== fields.ticket || data.start_time !== fields.start_time || data.spec_hash !== fields.spec_hash || data.plan_version !== fields.plan_version || Number(data.prior_version) + 1 !== Number(data.plan_version)) fail('Test recovery belongs to another run/spec/plan.');
+  if (digest(await readFile(await within(root, fields.spec))) !== data.spec_hash) fail('Test recovery spec changed.');
+  if (planHash(data.plan) !== data.prior_plan_hash) fail('Invalid recovery plan.');
+  if (data.receipt_path && digest(await readFile(await within(root, data.receipt_path))) !== data.receipt_hash) fail('Prior test authorization changed.');
+  return data;
+}
+
+// Retained tests keep their original pre-edit images; no rebaselining on replan.
+export function inheritedTestEntries(recovery, steps) {
+  return recovery.receipt.entries.map(entry => {
+    if (entry.kind === 'stub') fail('New recovery cannot inherit production stubs.');
+    const step = steps.find(step => declaredTest(steps, step.number, entry.file));
+    if (!step) fail(`Revised plan must resolve retained test declaration: ${entry.file}`);
+    return { ...entry, step: step.number };
+  });
+}
+
 export async function fileImage(root, file) {
   const absolute = artifactResolve(root, file);
   if (!file || path.isAbsolute(file) || file.includes('\\') || file.split('/').some((part) => ['..', '.', '', '.git', 'make-it-work'].includes(part))) fail('Invalid planning test path.');
@@ -54,6 +79,7 @@ export async function fileImage(root, file) {
 }
 export async function authorizePlanningTests(statePath, input) {
   const state = parseState(await readFile(statePath, 'utf8'), statePath), f = state.fields;
+  if (f.test_writing_version === '1' && input.kind === 'stub') fail('New Write Tests runs cannot authorize production stubs.');
   if (compactionRequired(f)) fail('Complete the compaction checkpoint before authorizing test preparation.');
   const root = await realpath(path.dirname(path.dirname(path.dirname(statePath))));
   assertRunState(root, statePath, f.ticket);
@@ -99,18 +125,27 @@ export async function authorizePlanningTests(statePath, input) {
   } else if (input.kind !== 'test-file' || !await dedicatedTestFile(repo, input.file, selected.map((entry) => entry.root))) {
     fail('Whole-file authorization requires a dedicated test path; use a bounded embedded region for mixed source/test files.');
   }
-  const target = planningReceiptPath(statePath);
+  const recovery = await readTestRecovery(statePath, f);
+  const target = planningReceiptPath(statePath, f);
   return withLock(target, async () => {
     let receipt;
     try { receipt = JSON.parse(await readFile(await within(root, path.relative(root, target)), 'utf8')); }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
     const binding = { version: 1, ticket: f.ticket, start_time: f.start_time, plan_version: f.plan_version, spec_hash: f.spec_hash };
     if (receipt && Object.keys(binding).some((key) => receipt[key] !== binding[key])) fail('Planning authorization belongs to another run/spec/plan.');
-    receipt ??= { ...binding, entries: [] };
+    if (!receipt) {
+      const entries = recovery ? inheritedTestEntries(recovery, steps) : [];
+      if (recovery) for (const saved of recovery.files) {
+        const current = (await fileImage(saved.repo, saved.file)).image;
+        if (JSON.stringify(current) !== JSON.stringify(saved.image)) fail('Retained test bytes changed before reauthorization.');
+      }
+      receipt = { ...binding, entries };
+    }
     if (!Array.isArray(receipt.entries)) fail('Invalid planning test receipt.');
     const existing = receipt.entries.find((entry) => entry.repo === repo && entry.file === input.file);
     if (existing) {
       if (existing.kind !== input.kind || existing.start_line !== input.start_line || existing.end_line !== input.end_line || existing.insert_after_line !== input.insert_after_line) fail('Cannot widen or replace an existing planning authorization.');
+      await atomicWrite(target, JSON.stringify(receipt, null, 2) + '\n');
       return { authorized: true, replayed: true, receipt: target };
     }
     const before = image ? { ...image, git_blob: execFileSync('git', ['-C', repo, 'hash-object', '--path', input.file, '--stdin'], { input: bytes }).toString().trim() } : null;

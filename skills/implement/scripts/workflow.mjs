@@ -29,7 +29,7 @@ export { planHash } from '../../../scripts/lib/plan.mjs';
 
 import { snapshot } from '../../../scripts/lib/repo-state.mjs';
 import { checkReviewScope } from './review-scope.mjs';
-import { implementationBaseline, acceptBranchBaseline } from './implementation-guard.mjs';
+import { implementationBaseline, acceptBranchBaseline, freezeTestRecovery } from './implementation-guard.mjs';
 import { captureReviewRepos, reviewBaselineEvidence } from './review-baseline.mjs';
 import { checkRefinementWorkerHandoff } from './refinement-worker.mjs';
 import { feedbackAction } from './feedback-handoff.mjs';
@@ -37,6 +37,7 @@ import { assessContextMaintenance, checkContextMaintenance } from './context-mai
 import { reviewRequirements } from './review-checks.mjs';
 import { assessRepoImpact, checkRepoImpact, checkImpactUpdate, impactEnabled, impactDefinition, impactSummary, validateImpactPolicy, validateImpactGate, planImpact } from './repo-impact.mjs';
 import { manualWaiver } from './manual-waiver.mjs';
+import { inheritedTestEntries, readTestRecovery } from './planning-tests.mjs';
 import { updatePlan } from '../../execute/scripts/plan-status.mjs';
 export { snapshot } from '../../../scripts/lib/repo-state.mjs';
 function setFields(markdown, fields) {
@@ -635,6 +636,19 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
     if (next.pending && !next.fields) return next; // Internal regression triage is work, not a question to the user.
     if (next.unchanged) return { ...compactionAction(state.fields, statePath), fields: state.fields, pending: pendingInputs(state.fields), dashboard: await render(statePath) };
     const f = next.fields;
+    if (f.phase === 'plan' && state.audit.some(row => ['execute', 'lightweight'].includes(row.to))) f.test_recovery = 'none';
+    if (handoff?.code === 'PREPARATION_PLAN_CONFLICT' && next.action?.operation === 'replan') {
+      const recovery = await freezeTestRecovery(root, statePath, workingState, input.id);
+      const bytes = JSON.stringify(recovery, null, 2) + '\n';
+      const file = path.join(path.dirname(statePath), `${f.ticket}-test-recovery-v${f.plan_version}-${digest(bytes).slice(0, 16)}.json`);
+      await atomicWrite(file, bytes);
+      f.test_recovery = JSON.stringify({ path: path.relative(root, file), sha256: digest(bytes) });
+      f.plan = 'none'; f.plan_hash = 'none'; f.testing_readiness = 'none';
+    }
+    if (f.test_recovery && f.test_recovery !== 'none' && f.phase === 'write-tests' && state.fields.phase !== 'write-tests') {
+      const recovery = await readTestRecovery(statePath, f);
+      inheritedTestEntries(recovery, parseSteps(await readFile(await within(root, f.plan), 'utf8')));
+    }
     if (assessedImpact) {
       assessedImpact.binding.plan_version = f.plan_version;
       const bytes = JSON.stringify(assessedImpact, null, 2) + '\n';

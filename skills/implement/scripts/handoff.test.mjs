@@ -418,3 +418,21 @@ test('fresh coverage enforcement permits metadata repair while legacy plans rema
   await writeFile(file, repaired);
   assert.equal((await validateArtifacts(plan(), root, { requireCoverage: true })).outcome, 'PLAN_SAVED');
 });
+
+test('typed preparation conflicts replan only marked TDD runs within the existing budget', () => {
+  const blocked = { ...base, stage: 'tests', status: 'blocked', code: 'PREPARATION_PLAN_CONFLICT', reason: 'Required test destination missing from the plan' };
+  delete blocked.outcome; delete blocked.artifacts; delete blocked.data;
+  const preparing = state('write-tests', 'guided', { test_writing_version: '1', adaptive_version: '1', mode: 'tdd', replans_used: '0' });
+  assert.equal(decideNext(preparing, blocked).action, 'ask');
+  assert.equal(decideNext(preparing, blocked, { choice: 'replan' }).operation, 'replan');
+  assert.equal(decideNext(preparing, blocked, { choice: 'stop' }).action, 'stop');
+  preparing.fields.autonomy = 'autonomous';
+  assert.equal(decideNext(preparing, blocked).operation, 'replan');
+  preparing.fields.replans_used = 'invalid';
+  assert.throws(() => decideNext(preparing, blocked), /loop counters/);
+  preparing.fields.replans_used = '2';
+  assert.equal(decideNext(preparing, blocked).action, 'stop');
+  delete preparing.fields.test_writing_version;
+  assert.equal(decideNext(preparing, blocked).action, 'stop');
+  assert.throws(() => validateHandoff({ ...blocked, stage: 'plan' }), /tests handoff/);
+});

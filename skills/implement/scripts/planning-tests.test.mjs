@@ -1,7 +1,7 @@
 import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -246,4 +246,105 @@ test('new runs permit preauthorized tests only after approval in Write Tests', a
   assert.equal(await f.check(), null);
   await writeFile(artifactJoin(f.root, 'app.js'), '// unauthorized production stub\n');
   assert.match(await f.check(), /Application files changed/);
+});
+
+test('preparation recovery freezes tests through planning and renews original authorizations', async t => {
+  const f = await planningFixture(t, { files: { 'test/policy.test.js': '// original\n' } });
+  f.root = await realpath(f.root); f.planPath = await realpath(f.planPath);
+  const { applyWorkflow, planHash } = await import('./workflow.mjs');
+  async function fields(values) {
+    let text = await readFile(f.statePath, 'utf8');
+    for (const [key, value] of Object.entries(values)) {
+      const line = new RegExp(`^${key}: .*$`, 'm');
+      text = line.test(text) ? text.replace(line, `${key}: ${value}`) : text.replace('phase: ', `${key}: ${value}\nphase: `);
+    }
+    await writeFile(f.statePath, text);
+  }
+  await fields({ phase: 'write-tests', test_writing_version: '1', plan: path.relative(f.root, f.planPath), plan_hash: planHash(await readFile(f.planPath, 'utf8')), compaction_checkpoint: 'skipped' });
+  await f.authorize();
+  const priorReceipt = await readFile(planningReceiptPath(f.statePath), 'utf8');
+  await writeFile(path.join(f.root, 'test/policy.test.js'), '// authored assertion\n');
+  const dir = path.join(path.dirname(f.statePath), 'DEMO-handoffs');
+  await mkdir(dir, { recursive: true });
+  const handoff = path.join(dir, 'tests-1.json');
+  await writeFile(handoff, JSON.stringify({ version: 1, ticket: 'DEMO', stage: 'tests', plan_version: 1, status: 'blocked', code: 'PREPARATION_PLAN_CONFLICT', reason: 'Correct a missing test declaration, requirements unchanged' }));
+  await fields({ autonomy: 'guided' });
+  const original = await readFile(f.statePath, 'utf8');
+  const input = { id: 'preparation-replan', event: 'handoff', choice: 'replan', source: 'user', via: 'chat', expected_hash: digest(original), repos: [f.root], handoff: path.relative(f.root, handoff) };
+  const specFile = artifactJoin(f.root, (await f.currentState()).fields.spec);
+  const specBytes = await readFile(specFile);
+  await writeFile(specFile, 'unapproved requirements');
+  await assert.rejects(applyWorkflow({ root: f.root, statePath: f.statePath, input, render: async () => '' }), /Accepted spec changed/);
+  assert.equal(await readFile(f.statePath, 'utf8'), original);
+  await writeFile(specFile, specBytes);
+  const recovered = await applyWorkflow({ root: f.root, statePath: f.statePath, input, render: async () => '' });
+  assert.equal(recovered.fields.phase, 'plan');
+  assert.equal(recovered.fields.plan_version, '2');
+  assert.equal(recovered.fields.replans_used, '1');
+  assert.equal(recovered.fields.compaction_checkpoint, 'skipped');
+  assert.equal(await f.check(), null, 'already-authored test bytes survive return to Plan');
+  const recoveryRef = JSON.parse(recovered.fields.test_recovery);
+  const recoveryFile = artifactJoin(f.root, recoveryRef.path);
+  const recoveryBytes = await readFile(recoveryFile, 'utf8');
+  await writeFile(recoveryFile, recoveryBytes + ' ');
+  assert.match(await f.check(), /Application files changed/, 'tampered recovery never releases retained edits');
+  await writeFile(recoveryFile, recoveryBytes);
+  await writeFile(planningReceiptPath(f.statePath), priorReceipt + ' ');
+  assert.match(await f.check(), /Application files changed/, 'old receipt remains hash-bound');
+  await writeFile(planningReceiptPath(f.statePath), priorReceipt);
+
+  assert.equal((await applyWorkflow({ root: f.root, statePath: f.statePath, input, render: async () => '' })).replayed, true);
+  await writeFile(path.join(f.root, 'test/policy.test.js'), '// unauthorized during planning\n');
+  assert.match(await f.check(), /Application files changed/);
+  await writeFile(path.join(f.root, 'test/policy.test.js'), '// authored assertion\n');
+  await fields({ phase: 'plan-approval' });
+  assert.equal(await f.check(), null);
+  const plan2 = f.planPath.replace(/-plan.md$/, '-plan-v2.md');
+  await writeFile(plan2, await readFile(f.planPath));
+  await fields({ phase: 'plan', plan: path.relative(f.root, plan2), plan_hash: planHash(await readFile(plan2, 'utf8')) });
+  // Reconcile readiness for this revision through the real readiness helper.
+  const readiness = await testingReadiness(f.statePath, 'begin');
+  await writeFile(path.join(f.root, readiness.report), '# Readiness\n\n## Verification Policy\n\n| Repo | Mode | Decision | Reason |\n| --- | --- | --- | --- |\n| app | automated | configured | Reuse runner |\n\n## Readiness results\n\n| Repo | Status | Setup | Baseline | Evidence |\n| --- | --- | --- | --- | --- |\n| app | ready | existing | not-run | Original baseline retained |\n');
+  await testingReadiness(f.statePath, 'complete');
+  await fields({ phase: 'write-tests' });
+  await f.authorize();
+  await assert.rejects(f.authorize({ kind: 'stub', file: 'app.js' }), /cannot authorize production stubs/);
+  const active = await f.currentState();
+  const renewed = JSON.parse(await readFile(planningReceiptPath(f.statePath, active.fields), 'utf8'));
+  assert.equal(renewed.plan_version, '2');
+  assert.deepEqual(renewed.entries[0].before, JSON.parse(priorReceipt).entries[0].before);
+  assert.equal(await readFile(planningReceiptPath(f.statePath), 'utf8'), priorReceipt);
+  await writeFile(path.join(f.root, 'test/policy.test.js'), '// amended assertion\n');
+  assert.equal(await f.check(), null);
+  await writeFile(path.join(f.root, 'app.js'), 'unauthorized production edit');
+  assert.match(await f.check(), /Application files changed/);
+});
+
+test('Guided preparation recovery resolves its durable question without a replacement run', async t => {
+  const f = await planningFixture(t);
+  f.root = await realpath(f.root);
+  const { applyWorkflow, planHash } = await import('./workflow.mjs');
+  let text = await readFile(f.statePath, 'utf8');
+  const values = { phase: 'write-tests', autonomy: 'guided', test_writing_version: '1', plan: path.relative(f.root, await realpath(f.planPath)), plan_hash: planHash(await readFile(f.planPath, 'utf8')), compaction_checkpoint: 'skipped' };
+  for (const [key, value] of Object.entries(values)) {
+    const re = new RegExp(`^${key}: .*$`, 'm');
+    text = re.test(text) ? text.replace(re, `${key}: ${value}`) : text.replace('phase: ', `${key}: ${value}\nphase: `);
+  }
+  await writeFile(f.statePath, text);
+  const directory = path.join(path.dirname(f.statePath), 'DEMO-handoffs'); await mkdir(directory, { recursive: true });
+  const handoff = artifactJoin(directory, 'tests-1.json');
+  await writeFile(handoff, JSON.stringify({ version: 1, ticket: 'DEMO', stage: 'tests', plan_version: 1, status: 'blocked', code: 'PREPARATION_PLAN_CONFLICT', reason: 'Declare the intended test path before authoring it' }));
+  const apply = async (id, event, extra = {}) => applyWorkflow({ root: f.root, statePath: f.statePath,
+    input: { id, event, expected_hash: digest(await readFile(f.statePath, 'utf8')), repos: [f.root], ...extra }, render: async () => '' });
+  const waiting = await apply('conflict', 'handoff', { handoff: path.relative(f.root, handoff) });
+  assert.equal(waiting.fields.status, 'Paused');
+  assert.equal(waiting.fields.plan_version, '1');
+  assert.equal(waiting.pending.length, 1);
+  const resolved = await apply('answer', 'resolve-input', { pending_id: waiting.pending[0].id, answer: 'replan', source: 'user', via: 'question' });
+  assert.equal(resolved.fields.phase, 'plan');
+  assert.equal(resolved.fields.status, 'In Progress');
+  assert.equal(resolved.fields.plan_version, '2');
+  assert.equal(resolved.fields.start_time, waiting.fields.start_time);
+  assert.equal(resolved.fields.compaction_checkpoint, 'skipped');
+  assert.deepEqual(resolved.pending, []);
 });

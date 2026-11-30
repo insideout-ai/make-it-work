@@ -87,3 +87,7 @@ Run `scripts/preparation.mjs check --plan <plan> --required 1` before reporting 
 Return `Preparation: <JSON path>`, `Report: <Markdown path>`, `Status: ready | not-applicable | blocked`, changed files and unresolved limitations. Standalone, direct the user to execute only after a successful check. Under implement, the coordinator validates the result and writes the stage handoff; the worker does not modify workflow state, approvals, HTML or publication records.
 
 Design references: [context-fundamentals](https://github.com/muratcankoylan/Agent-Skills-for-Context-Engineering/blob/main/skills/context-fundamentals/SKILL.md), [context-degradation](https://github.com/muratcankoylan/Agent-Skills-for-Context-Engineering/blob/main/skills/context-degradation/SKILL.md), [context-optimization](https://github.com/muratcankoylan/Agent-Skills-for-Context-Engineering/blob/main/skills/context-optimization/SKILL.md). These document design rationale; do not fetch them during routine test preparation.
+
+### Assertions blocked only by planned new symbols
+
+For Implement-owned new runs, tests actually written but prevented from executing solely by exact new symbols declared in the approved plan can retain `not-run` assertion evidence, with the actual failed prerequisite command disclosed separately. This is incomplete evidence, never successful expected-red or verified behavior. Apply the bounded conditions in [authoring](references/authoring.md#assertions-blocked-only-by-planned-new-symbols); unknown compile/setup failures still block.

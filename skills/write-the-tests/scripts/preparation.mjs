@@ -18,13 +18,13 @@ function preparationOpening(data) {
     'expected-red': 'Tests failed as expected because the planned behavior is not implemented yet (expected red)',
     'accepted-failure': 'Known failing regression baselines retained by explicit decision',
     fail: 'Preparation failures',
-    'not-run': 'Checks not run',
+    'not-run': 'Checks not run (assertions unexecuted; retain failed prerequisite commands separately)',
     exempt: 'Manual scenarios exempt from test preparation; not yet verified',
   };
   const limitations = data.entries.filter(entry => ['fail', 'not-run', 'accepted-failure', 'exempt'].includes(entry.result))
     .map(entry => `${entry.repo ?? 'manual'} / ${entry.scenario}: ${descriptions[entry.result]} — ${entry.reason}${entry.decision ? `; decision: ${entry.decision}` : ''}`);
   return reportOpening({
-    outcome: data.status === 'blocked' ? 'Test preparation is blocked.' : data.status === 'not-applicable' ? 'Automated preparation does not apply; planned verification is manual.' : 'Test preparation is ready for execution.',
+    outcome: data.status === 'blocked' ? 'Test preparation is blocked.' : data.status === 'not-applicable' ? 'Automated preparation does not apply; planned verification is manual.' : data.entries.some(entry => entry.result === 'not-run') ? 'Test files are prepared for execution; assertion evidence remains incomplete.' : 'Test preparation is ready for execution.',
     matters: Object.entries(descriptions).filter(([result]) => count(result)).map(([result, label]) => `${label}: ${count(result)} scenarios.`)
       .concat(data.entries.length ? [] : ['No scenario preparation evidence was recorded.']),
     action: data.status === 'blocked' ? 'Resolve the preparation blockers before execution.' : 'Continue through the existing execution and verification steps; preparation is not implementation completion.',
