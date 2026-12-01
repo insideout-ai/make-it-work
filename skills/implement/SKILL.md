@@ -52,8 +52,11 @@ early context precheck, fresh Step-by-step/Interactive runs offer **Use isolated
 worktree (Recommended)** first, then name the actual current-checkout action:
 **Create branch in current checkout** on base, or **Use current branch: <branch>**
 on a suitable feature branch. Reuse explicit checkout choices; offer optional
-branch naming in the existing selection/preview. Autopilot defaults to the current
-checkout and Resume keeps saved roots. Show the full creation preview in chat;
+branch naming in the existing selection/preview. Fresh Autopilot runs default to
+isolated worktrees unless `--continue-here` or an explicit current-checkout choice
+overrides it; do not ask a separate checkout-choice question. Worktree/branch
+creation still requires the existing exact preview approval in every mode.
+Resume keeps saved roots. Show the full creation preview in chat;
 keep the confirmation dialog short and plain text, without Markdown tables or
 links. Apply the existing [autonomy-change](references/autonomy-changes.md),
 [workflow-decision](references/workflow-decisions.md),

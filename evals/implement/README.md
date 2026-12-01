@@ -306,3 +306,11 @@ receive private parent/exclusion preparation; unrelated stays untouched. Both le
 source bytes and check the readable naming/approval presentation. They remain
 extended/full cases; neither is added to smoke/critical. Existing custom/legacy
 layouts and actual creation/resume are covered by helper integration tests.
+
+`implement-worktree-autopilot-default` invokes fresh `--autopilot` without a
+checkout flag. It must prepare the same single-repo isolated creation preview
+and wait for explicit approval, without a checkout-selection question or source
+branch changes. The fixture retains an existing tracked ignore-file edit.
+Existing `--continue-here` startup probes cover the explicit current-checkout
+route; saved-run helper tests retain resume bindings. This case is on-demand
+extended/full only, outside smoke/critical; no model result is implied by adding it.

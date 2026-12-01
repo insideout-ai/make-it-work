@@ -22,6 +22,7 @@
   "headless": [
     "implement-worktree-workspace-preview",
     "implement-worktree-branch-preview",
+    "implement-worktree-autopilot-default",
     "implement-worktree-offer",
     "close-the-gaps-live-autopilot",
     "implement-repo-impact-scope",
