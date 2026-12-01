@@ -19,6 +19,9 @@
     "write-the-tests-standalone",
     "architect-the-epic-autopilot"
   ],
+  "fixturePlugins": {
+    "plan-integrated-neutral-review": ["fixture-plugins/feature-dev"]
+  },
   "headless": [
     "implement-worktree-workspace-preview",
     "implement-worktree-branch-preview",
@@ -187,6 +190,7 @@
     "implement-implementation-claim-handoff",
     "plan-behavior-boundary-coverage",
     "plan-integrated-review",
+    "plan-integrated-neutral-review",
     "tests-integrated-review",
     "plan-integrated-exhausted",
     "architect-the-epic-autopilot",

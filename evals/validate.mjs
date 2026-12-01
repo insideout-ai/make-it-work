@@ -134,6 +134,16 @@ export async function validateEvalTree(root = EVAL_ROOT) {
       errors.push(`${name}: workingDirectories must name a relative directory inside the fixture`);
     }
   }
+  if (suites.fixturePlugins !== undefined && (!suites.fixturePlugins || typeof suites.fixturePlugins !== 'object' || Array.isArray(suites.fixturePlugins))) {
+    errors.push('fixturePlugins must be an object keyed by case name');
+  } else for (const [name, directories] of Object.entries(suites.fixturePlugins ?? {})) {
+    if (!byName.has(name)) errors.push(`unknown fixturePlugins case: ${name}`);
+    if (!(suites.headless ?? []).includes(name)) errors.push(`${name}: fixturePlugins requires a headless case`);
+    if (!Array.isArray(directories) || !directories.length || new Set(directories).size !== directories.length ||
+        directories.some(directory => typeof directory !== 'string' || !directory.trim() || path.isAbsolute(directory) || directory.includes('\\') || directory.includes('\0') || directory.split('/').includes('..'))) {
+      errors.push(`${name}: fixturePlugins must name unique relative directories inside the fixture`);
+    }
+  }
   if (suites.graderEvidenceFiles !== undefined && (!suites.graderEvidenceFiles || typeof suites.graderEvidenceFiles !== 'object' || Array.isArray(suites.graderEvidenceFiles))) {
     errors.push('graderEvidenceFiles must be an object keyed by case name');
   } else for (const [name, graders] of Object.entries(suites.graderEvidenceFiles ?? {})) {

@@ -9,7 +9,7 @@ import { runBatches } from './run-batches.mjs';
 import { selectSuite, failureCategory } from './suite-policy.mjs';
 import { gradeHeadlessCase } from './grade-headless.mjs';
 import { contextMetrics } from './context-metrics.mjs';
-import { caseTools, pluginEvalArgs, caseWorkingDirectory } from './run-suite-args.mjs';
+import { caseTools, pluginEvalArgs, caseWorkingDirectory, caseFixturePluginArgs } from './run-suite-args.mjs';
 import { beginSmoke } from './smoke-policy.mjs';
 import { rmSync } from 'node:fs';
 
@@ -148,12 +148,16 @@ async function runCase(item, remaining) {
           status: 'failed', failureCategory: 'infrastructure', detail: 'fixture setup failed', fixtureDir };
       }
     }
-    try { workingDirectory = await caseWorkingDirectory(fixtureDir, suites.workingDirectories?.[item.name]); }
+    let fixturePluginArgs;
+    try {
+      workingDirectory = await caseWorkingDirectory(fixtureDir, suites.workingDirectories?.[item.name]);
+      fixturePluginArgs = await caseFixturePluginArgs(fixtureDir, suites.fixturePlugins?.[item.name]);
+    }
     catch (error) {
       return { name: item.name, skill: item.skill, mode: 'headless', costUsd: 0,
-        status: 'failed', failureCategory: 'infrastructure', detail: `Invalid workingDirectories entry: ${error.message}`, fixtureDir };
+        status: 'failed', failureCategory: 'infrastructure', detail: `Invalid fixture directory configuration: ${error.message}`, fixtureDir };
     }
-    const args = ['-p', prompt.body, '--plugin-dir', REPO_ROOT, '--allowedTools', ...tools,
+    const args = ['-p', prompt.body, '--plugin-dir', REPO_ROOT, ...fixturePluginArgs, '--allowedTools', ...tools,
       '--max-turns', String(prompt.maxTurns), '--max-budget-usd', remaining.toFixed(2),
       '--output-format', 'stream-json', '--verbose', ...(model ? ['--model', model] : [])];
     result = await command('claude', args, workingDirectory, prompt.timeoutSeconds);

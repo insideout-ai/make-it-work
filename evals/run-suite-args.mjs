@@ -27,3 +27,15 @@ export async function caseWorkingDirectory(fixtureDir, relative = '.') {
   if (!(await stat(directory)).isDirectory()) throw new Error('working_directory must name a directory.');
   return directory;
 }
+
+export async function caseFixturePluginArgs(fixtureDir, directories = []) {
+  const args = [];
+  for (const relative of directories) {
+    const directory = await caseWorkingDirectory(fixtureDir, relative);
+    // A fixture plugin must be explicitly packaged, not an arbitrary source tree.
+    const manifest = path.join(directory, '.claude-plugin', 'plugin.json');
+    if (!(await stat(manifest)).isFile()) throw new Error('fixture plugin requires .claude-plugin/plugin.json');
+    args.push('--plugin-dir', directory);
+  }
+  return args;
+}

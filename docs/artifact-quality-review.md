@@ -34,14 +34,24 @@ worker's dispatch) and retains that description while waiting.
 2. Reserve a unique record before dispatch with
    `node <plugin-root>/scripts/artifact-output.mjs allocate --root <artifact-root> --directory make-it-work/<TICKET> --name <TICKET>-<stage>-quality-review.md`.
    Use its returned path. The author writes the record, never the read-only reviewer.
-   Record the attempt number, input paths and SHA-256 fingerprints, review method,
+   Record the attempt number, input paths and SHA-256 fingerprints, review method
+   and actual selected agent type (or `none` for author self-review),
    completed pass count, findings, corrections and disposition. For a plan, use
    the existing plan hash convention excluding Execution Status; for tests include
    prepared files and relevant spec/plan/preparation inputs. Preserve prior records
    and reference them. No new state marker or controller receipt is required.
-3. Dispatch a fresh reviewer without inherited author reasoning. Use the prompt
-   below and matching checklist. If fresh-agent tooling is unavailable (including
-   unavailable nested delegation), perform the same inspection yourself and
+3. Dispatch a fresh neutral general-purpose reviewer without inherited author
+   reasoning. On Claude Code, set `subagent_type: general-purpose`; on other hosts,
+   use the equivalent neutral fresh agent. Do not select a plugin-specific or
+   specialist reviewer (for example `feature-dev:code-reviewer`), invoke another
+   plugin's review skill, or invoke `review-the-code` for this artifact review.
+   Installed plugins must not determine the reviewer or its review criteria.
+   Supply the prompt below, the absolute path to this procedure with the matching
+   stage checklist, and the Inputs and ownership context above, using absolute
+   artifact and prior-record paths. Require the reviewer to read that procedure
+   and apply that stage's checklist. This applies to confirmation reviews too.
+   If neutral fresh-agent tooling is unavailable (including unavailable nested
+   delegation), perform the same inspection yourself and
    disclose `author self-review` and the reason. Convenience/cost is not unavailability.
    The exposed tool inventory is valid availability evidence: if no agent tool or
    supported discovery path exists, disclose that fact; do not invent a probe or
@@ -64,8 +74,9 @@ an accepted artifact or bypass existing reapproval/refinement requirements.
 
 ## Reviewer prompt
 
-> Review the supplied current artifacts read-only using the matching checklist in
-> docs/artifact-quality-review.md. Inspect source/assertions only as needed for
+> Read the supplied absolute path to docs/artifact-quality-review.md and review
+> the supplied current artifacts read-only using its checklist for the supplied
+> stage (`spec`, `plan`, or `tests`). Inspect source/assertions only as needed for
 > concrete claims. Return all supported blockers and optional advisories together,
 > with the criterion/rule, exact artifact/source location, evidence, consequence
 > and responsible artifact. Distinguish verified observations from assumptions
