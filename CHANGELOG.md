@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Tests
 
 - Cover saved execution choices through corrective work and resume, preserving original start times and completed-step evidence.
+- Grade architecture publication behavior from execution evidence separately from the saved design document, retaining the existing source-preservation checks.
 
 ## [5.19.2] — 2026-11-30
 
