@@ -111,21 +111,25 @@ const a = process.argv.slice(2);
 if (a[0] === '--version' || a[0] === 'auth') process.exit(0);
 if (process.env.DASHBOARD) fs.copyFileSync(process.env.DASHBOARD, process.env.RUNNING_SNAPSHOT);
 const slug = a[a.indexOf('--repo') + 1];
+const key = slug + '#' + a[a.indexOf('--head') + 1];
 const file = path.join(__dirname, '..', 'mock-prs.json');
 let prs = {}; try { prs = JSON.parse(fs.readFileSync(file)); } catch {}
 let body = a.includes('--body-file') ? fs.readFileSync(0, 'utf8') : '';
 if (process.env.GH_LOG) fs.appendFileSync(process.env.GH_LOG, a.join(' ') + '\\n' + body + '\\n');
 if (a[1] === 'list') {
   if (slug.endsWith('service-two') && process.env.FAIL_PREFLIGHT === '1') { console.error('second repository SSO required'); process.exit(1); }
-  console.log(JSON.stringify(prs[slug] ? [prs[slug]] : [])); process.exit(0);
+  console.log(JSON.stringify(prs[key] ? [prs[key]] : [])); process.exit(0);
 }
 if (slug.endsWith('service-two') && process.env.FAIL_SECOND === '1') { console.error('temporary PR failure; second repository PR failed'); process.exit(1); }
 if (a[1] === 'create') {
-  prs[slug] = { number: 7, url: 'https://github.com/' + slug + '/pull/7', isDraft: a.includes('--draft') };
+  const number = 7 + Object.keys(prs).filter(k => k.startsWith(slug + '#')).length;
+  prs[key] = { number, url: 'https://github.com/' + slug + '/pull/' + number, isDraft: a.includes('--draft') };
   fs.writeFileSync(file, JSON.stringify(prs));
   if (process.env.LOSE_CREATE_RESPONSE === '1') { console.error('response lost after creation'); process.exit(1); }
 }
-console.log(prs[slug]?.url || 'unexpected mock call');
+const selected = a[1] === 'edit'
+  ? Object.values(prs).find(pr => pr.number === Number(a[2]) && pr.url.startsWith('https://github.com/' + slug + '/pull/')) : prs[key];
+console.log(selected?.url || 'unexpected mock call');
 `;
 
 async function mockDelivery(f) {
@@ -214,6 +218,8 @@ for (const artifactLayout of ['external', 'private']) {
     assert.deepEqual(await Promise.all(authorityPaths.map(file => readFile(file, 'utf8'))), authority);
     const delivered = cli(deliveryCli, 'run', f.root, f.state, ['--hash', prepared.sha256], env);
     assert.equal(delivered.delivered, true);
+    assert.notEqual(delivered.repos.service.pr.id, delivered.repos['service-two'].pr.id);
+    assert.equal((await readFile(env.GH_LOG, 'utf8')).match(/^pr create /gm).length, 2);
     assert.equal(cli(deliveryCli, 'run', f.root, f.state, ['--hash', prepared.sha256], env).delivered, true);
     assert.equal(git(f.repo, 'show', 'HEAD:code.txt'), 'after');
     assert.equal(git(second, 'show', 'HEAD:code.txt'), 'second change');
@@ -950,7 +956,7 @@ test('provider preflight selects each provider, checks every repo and bounds fai
 });
 
 async function setGithubPr(f, isDraft, number = 7) {
-  await writeFile(path.join(f.root, 'mock-prs.json'), JSON.stringify({ 'example/service': {
+  await writeFile(path.join(f.root, 'mock-prs.json'), JSON.stringify({ 'example/service#DEMO': {
     number, url: `https://github.com/example/service/pull/${number}`, isDraft,
   } }));
 }
