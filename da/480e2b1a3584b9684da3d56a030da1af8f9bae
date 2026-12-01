@@ -1,0 +1,48 @@
+evals/plan-the-work/integrated-neutral-review/prompt.md
+  s_fef4c8a8e90a52::t_9d067678b452b6 1-15
+evals/run-suite-args.mjs
+  s_fef4c8a8e90a52::t_b2a36be62ac0cc 30-41
+evals/artifact-review-fixture.test.mjs
+  s_fef4c8a8e90a52::t_423bde4ed74353 1-20
+evals/plan-the-work/integrated-neutral-review/case.yaml
+  s_fef4c8a8e90a52::t_9d067678b452b6 1-5
+evals/plan-the-work/integrated-neutral-review/fixture.sh
+  s_fef4c8a8e90a52::t_9d067678b452b6 1-9,11-22
+  s_fef4c8a8e90a52::t_0c99a1b9128431 10
+evals/README.md
+  s_fef4c8a8e90a52::t_423bde4ed74353 126-132
+evals/run-suite.mjs
+  s_fef4c8a8e90a52::t_b2a36be62ac0cc 151-155,158,160
+  s_fef4c8a8e90a52::t_687dd4c41382a6 12
+docs/artifact-quality-review.md
+  s_fef4c8a8e90a52::t_0bcefc950b058d 37-38,43-54,77-79
+evals/suites.json
+  s_fef4c8a8e90a52::t_9d067678b452b6 22-24,193
+evals/validate.mjs
+  s_fef4c8a8e90a52::t_687dd4c41382a6 137-146
+evals/plan-the-work/integrated-neutral-review/graders/quality.md
+  s_fef4c8a8e90a52::t_9d067678b452b6 1-13
+evals/plan-the-work/integrated-neutral-review/graders/neutral-dispatch.md
+  s_fef4c8a8e90a52::t_9d067678b452b6 1-19
+evals/run-suite-args.test.mjs
+  s_fef4c8a8e90a52::t_687dd4c41382a6 6,96-109
+  s_fef4c8a8e90a52::t_3d8d00282f99fb 110-111
+evals/validate.test.mjs
+  s_fef4c8a8e90a52::t_687dd4c41382a6 43-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "da480e2b1a3584b9684da3d56a030da1af8f9bae",
+  "prompts": {},
+  "sessions": {
+    "s_fef4c8a8e90a52": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23039-6ae1-7672-9a2a-47993e77fbb8",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
