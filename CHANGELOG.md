@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Cover saved execution choices through corrective work and resume, preserving original start times and completed-step evidence.
 - Grade architecture publication behavior from execution evidence separately from the saved design document, retaining the existing source-preservation checks.
+- Include independently computed Git blob hashes beside saved UTF-8 grader evidence so freshness checks can distinguish final contents from earlier trace snapshots.
 
 ## [5.19.2] — 2026-11-30
 
