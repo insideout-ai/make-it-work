@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.19.3] — 2026-12-01
+
+### Fixed
+
+- Accept eight additional exact public workflow terms in feedback without requiring paraphrasing, while retaining rejection of private compounds, ticket identifiers and unsafe output.
+
+### Tests
+
+- Cover saved execution choices through corrective work and resume, preserving original start times and completed-step evidence.
+
 ## [5.19.2] — 2026-11-30
 
 ### Changed

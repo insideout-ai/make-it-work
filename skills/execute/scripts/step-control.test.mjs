@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { executionControl, mutateExecution } from './step-control.mjs';
+import { inspectPlan } from './plan-status.mjs';
 import { parseSteps, nextBatch } from '../../../scripts/lib/plan.mjs';
 import { validateVerification } from '../../implement/scripts/verification.mjs';
 import { initializeWorkflow } from '../../implement/scripts/workflow.mjs';
@@ -129,6 +130,37 @@ test('dispatch is durable and distinct from completion or fix-attempt counting',
   await run({ action: 'stop', reason: 'execution-failed', detail: 'The step agent failed before returning verification.' });
   assert.deepEqual((await run({ action: 'inspect' })).active_steps, []);
   assert.match(await readFile(file, 'utf8'), /Step 1 of 2 complete/);
+});
+
+test('saved execution choices survive correction and resume without replaying completed work', async t => {
+  for (const mode of ['Inline', 'Subagent-Driven']) {
+    const f = await fixture(t);
+    const source = plan().replace('**Mode:** Inline — execute here.', mode === 'Inline'
+      ? '**Mode:** Inline — execute here.\n**Inline pause mode:** Stop after each step — wait for review.'
+      : '**Mode:** Subagent-Driven — dispatch a fresh subagent per step.');
+    await writeFile(f.file, source);
+    const choice = inspectPlan(source);
+    await f.run({ action: 'start', id: 'first', steps: [1] });
+    await f.run({ action: 'complete', steps: [evidence(1)] });
+    const priorEvidence = JSON.parse(await readFile(f.options.ledgerPath, 'utf8')).steps[0];
+    const start = { action: 'start', id: 'second', steps: [2] };
+    const started = await f.run(start);
+    await f.run({ action: 'begin-attempt', id: 'correct-second', step: 2, diagnosis: diagnosis() });
+    const resumed = await f.run({ action: 'inspect' });
+    assert.equal(resumed.mode, choice.mode);
+    assert.equal(resumed.pauseMode, choice.pauseMode);
+    assert.equal(resumed.completed, 1);
+    assert.deepEqual(resumed.active_steps, [2]);
+    assert.equal(resumed.started_at, started.started_at);
+    assert.equal((await f.run(start)).started_at, started.started_at);
+    await assert.rejects(f.run({ action: 'start', id: 'replay-first', steps: [1] }), /eligible/);
+    await f.run({ action: 'complete', steps: [evidence(2)] });
+    const complete = await f.run({ action: 'inspect' });
+    assert.equal(complete.mode, choice.mode);
+    assert.equal(complete.pauseMode, choice.pauseMode);
+    assert.equal(complete.completed, 2);
+    assert.deepEqual(JSON.parse(await readFile(f.options.ledgerPath, 'utf8')).steps[0], priorEvidence);
+  }
 });
 test('a real batch starts together and failed evidence cannot clear its running state or advance Progress', async (t) => {
   const { run, file } = await fixture(t, true);

@@ -536,7 +536,8 @@ test('workflow skill names in Audit prose remain valid feedback terms', async (t
 });
 
 test('WF-007: exact public vocabulary is saved without paraphrasing', async t => {
-  const terms = ['pending-input', 'approval-time', 'cycle-3', 'future-dated', 'full-suite', 'fix-round', 'workflow-event'];
+  const terms = ['pending-input', 'approval-time', 'cycle-3', 'future-dated', 'full-suite', 'fix-round', 'workflow-event',
+    'not-run', 'self-review', 'per-step', 'make-it-work', 'read-only', 'pre-existing', 'display-only', 'test-map'];
   for (const term of terms) {
     const state = finish(await fixture('feedback-nonminimal'), '2026-01-02T10:13:00Z')
       .replace('Initial execution and gate passed', `Initial execution and gate passed; ${term}`);
@@ -550,6 +551,35 @@ test('WF-007: exact public vocabulary is saved without paraphrasing', async t =>
     assert.equal(await readFile(saved.sessionOutputPath, 'utf8'), await readFile(f.feedbackPath, 'utf8'));
     analysis.recommendations = [`Inspect ${term.toUpperCase()} behavior before choosing a change`];
     assert.ok(renderBlock(summary, analysis).includes(analysis.recommendations[0]), term);
+  }
+});
+
+test('WF-007: new public literals preserve compound privacy, ticket checks and saved reports', async t => {
+  const terms = ['not-run', 'self-review', 'per-step', 'make-it-work', 'read-only', 'pre-existing', 'display-only', 'test-map'];
+  const mixed = value => value.replace(/[a-z]/g, (letter, index) => index % 2 ? letter.toUpperCase() : letter);
+  const compounds = terms.flatMap(term => [`customer-${term}`, `${term}-customer`]);
+  const state = finish(await fixture('feedback-nonminimal'), '2026-01-02T10:13:00Z')
+    .replace('Initial execution and gate passed', `Initial execution and gate passed; ${[...terms, ...compounds].map(mixed).join(' ')}`);
+  const summary = inspectState(state);
+  for (const term of terms) assert.ok(!summary.sourceCompounds.includes(term), term);
+  for (const term of compounds) assert.ok(summary.sourceCompounds.includes(term), term);
+  const analysis = diagnosis(summary);
+  analysis.recommendations = [`Inspect ${terms.map(mixed).join(' and ')} behavior`];
+  const f = await workspace(t, state);
+  const saved = await writeFeedback(f.statePath, { analysis });
+  const before = await readFile(f.feedbackPath, 'utf8');
+  assert.ok(before.includes(analysis.recommendations[0]));
+  for (const compound of compounds) {
+    analysis.recommendations = [`Inspect ${mixed(compound)} behavior`];
+    await assert.rejects(writeFeedback(f.statePath, { analysis }), /share-safe|project terminology/, compound);
+    assert.equal(await readFile(f.feedbackPath, 'utf8'), before);
+    assert.equal(await readFile(saved.sessionOutputPath, 'utf8'), before);
+  }
+  for (const term of terms) {
+    const ticketSummary = inspectState(state.replace(/^ticket: DEMO$/m, `ticket: ${term}`));
+    const ticketAnalysis = diagnosis(ticketSummary);
+    ticketAnalysis.recommendations = [`Inspect ${mixed(term)} behavior`];
+    assert.throws(() => renderBlock(ticketSummary, ticketAnalysis), /ticket ID/, term);
   }
 });
 
