@@ -123,6 +123,13 @@ meaning, with short criteria and the actual evidence needed to judge them.
 when a conclusion depends on successful command output. Avoid assertions about
 historical fixture content, prose wording or tool-call formatting.
 
+Headless cases can declare `fixturePlugins` in `suites.json`, mapping the case
+name to plugin directories created inside its disposable fixture. The runner
+loads them alongside make-it-work with repeatable `--plugin-dir` flags; paths
+must remain inside the fixture and contain `.claude-plugin/plugin.json`.
+`plan-integrated-neutral-review` uses this to expose a competing
+`feature-dev:code-reviewer` without installing or changing laptop plugins.
+
 ## Runner and hook behavior
 
 Each case runs once, with automatic grading. Headless cases retain a normalized

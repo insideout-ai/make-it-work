@@ -282,8 +282,11 @@ selects the current checkout. Single-repo worktrees live under
 `<repo>/.claude/miw-sessions/<session>/`. Multi-repo sessions create each selected
 checkout under its source repo’s `.claude/worktrees/<session>/`, with shared
 reports at `<workspace>/.claude/miw-sessions/<session>/`.
-Creation uses the existing exact repository/branch approval. Autopilot keeps the
-current checkout unless isolation is explicit; existing runs retain saved paths.
+Fresh Autopilot runs default to isolated worktrees without a checkout-choice
+question. `--continue-here` or an explicit current-checkout instruction opts out.
+Creation still uses the existing exact repository/branch approval, including in
+Autopilot; existing runs retain saved paths. Isolation setup failures are reported
+rather than silently falling back to the source checkout.
 See [session worktrees](skills/implement/references/session-worktrees.md).
 
 Test-strategy repository IDs remain stable across renamed checkouts and Git worktrees. Existing strategy/map IDs are preserved; fresh linked worktrees use the main checkout’s identity rather than a temporary folder name. Regression lookup runs tests in the selected checkout, and conflicting IDs or ambiguous matches require explicit resolution.
@@ -313,9 +316,9 @@ flowchart TD
     FixPlan -- "plan needs rethinking" --> Replan["Replan"] --> Plan
 ```
 
-You choose the autonomy level before the branch decision on a new run. **Step-by-step** pauses for your approval after the spec — showing the assessed risk, mode and rationale, with an option to approve with the other mode — and after the plan; a Lightweight run has no plan gate. Escalations are shown and logged, not asked. **Interactive** skips those approval gates and replans on its own when the plan stops holding; in both modes, every question a stage asks still comes to you. **Autopilot** runs implementation unattended with each stage's documented safe defaults, creates the ticket-named feature branch automatically when started from the base branch, and leaves all resulting changes uncommitted. It stops with a saved, actionable reason rather than guessing when a required fact is missing, contradictory, or needs a product decision. **`--autopilot`** skips the initial autonomy question and selects the same mode without granting ticket-write permission. For an explicitly supplied, resolved tracker ticket with usable write capabilities, the startup choices also include **Autopilot + update ticket**. It uses the same Autopilot execution mode and saves the disclosed ticket-update consent without a second prompt; local-spec or unavailable-connector runs keep the three ordinary choices.
+You choose the autonomy level before the branch decision on a new run. **Step-by-step** pauses for your approval after the spec — showing the assessed risk, mode and rationale, with an option to approve with the other mode — and after the plan; a Lightweight run has no plan gate. Escalations are shown and logged, not asked. **Interactive** skips those approval gates and replans on its own when the plan stops holding; in both modes, every question a stage asks still comes to you. **Autopilot** defaults to an isolated worktree with explicit repository/branch creation approval, then runs implementation unattended with each stage's documented safe defaults and leaves all resulting changes uncommitted. An explicit current-checkout choice retains automatic feature-branch creation from the base branch. It stops with a saved, actionable reason rather than guessing when a required fact is missing, contradictory, or needs a product decision. **`--autopilot`** skips the initial autonomy question and selects the same mode without granting ticket-write permission. For an explicitly supplied, resolved tracker ticket with usable write capabilities, the startup choices also include **Autopilot + update ticket**. It uses the same Autopilot execution mode and saves the disclosed ticket-update consent without a second prompt; local-spec or unavailable-connector runs keep the three ordinary choices.
 
-Mode names are now **Step-by-step / Interactive / Autopilot**; existing saved runs keep their internal mode values and resume normally. The former Guided and Autonomous names remain accepted as chat aliases.
+The startup menu lists **Interactive (Recommended)** first, followed by **Step-by-step** and **Autopilot**. It waits for your choice unless you already supplied an explicit mode; existing saved runs keep their internal mode values and resume normally. The former Guided and Autonomous names remain accepted as chat aliases.
 
 During a run, type **"switch to Step-by-step"**, **"switch to Interactive"**, or **"switch to Autopilot"** in the same Claude Code session. The requested mode is saved and shown as queued; it takes effect at the next phase transition. The current phase, including any open question or approval, keeps its existing mode and still needs its normal answers. A later request replaces the queue; requesting the current mode cancels it. Effective and queued modes persist across interruptions and resume, with no task restart or bypass of workspace/correctness checks. The audit records both queueing and application, and an existing dashboard shows both states. Completion drops an unused queue without changing the mode that governed validation. Workflow autonomy does not change Claude Code's permission mode or delivery approvals. Messages sent during tool calls may wait for delivery; there is no server or extra skill to invoke.
 
@@ -325,7 +328,7 @@ In Step-by-step or Interactive, when you supply a tracker ticket and a suitable 
 
 When review asks for fixes, or the final regression run breaks a test tied to the ticket's own requirements, the fixes are added to the plan as new test-first steps, and execution continues from there. Regressions unrelated to the ticket are documented in the summary, not fixed. A project without an automated test suite can continue with the plan's manual test walkthrough instead. Fix rounds are capped at 3 and reviews at 4 per plan version (one initial review plus one re-review per fix-plan round), and replans at 2 per run, so a run never loops indefinitely.
 
-New runs keep their artifacts in `make-it-work/<TICKET>/`, with `miw-<TICKET>-` filenames inside. Progress is saved to `make-it-work/<TICKET>/miw-<TICKET>-state.md` at every step, so running `implement` again resumes where it stopped — and if the repository changed in the meantime, it shows you what changed instead of assuming it's still safe to continue. Alongside it, a per-ticket progress dashboard (`make-it-work/<TICKET>/miw-<TICKET>-status.html`) is created when a run starts and refreshed at every checkpoint, so you can see the run's phase, cycle counts, transition history, and — whenever it's waiting on you — what to do next, without reading the raw state file. Interactive runs ask before starting on the base branch; autopilot creates the safe suggested feature branch instead. Neither mode commits implementation changes, pushes, or opens a PR. Existing flat artifacts are left untouched; this version discovers nested runs only.
+New runs keep their artifacts in `make-it-work/<TICKET>/`, with `miw-<TICKET>-` filenames inside. Progress is saved to `make-it-work/<TICKET>/miw-<TICKET>-state.md` at every step, so running `implement` again resumes where it stopped — and if the repository changed in the meantime, it shows you what changed instead of assuming it's still safe to continue. Alongside it, a per-ticket progress dashboard (`make-it-work/<TICKET>/miw-<TICKET>-status.html`) is created when a run starts and refreshed at every checkpoint, so you can see the run's phase, cycle counts, transition history, and — whenever it's waiting on you — what to do next, without reading the raw state file. Step-by-step/Interactive offer isolated worktrees first; Autopilot defaults to isolation. Both retain the exact worktree/branch creation approval. On an explicitly selected current-checkout route, Autopilot creates the safe suggested feature branch when starting from base. Neither mode commits implementation changes, pushes, or opens a PR. Existing flat artifacts are left untouched; this version discovers nested runs only.
 
 Every explicit user workflow decision is recorded in the run's Audit log and dashboard, including Jira permission grants or refusals, Slack selection, autonomy and execution preferences, approvals, resume/redo choices, and delivery decisions. Entries identify the source, choice and scope, with artifact versions or permission-journal references where applicable. Later changes preserve the earlier history; automatic defaults and skipped gates are identified separately from user approval. Permission journals continue to enforce authorization, and post-completion decisions preserve implementation timing.
 
@@ -337,7 +340,7 @@ New runs also retain a verification ledger as Execute follows the existing test-
 
 After a clean review and final documentation sync, new runs build a local final-approval package containing the changed-file list, binary-safe diffs, validation and review evidence, known regressions and review nits, plus draft commit and PR text. Step-by-step runs ask you to approve that exact package; Interactive and Autopilot leave it ready for your later review. A changed working tree or evidence invalidates the package and any prior approval. The workflow still does not commit, push, or open a PR.
 
-At completion of a package-enabled run, `implement` always asks whether to prepare delivery, including in Autopilot. Skipping or leaving that question unanswered does not change the completed result. Opting in starts the separate `/make-it-work:deliver <TICKET>` workflow, which previews the exact repositories, branches, paths, commit message, and PR text and requires a separate explicit approval before committing, pushing to `origin`, or creating or updating PRs. The dashboard shows Deliver as an optional step after Complete; its completion banner stays focused on the implementation result. Delivery supports GitHub (authenticated `gh` CLI) and Bitbucket Cloud (token supplied outside chat), tracks partial multi-repo progress for safe retries, and never merges or posts to Jira. Unsupported remotes and sensitive file paths require manual delivery.
+At completion of a package-enabled run, `implement` always asks whether to prepare delivery, including in Autopilot. Skipping or leaving that question unanswered does not change the completed result. Opting in starts the separate `/make-it-work:deliver <TICKET>` workflow, which previews the exact repositories, branches, paths, commit message, and PR text and requires a separate explicit approval before committing, pushing to `origin`, or creating or updating PRs. New PRs default to Ready for review. Request a draft when opting into delivery, or choose **Adjust PR readiness → Draft** in the preview’s approval question; the workflow shows the updated readiness and requires approval of the new plan. Existing PR readiness is preserved; an explicit conflicting request stops preparation. The dashboard shows Deliver as an optional step after Complete; its completion banner stays focused on the implementation result. Delivery supports GitHub (authenticated `gh` CLI) and Bitbucket Cloud (token supplied outside chat), tracks partial multi-repo progress for safe retries, and never merges or posts to Jira. Unsupported remotes and sensitive file paths require manual delivery.
 
 The same dashboard follows delivery through the choice, approval, running, partial/failed, and delivered states. The helper refreshes existing HTML at delivery checkpoints and shows each repo's actual commit, push and PR results with links; the implementation remains Complete with its original timing. The page polls while delivery is pending or running, then stops on a terminal delivery result. Selecting Not now records that delivery was not requested. Older delivery journals are supported by regenerating the HTML once; an already-open page from the older renderer needs one reload afterward. Delivery never creates a dashboard for an older run that did not have one.
 
@@ -352,8 +355,17 @@ The combined report is saved before a single invitation to add or correct contex
 Standalone and automatic feedback also prepare a local **transcript ZIP** beside
 the report: `miw-session-debug-<UTC-timestamp>-<unique-suffix>.zip` for Implement, or
 `miw-feedback-<report-timestamp>-session-debug-<UTC-timestamp>-<unique-suffix>.zip` for standalone reviews. It contains
-the report, the available main and sub-agent transcripts, and `miw-manifest.json`
-with capture times, hashes, known relationships and missing-file limitations.
+the report, the available main and sub-agent transcripts, current run artifacts
+when the report is saved inside an identified workflow run folder, and
+`miw-manifest.json` with capture times, hashes, known relationships and
+missing/skipped-file limitations. Run artifacts include state/audit, plans,
+reports, test results, dashboard and available receipts. Collection covers direct
+MIW files in that run folder (direct files for legacy runs), excluding archives,
+temporary/lock/backup files, links and subdirectories. It never scans sibling
+runs or neighboring files at the shared artifact root. Artifact copies use
+`miw-artifact-` names, with original filenames in the manifest. The shared byte
+budget prioritizes transcripts; later finalization receipts and dashboard
+updates may be absent.
 Each generation creates a new ZIP with a UTC timestamp (including milliseconds)
 and a random suffix, preserving previous archives. Dashboard downloads use the latest archive outcome.
 All files inside the ZIP use `miw-` names. Discovery stays within the selected
@@ -367,7 +379,20 @@ Automatic feedback records the ZIP outcome in the workflow audit log; successful
 entries include a **Download ZIP** link in the dashboard. Missing ZIPs are recorded
 with a short explanation instead.
 
-For explicit maintainer triage, use `/make-it-work:feedback-on-session --maintainer-review <input...>` with transcripts (JSONL, text or Markdown), feedback Markdown, or both. This separate mode inspects relevant make-it-work sources, records sanitized findings and recurrence in `docs/workflow-findings.md`, and presents proposed fixes with their change risks for your decision. It prepares plans only for explicitly selected items and never implements them. Existing standalone collection and automatic feedback remain unchanged.
+For explicit maintainer triage, use `/make-it-work:feedback-on-session --maintainer-review [input...]` with transcripts (ZIP, JSONL, text or Markdown), user feedback text/files, or both. This separate mode inspects relevant make-it-work sources, records sanitized findings and recurrence in the compact `docs/workflow-findings.md` ledger with linked evidence/history under `docs/workflow-findings/`, and presents proposed fixes with their change risks for your decision. It prepares plans only for explicitly selected items and never implements them. The current ledger summarizes every finding; detailed records are retrieved as needed. Exact file hashes identify already-reviewed inputs across renames, without adding recurrence. Existing standalone collection and automatic feedback remain unchanged.
+
+Start without inputs to collect entries interactively, or supply files and user feedback upfront:
+
+```text
+/make-it-work:feedback-on-session --maintainer-review
+
+/make-it-work:feedback-on-session --maintainer-review session.zip
+User feedback: “It finished correctly, but I found the final steps hard to follow.”
+
+/make-it-work:feedback-on-session --maintainer-review session.zip user-feedback.txt
+```
+
+The review reads supported ZIP members and keeps user reports separately attributed from transcript observations. For each entry, it requests the file, asks for the corresponding user feedback or Skip if missing, then asks whether you want to add another entry. Repeat as many times as needed. After you say No/Done, it reviews each pair in sequence, merges overlapping findings across the batch and existing ledger, and saves one combined update and summary. No analysis or ledger writes occur during collection. You can explicitly say “These are all the inputs” upfront to bypass the continuation question, and skip user feedback for specified entries. Later feedback updates the same review without counting another session.
 
 Automatic feedback also inspects the generated workflow dashboard HTML against the saved state and audit log. New runs collect a compact numbered source packet and record inspected sections and stage-report observations. The dashboard shows recorded package assurance separately from completion and links the current session export. It records supported content/markup issues and separates CSS/layout risks from observed rendering; no browser is used. The same feedback pass handles it without another agent or review cycle, and missing HTML is an evidence limitation rather than a completion blocker.
 

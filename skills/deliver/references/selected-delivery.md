@@ -60,7 +60,7 @@ omit entire repositories; it does not remove earlier branch commits.
    universal test rerun or new approval gate. Step-by-step/Interactive may use optional
    Continue / Adjust consultation for material uncertainty and reuse unchanged
    answers; Autopilot discloses assumptions within existing authorization.
-6. Return to Deliver this exact plan / Adjust delivery scope / Stop. Deliver
+6. Preserve any explicit PR readiness choice when preparing selected scope; the helper retains the saved choice when `--pr-status` is omitted. A readiness-only adjustment must reuse this selection input so it does not restore full scope. Return to Deliver this exact plan / Adjust PR readiness / Adjust delivery scope / Stop. Deliver
    still needs explicit approval of the newly shown hash in every mode. Use the
    existing `run --hash` command and journal; never substitute raw Git commands.
    Adjustments or corrected input are supported before actions start, including

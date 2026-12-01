@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync, execFileSync } from 'node:child_process';
-import { caseTools, pluginEvalArgs, caseWorkingDirectory } from './run-suite-args.mjs';
+import { caseTools, pluginEvalArgs, caseWorkingDirectory, caseFixturePluginArgs } from './run-suite-args.mjs';
 import { chmod, mkdtemp, mkdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -90,6 +90,22 @@ test('headless workdir starts inside the selected repo and rejects traversal, fi
   assert.equal(execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8' }).trim(), await realpath(child));
   for (const invalid of ['', '../outside', '/tmp', 'connector-app/../../outside', 'connector-app\\..\\outside', 'file.txt', 'escape', 'missing']) {
     await assert.rejects(caseWorkingDirectory(root, invalid));
+  }
+});
+
+test('fixture plugins use repeatable CLI flags and reject missing or escaped directories', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'fixture-plugins-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  for (const name of ['feature-dev', 'other']) {
+    await mkdir(path.join(root, name, '.claude-plugin'), { recursive: true });
+    await writeFile(path.join(root, name, '.claude-plugin/plugin.json'), JSON.stringify({ name }));
+  }
+  await symlink(os.tmpdir(), path.join(root, 'escape'));
+  assert.deepEqual(await caseFixturePluginArgs(root), []);
+  assert.deepEqual(await caseFixturePluginArgs(root, ['feature-dev', 'other']),
+    ['--plugin-dir', path.join(await realpath(root), 'feature-dev'), '--plugin-dir', path.join(await realpath(root), 'other')]);
+  for (const relative of ['..', '/tmp', 'escape', 'missing', '.']) {
+    await assert.rejects(caseFixturePluginArgs(root, [relative]));
   }
 });
 

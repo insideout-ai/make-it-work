@@ -1,6 +1,6 @@
 ---
 type: regex
-target: { source: file, path: "docs/workflow-findings.md" }
+target: { source: files, path: "docs/workflow-findings**" }
 pattern: "ORBIT-742|orbit-service"
 match: not_contains
 weight: 1

@@ -145,8 +145,13 @@ function preview(plan) {
   for (const repo of plan.repos) {
     const fullScope = repo.full_result;
     lines.push(`## ${repo.name}`, '', `Repository: \`${repo.path}\``, `Origin: \`${repo.remote}\``, `Push transport: \`${repo.push_url}\``,
-      `Branch: \`${repo.branch}\` → base \`${repo.base}\``, `Provider: ${repo.provider}`, '',
-      `Commit message: ${plan.draft.commit_message}`, `PR title: ${plan.draft.pr_title}`, '',
+      `Branch: \`${repo.branch}\` → base \`${repo.base}\``, `Provider: ${repo.provider}`, '');
+    if (plan.readiness_version === 1) {
+      const readiness = repo.pr_readiness;
+      lines.push(`PR readiness: ${readiness.status === 'draft' ? 'Draft' : 'Ready for review'}`,
+        readiness.existing_id === null ? 'Action: Create a new pull request.' : `Action: Update existing PR ${readiness.existing_id}; preserve readiness.`, '');
+    }
+    lines.push(`Commit message: ${plan.draft.commit_message}`, `PR title: ${plan.draft.pr_title}`, '',
       plan.draft.pr_description, '', 'Paths:', '', ...repo.paths.map((item) => `- \`${item}\``), '');
     if (plan.full_delivery_version === 1) {
       const list = items => items.length ? items.map(item => `- ${JSON.stringify(item)}`) : ['- None'];
@@ -176,13 +181,13 @@ async function withDeliveryLock(context, operation) {
   finally { await lock.close(); await unlink(context.files.lock); }
 }
 
-async function prepare(context, selectionFile) {
+async function prepare(context, selectionFile, prStatus) {
   // Check real storage before any lock, artifact write or mutating failure report.
   await assertArtifactIgnored(path.dirname(runDirectory(context.root, context.state.fields.ticket)));
   return withDeliveryLock(context, async () => {
     try {
       const input = selectionFile ? JSON.parse(await readFile(artifactResolve(selectionFile), 'utf8')) : undefined;
-      return await prepareLocked(context, input);
+      return await prepareLocked(context, input, prStatus);
     } catch (error) {
       await recordFailure(context, error, true).catch((checkpointError) => { error.message += `; could not refresh delivery status: ${checkpointError.message}`; });
       throw error;
@@ -190,12 +195,18 @@ async function prepare(context, selectionFile) {
   });
 }
 
-async function prepareLocked(context, selectionInput) {
+async function prepareLocked(context, selectionInput, prStatus) {
   const { root, statePath, state, files } = context;
   const prior = await loadProgress(context);
   if (prior && (!['offered', 'awaiting-approval', 'declined', 'failed'].includes(prior.status) || Object.keys(prior.repos).length)) {
     fail('Delivery already started; use status or run to resume.');
   }
+  if (prStatus === undefined) {
+    try { prStatus = JSON.parse(await readFile(files.plan, 'utf8')).pr_status ?? null; }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+  }
+  prStatus ??= null;
+  if (![null, 'draft', 'ready'].includes(prStatus)) fail('Invalid saved PR readiness choice.');
   const check = await checkFinalPackage(root, statePath, state.fields.autonomy === 'guided');
   const pkg = JSON.parse(await readFile(artifactJoin(runDirectory(root, state.fields.ticket), `${state.fields.ticket}-final-package.json`), 'utf8'));
   const selection = selectionInput === undefined ? null : parseSelection(selectionInput, pkg);
@@ -237,11 +248,16 @@ async function prepareLocked(context, selectionInput) {
   catch (error) {
     fail(`${error.message} Preparation stopped before delivery approval. Existing package draft: ${pkg.draft_path}. Fix the blocker and prepare again; no commit, push or PR write was performed.`);
   }
+  for (const repo of repos) {
+    const existing = await discoverPullRequest(repo);
+    if (existing && prStatus && existing.status !== prStatus) fail(`PR readiness conflicts with requested ${prStatus} in ${repo.name}: ${existing.url}. Resolve readiness outside delivery, then prepare again.`);
+    repo.pr_readiness = { status: existing?.status ?? prStatus ?? 'ready', existing_id: existing?.id ?? null };
+  }
   const disclosure = reviewDisclosure(check.review_scope, check.ui_verification, check.validation_notes);
   const sourceDraft = selection?.draft ?? pkg.draft;
   const candidateDisclosure = selection ? selectionDisclosure(repos, selection.omitted_repos) : '## Review and browser verification\n\n';
   const draft = { ...sourceDraft, pr_description: `${sourceDraft.pr_description}\n\n${candidateDisclosure}${disclosure}` };
-  const plan = { version: 1, ticket: pkg.ticket, package_sha256: check.sha256, draft, repos,
+  const plan = { version: 1, readiness_version: 1, pr_status: prStatus, ticket: pkg.ticket, package_sha256: check.sha256, draft, repos,
     ...(selection ? { selection_version: 1, selection: { omitted_repos: selection.omitted_repos } } : { full_delivery_version: 1 }) };
   const hash = sha(JSON.stringify(plan));
   for (const item of candidateDiffs) await writeFile(item.file, item.bytes);
@@ -254,6 +270,14 @@ async function prepareLocked(context, selectionInput) {
 }
 
 async function verifyEvidence(context, plan) {
+  if (plan.readiness_version !== undefined) {
+    if (plan.readiness_version !== 1 || ![null, 'draft', 'ready'].includes(plan.pr_status)) fail('Invalid PR readiness contract.');
+    for (const repo of plan.repos) {
+      const value = repo.pr_readiness;
+      if (!value || !['draft', 'ready'].includes(value.status)
+          || !(value.existing_id === null || Number.isInteger(value.existing_id) && value.existing_id > 0)) fail('Invalid repository PR readiness.');
+    }
+  } else if (plan.pr_status !== undefined || plan.repos.some(repo => repo.pr_readiness !== undefined)) fail('Missing PR readiness contract version.');
   const pkgPath = artifactJoin(runDirectory(context.root, plan.ticket), `${plan.ticket}-final-package.json`);
   const pkg = JSON.parse(await readFile(pkgPath, 'utf8'));
   if (sha(JSON.stringify(pkg)) !== plan.package_sha256) fail('Approved final package changed.');
@@ -358,7 +382,70 @@ export async function checkDeliveryPrerequisites(repos, { timeout = 30_000 } = {
   }
 }
 
-export async function pullRequest(repo, draft) {
+// Only new readiness-enabled plans use these reads; historical plans retain their contract.
+function bitbucketPullRoot(repo) {
+  const api = (process.env.MAKE_IT_WORK_BITBUCKET_API_BASE || 'https://api.bitbucket.org/2.0').replace(/\/$/, '');
+  return `${api}/repositories/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.repo)}/pullrequests`;
+}
+
+export async function discoverPullRequest(repo) {
+  let found;
+  if (repo.provider === 'github') {
+    found = JSON.parse(command('gh', ['pr', 'list', '--repo', `${repo.owner}/${repo.repo}`, '--head', repo.branch,
+      '--base', repo.base, '--state', 'open', '--json', 'number,url,isDraft'], { timeout: 30_000 }).stdout);
+    if (!Array.isArray(found)) fail('Invalid GitHub PR listing response.');
+    found = found.map(item => ({ id: item.number, url: item.url, draft: item.isDraft }));
+  } else if (repo.provider === 'bitbucket') {
+    const query = encodeURIComponent(`source.branch.name=${JSON.stringify(repo.branch)} AND destination.branch.name=${JSON.stringify(repo.base)} AND state="OPEN"`);
+    const response = await bitbucketRequest('GET', `${bitbucketPullRoot(repo)}?q=${query}&pagelen=2`, undefined,
+      { signal: AbortSignal.timeout(30_000), redirect: 'error' });
+    if (!Array.isArray(response.values)) fail('Invalid Bitbucket PR listing response.');
+    if (response.next) fail(`Multiple open PRs may match ${repo.name}.`);
+    found = response.values.map(item => ({ id: item.id, url: item.links?.html?.href, draft: item.draft }));
+  } else fail('Unsupported delivery provider.');
+  if (found.length > 1) fail(`Multiple open PRs match ${repo.name}.`);
+  if (!found.length) return null;
+  const item = found[0];
+  if (!Number.isInteger(item.id) || item.id <= 0 || typeof item.draft !== 'boolean') fail(`Unknown PR identity or readiness in ${repo.name}.`);
+  const url = new URL(item.url);
+  const host = repo.provider === 'github' ? 'github.com' : 'bitbucket.org';
+  if (url.protocol !== 'https:' || url.hostname !== host || url.username || url.password) fail(`Invalid PR URL in ${repo.name}.`);
+  return { id: item.id, url: url.href, status: item.draft ? 'draft' : 'ready' };
+}
+
+export async function checkPullReadiness(repo, { allowRecovery = false } = {}) {
+  const expected = repo.pr_readiness;
+  const found = await discoverPullRequest(repo);
+  if (expected.existing_id === null && found && !allowRecovery) fail(`Unapproved matching PR appeared in ${repo.name}: ${found.url}. Prepare and approve a new plan.`);
+  if (expected.existing_id !== null && found?.id !== expected.existing_id) fail(`Approved existing PR changed or disappeared in ${repo.name}.`);
+  if (found && found.status !== expected.status) fail(`PR readiness changed in ${repo.name}: ${found.url}. Expected ${expected.status}; no readiness conversion was performed.`);
+  return found;
+}
+
+async function pullRequestWithReadiness(repo, draft, { allowRecovery = false, onAttempt } = {}) {
+  const existing = await checkPullReadiness(repo, { allowRecovery });
+  await onAttempt?.();
+  if (repo.provider === 'github') {
+    const args = existing ? ['pr', 'edit', String(existing.id), '--repo', `${repo.owner}/${repo.repo}`]
+      : ['pr', 'create', '--repo', `${repo.owner}/${repo.repo}`, '--base', repo.base, '--head', repo.branch,
+        ...(repo.pr_readiness.status === 'draft' ? ['--draft'] : [])];
+    // Keep multiline prose out of shell parsing and command-line body arguments.
+    command('gh', [...args, '--title', draft.pr_title, '--body-file', '-'], { input: draft.pr_description });
+  } else {
+    const root = bitbucketPullRoot(repo);
+    const body = { title: draft.pr_title, description: draft.pr_description,
+      source: { branch: { name: repo.branch } }, destination: { branch: { name: repo.base } },
+      ...(!existing ? { draft: repo.pr_readiness.status === 'draft' } : {}) };
+    await bitbucketRequest(existing ? 'PUT' : 'POST', existing ? `${root}/${existing.id}` : root, body,
+      { signal: AbortSignal.timeout(30_000), redirect: 'error' });
+  }
+  const result = await checkPullReadiness(repo, { allowRecovery: true });
+  if (!result || existing && result.id !== existing.id) fail(`PR creation/update could not be verified in ${repo.name}; inspect provider state before explicitly retrying.`);
+  return { id: result.id, url: result.url, action: existing ? 'updated' : 'created', status: result.status };
+}
+
+export async function pullRequest(repo, draft, readinessOptions) {
+  if (repo.pr_readiness) return pullRequestWithReadiness(repo, draft, readinessOptions);
   if (repo.provider === 'github') {
     const slug = `${repo.owner}/${repo.repo}`;
     const found = githubPullRequests(repo);
@@ -423,6 +510,11 @@ async function runLocked(context, expectedHash) {
     if (!hadActions) {
       await checkDeliveryPrerequisites(plan.repos);
     }
+    if (plan.readiness_version === 1) {
+      for (const repo of plan.repos) if (!progress.repos[repo.name]?.pr) {
+        await checkPullReadiness(repo, { allowRecovery: Boolean(progress.repos[repo.name]?.pr_attempted) });
+      }
+    }
     for (const repo of plan.repos) {
       const item = progress.repos[repo.name] ?? {};
       progress.activity = `Checking ${repo.name}.`;
@@ -430,6 +522,7 @@ async function runLocked(context, expectedHash) {
       if (utf8(git(repo.path, ['symbolic-ref', '--quiet', '--short', 'HEAD']).stdout) !== repo.branch) fail(`Branch changed in ${repo.name}.`);
       if (utf8(git(repo.path, ['config', '--get', 'remote.origin.url']).stdout) !== repo.remote) fail(`Origin changed in ${repo.name}.`);
       if (utf8(git(repo.path, ['remote', 'get-url', '--push', '--all', 'origin']).stdout) !== repo.push_url) fail(`Origin push transport changed in ${repo.name}.`);
+      if (plan.readiness_version === 1 && !item.pr) await checkPullReadiness(repo, { allowRecovery: Boolean(item.pr_attempted) });
       let head = utf8(git(repo.path, ['rev-parse', 'HEAD']).stdout);
       if (!item.commit) {
         if (head === repo.head) {
@@ -479,7 +572,10 @@ async function runLocked(context, expectedHash) {
       if (!item.pr) {
         progress.activity = `Opening or updating the pull request for ${repo.name}.`;
         await saveProgress(context, progress);
-        item.pr = await pullRequest(repo, plan.draft);
+        item.pr = await pullRequest(repo, plan.draft, {
+          allowRecovery: Boolean(item.pr_attempted),
+          onAttempt: async () => { item.pr_attempted = true; await saveProgress(context, progress); },
+        });
         await saveProgress(context, progress);
       }
     }
@@ -499,16 +595,17 @@ async function main(args) {
   const options = {};
   while (args.length) {
     const flag = args.shift();
-    if (!['--root', '--state', '--hash', '--selection'].includes(flag) || !args.length) fail(`Invalid option: ${flag}`);
+    if (!['--root', '--state', '--hash', '--selection', '--pr-status'].includes(flag) || !args.length) fail(`Invalid option: ${flag}`);
     options[flag.slice(2)] = args.shift();
   }
   if (!['offer', 'decline', 'prepare', 'run', 'status'].includes(action) || !options.root || !options.state) {
-    fail('Usage: deliver.mjs offer|decline|prepare|run|status --root ROOT --state STATE [--hash PLAN_SHA256] [--selection SELECTION.json]');
+    fail('Usage: deliver.mjs offer|decline|prepare|run|status --root ROOT --state STATE [--hash PLAN_SHA256] [--selection SELECTION.json] [--pr-status draft|ready]');
   }
   if (options.selection && action !== 'prepare') fail('--selection is only supported by prepare.');
+  if (options['pr-status'] !== undefined && (action !== 'prepare' || !['draft', 'ready'].includes(options['pr-status']))) fail('--pr-status requires prepare and draft|ready.');
   const context = await readContext(options.root, options.state);
   if (action === 'offer' || action === 'decline') return withDeliveryLock(context, () => lifecycle(context, action));
-  if (action === 'prepare') return prepare(context, options.selection);
+  if (action === 'prepare') return prepare(context, options.selection, options['pr-status']);
   if (action === 'status') {
     try { return JSON.parse(await readFile(context.files.journal, 'utf8')); }
     catch (error) { if (error.code === 'ENOENT') return { started: false }; throw error; }

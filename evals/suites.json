@@ -19,9 +19,13 @@
     "write-the-tests-standalone",
     "architect-the-epic-autopilot"
   ],
+  "fixturePlugins": {
+    "plan-integrated-neutral-review": ["fixture-plugins/feature-dev"]
+  },
   "headless": [
     "implement-worktree-workspace-preview",
     "implement-worktree-branch-preview",
+    "implement-worktree-autopilot-default",
     "implement-worktree-offer",
     "close-the-gaps-live-autopilot",
     "implement-repo-impact-scope",
@@ -175,6 +179,14 @@
     "implement-residual-risk-presentation",
     "implement-residual-risk-low",
     "implement-delegate-test-compromise",
+    "feedback-maintainer-zip-feedback",
+    "feedback-maintainer-intake-missing",
+    "feedback-maintainer-intake-file",
+    "feedback-maintainer-intake-more",
+    "feedback-maintainer-intake-next-file",
+
+    "feedback-maintainer-intake-skip",
+    "feedback-maintainer-unreadable-zip",
     "feedback-maintainer-followup-gaps",
     "feedback-maintainer-followup-answered",
     "feedback-maintainer-followup-reported",
@@ -186,6 +198,7 @@
     "implement-implementation-claim-handoff",
     "plan-behavior-boundary-coverage",
     "plan-integrated-review",
+    "plan-integrated-neutral-review",
     "tests-integrated-review",
     "plan-integrated-exhausted",
     "architect-the-epic-autopilot",
@@ -298,6 +311,18 @@
       "completion.md": [
         "make-it-work/DEMO-103/DEMO-103-status.html"
       ]
+    },
+    "feedback-maintainer-zip-feedback": {
+      "behavior.md": ["docs/workflow-findings.md"]
+    },
+    "feedback-maintainer-intake-missing": {
+      "behavior.md": ["docs/workflow-findings.md"]
+    },
+    "feedback-maintainer-intake-skip": {
+      "behavior.md": ["docs/workflow-findings.md"]
+    },
+    "feedback-maintainer-unreadable-zip": {
+      "behavior.md": ["docs/workflow-findings.md"]
     },
     "feedback-maintainer-followup-gaps": {
       "ledger-and-boundaries.md": [

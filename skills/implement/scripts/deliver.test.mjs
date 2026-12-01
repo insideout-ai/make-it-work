@@ -5,7 +5,7 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, writeFile
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { parseRemote, pullRequest, checkDeliveryPrerequisites } from './deliver.mjs';
+import { parseRemote, pullRequest, checkDeliveryPrerequisites, discoverPullRequest } from './deliver.mjs';
 import { generateDashboard } from './render-status.mjs';
 import { writeReview } from '../../../scripts/review-report.mjs';
 import { summarizeAssurance } from './assurance-summary.mjs';
@@ -104,11 +104,39 @@ async function select(f, repos, draft = { commit_message: 'DEMO: Selected change
   return { ...prepared, data: JSON.parse(await readFile(artifactJoin(f.artifacts, 'DEMO-delivery-plan.json'), 'utf8')) };
 }
 
+const githubMock = `#!${process.execPath}
+const fs = require('node:fs');
+const path = require('node:path');
+const a = process.argv.slice(2);
+if (a[0] === '--version' || a[0] === 'auth') process.exit(0);
+if (process.env.DASHBOARD) fs.copyFileSync(process.env.DASHBOARD, process.env.RUNNING_SNAPSHOT);
+const slug = a[a.indexOf('--repo') + 1];
+const key = slug + '#' + a[a.indexOf('--head') + 1];
+const file = path.join(__dirname, '..', 'mock-prs.json');
+let prs = {}; try { prs = JSON.parse(fs.readFileSync(file)); } catch {}
+let body = a.includes('--body-file') ? fs.readFileSync(0, 'utf8') : '';
+if (process.env.GH_LOG) fs.appendFileSync(process.env.GH_LOG, a.join(' ') + '\\n' + body + '\\n');
+if (a[1] === 'list') {
+  if (slug.endsWith('service-two') && process.env.FAIL_PREFLIGHT === '1') { console.error('second repository SSO required'); process.exit(1); }
+  console.log(JSON.stringify(prs[key] ? [prs[key]] : [])); process.exit(0);
+}
+if (slug.endsWith('service-two') && process.env.FAIL_SECOND === '1') { console.error('temporary PR failure; second repository PR failed'); process.exit(1); }
+if (a[1] === 'create') {
+  const number = 7 + Object.keys(prs).filter(k => k.startsWith(slug + '#')).length;
+  prs[key] = { number, url: 'https://github.com/' + slug + '/pull/' + number, isDraft: a.includes('--draft') };
+  fs.writeFileSync(file, JSON.stringify(prs));
+  if (process.env.LOSE_CREATE_RESPONSE === '1') { console.error('response lost after creation'); process.exit(1); }
+}
+const selected = a[1] === 'edit'
+  ? Object.values(prs).find(pr => pr.number === Number(a[2]) && pr.url.startsWith('https://github.com/' + slug + '/pull/')) : prs[key];
+console.log(selected?.url || 'unexpected mock call');
+`;
+
 async function mockDelivery(f) {
   const bin = artifactJoin(f.root, 'bin');
   await mkdir(bin);
   const gh = artifactJoin(bin, 'gh');
-  await writeFile(gh, '#!/bin/sh\nif [ "$1" = "--version" ] || [ "$1" = "auth" ]; then exit 0; fi\nprintf "%s\\n" "$*" >> "$GH_LOG"\nif [ "$2" = "list" ]; then echo "[]"; exit 0; fi\nif [ "$4" = "example/service-two" ] && [ "$FAIL_SECOND" = "1" ]; then echo "temporary PR failure" >&2; exit 1; fi\necho "https://github.com/$4/pull/7"\n');
+  await writeFile(gh, githubMock);
   await chmod(gh, 0o755);
   for (const name of ['service', 'service-two']) {
     const repo = artifactJoin(f.workspace ?? f.root, name);
@@ -123,6 +151,9 @@ async function legacyPrepared(f, prepared) {
   const file = artifactJoin(f.artifacts, 'DEMO-delivery-plan.json');
   const plan = JSON.parse(await readFile(file, 'utf8'));
   delete plan.full_delivery_version;
+  delete plan.readiness_version;
+  delete plan.pr_status;
+  for (const repo of plan.repos) delete repo.pr_readiness;
   const temporary = await mkdtemp(path.join(os.tmpdir(), 'legacy-delivery-index-'));
   try {
     for (const repo of plan.repos) {
@@ -187,6 +218,8 @@ for (const artifactLayout of ['external', 'private']) {
     assert.deepEqual(await Promise.all(authorityPaths.map(file => readFile(file, 'utf8'))), authority);
     const delivered = cli(deliveryCli, 'run', f.root, f.state, ['--hash', prepared.sha256], env);
     assert.equal(delivered.delivered, true);
+    assert.notEqual(delivered.repos.service.pr.id, delivered.repos['service-two'].pr.id);
+    assert.equal((await readFile(env.GH_LOG, 'utf8')).match(/^pr create /gm).length, 2);
     assert.equal(cli(deliveryCli, 'run', f.root, f.state, ['--hash', prepared.sha256], env).delivered, true);
     assert.equal(git(f.repo, 'show', 'HEAD:code.txt'), 'after');
     assert.equal(git(second, 'show', 'HEAD:code.txt'), 'second change');
@@ -293,7 +326,7 @@ test('delivery commits, pushes, creates a PR, and resumes without duplication', 
   await mkdir(bin);
   const ghLog = artifactJoin(root, 'gh.log');
   const gh = artifactJoin(bin, 'gh');
-  await writeFile(gh, '#!/bin/sh\nif [ "$1" = "--version" ] || [ "$1" = "auth" ]; then echo "gh test"; exit 0; fi\ncp "$DASHBOARD" "$RUNNING_SNAPSHOT"\nif [ "$2" = "list" ]; then echo "[]"; else echo "https://github.com/example/service/pull/1"; fi\nprintf "%s\\n" "$*" >> "$GH_LOG"\n');
+  await writeFile(gh, githubMock);
   git(repo, 'config', 'user.name', 'Test');
   git(repo, 'config', 'user.email', 'test@example.test');
   await chmod(gh, 0o755);
@@ -306,14 +339,14 @@ test('delivery commits, pushes, creates a PR, and resumes without duplication', 
   assert.match(await readFile(dashboard, 'utf8'), /phase-mode">Awaiting approval/);
   const result = cli(deliveryCli, 'run', root, state, ['--hash', prepared.sha256], env);
   assert.equal(result.delivered, true);
-  assert.equal(result.repos.service.pr.url, 'https://github.com/example/service/pull/1');
+  assert.equal(result.repos.service.pr.url, 'https://github.com/example/service/pull/7');
   assert.match(await readFile(ghLog, 'utf8'), /Review scope — service: unknown/);
   assert.match(await readFile(ghLog, 'utf8'), /Browser verification: pending/);
   assert.match(await readFile(runningSnapshot, 'utf8'), /phase-mode">Running/);
   assert.match(await readFile(runningSnapshot, 'utf8'), /http-equiv="refresh"/);
   const html = await readFile(dashboard, 'utf8');
   assert.match(html, /phase-mode">Delivered/);
-  assert.match(html, /href="https:\/\/github.com\/example\/service\/pull\/1"/);
+  assert.match(html, /href="https:\/\/github.com\/example\/service\/pull\/7"/);
   assert.doesNotMatch(html, /http-equiv="refresh"|Changes remain local and uncommitted/);
   assert.equal(await readFile(state, 'utf8'), originalState);
   assert.equal(await readFile(artifactJoin(artifacts, 'DEMO-final-approval.json'), 'utf8'), originalApproval);
@@ -321,7 +354,7 @@ test('delivery commits, pushes, creates a PR, and resumes without duplication', 
   assert.equal(git(root, '--git-dir', bare, 'rev-parse', 'refs/heads/DEMO'), git(repo, 'rev-parse', 'HEAD'));
   const repeated = cli(deliveryCli, 'run', root, state, ['--hash', prepared.sha256], env);
   assert.equal(repeated.repos.service.commit, result.repos.service.commit);
-  assert.equal((await readFile(ghLog, 'utf8')).match(/^pr (?:list|create) /gm).length, 4);
+  assert.equal((await readFile(ghLog, 'utf8')).match(/^pr create /gm).length, 1);
   assert.equal(JSON.parse(await readFile(artifactJoin(artifacts, 'DEMO-delivery-progress.json'), 'utf8')).repos.service.pushed, result.repos.service.commit);
   assert.equal(cli(deliveryCli, 'status', root, state).status, 'delivered');
 });
@@ -498,10 +531,10 @@ test('multi-repo partial delivery shows each actual result and resumes without d
   const bin = artifactJoin(root, 'bin');
   await mkdir(bin);
   const gh = artifactJoin(bin, 'gh');
-  await writeFile(gh, '#!/bin/sh\nif [ "$1" = "--version" ] || [ "$1" = "auth" ]; then exit 0; fi\nif [ "$2" = "list" ]; then\n  if [ "$4" = "example/service-two" ] && [ "$FAIL_PREFLIGHT" = "1" ]; then echo "second repository SSO required" >&2; exit 1; fi\n  echo "[]"; exit 0; fi\nif [ "$4" = "example/service-two" ] && [ "$FAIL_SECOND" = "1" ]; then echo "second repository PR failed" >&2; exit 1; fi\necho "https://github.com/$4/pull/7"\n');
+  await writeFile(gh, githubMock);
   await chmod(gh, 0o755);
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
-  const prepared = cli(deliveryCli, 'prepare', root, state, [], env);
+  const prepared = cli(deliveryCli, 'prepare', root, state, ['--pr-status', 'draft'], env);
   const snapshot = target => ({ head: git(target, 'rev-parse', 'HEAD'), index: git(target, 'write-tree'),
     refs: git(target, 'ls-remote', '--heads', 'origin'), status: git(target, 'status', '--porcelain') });
   const before = [snapshot(repo), snapshot(second)];
@@ -527,6 +560,8 @@ test('multi-repo partial delivery shows each actual result and resumes without d
   await writeFile(diffFile, savedDiff);
   const delivered = cli(deliveryCli, 'run', root, state, ['--hash', prepared.sha256], env);
   assert.equal(delivered.delivered, true);
+  assert.equal(delivered.repos.service.pr.status, 'draft');
+  assert.equal(delivered.repos['service-two'].pr.status, 'draft');
   assert.equal(git(repo, 'rev-list', '--count', 'HEAD'), '2');
   assert.equal(git(second, 'rev-list', '--count', 'HEAD'), '2');
   assert.match(await readFile(artifactJoin(artifacts, 'DEMO-status.html'), 'utf8'), /phase-mode">Delivered/);
@@ -918,4 +953,140 @@ test('provider preflight selects each provider, checks every repo and bounds fai
   finally { clearTimeout(hold); }
   await writeFile(gh, '#!/bin/sh\nexec sleep 2\n');
   await assert.rejects(checkDeliveryPrerequisites([github], { timeout: 20 }), /timed out/);
+});
+
+async function setGithubPr(f, isDraft, number = 7) {
+  await writeFile(path.join(f.root, 'mock-prs.json'), JSON.stringify({ 'example/service#DEMO': {
+    number, url: `https://github.com/example/service/pull/${number}`, isDraft,
+  } }));
+}
+
+test('readiness adjustment changes approval hash, preserves selected scope and explicit choice', async t => {
+  const f = await fixture(t, { initial: { 'other.txt': 'before\n' } });
+  await writeFile(path.join(f.repo, 'other.txt'), 'after\n');
+  // Rebuild the package to include both files before selecting one.
+  await writeFile(f.state, stateMarkdown());
+  const pkg = cli(packageCli, 'build', f.root, f.state, ['--draft', path.join(f.artifacts, 'DEMO-final-draft.json'), '--repo', f.repo]);
+  cli(packageCli, 'approve', f.root, f.state, ['--hash', pkg.sha256]);
+  await writeFile(f.state, stateMarkdown('complete', 'Complete'));
+  const before = await sourceSnapshot(f.repo);
+  const regular = cli(deliveryCli, 'prepare', f.root, f.state);
+  assert.match(await readFile(regular.plan, 'utf8'), /PR readiness: Ready for review/);
+  const draft = cli(deliveryCli, 'prepare', f.root, f.state, ['--pr-status', 'draft']);
+  assert.notEqual(draft.sha256, regular.sha256);
+  assert.throws(() => cli(deliveryCli, 'run', f.root, f.state, ['--hash', regular.sha256]), /hash.*mismatch/);
+  const selected = await select(f, [{ name: 'service', paths: ['code.txt'] }]);
+  assert.equal(selected.data.pr_status, 'draft');
+  assert.deepEqual(selected.data.repos[0].paths, ['code.txt']);
+  assert.equal(selected.data.repos[0].pr_readiness.status, 'draft');
+  assert.match(await readFile(selected.plan, 'utf8'), /PR readiness: Draft/);
+  assert.deepEqual(await sourceSnapshot(f.repo), before);
+  const env = await mockDelivery(f);
+  const result = cli(deliveryCli, 'run', f.root, f.state, ['--hash', selected.sha256], env);
+  assert.equal(result.repos.service.pr.status, 'draft');
+  assert.match(await readFile(env.GH_LOG, 'utf8'), /pr create .*--draft/);
+});
+
+test('draft creation with a lost response resumes without duplicate creation or conversion', async t => {
+  const f = await fixture(t, { dashboard: true });
+  const env = await mockDelivery(f);
+  const prepared = cli(deliveryCli, 'prepare', f.root, f.state, ['--pr-status', 'draft'], env);
+  assert.throws(() => cli(deliveryCli, 'run', f.root, f.state, ['--hash', prepared.sha256], { ...env, LOSE_CREATE_RESPONSE: '1' }), /response lost/);
+  assert.equal(cli(deliveryCli, 'status', f.root, f.state).status, 'partial');
+  assert.throws(() => cli(deliveryCli, 'prepare', f.root, f.state, ['--pr-status', 'ready'], env), /already started/);
+  const result = cli(deliveryCli, 'run', f.root, f.state, ['--hash', prepared.sha256], env);
+  assert.equal(result.repos.service.pr.status, 'draft');
+  const log = await readFile(env.GH_LOG, 'utf8');
+  assert.equal(log.match(/^pr create /gm).length, 1);
+  assert.equal(log.match(/^pr edit /gm).length, 1);
+  assert.doesNotMatch(log, /pr ready/);
+  assert.match(await readFile(path.join(f.artifacts, 'DEMO-status.html'), 'utf8'), /Draft pull request/);
+});
+
+test('existing drafts are preserved by default; explicit conflicts and changed identities stop before commit', async t => {
+  const f = await fixture(t);
+  const env = await mockDelivery(f);
+  await setGithubPr(f, true);
+  const before = await sourceSnapshot(f.repo);
+  assert.throws(() => cli(deliveryCli, 'prepare', f.root, f.state, ['--pr-status', 'ready'], env), /readiness conflicts.*https:\/\/github.com/);
+  const prepared = cli(deliveryCli, 'prepare', f.root, f.state, [], env);
+  assert.match(await readFile(prepared.plan, 'utf8'), /Draft[\s\S]*Update existing PR 7; preserve readiness/);
+  for (const [isDraft, id, pattern] of [[false, 7, /readiness changed/], [true, 8, /changed or disappeared/]]) {
+    await setGithubPr(f, isDraft, id);
+    assert.throws(() => cli(deliveryCli, 'run', f.root, f.state, ['--hash', prepared.sha256], env), pattern);
+    assert.deepEqual(await sourceSnapshot(f.repo), before);
+  }
+  await writeFile(path.join(f.root, 'mock-prs.json'), '{}');
+  assert.throws(() => cli(deliveryCli, 'run', f.root, f.state, ['--hash', prepared.sha256], env), /disappeared/);
+  await setGithubPr(f, true);
+  const result = cli(deliveryCli, 'run', f.root, f.state, ['--hash', prepared.sha256], env);
+  assert.equal(result.repos.service.pr.action, 'updated');
+  assert.equal(result.repos.service.pr.status, 'draft');
+  assert.doesNotMatch(await readFile(env.GH_LOG, 'utf8'), /pr create|pr ready/);
+});
+
+test('readiness options reject invalid values and non-prepare commands', async t => {
+  const f = await fixture(t);
+  for (const [action, status] of [['prepare', 'yes'], ['run', 'draft'], ['status', 'ready']]) {
+    assert.throws(() => cli(deliveryCli, action, f.root, f.state, ['--pr-status', status]), /--pr-status requires prepare and draft\|ready/);
+  }
+});
+
+test('Bitbucket readiness verifies draft/ready creation, preserves updates and rejects unsafe provider results', async t => {
+  const oldFetch = global.fetch;
+  const oldToken = process.env.MAKE_IT_WORK_BITBUCKET_TOKEN_JSON;
+  t.after(() => { global.fetch = oldFetch; if (oldToken === undefined) delete process.env.MAKE_IT_WORK_BITBUCKET_TOKEN_JSON; else process.env.MAKE_IT_WORK_BITBUCKET_TOKEN_JSON = oldToken; });
+  process.env.MAKE_IT_WORK_BITBUCKET_TOKEN_JSON = JSON.stringify({ auth: 'bearer', token: 'fixture' });
+  const base = { provider: 'bitbucket', owner: 'team', repo: 'service', name: 'service', branch: 'DEMO', base: 'main' };
+  const draft = { pr_title: 'Approved', pr_description: 'Approved\nbody' };
+  let found = [], writes = [], reject = false, forceStatus, hideResult = false;
+  global.fetch = async (url, options) => {
+    if (options.method === 'GET') {
+      const q = new URL(url).searchParams.get('q');
+      assert.match(q, /destination.branch.name="main"/);
+      return { ok: true, json: async () => ({ values: found }) };
+    }
+    const body = JSON.parse(options.body);
+    writes.push({ method: options.method, body });
+    if (reject) return { ok: false, status: 400 };
+    found = hideResult ? [] : [{ id: 7, draft: forceStatus ?? body.draft ?? found[0]?.draft,
+      links: { html: { href: 'https://bitbucket.org/team/service/pull-requests/7' } } }];
+    return { ok: true, json: async () => found[0] ?? {} };
+  };
+  for (const status of ['draft', 'ready']) {
+    found = []; writes = [];
+    const repo = { ...base, pr_readiness: { status, existing_id: null } };
+    const result = await pullRequest(repo, draft);
+    assert.equal(result.status, status);
+    assert.equal(writes[0].body.draft, status === 'draft');
+    assert.equal(writes[0].method, 'POST');
+    await pullRequest({ ...repo, pr_readiness: { status, existing_id: 7 } }, draft);
+    assert.equal(writes[1].method, 'PUT');
+    assert.equal('draft' in writes[1].body, false);
+  }
+  const repo = { ...base, pr_readiness: { status: 'draft', existing_id: null } };
+  found = []; writes = []; reject = true;
+  await assert.rejects(pullRequest(repo, draft), /HTTP 400/);
+  assert.equal(writes.length, 1);
+  reject = false; forceStatus = false;
+  await assert.rejects(pullRequest(repo, draft), /readiness changed/);
+  found = []; forceStatus = undefined; hideResult = true;
+  await assert.rejects(pullRequest(repo, draft), /could not be verified/);
+  hideResult = false;
+  found = [{ id: 7, links: { html: { href: 'https://bitbucket.org/team/service/pull-requests/7' } } }];
+  await assert.rejects(discoverPullRequest(base), /Unknown PR identity or readiness/);
+  found = [found[0], found[0]];
+  await assert.rejects(discoverPullRequest(base), /Multiple open PRs/);
+});
+
+test('a matching PR appearing after approval cannot be adopted without a recorded PR attempt', async t => {
+  const f = await fixture(t);
+  const env = await mockDelivery(f);
+  const prepared = cli(deliveryCli, 'prepare', f.root, f.state, ['--pr-status', 'draft'], env);
+  const before = await sourceSnapshot(f.repo);
+  await setGithubPr(f, true);
+  assert.throws(() => cli(deliveryCli, 'run', f.root, f.state, ['--hash', prepared.sha256], env), /Unapproved matching PR appeared/);
+  assert.deepEqual(await sourceSnapshot(f.repo), before);
+  assert.deepEqual(cli(deliveryCli, 'status', f.root, f.state).repos, {});
+  assert.doesNotMatch(await readFile(env.GH_LOG, 'utf8'), /pr create|pr edit/);
 });

@@ -40,6 +40,15 @@ test('runner-owned working directories validate without adding native prompt fie
   for (const invalid of ['', '/tmp', '../outside', 'connector-app/../../outside', 'connector-app\\outside', 'bad\0path', null, 1]) {
     assert.match((await check({ ...suites, workingDirectories: { 'example-case': invalid } })).join('\n'), /relative directory inside the fixture/);
   }
+  assert.deepEqual(await check({ ...suites, fixturePlugins: { 'example-case': ['plugins/feature-dev'] } }), []);
+  assert.match((await check({ ...suites, fixturePlugins: { missing: ['plugin'] } })).join('\n'), /unknown fixturePlugins case/);
+  assert.match((await check({ ...suites, headless: [], fixturePlugins: { 'example-case': ['plugin'] } })).join('\n'), /requires a headless case/);
+  for (const invalid of [null, [], 'plugin']) {
+    assert.match((await check({ ...suites, fixturePlugins: invalid })).join('\n'), /must be an object/);
+  }
+  for (const directories of [[], ['same', 'same'], ['../outside'], ['/tmp'], ['bad\\path'], ['bad\0path'], [null], 'plugin']) {
+    assert.match((await check({ ...suites, fixturePlugins: { 'example-case': directories } })).join('\n'), /unique relative directories/);
+  }
   const evidence = { 'example-case': { 'check.md': ['report.md'] } };
   assert.deepEqual(await check({ ...suites, graderEvidenceFiles: evidence }), []);
   assert.match((await check({ ...suites, headless: [], graderEvidenceFiles: evidence })).join('\n'), /requires a headless case/);

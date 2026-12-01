@@ -6,9 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Support Draft / Ready for review choices in optional delivery, including an Adjust PR readiness question, approval-bound previews and verified GitHub/Bitbucket creation. Preserve existing PR readiness and historical delivery plans.
+
+### Fixed
+
+- Reject unfinished refresh commands in saved test strategies before pointer registration; retain report links and resolved commands.
+
+## [5.19.4] — 2026-12-01
+
 ### Changed
 
 - Rename Guided and Autonomous to Step-by-step and Interactive across workflow choices, documentation and dashboards. Preserve mode behavior, saved-state IDs and the former names as chat aliases.
+- Recommend Interactive first in the implementation autonomy menu, keeping Step-by-step and Autopilot available with their existing behavior.
+- Default fresh Autopilot implementation runs to isolated worktrees, preserving explicit current-checkout opt-out, saved resume roots and exact creation approval.
 
 ## [5.19.3] — 2026-12-01
 

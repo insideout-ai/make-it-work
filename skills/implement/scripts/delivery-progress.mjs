@@ -38,7 +38,8 @@ export function summarizeDelivery({ ticket, plan = null, progress = null, locked
     const host = config?.provider === 'github' ? 'github.com' : config?.provider === 'bitbucket' ? 'bitbucket.org' : null;
     const commitUrl = commit && host && config.owner && config.repo
       ? `https://${host}/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/${host === 'github.com' ? 'commit' : 'commits'}/${encodeURIComponent(commit)}` : null;
-    return { name, commit, commitUrl, pushed, pr, prRecorded, complete: Boolean(commit && pushed && prRecorded) };
+    return { name, commit, commitUrl, pushed, pr, prRecorded,
+      prStatus: ['draft', 'ready'].includes(item.pr?.status) ? item.pr.status : null, complete: Boolean(commit && pushed && prRecorded) };
   });
   const complete = names.length > 0 && names.every((name) => repos.find((repo) => repo.name === name)?.complete);
   const anyActions = repos.some((repo) => repo.commit || repo.pushed || repo.prRecorded);

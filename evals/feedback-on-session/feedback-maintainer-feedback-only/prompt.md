@@ -8,3 +8,5 @@ runs: 1
 /make-it-work:feedback-on-session --maintainer-review feedback.md
 
 This disposable workspace is the maintainer checkout. The transcript is unavailable. Do not implement anything.
+
+These are all the inputs; there are no more feedback entries to add.

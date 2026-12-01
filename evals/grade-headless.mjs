@@ -58,8 +58,8 @@ function safePath(root, relative) {
 }
 
 function pathPattern(relative) {
-  return new RegExp(`^${relative.split('*').map((part) =>
-    part.replace(/[|\\{}()[\]^$+?.]/g, '\\$&')).join('[^/]*')}$`);
+  return new RegExp(`^${relative.split('**').map(segment => segment.split('*').map((part) =>
+    part.replace(/[|\\{}()[\]^$+?.]/g, '\\$&')).join('[^/]*')).join('.*')}$`);
 }
 
 function matchesEvidencePath(root, file, pattern) {

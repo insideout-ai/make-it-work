@@ -40,7 +40,11 @@ export function validateStrategy(markdown, decisions = { selected_layers: [] }) 
       const found = layers.find((row) => row.Layer.toLowerCase() === selected.layer.toLowerCase());
       if (!found || status(found) !== selected.status) errors.push(`Selected layer ${selected.layer} is missing or has the wrong status.`);
     }
-    if (section(markdown, 'Test Map') === null) errors.push('Strategy needs the current Test Map contract.');
+    const testMap = section(markdown, 'Test Map');
+    if (testMap === null) errors.push('Strategy needs the current Test Map contract.');
+    else if (/<[a-z][a-z0-9 _-]*>[/\\][^`\n]*test-map-report\.mjs|test-map-report\.mjs[^`\n]*--root\s+['"]?<[a-z][a-z0-9 _-]*>/i.test(testMap)) {
+      errors.push('Unfinished Test Map refresh command: use the resolved runnable invocation or link to TEST-MAP.md and its Refresh command.');
+    }
     const guidance = section(markdown, 'Coverage Decision Guidance') ?? '';
     for (const layer of layers) if (!guidance.toLowerCase().includes(layer.Layer.toLowerCase())) errors.push(`No coverage guidance for ${layer.Layer}.`);
     return { valid: !errors.length, errors, repo, layers: layers.length };

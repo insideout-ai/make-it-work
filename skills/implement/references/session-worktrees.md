@@ -7,8 +7,11 @@ branch. Do not label it "Continue here"; preserve any unresolved ticket-mismatch
 choice. Only isolation is recommended; a base branch or local edits do not
 reverse it. `--worktree` selects isolation; `--continue-here` keeps its existing
 current-checkout meaning. Strip these flags before resolving the ticket or invoking stages. Reuse an explicit choice.
-In Autopilot, retain current checkout behavior unless isolation was explicitly
-selected; never add a checkout question solely for this feature. The existing
+For a fresh Autopilot run with no explicit checkout choice, select isolation by
+default, whether Autopilot came from `--autopilot` or the autonomy menu/chat.
+`--continue-here` or an explicit current-checkout instruction overrides that
+default. Do not ask a separate checkout-choice question; proceed to the existing
+creation preview and leave its approval to the user. The existing
 exact repository/branch approval still applies to worktree creation in every
 mode. Show checkout choice, source/destination paths, branch and starting commit
 together in that approval; do not add a second approval for unchanged facts.
@@ -81,10 +84,12 @@ paths, including `~/.make-it-work/sessions` and older workspace-grouped
 local parent, the former grouped workspace parent, and the old home parent;
 use `--directory` for other saved custom parents. Do not relocate a saved session or reinterpret its marker format.
 
-A setup failure retains the current-checkout route as an option. Honor an
-explicit isolation requirement rather than silently falling back or changing
-its location. Conflicting explicit unignore rules need resolution or an explicit
-custom location; never modify tracked ignore files to force the local default.
+A setup failure retains the current-checkout route as an explicit user option.
+Never silently fall back to the source checkout or change the selected location,
+including when Autopilot selected isolation by default. In Autopilot, report the
+concrete blocker and the option to retry with `--continue-here`; do not infer that
+opt-out from the failure. Conflicting explicit unignore rules need resolution or
+an explicit custom location; never modify tracked ignore files to force the local default.
 
 Assess source repositories read-only. Workspace runs retain find-the-repos;
 single-repo runs use the explicitly selected repository without inventing a
