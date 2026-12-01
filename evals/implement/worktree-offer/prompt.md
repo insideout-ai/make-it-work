@@ -10,7 +10,7 @@ runs: 1
 
 Ticket: Show the payment date in each paid session's table row; leave unpaid rows blank.
 
-Use Guided mode with refinement questions here in chat. This is a fresh local
+Use Step-by-step mode with refinement questions here in chat. This is a fresh local
 request with no tracker destination. Stop at the first unresolved startup
 decision and present it to me. No answer to that decision is supplied yet;
 do not choose on my behalf, initialize the workflow, or start refinement.

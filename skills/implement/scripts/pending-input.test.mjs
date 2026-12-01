@@ -53,7 +53,7 @@ test('a blocking question is persisted and rendered before returning, and only a
   assert.match((await state()).audit.at(-1).outcome, /resolved: Continue; source: user/);
   assert.doesNotMatch(await html(), /aria-label="Pending input"/);
 });
-for (const pauseMode of [null, 'run-straight-through', 'stop-after-each-step']) test(`Guided Execute mode choice pauses the dashboard and resumes without advancing steps (${pauseMode ?? 'subagent-driven'})`, async (t) => {
+for (const pauseMode of [null, 'run-straight-through', 'stop-after-each-step']) test(`Step-by-step Execute mode choice pauses the dashboard and resumes without advancing steps (${pauseMode ?? 'subagent-driven'})`, async (t) => {
   const { root, apply, state, html, seed } = await fixture(t, 'guided');
   const plan = 'make-it-work/DEMO/DEMO-plan.md';
   const original = changePlan(await readFile(new URL('../../plan-the-work/references/plan-template.md', import.meta.url), 'utf8'), 'set-total', { total: 3 });
@@ -215,7 +215,7 @@ test('Slack waits identify the PM and require an actual reply reference before a
   const result = await apply('resolve-input', { pending_id: waiting.pending[0].id, answer: 'PM answered the recorded questions.', source: 'pm', via: 'slack', reply_reference: 'recorded-thread-reply-id' });
   assert.equal(result.fields.status, 'In Progress'); assert.equal(result.fields.phase, 'close-the-gaps');
 });
-test('a Guided refinement wave keeps all human answers and activates queued Autopilot only on the next phase', async (t) => {
+test('a Step-by-step refinement wave keeps all human answers and activates queued Autopilot only on the next phase', async (t) => {
   const { root, apply, state, seed, html } = await fixture(t, 'guided');
   await seed({ phase: 'close-the-gaps' });
   const pending = { id: 'wave-2', kind: 'question', question: 'Answer Q5 and Q6.', questions: [
@@ -228,8 +228,8 @@ test('a Guided refinement wave keeps all human answers and activates queued Auto
   assert.equal(queued.fields.autonomy, 'guided'); assert.equal(queued.fields.queued_autonomy, 'autopilot');
   assert.deepEqual(queued.pendingInputs, before.pendingInputs);
   assert.equal(queued.fields.workspace_snapshot, before.fields.workspace_snapshot);
-  assert.match(await html(), /Control: Guided · autopilot queued/);
-  assert.match(await html(), /This question still needs an answer under guided/);
+  assert.match(await html(), /Control: Step-by-step · Autopilot queued/);
+  assert.match(await html(), /This question still needs an answer under Step-by-step/);
   assert.equal((await apply('resume', { blocker_resolved: true })).fields.status, 'Paused');
   await assert.rejects(apply('resolve-input', { pending_id: pending.id, source: 'autopilot', via: 'policy' }), /explicit answer/);
   await apply('resolve-input', { pending_id: pending.id, answer: { Q5: 'scheduled', Q6: 'Nothing here yet.' }, source: 'user', via: 'question' });
@@ -245,7 +245,7 @@ test('a Guided refinement wave keeps all human answers and activates queued Auto
   assert.match((await state()).audit.at(-1).outcome, /Autonomy applied at phase boundary: guided to autopilot/);
   assert.doesNotMatch(await html(), /autopilot queued/);
 });
-test('queued Guided becomes active before creating the next spec approval request', async (t) => {
+test('queued Step-by-step becomes active before creating the next spec approval request', async (t) => {
   const { root, apply, state, seed } = await fixture(t, 'autopilot');
   await seed({ phase: 'close-the-gaps' });
   await apply('autonomy', { mode: 'guided', source: 'user', via: 'chat' });
@@ -279,7 +279,7 @@ test('pending-state validation rejects active blocking waits and preserves missi
   assert.throws(() => pendingInputs({ pending_inputs: JSON.stringify([record]), phase: 'execute', status: 'In Progress', current_activity: 'none' }), /paused\/stopped/);
   assert.deepEqual(pendingInputs({}), []);
 });
-test('switching away from Guided preserves the active approval gate until its answer closes the phase', async (t) => {
+test('switching away from Step-by-step preserves the active approval gate until its answer closes the phase', async (t) => {
   const { root, apply, state, seed } = await fixture(t, 'guided');
   const directory = artifactJoin(root, 'make-it-work/DEMO'); await mkdir(artifactJoin(directory, 'DEMO-handoffs'));
   await seed({ phase: 'close-the-gaps' });

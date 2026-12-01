@@ -6,6 +6,16 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { auditMessage, auditReference, auditLink, qualifyAuditLinks, epicAuditMessage, epicDecisionMessage } from './lib/audit-presentation.mjs';
 
+test('saved autonomy IDs and legacy labels display current mode names without rewriting history', () => {
+  for (const [saved, label] of [['guided', 'Step-by-step'], ['autonomous', 'Interactive'], ['autopilot', 'Autopilot'], ['Guided', 'Step-by-step'], ['Autonomous', 'Interactive'], ['Step-by-step', 'Step-by-step'], ['Interactive', 'Interactive']]) {
+    const original = `New ${saved} run; Existing branch retained`;
+    assert.equal(auditMessage(original), `Started in ${label} mode. Existing branch retained`);
+  }
+  assert.equal(auditMessage('Decision: Autonomy queued guided after plan; current mode remains autonomous'), 'Autonomy queued Step-by-step after plan; current mode remains Interactive');
+  assert.equal(auditMessage('Autonomy applied at phase boundary: autonomous to guided (queued user request).'), 'Autonomy applied at phase boundary: Interactive to Step-by-step (queued user request).');
+  assert.equal(auditMessage('Queued autonomy autonomous not applied: no remaining phase; completed under autopilot.'), 'Queued autonomy Interactive not applied: no remaining phase; completed under Autopilot.');
+});
+
 test('audit wording retains choices, scope, defaults and unanswered questions without internal input IDs', () => {
   assert.equal(auditMessage('Awaiting user input: Approve the plan? [pending-input: approval:1]'), 'Waiting for your answer: Approve the plan?');
   assert.equal(auditMessage('Input approval:1 resolved: Decline; source: user; via: question'), 'You chose: Decline');

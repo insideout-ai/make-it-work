@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Seeds an adaptive Guided run in Lightweight mode whose second review found a
+# Seeds an adaptive Step-by-step run in Lightweight mode whose second review found a
 # repeat offender (#2 introduced by the fix of #1, same region). The Lightweight
 # changes are left uncommitted, as a real run leaves them.
 set -euo pipefail

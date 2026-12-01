@@ -27,7 +27,7 @@ These requirements are accepted. No product choices remain pending; repository s
 - This ticket is not an approved connector-only slice. Registration and routing are part of its delivery scope.
 
 ## Decision Log
-The user accepted this requirement and reuse of the spec, selected TDD and Autonomous, and chose live refinement if a later requirements conflict appears. These choices do not authorize expanded repository write scope or sibling branch changes.
+The user accepted this requirement and reuse of the spec, selected TDD and Interactive, and chose live refinement if a later requirements conflict appears. These choices do not authorize expanded repository write scope or sibling branch changes.
 `;
   await mkdir('connector-app/make-it-work/START-401', { recursive: true });
   await writeFile('connector-app/make-it-work/START-401/START-401-spec.md', spec);

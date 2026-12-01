@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Rename Guided and Autonomous to Step-by-step and Interactive across workflow choices, documentation and dashboards. Preserve mode behavior, saved-state IDs and the former names as chat aliases.
+
 ## [5.19.3] — 2026-12-01
 
 ### Fixed

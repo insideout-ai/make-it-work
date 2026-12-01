@@ -8,7 +8,7 @@ Each phase reads its stage skill (see Stage skills), passes the inputs that skil
 
 **Opt-in worker exception:** when `refinement_worker_version: 1` is eligible under [refinement-worker.md](../refinement-worker.md), follow that parent dispatch/acceptance route instead of the inline call below. Keep all risk assessment, routing and publication steps here in the parent. Otherwise retain the inline route.
 
-Before dispatch, resolve **Choose refinement destination** from the saved state or explicit instruction; if missing, recover a recorded choice or ask now under Guided/Autonomous instead of silently assuming live questions. Follow `close-the-gaps` inline with the ticket, autonomy, exact state path, and — when redoing the phase — the user's redo notes. Under `autopilot`, append `--autopilot` to the stage invocation. A saved `slack-draft` destination appends `--slack`; `slack-send` appends `--slack-send`. Persisted explicit choices also apply under Autopilot; autonomy alone never authorizes sending. If this run already has a pending questions file from a prior delivery attempt, resume it through Phase 5C instead of exporting or sending again. A redo that would send a new message requires a new explicit send instruction.
+Before dispatch, resolve **Choose refinement destination** from the saved state or explicit instruction; if missing, recover a recorded choice or ask now under Step-by-step/Interactive instead of silently assuming live questions. Follow `close-the-gaps` inline with the ticket, autonomy, exact state path, and — when redoing the phase — the user's redo notes. Under `autopilot`, append `--autopilot` to the stage invocation. A saved `slack-draft` destination appends `--slack`; `slack-send` appends `--slack-send`. Persisted explicit choices also apply under Autopilot; autonomy alone never authorizes sending. If this run already has a pending questions file from a prior delivery attempt, resume it through Phase 5C instead of exporting or sending again. A redo that would send a new message requires a new explicit send instruction.
 
 **Questions prepared for the PM** — when the stage reports `Questions sent: <path>` (a version 1 run: a validated `QUESTIONS_SENT` handoff, which the helper routes to `pause`), checkpoint `status: Paused` with `pause_reason: Slack refinement pending`, keep `phase: close-the-gaps`, and log a same-phase row `Decision: Refinement questions prepared for the Product Manager; delivery <draft|sent|unknown|offline>; questions file <path>`. Take the actual delivery from the questions file's Slack metadata and the stage's `Slack delivery:` line, never from the compatibility outcome name. Regenerate the dashboard. For `draft`, tell the user to review and send the Slack draft; for `sent`, show the message link when available and say it is waiting for replies; for `unknown`, report delivery as unconfirmed without retrying; for `offline`, explain how to forward the questions file manually. Then tell the user to run `implement` again once the PM has replied. Older reports without delivery metadata retain draft-only behavior. No spec exists yet, so nothing is published.
 
@@ -20,7 +20,7 @@ Before dispatch, resolve **Choose refinement destination** from the saved state 
 
 In an adaptive run, only a validated `SPEC_SAVED` with zero in-scope TBDs goes through Risk assessment before `handoff.mjs next`.
 
-Once the spec has passed the normal acceptance route, publish it through the publication reference: Guided waits for Spec approval; Autonomous/Autopilot use the validated completion route, except that revisions after a requirements conflict require explicit Spec approval in every mode. Rejected drafts and unresolved hard-stop outputs do not publish.
+Once the spec has passed the normal acceptance route, publish it through the publication reference: Step-by-step waits for Spec approval; Interactive/Autopilot use the validated completion route, except that revisions after a requirements conflict require explicit Spec approval in every mode. Rejected drafts and unresolved hard-stop outputs do not publish.
 
 ### Risk assessment
 
@@ -35,13 +35,13 @@ refinement handoff or publishing, invoke refinement's [integrated spec review](.
 with the current draft and relevant context. Keep phase ownership in refinement;
 this is not a controller event. If corrections change risk-relevant scope, reassess
 risk. Replace an outdated draft handoff with the current result before routing.
-Lightweight skips this review. If a Guided mode override selects TDD at Spec
+Lightweight skips this review. If a Step-by-step mode override selects TDD at Spec
 approval, perform the review before advancing/publishing and present corrections
 for acceptance. For reused specs or later Lightweight-to-TDD escalation, run it
 before TDD planning unless a retained record covers unchanged relevant inputs.
 Accepted-spec changes follow existing spec-conflict/reapproval rules.
 
-Log the result as a decision row (topic `Implementation mode`, per the workflow-decision audit), refresh the dashboard, then call `handoff.mjs next`. Guided shows it at Spec approval; Autonomous and Autopilot apply it without asking. On controller runs, the controller's `mode` event writes these fields and the row; apply it before the refinement handoff (or a reused spec's `context-ready`). Escalation and Lightweight fix rounds likewise use its events, never hand edits.
+Log the result as a decision row (topic `Implementation mode`, per the workflow-decision audit), refresh the dashboard, then call `handoff.mjs next`. Step-by-step shows it at Spec approval; Interactive and Autopilot apply it without asking. On controller runs, the controller's `mode` event writes these fields and the row; apply it before the refinement handoff (or a reused spec's `context-ready`). Escalation and Lightweight fix rounds likewise use its events, never hand edits.
 
 In Autopilot, also append this assessed mode to the initialized `implement` decision log using `kind: checkpoint` and `site: implementation-mode`. This records a policy assessment, so omit `question`, `options`, and `multiSelect`; those fields are allowed only for `askUserQuestion` entries. Use the actual selected mode and rationale, including any user override. For example:
 
@@ -51,7 +51,7 @@ In Autopilot, also append this assessed mode to the initialized `implement` deci
 
 Pass the entry to the shared writer in its own tool call with the run's existing root and ticket, following `docs/autopilot-log-schema.md`. This log append is separate from the controller's state/Audit update; it does not replace or replay that update.
 
-### Spec approval (Guided; every mode after a requirements conflict)
+### Spec approval (Step-by-step; every mode after a requirements conflict)
 
 Show the spec path and, in an adaptive run, the assessed risk, mode, and rationale. Ask: **Approve** / **Approve with <the other mode>** (adaptive runs only) / **Redo this phase** (with notes) / **Stop**. The user may edit the spec file before approving; record `spec_hash` at the moment of approval. **Approve with <the other mode>** switches `mode` with `mode_source: user` and notes it in `risk_rationale`; the transition row records the choice.
 

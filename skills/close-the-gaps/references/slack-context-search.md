@@ -31,8 +31,8 @@ search. A previous decline remains effective for this refinement unless the
 user changes it. Choosing `--slack`, `--slack-send`, a PM answer destination,
 or tracker-publication consent does not authorize this broader channel search.
 
-Use the effective run autonomy, including any live mode change. Guided and
-Autonomous offer the choice. Autopilot skips without asking unless a user has
+Use the effective run autonomy, including any live mode change. Step-by-step and
+Interactive offer the choice. Autopilot skips without asking unless a user has
 explicitly requested this ticket's Slack context search; it never infers consent
 from the connection, a recommended default, or a Slack delivery mode. Log its
 Search Slack/Skip resolution under Phase 1A, site `slack-context-search`, kind

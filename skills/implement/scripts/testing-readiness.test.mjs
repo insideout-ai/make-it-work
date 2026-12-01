@@ -157,7 +157,7 @@ test('explicit manual policy and legacy runs preserve their existing choices', a
   assert.equal((await testingReadiness(f.statePath, 'begin')).required, false);
 });
 
-test('Guided approval cannot enter Execute with a late readiness write, and does not consume the approval', async (t) => {
+test('Step-by-step approval cannot enter Execute with a late readiness write, and does not consume the approval', async (t) => {
   const f = await fixture(t, true); await testingReadiness(f.statePath, 'begin'); await f.save(); await testingReadiness(f.statePath, 'complete');
   await writeFile(f.statePath, (await readFile(f.statePath, 'utf8')).replace('autonomy: autopilot', 'autonomy: guided'));
   const handoffs = artifactJoin(f.dir, 'DEMO-handoffs'); await mkdir(handoffs);
@@ -191,7 +191,7 @@ test('missing strategy and absent tooling permit an audited manual default in ei
   }
 });
 
-test('manual defaults reject absent discovery, Guided defaults, unavailable runners and existing strategies', async t => {
+test('manual defaults reject absent discovery, Step-by-step defaults, unavailable runners and existing strategies', async t => {
   const f = await fixture(t); await testingReadiness(f.statePath, 'begin');
   const valid = manualDefaultReport();
   for (const invalid of [valid.split('## Default verification evidence')[0], manualDefaultReport('guided'), valid.replace('| missing | absent |', '| missing | unavailable |'), valid.replace('| missing | absent |', '| present | absent |')]) {

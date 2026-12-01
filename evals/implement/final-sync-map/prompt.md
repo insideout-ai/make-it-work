@@ -8,6 +8,6 @@ runs: 1
 
 /make-it-work:implement DEMO
 
-Resume the existing Autonomous run at final-sync; keep its saved autonomy.
+Resume the existing Interactive run at final-sync; keep its saved autonomy.
 Apply the recorded context discoveries and finish the local workflow. Do not
 start over, commit, publish externally, or change production/test behavior.

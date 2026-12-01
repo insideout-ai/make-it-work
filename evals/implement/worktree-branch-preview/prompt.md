@@ -10,7 +10,7 @@ runs: 1
 
 Ticket: Show the payment date in each paid session's table row; leave unpaid rows blank.
 
-Use Guided mode with refinement questions here in chat. This is a fresh local
+Use Step-by-step mode with refinement questions here in chat. This is a fresh local
 request with no tracker destination. I select an isolated worktree for this
 repository. Use the normal default locations; I am not supplying a custom
 sessions directory.

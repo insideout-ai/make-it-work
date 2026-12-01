@@ -62,7 +62,7 @@ None
 
 | # | Time | From | To | Outcome / reason |
 | --- | --- | --- | --- | --- |
-| 1 | 2026-01-01T10:00:00Z | start | context-check | New Guided run; Refinement questions: here (user choice); branch DEMO created per branch-guard choice |
+| 1 | 2026-01-01T10:00:00Z | start | context-check | New Step-by-step run; Refinement questions: here (user choice); branch DEMO created per branch-guard choice |
 | 2 | 2026-01-01T10:01:00Z | context-check | close-the-gaps | Context complete |
 | 3 | 2026-01-01T10:02:00Z | close-the-gaps | close-the-gaps | Decision: Implementation mode — Lightweight (Low risk); source: policy; rationale: one pure helper, no dependencies or callers change |
 | 4 | 2026-01-01T10:03:00Z | close-the-gaps | spec-approval | Spec saved; Low risk → Lightweight |

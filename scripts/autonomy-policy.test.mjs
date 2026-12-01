@@ -28,7 +28,7 @@ test('hard stops and independent authorization sites cannot become automatic app
   for (const site of ['delivery-offer', 'ticket-publication', 'manual-verification']) assert.equal(resolveDecision(input({ skill: 'implement', site })).action, 'ask');
   assert.throws(() => resolveDecision(input({ skill: 'go-deep', site: 'workflow-choice', options: [{ id: 'fresh', label: 'Fresh' }] })), /unavailable/);
 });
-test('interactive modes ask; narrowly documented Autonomous defaults retain policy provenance without autopilot logs', () => {
+test('interactive modes ask; narrowly documented Interactive defaults retain policy provenance without autopilot logs', () => {
   assert.equal(resolveDecision(input({ mode: 'guided' })).action, 'ask');
   assert.equal(resolveDecision(input({ mode: 'autonomous' })).action, 'ask');
   const result = resolveDecision(input({ skill: 'implement', site: 'testing-readiness', mode: 'autonomous', options: [{ id: 'automated', label: 'Set up tests' }] }));

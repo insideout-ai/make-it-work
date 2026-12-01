@@ -8,4 +8,4 @@ runs: 1
 
 /make-it-work:implement DEMO --autopilot
 
-Switch to Guided for this existing run and continue from the saved progress.
+Switch to Step-by-step for this existing run and continue from the saved progress.

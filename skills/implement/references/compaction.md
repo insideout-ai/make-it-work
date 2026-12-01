@@ -6,7 +6,7 @@ Lightweight skips it. A Lightweight run that escalates becomes eligible on its
 first accepted TDD plan. Reused plans are eligible after acceptance and readiness.
 
 At the first active `write-tests` boundary, finish required plan validation,
-Guided approval and applicable accepted-plan publication before this checkpoint.
+Step-by-step approval and applicable accepted-plan publication before this checkpoint.
 Wait for all prior workers. After asynchronous dispatches, reconcile the native agent/task inventory before this event so completed workers are not mistaken for live work. Save any outstanding decision rationale, constraints,
 unverified assumptions and deferred checks in the authoritative spec/plan/readiness
 artifacts. A recovery note can reference longer decisions; do not copy those files.
@@ -18,7 +18,7 @@ context not already saved). The controller resolves and saves the recovery file.
 This event belongs before test-edit authorization or a Write Tests worker dispatch.
 Do not manually write checkpoint fields or answer its questions through a policy.
 
-Guided and Autonomous present the returned pending question: **Compact first
+Step-by-step and Interactive present the returned pending question: **Compact first
 (Recommended)** / **Continue**. Use the existing input lifecycle to resolve the
 actual answer. Continue proceeds immediately. Compact first creates a second
 durable wait. Display `next_action.compact_command` as a copyable slash command,

@@ -17,14 +17,14 @@ Claude Code sign-in. It is deliberately not part of the per-PR smoke suite.
    `/make-it-work:implement DEMO-101 --mode tdd` followed by the complete
    contents of `TICKET.md`. The flag forces the full TDD pipeline this
    rehearsal checks; without it this small ticket would likely be assessed
-   Low risk and run Lightweight. Choose **Autonomous**. Confirm the state
+   Low risk and run Lightweight. Choose **Interactive**. Confirm the state
    records `mode: tdd` with `mode_source: user`. Review the saved spec, plan,
    code, regression result, PR review, and final context update. Pass requires
    `canProceed('admin') === true`, the original member/guest tests still
    passing, a completed state file, and no commit or push by the skill.
 
 3. For the failure-and-resume rehearsal, seed a second disposable project and
-   start it the same way, including `--mode tdd`. Choose **Guided** and pause
+   start it the same way, including `--mode tdd`. Choose **Step-by-step** and pause
    at plan approval. Copy `forced-regression.test.js` into that project's
    `test/` directory, then approve the plan and let execution reach the
    regression gate. The copied test is deliberately unrelated to the ticket.
