@@ -203,8 +203,11 @@ to old reports, blocked report writes, or report-only paths without generation.
 Use the template's report link and instruction to follow its resolved Refresh
 command as the default. Save that link before final snapshots; generating the
 report afterward does not require another strategy edit. Never add an
-unfinished invocation such as `node <make-it-work>/...` to the saved strategy
-or call it the actual command in the handoff. If copying a command instead,
+invocation containing an unresolved plugin-directory or repository-root token
+to the saved strategy or call it the actual command in the handoff. The existing
+strategy check and pointer command reject these unfinished refresh invocations;
+repair the candidate before continuing, without changing the user’s source/tests.
+If copying a command instead,
 copy the generator's resolved output exactly and complete the required semantic
 reassessment/final snapshots after any strategy edit. In the handoff, either
 link the report and name its Refresh command or give the actual runnable command.

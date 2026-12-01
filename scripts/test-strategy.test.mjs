@@ -81,3 +81,32 @@ test('post-pointer evidence includes assertions and mapped docs, and never treat
   assert.equal(escaped.complete, false);
   assert.equal(escaped.files.find((file) => file.file === '../outside.md').status, 'unavailable');
 });
+
+test('saved Test Map rejects unfinished refresh commands even beside a valid report link', async t => {
+  const report = '[Test map report](../../testing/TEST-MAP.md): use its resolved Refresh command.';
+  for (const command of [
+    'node <make-it-work>/scripts/test-map-report.mjs --root . --write',
+    'node "<plugin>/scripts/test-map-report.mjs" --root . --write',
+    'node /resolved/scripts/test-map-report.mjs --root "<repo-root>" --write',
+  ]) {
+    const candidate = strategy + report + '\n`' + command + '`\n';
+    assert.match(validateStrategy(candidate).errors.join('\n'), /Unfinished Test Map refresh command/);
+    const root = await mkdtemp(path.join(os.tmpdir(), 'unfinished-refresh-'));
+    t.after(() => rm(root, { recursive: true, force: true }));
+    await mkdir(path.join(root, '.claude/skills/test-strategy'), { recursive: true });
+    const saved = path.join(root, '.claude/skills/test-strategy/SKILL.md');
+    await writeFile(saved, candidate);
+    const original = '# Project\n\n## Skills Reference\n\nKeep this unchanged.\n';
+    await writeFile(path.join(root, 'CLAUDE.md'), original);
+    await assert.rejects(updateStrategyPointer(root), /Unfinished Test Map refresh command/);
+    assert.equal(await readFile(path.join(root, 'CLAUDE.md'), 'utf8'), original);
+    assert.equal(await readFile(saved, 'utf8'), candidate, 'Validation must not repair project artifacts automatically');
+  }
+  for (const content of [
+    report,
+    "`node '/resolved plugin/scripts/test-map-report.mjs' --root . --write`",
+    '[Generator](</resolved plugin/scripts/test-map-report.mjs>)',
+  ]) assert.equal(validateStrategy(strategy + content).valid, true);
+  assert.equal(validateStrategy(strategy + '\n## Instructions\nExample: `node <plugin>/scripts/test-map-report.mjs`.').valid, true,
+    'The saved Test Map check does not reinterpret unrelated instruction examples');
+});

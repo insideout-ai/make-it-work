@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Support Draft / Ready for review choices in optional delivery, including an Adjust PR readiness question, approval-bound previews and verified GitHub/Bitbucket creation. Preserve existing PR readiness and historical delivery plans.
 
+### Fixed
+
+- Reject unfinished refresh commands in saved test strategies before pointer registration; retain report links and resolved commands.
+
 ## [5.19.4] — 2026-12-01
 
 ### Changed
