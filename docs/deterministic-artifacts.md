@@ -169,7 +169,7 @@ ledger-only `verification_summary`. Pending/missing acceptance evidence, partial
 or unknown delivery review, pending browser checks, absent automated gates,
 open review nits and known unrelated regressions prevent the qualified
 `Recorded checks complete` headline. These facts remain separate from workflow
-completion, Guided approval and release readiness. Existing package hashes and
+completion, Step-by-step approval and release readiness. Existing package hashes and
 legacy Markdown are preserved on check; a rebuild uses the new format and normal
 approval binding. See the [verification contract](../skills/implement/references/verification.md).
 

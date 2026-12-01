@@ -1,3 +1,4 @@
+import { autonomyLabel } from './autonomy-labels.mjs';
 import path from 'node:path';
 import { readFile, realpath, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -36,8 +37,11 @@ export function auditMessage(outcome) {
   if (waiver) return `You waived manual checks for ${waiver[1]}. Acceptance remains unverified. Reason: ${waiver[2]}`;
   const mode = clean.match(/^Implementation mode: (lightweight|tdd) \((low|medium|high) risk, (user|assessed)\) — (.+)$/);
   if (mode) return `${mode[3] === 'user' ? 'You selected' : 'Risk assessment selected'} ${mode[1] === 'tdd' ? 'TDD' : 'Lightweight'} (${mode[2]} risk). ${mode[4]}`;
-  const startup = clean.match(/^New (guided|autonomous|autopilot) run; (.+)$/);
-  if (startup) return `Started in ${{ guided: 'Guided', autonomous: 'Autonomous', autopilot: 'Autopilot' }[startup[1]]} mode. ${startup[2].replace('; Decision: Refinement worker enabled; source: user; via: flag; scope: local Autopilot refinement', '. You enabled the refinement worker for local Autopilot refinement.')}`;
+  const startup = clean.match(/^New (guided|autonomous|autopilot|Step-by-step|Interactive) run; (.+)$/i);
+  if (startup) return `Started in ${autonomyLabel(startup[1].toLowerCase())} mode. ${startup[2].replace('; Decision: Refinement worker enabled; source: user; via: flag; scope: local Autopilot refinement', '. You enabled the refinement worker for local Autopilot refinement.')}`;
+  if (/^(?:Decision: Autonomy |Autonomy applied at phase boundary:|Queued autonomy )/.test(clean)) {
+    return clean.replace(/^Decision: /, '').replace(/\b(guided|autonomous|autopilot)\b/g, autonomyLabel);
+  }
   const translated = (/^(Decision: |Input )/.test(clean) ? clean.replace(/; source: (user|autopilot|policy|pm); via: (question|chat|flag|policy|slack)(?=$| Autonomy applied at phase boundary:)/g,
     (_match, source) => source === 'autopilot' ? ' (Autopilot default)' : source === 'policy' ? ' (Policy default)' : source === 'pm' ? ' (Product Manager reply)' : '') : clean)
     .replace(/^Activity: /, '').replace(/^Decision: /, '');

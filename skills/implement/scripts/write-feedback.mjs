@@ -44,6 +44,8 @@ const WORKFLOW_TERMS = new Set([
   // still be paraphrased. Do not generalize to prefixes or numbered wildcards.
   'pending-input', 'approval-time', 'cycle-3', 'future-dated', 'full-suite',
   'fix-round', 'workflow-event',
+  'not-run', 'self-review', 'per-step', 'make-it-work', 'read-only',
+  'pre-existing', 'display-only', 'test-map',
 ]);
 const ADAPTIVE_MODES = new Set(['none', 'lightweight', 'tdd']);
 const ADAPTIVE_RISKS = new Set(['none', 'low', 'medium', 'high']);

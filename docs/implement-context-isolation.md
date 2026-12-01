@@ -33,7 +33,7 @@ smoke, critical and change-specific evals on its final committed source. This is
 not the current release policy: only smoke is a required model-evaluation tier;
 other tiers and focused model cases are on-demand only. See the current
 [release checklist](eval-release-checklist.md). That historical plan included
-Guided/Autopilot, legacy resume, fix planning and full feedback coverage, with
+Step-by-step/Autopilot, legacy resume, fix planning and full feedback coverage, with
 scoped results and unresolved failures recorded in the PR and local release
 record. A version bump does not authorize merging, publishing a release or
 changing a directory submission.
@@ -85,7 +85,7 @@ No execution placement or delegation is changed by extraction.
 ## Targeted compaction and context loading
 
 New Implement runs save a once-per-run manual compaction boundary before initial
-Write Tests. Guided and Autonomous offer Compact first / Continue after accepted
+Write Tests. Step-by-step and Interactive offer Compact first / Continue after accepted
 plan publication; Autopilot records a skip and continues. The recovery record and
 saved pending input preserve continuation, not proof that `/compact` was executed.
 Existing unmarked runs retain their behavior. See the
