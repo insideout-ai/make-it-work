@@ -484,7 +484,16 @@ test('WF-026 full delivery commits the enforced review result including a cancel
   git(f.root, 'update-ref', 'refs/remotes/origin/main', 'main');
   const bin = path.join(f.root, '.git/fixture-bin'); await mkdir(bin);
   const gh = path.join(bin, 'gh');
-  await writeFile(gh, '#!/bin/sh\nif [ "$1" = "--version" ] || [ "$1" = "auth" ]; then exit 0; fi\nif [ "$2" = "list" ]; then echo "[]"; else echo "https://github.com/example/service/pull/1"; fi\n');
+  await writeFile(gh, `#!${process.execPath}
+const fs = require('node:fs');
+const path = require('node:path');
+const args = process.argv.slice(2);
+if (args[0] === '--version' || args[0] === 'auth') process.exit(0);
+const file = path.join(__dirname, 'pr.json');
+const pr = { number: 1, url: 'https://github.com/example/service/pull/1', isDraft: false };
+if (args[1] === 'list') console.log(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '[]');
+else { fs.writeFileSync(file, JSON.stringify([pr])); console.log(pr.url); }
+`);
   await chmod(gh, 0o755);
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
   const prepared = invoke(deliveryCli, 'prepare', [], env);
