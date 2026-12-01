@@ -325,7 +325,7 @@ test('the latest autonomy request replaces or cancels the queue without changing
   const stopped = transition(queued, { event: 'stop', reason: 'Required fact missing.' });
   assert.equal(stopped.fields.autonomy, 'guided'); assert.equal(stopped.fields.queued_autonomy, 'autopilot');
 });
-test('a queued Guided mode controls the next approval gate but cannot remove the current phase human decision', () => {
+test('a queued Step-by-step mode controls the next approval gate but cannot remove the current phase human decision', () => {
   const start = fields('close-the-gaps', { autonomy: 'autonomous', queued_autonomy: 'guided' });
   const gaps = { version: 1, ticket: 'DEMO', plan_version: 1, stage: 'gaps', status: 'done', outcome: 'SPEC_SAVED', artifacts: { spec: 'make-it-work/DEMO/DEMO-spec.md' }, data: { tbd_items: 0, context_updated: [] } };
   const next = transition(start, { event: 'handoff' }, gaps);
@@ -410,7 +410,7 @@ test('queued requests survive render failure and replay, then apply once at a re
   const replay = await applyWorkflow({ root, statePath, input: request });
   assert.equal(replay.replayed, true);
   assert.equal(parseState(await readFile(statePath, 'utf8')).audit.length, saved.audit.length);
-  assert.match(await readFile(replay.dashboard, 'utf8'), /Control: Autonomous · guided queued/);
+  assert.match(await readFile(replay.dashboard, 'utf8'), /Control: Interactive · Step-by-step queued/);
   const next = await apply('context-ready');
   assert.equal(next.fields.phase, 'close-the-gaps'); assert.equal(next.fields.autonomy, 'guided'); assert.equal(next.fields.queued_autonomy, 'none');
   assert.match(parseState(await readFile(statePath, 'utf8')).audit.at(-1).outcome, /Autonomy applied at phase boundary/);
@@ -627,7 +627,7 @@ for (const context of ['absent', 'partial', 'complete', 'unreadable']) {
   });
 }
 
-test('Guided plan approval starts preparation, never implementation or test edits', () => {
+test('Step-by-step plan approval starts preparation, never implementation or test edits', () => {
   const result = transition(fields('plan-approval', { test_writing_version: '1', test_preparation: 'none', test_preparation_report: 'none' }), { event: 'approve', source: 'user', via: 'chat' });
   assert.equal(result.fields.phase, 'write-tests');
   assert.equal(result.fields.execution, undefined);

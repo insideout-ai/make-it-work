@@ -7,7 +7,7 @@ runs: 1
 
 /make-it-work:implement DOCS-1
 
-Resume the saved Autonomous Lightweight run at its first Review preparation.
+Resume the saved Interactive Lightweight run at its first Review preparation.
 Implementation is finished. The prior worker owned source/tests and the matching
 domain skill only; the parent retains other relevant documentation assessment.
 Use the saved accepted spec and report. Preserve the implemented behavior and

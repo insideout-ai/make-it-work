@@ -57,7 +57,7 @@ omit entire repositories; it does not remove earlier branch commits.
    Full-tree evidence remains full-tree evidence. Consider dependency omissions
    and cross-repository compatibility; actual known correctness failures follow
    existing rules. Missing candidate-specific evidence is advisory and adds no
-   universal test rerun or new approval gate. Guided/Autonomous may use optional
+   universal test rerun or new approval gate. Step-by-step/Interactive may use optional
    Continue / Adjust consultation for material uncertainty and reuse unchanged
    answers; Autopilot discloses assumptions within existing authorization.
 6. Return to Deliver this exact plan / Adjust delivery scope / Stop. Deliver

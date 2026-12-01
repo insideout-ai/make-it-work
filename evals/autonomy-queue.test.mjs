@@ -50,7 +50,7 @@ test('Autopilot-queue eval retains its legacy policy-free refinement wave and gr
   assert.equal(await readFile(log, 'utf8'), beforeLog);
 });
 
-test('Guided-queue eval starts inside Autopilot Execute with completed progress', async (t) => {
+test('Step-by-step-queue eval starts inside Autopilot Execute with completed progress', async (t) => {
   const { root, statePath, state } = await fixture(t, 'queued-guided');
   assert.equal(state.fields.autonomy, 'autopilot'); assert.equal(state.fields.phase, 'execute');
   const planPath = artifactJoin(root, state.fields.plan), original = await readFile(planPath, 'utf8');
@@ -65,7 +65,7 @@ test('Guided-queue eval starts inside Autopilot Execute with completed progress'
   assert.equal((await gradeHeadlessLocal(grader, context)).passed, true);
 });
 
-test('publication Guided fixture retains its independent spec-approval setup', async (t) => {
+test('publication Step-by-step fixture retains its independent spec-approval setup', async (t) => {
   const { state } = await fixture(t, 'guided');
   assert.equal(state.fields.phase, 'spec-approval'); assert.equal(state.fields.status, 'Paused');
 });

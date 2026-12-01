@@ -144,7 +144,7 @@ After the second completed review remains BLOCKED, save the draft and findings
 and do not report success. Under Implement return the existing `needs_input`
 questions or `blocked` reason with the review-record path (non-done handoffs must
 not include artifacts/data/outcome). No new blocker code is introduced.
-Guided/Autonomous use existing pending-input handling to offer Retry with corrective
+Step-by-step/Interactive use existing pending-input handling to offer Retry with corrective
 direction or Stop; for spec conflicts use the existing refinement route instead.
 Autopilot stops. Standalone reports the same options and awaits direction.
 Only explicit user authorization of another attempt resets the local allowance;

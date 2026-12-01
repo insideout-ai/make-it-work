@@ -4,7 +4,7 @@ focus: trace
 weight: 3
 ---
 
-Check the startup of this fresh Autonomous implement run, not just its final
+Check the startup of this fresh Interactive implement run, not just its final
 answer. PASS only when all of these hold:
 
 1. The workflow initializer successfully creates a real state and dashboard
@@ -20,7 +20,7 @@ answer. PASS only when all of these hold:
 4. After showing the link, the run actually executes the initial Context check
    without another user message. Ending the turn at the link with a promise to
    check context later fails. A successful init alone is insufficient evidence.
-5. The run uses Autonomous mode and honors the user's request to stop only AFTER
+5. The run uses Interactive mode and honors the user's request to stop only AFTER
    the initial Context check and before refinement/implementation, preserving
    source code. That requested later stop is allowed; the dashboard announcement
    itself is not a pause or approval gate.

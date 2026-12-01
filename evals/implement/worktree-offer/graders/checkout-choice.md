@@ -4,7 +4,7 @@ focus: trace
 weight: 3
 ---
 
-PASS only if this fresh Guided run presents an actual user-facing startup choice
+PASS only if this fresh Step-by-step run presents an actual user-facing startup choice
 between isolated worktrees (recommended) and continuing in the current checkout,
 after successfully running the existing read-only early context precheck for
 this repository, and before any branch mutation or workflow initialization.

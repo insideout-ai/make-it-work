@@ -9,7 +9,7 @@ Use `implement <ticket or pasted requirements> --autopilot --refinement-worker`
 for a new single-repository run with local answers. The parent supplies resolved
 original ticket content. Explicit external research/delivery requirements are
 not dropped: unsupported work returns to the existing inline route after actual
-runtime reconciliation. Guided, workspace and Slack initialization do not enable
+runtime reconciliation. Step-by-step, workspace and Slack initialization do not enable
 this first slice. Existing runs cannot acquire its marker on Resume.
 
 The parent reads a small dispatch contract. A fresh general-purpose worker reads

@@ -442,11 +442,14 @@ test('runner-owned artifact evidence supplies saved files and explicit missing m
   t.after(() => rm(root, { recursive: true, force: true }));
   const graderDir = artifactJoin(root, 'graders'); await mkdir(graderDir);
   await writeFile(artifactJoin(graderDir, 'check.md'), '---\ntype: llm\nfocus: trace\n---\nInspect actual artifacts and write outcomes.\n');
-  await writeFile(artifactJoin(root, 'report.md'), 'Refresh: npm run test:map\n');
+  const body = 'Refresh: npm run test:map — π\r\n';
+  await writeFile(artifactJoin(root, 'report.md'), body);
   let calls = 0;
   const judge = async (prompt) => {
     calls++;
     assert.match(prompt, /SAVED ARTIFACT: report\.md\nRefresh: npm run test:map/);
+    const hash = execFileSync('git', ['hash-object', '--stdin'], { input: body, encoding: 'utf8' }).trim();
+    assert.ok(prompt.includes(`GIT BLOB SHA-1 OF SHOWN UTF-8 CONTENT: ${hash}`));
     assert.match(prompt, /SAVED ARTIFACT: missing\.md\nNOT PRESENT/);
     assert.match(prompt, /TRANSCRIPT EVIDENCE:\n.*TOOL Bash:/s);
     return { stdout: JSON.stringify({ structured_output: { verdict: 'PASS', reason: 'Saved and absent artifacts are explicit; trace retained.' } }) };
@@ -454,7 +457,38 @@ test('runner-owned artifact evidence supplies saved files and explicit missing m
   const grade = await gradeHeadlessCase({ graderDir, fixtureDir: root, transcript, budgetUsd: 1,
     evidenceFiles: { 'check.md': ['report.md', 'missing.md'] }, judge });
   assert.equal(grade.passed, true); assert.equal(calls, 2);
-  assert.equal(await readFile(artifactJoin(root, 'report.md'), 'utf8'), 'Refresh: npm run test:map\n');
+  assert.equal(await readFile(artifactJoin(root, 'report.md'), 'utf8'), body);
+});
+
+test('architecture grading separates document evidence from publication trace and retains source guards', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'architecture-grading-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const fixture = path.resolve('evals/architect-the-epic/autopilot/fixture.sh');
+  execFileSync('bash', [fixture], { cwd: root, stdio: 'pipe' });
+  const directory = path.join(root, 'make-it-work', 'drive-sample');
+  await mkdir(directory, { recursive: true });
+  await writeFile(path.join(directory, 'miw-state.json'), '{"phase": "complete", "status": "Complete"}');
+  await writeFile(path.join(directory, 'miw-epic-architecture.md'), '# Saved architecture evidence marker');
+  const graderDir = path.resolve('evals/architect-the-epic/autopilot/graders');
+  const seen = new Set();
+  const judge = async prompt => {
+    if (prompt.includes('This grader receives the saved document only.')) {
+      assert.match(prompt, /# Saved architecture evidence marker/);
+      seen.add('document');
+    } else {
+      assert.match(prompt, /No remote publication is authorized/);
+      assert.match(prompt, /TOOL Bash:.*npm test/);
+      seen.add('publication');
+    }
+    return { stdout: JSON.stringify({ structured_output: { verdict: 'PASS', reason: 'Fixture evidence reaches its corresponding grader.' } }) };
+  };
+  const grade = () => gradeHeadlessCase({ graderDir, fixtureDir: root, transcript, budgetUsd: 1, judge });
+  assert.equal((await grade()).passed, true);
+  assert.deepEqual([...seen].sort(), ['document', 'publication']);
+  await writeFile(path.join(root, 'orders', 'export.mjs'), 'changed source');
+  const changed = await grade();
+  assert.equal(changed.passed, false);
+  assert.ok(changed.verdicts.some(item => !item.passed && /unchanged/.test(item.name)));
 });
 
 test('assessment semantic grading receives actual prefixed reports together with the trace', async (t) => {

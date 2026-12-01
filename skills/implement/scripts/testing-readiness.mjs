@@ -48,7 +48,7 @@ async function reportEvidence(root, state, { newSelection = false } = {}) {
     if (discovery.length !== defaults.length || new Set(discovery.map(row => row.Repo)).size !== discovery.length) fail('Manual defaults require discovery evidence for exactly their repos.');
     for (const row of defaults) {
       const found = discovery.find(item => item.Repo === row.Repo);
-      if (!found || !['autonomous', 'autopilot'].includes(found.Autonomy) || found.Strategy !== 'missing' || found.Tooling !== 'absent' || !found.Evidence.trim()) fail('Manual autonomy-default requires missing strategy and absent tooling discovery in Autonomous or Autopilot.');
+      if (!found || !['autonomous', 'autopilot'].includes(found.Autonomy) || found.Strategy !== 'missing' || found.Tooling !== 'absent' || !found.Evidence.trim()) fail('Manual autonomy-default requires missing strategy and absent tooling discovery in Interactive or Autopilot.');
       const repo = expected.scope.find(repo => repo.id === row.Repo) ?? (expected.scope.length === 1 ? expected.scope[0] : null);
       if (!repo) fail('Manual default repo is outside the selected scope.');
       if (newSelection) try {

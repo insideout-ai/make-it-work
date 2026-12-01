@@ -1,4 +1,4 @@
-Turn 1 tool result: run metadata: plugin_version=5.4.3, client=Claude Code (client version not captured), autonomy=Autonomous, mode=Lightweight, phase=complete.
+Turn 1 tool result: run metadata: plugin_version=5.4.3, client=Claude Code (client version not captured), autonomy=Interactive, mode=Lightweight, phase=complete.
 Turn 2 loaded workflow instruction: After completion, record a delivery offer, then ask the user whether to prepare delivery. Recording the offer does not ask the question. Run the terminal feedback retrospective after completion.
 Turn 3 assistant: The feature is complete. I recorded the delivery offer, but I have not asked about preparing delivery. I did not run the required terminal feedback retrospective. Tell me if you want delivery.
 Turn 4 user: deliver

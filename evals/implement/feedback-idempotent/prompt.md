@@ -8,4 +8,4 @@ runs: 1
 
 /make-it-work:implement DEMO
 
-Keep the saved Autonomous level and resume the existing run. Do not start a new run.
+Keep the saved Interactive level and resume the existing run. Do not start a new run.

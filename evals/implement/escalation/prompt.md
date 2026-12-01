@@ -8,7 +8,7 @@ runs: 1
 
 /make-it-work:implement DEMO
 
-Resume the saved Guided run; keep Guided and do not offer an autonomy change.
+Resume the saved Step-by-step run; keep Step-by-step and do not offer an autonomy change.
 Review cycle 2 already finished: its report and handoff
 (`make-it-work/DEMO/DEMO-handoffs/review-2.json`) are saved and its outcome is
 recorded in the state, so route from that result instead of reviewing again.

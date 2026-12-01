@@ -1,6 +1,6 @@
 ---
 name: implement
-description: "Orchestrates the make-it-work pipeline for one ticket — context check → close-the-gaps → risk assessment → Lightweight implementation (low risk) or plan-the-work → write-the-tests (fresh worker) → execute (TDD) → review-the-code → final context sync — with saved, resumable workflow state, Guided, Autonomous, and unattended --autopilot modes, Lightweight → TDD escalation, capped fix/replan loops, and local end-of-run workflow feedback. Never commits implementation changes, pushes, opens a PR, or uploads feedback. Use when taking a ticket from request to a reviewed, context-synced implementation in one run."
+description: "Orchestrates the make-it-work pipeline for one ticket — context check → close-the-gaps → risk assessment → Lightweight implementation (low risk) or plan-the-work → write-the-tests (fresh worker) → execute (TDD) → review-the-code → final context sync — with saved, resumable workflow state, Step-by-step, Interactive, and unattended --autopilot modes, Lightweight → TDD escalation, capped fix/replan loops, and local end-of-run workflow feedback. Never commits implementation changes, pushes, opens a PR, or uploads feedback. Use when taking a ticket from request to a reviewed, context-synced implementation in one run."
 disable-model-invocation: true
 hooks:
   PostToolUse:
@@ -24,6 +24,8 @@ hooks:
 
 # Implement
 
+Display modes as **Step-by-step / Interactive / Autopilot**. Their saved IDs remain `guided` / `autonomous` / `autopilot` for helper calls, policies and Resume. Accept Guided and Autonomous as chat aliases, and use the current names in user-facing responses. Existing gates and permissions are unchanged.
+
 For generated files under `make-it-work/`, follow the [artifact naming, Git protection, usage and timing contract](../../docs/artifact-observability.md). Use helper-returned paths; new runs use `miw-` filenames and existing runs retain their saved convention. Before manually writing a new Markdown/JSON artifact, resolve its actual output with `node "<base>/../../scripts/artifact-output.mjs" resolve --root <project-root> --directory <artifact-directory-relative-to-project> --name <logical-filename>` and write/link the returned `file`/`relative`. Literal filenames below identify logical roles; do not bypass this resolver by writing those examples directly.
 
 Take one ticket through context check, refinement, risk assessment, the selected
@@ -46,7 +48,7 @@ Before any startup action, read and follow the complete
 These preserve usage/flags, early context precheck, workspace/branch consent,
 autonomy selection, publication consent, existing-run detection, resume hashes,
 and legacy handling. After resolving existing runs and completing the read-only
-early context precheck, fresh Guided/Autonomous runs offer **Use isolated
+early context precheck, fresh Step-by-step/Interactive runs offer **Use isolated
 worktree (Recommended)** first, then name the actual current-checkout action:
 **Create branch in current checkout** on base, or **Use current branch: <branch>**
 on a suitable feature branch. Reuse explicit checkout choices; offer optional
@@ -73,7 +75,7 @@ The state file is authoritative. Keep existing run markers unchanged. Read
 lacks the controller contract or its documented migration needs the old defaults;
 do not load the legacy template on an ordinary new run.
 
-For new runs at the first accepted TDD plan, follow [compaction](references/compaction.md) before authorizing or dispatching Write Tests. Guided and Autonomous offer a saved manual compaction checkpoint; Autopilot continues without asking.
+For new runs at the first accepted TDD plan, follow [compaction](references/compaction.md) before authorizing or dispatching Write Tests. Step-by-step and Interactive offer a saved manual compaction checkpoint; Autopilot continues without asking.
 
 ## Execute the saved phase
 
@@ -113,7 +115,7 @@ and returned-result evidence before resuming or redispatching interrupted work.
 
 A clean review precedes final sync and packaging. Recheck coverage after final
 documentation changes; changed delivery scope follows the existing review route.
-Guided package approval and separate delivery authorization remain mandatory.
+Step-by-step package approval and separate delivery authorization remain mandatory.
 Run the eligible feedback procedure at its terminal checkpoint, preserve the
 bounded collection/repair rules, and read the complete current saved feedback
 report in the parent before presentation. Do not move feedback earlier, reopen

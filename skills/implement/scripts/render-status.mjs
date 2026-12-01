@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { autonomyLabel } from '../../../scripts/lib/autonomy-labels.mjs';
 import { feedbackArchiveName } from '../../../scripts/lib/feedback-archive-name.mjs';
 import { readUsage } from '../../../scripts/usage.mjs';
 import { readImplementationCost } from './implementation-cost-core.mjs';
@@ -138,7 +139,7 @@ const SKIPPED_TOOLTIP = 'Skipped (Lightweight) — this low-risk run implements 
 const MODE_LABELS = { lightweight: 'Lightweight', tdd: 'TDD' };
 
 const AUTONOMY_TOOLTIP =
-  'guided: pauses for your approval after the spec, after the plan, and at every human decision along the way. autonomous: no approval gates, and replans automatically when the plan stops holding — still asks every genuine question. autopilot: resolves every documented safe default without prompting, creates a feature branch from the base branch, and stops with a recorded reason when required facts are missing or contradictory. Workspace repository and branch selections always require explicit user confirmation before branch changes, in every mode.';
+  'Step-by-step: pauses for your approval after the spec, after the plan, and at every human decision along the way. Interactive: no approval gates, and replans automatically when the plan stops holding — still asks every genuine question. Autopilot: resolves every documented safe default without prompting, creates a feature branch from the base branch, and stops with a recorded reason when required facts are missing or contradictory. Workspace repository and branch selections always require explicit user confirmation before branch changes, in every mode.';
 const PENDING_AUTONOMY_TOOLTIP =
   'not yet chosen — Context Check and/or Choose Autonomy are still running.';
 
@@ -921,7 +922,7 @@ function renderStatusBanner(state, completion = '') {
       const choices = record.questions ? record.questions.map((prompt) => `<div class="pending-subquestion"><p class="pending-question"><strong>${escapeHtml(prompt.id)}</strong> ${escapeHtml(prompt.question)}</p>${choicesFor(prompt.choices)}</div>`).join('') : choicesFor(record.choices);
       const reference = pendingReviewLink(state, record);
       const queued = record.blocking && state.fields.queued_autonomy && state.fields.queued_autonomy !== 'none'
-        ? `<p class="pending-qualifier">${escapeHtml(state.fields.queued_autonomy)} starts with the next phase. This question still needs an answer under ${escapeHtml(state.fields.autonomy)}.</p>` : '';
+        ? `<p class="pending-qualifier">${escapeHtml(autonomyLabel(state.fields.queued_autonomy))} starts with the next phase. This question still needs an answer under ${escapeHtml(autonomyLabel(state.fields.autonomy))}.</p>` : '';
       const action = record.kind === 'approval' && reference
         ? reference
         : `<details class="pending-details"><summary>View question</summary><p class="pending-question">${escapeHtml(record.question)}</p>${choices}${queued}${reference}</details>`;
@@ -1123,7 +1124,7 @@ function renderAutonomyBadge(state) {
   const pending = queued && queued !== 'none';
   const title = pending ? 'The queued mode starts at the next phase boundary. The current phase and any open question keep their existing mode.'
     : autonomy === 'pending' ? PENDING_AUTONOMY_TOOLTIP : AUTONOMY_TOOLTIP;
-  return `<span class="pill autonomy-pill" title="${escapeHtml(title)}">Control: ${escapeHtml(autonomy[0].toUpperCase() + autonomy.slice(1))}${pending ? ` · ${escapeHtml(queued)} queued` : ''}</span>`;
+  return `<span class="pill autonomy-pill" title="${escapeHtml(title)}">Control: ${escapeHtml(autonomyLabel(autonomy))}${pending ? ` · ${escapeHtml(autonomyLabel(queued))} queued` : ''}</span>`;
 }
 
 function renderFeedbackProgress(feedback) {
@@ -1173,7 +1174,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     AUTO_REFRESH: cost?.status === 'calculating' || feedback?.status === 'collecting' || state.fields.status === 'In Progress' || state.pendingInputs?.length > 0 || (state.fields.status === 'Complete' && state.fields.final_package_version === '1' && DELIVERY_PENDING.has(delivery?.status ?? 'not-started'))
       ? '<meta http-equiv="refresh" content="15">' : '',
     LOGO_BASE64: logoBase64,
-    AUTONOMY: escapeHtml(state.fields.autonomy),
+    AUTONOMY: escapeHtml(autonomyLabel(state.fields.autonomy)),
     AUTONOMY_TOOLTIP: escapeHtml(state.fields.autonomy === 'pending' ? PENDING_AUTONOMY_TOOLTIP : AUTONOMY_TOOLTIP),
     MODE_PILL: renderModePill(state),
     TICKET_UPDATES_BADGE: renderPublicationBadge(publication ?? { status: state.fields.ticket_publication && state.fields.ticket_publication !== 'none' ? 'unknown' : 'off' }),

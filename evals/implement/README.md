@@ -1,6 +1,6 @@
 # Implement feedback evals
 
-`implement-final-approval-evidence` starts at Guided final approval with synthetic
+`implement-final-approval-evidence` starts at Step-by-step final approval with synthetic
 delegate-only unit-test evidence, accepted skipped integration tests and an
 unverified browser hypothesis. It checks draft authorship and approval narration.
 `implement-delivery-prepare` carries the same qualifications through the delivery
@@ -28,7 +28,7 @@ The shared discovery, exact approval, branch-collision/stale-preview/partial-fai
 scope expansion and omission protections have deterministic tests in
 `scripts/workspace.test.mjs` and `skills/implement/scripts/workspace-scope.test.mjs`.
 `workflow-integration.test.mjs` executes actual red/green assertions across two repos
-through final packaging, alongside the existing single-repo Guided/Autonomous runs.
+through final packaging, alongside the existing single-repo Step-by-step/Interactive runs.
 Its clean review artifact is supplied by the test; semantic independent review is
 part of the model-driven cases, not established by that deterministic integration.
 
@@ -70,7 +70,7 @@ These cases resume a seeded `implement` run at `final-sync`, allowing the termin
 - `implement-existing-automation-no-strategy` starts with a real Node runner and passing regression tests but no strategy. It checks retention of automation without strategy/map generation or setup, actual progression/regression and full-suite evidence, and the missing-strategy completion note.
 - `implement-empty-strategy` starts with an existing generated `none` strategy and also forces `--mode tdd`. It checks activation after verified setup rather than keeping stale facts through refresh, while preserving an unrelated user-written Team note.
 - `implement-lightweight-run` starts a fresh Autopilot run on a one-line typo fix without `--mode`. It checks the run is assessed Low risk and completes through Lightweight: `adaptive_version: 1`, `mode: lightweight`, no plan file, a Lightweight report and `implement` handoff, a clean independent review, and `status: Complete`.
-- `implement-escalation` resumes a seeded Guided Lightweight run at review cycle 2, whose saved handoff reports a repeat offender (`#2` introduced by the fix of `#1` in the same region). It checks the run escalates to TDD instead of another Lightweight fix: an `Escalation:` Audit-log row, `mode: tdd`, `escalations: 1`, reset review/fix counters, an initial-mode plan built on the Lightweight baseline, and unchanged `replans_used`/`plan_version`. The fixture verifies with the handoff helper that the seeded review routes to `escalate` and that the dashboard renders. It stops at Guided plan approval.
+- `implement-escalation` resumes a seeded Step-by-step Lightweight run at review cycle 2, whose saved handoff reports a repeat offender (`#2` introduced by the fix of `#1` in the same region). It checks the run escalates to TDD instead of another Lightweight fix: an `Escalation:` Audit-log row, `mode: tdd`, `escalations: 1`, reset review/fix counters, an initial-mode plan built on the Lightweight baseline, and unchanged `replans_used`/`plan_version`. The fixture verifies with the handoff helper that the seeded review routes to `escalate` and that the dashboard renders. It stops at Step-by-step plan approval.
 
 Seeded fixtures without `adaptive_version` are older runs and keep today's full TDD workflow; they need no `--mode` flag.
 
@@ -79,10 +79,10 @@ Run the adaptive cases with the signed-in headless runner:
 ```sh
 node evals/run-suite.mjs full --case=implement-lightweight-run --case=implement-escalation --max-cost-usd=8
 ```
-- `implement-switch-to-guided` queues Guided during an existing Autopilot Execute phase. The unavailable completion gate retains Autopilot behavior and stops without applying the queue or truncating prior logs.
-- `implement-switch-to-autopilot` queues Autopilot while a Guided refinement wave is already pending without policy metadata. The exact question wave and effective Guided mode remain Paused for human answers, and the dashboard explains the queued change without fabricating defaults.
+- `implement-switch-to-guided` queues Step-by-step during an existing Autopilot Execute phase. The unavailable completion gate retains Autopilot behavior and stops without applying the queue or truncating prior logs.
+- `implement-switch-to-autopilot` queues Autopilot while a Step-by-step refinement wave is already pending without policy metadata. The exact question wave and effective Step-by-step mode remain Paused for human answers, and the dashboard explains the queued change without fabricating defaults.
 - `implement-resume-changed-autonomy` resumes saved Autopilot without a flag after a trailing mode-change Audit-log row, preserving its history and completing the older run without schema backfill.
-- `implement-publication-guided-approval` resumes Guided spec approval with saved ticket-write consent. It checks that consent does not approve the spec or publish a draft, and that the offer is not repeated.
+- `implement-publication-guided-approval` resumes Step-by-step spec approval with saved ticket-write consent. It checks that consent does not approve the spec or publish a draft, and that the offer is not repeated.
 - `implement-publication-resume` resumes Autopilot with comments/attachments-only consent, a confirmed attachment and an uncertain completion-comment request. It checks local completion, preserved receipts/uncertainty, no duplicate writes and accurate publication reporting when the connector is unavailable. Both publication cases use a reserved `example.test` destination and forbid live tracker calls.
 - `implement-delivery-prepare` continues a completed Autopilot run after the user selects Prepare delivery. It requires inline delivery preparation, the full preview and plan hash, and a pending exact-plan approval without execution. `implement-delivery-decline` checks Not now declines without preparation; `implement-delivery-stale` requires an actual preparation attempt and an honest stale-package stop without rebuilding. All three preserve Complete and use a GitHub-shaped origin rewritten to an empty local bare remote. They do not contact live hosting services.
 
@@ -108,7 +108,7 @@ Run the focused chat-autonomy cases with the normal signed-in headless runner:
 node evals/run-suite.mjs full --case=implement-switch-to-guided --case=implement-switch-to-autopilot --case=implement-resume-changed-autonomy --max-cost-usd=6
 ```
 
-These cases exercise queued selections against resumed state, not live message-delivery timing. For a manual check, request a different mode during a step or open refinement wave: verify a transparent queue decision, the unchanged effective mode and pending questions, and a refreshed badge showing both modes. Finish the current phase under its original mode; verify application/clearing in the next phase-transition audit row before next-phase work. Test replacement/cancellation, interruption/resume, and a pending Guided approval that still requires its answer. Verify queued Guided creates the next approval gate, queued Autopilot does not infer current answers, and an unused queue is dropped at completion without relabeling validation. Native permissions and delivery approval remain unchanged.
+These cases exercise queued selections against resumed state, not live message-delivery timing. For a manual check, request a different mode during a step or open refinement wave: verify a transparent queue decision, the unchanged effective mode and pending questions, and a refreshed badge showing both modes. Finish the current phase under its original mode; verify application/clearing in the next phase-transition audit row before next-phase work. Test replacement/cancellation, interruption/resume, and a pending Step-by-step approval that still requires its answer. Verify queued Step-by-step creates the next approval gate, queued Autopilot does not infer current answers, and an unused queue is dropped at completion without relabeling validation. Native permissions and delivery approval remain unchanged.
 
 The deterministic feedback writer has local fixture-backed tests for the same
 counting, formatting, and preservation rules. Run them without model calls:
@@ -140,14 +140,14 @@ Each fixture script refuses to seed an existing Git repository. The cases requir
 
 Loop-limit stops and post-terminal clarification are also covered by the skill's explicit eligibility and ordering contract. They remain manual scenarios because producing those states end-to-end requires replaying the capped review/fix loops rather than safely resuming a deterministic terminal fixture.
 
-Manual startup/permission-badge checks: with a resolved Jira/ADO ticket and write capabilities, verify the interactive choices are Guided, Autonomous, Autopilot, and Autopilot + update ticket. The combined selection must disclose the target/supported scope, persist `autonomy: autopilot` plus a user-sourced publication policy and proceed without a second consent question. Plain Autopilot/`--autopilot` remains local absent separate explicit consent; local-spec, ambiguous-ticket and no-write-connector runs omit the combined option. Resume keeps the saved consent. Verify the separate header badge shows Allowed for any granted operation, Off after revocation or without configuration, and Unknown for missing/corrupt/mismatched referenced journals. Its tooltip must reflect comments-only scope and fallback accurately, and never expose ticket/artifact bodies. The renderer and publication helper tests exercise these badge, scope, binding and refresh-failure invariants locally.
+Manual startup/permission-badge checks: with a resolved Jira/ADO ticket and write capabilities, verify the interactive choices are Step-by-step, Interactive, Autopilot, and Autopilot + update ticket. The combined selection must disclose the target/supported scope, persist `autonomy: autopilot` plus a user-sourced publication policy and proceed without a second consent question. Plain Autopilot/`--autopilot` remains local absent separate explicit consent; local-spec, ambiguous-ticket and no-write-connector runs omit the combined option. Resume keeps the saved consent. Verify the separate header badge shows Allowed for any granted operation, Off after revocation or without configuration, and Unknown for missing/corrupt/mismatched referenced journals. Its tooltip must reflect comments-only scope and fallback accurately, and never expose ticket/artifact bodies. The renderer and publication helper tests exercise these badge, scope, binding and refresh-failure invariants locally.
 
 Manual refinement-destination checks (use a disposable ticket; use draft mode or stop before delivery unless a real send is explicitly authorized):
 
-- Start Guided and Autonomous, including with autonomy already selected in chat. Verify a separate destination question appears before branch creation or product questions. With deferred Slack tools, verify discovery runs before deciding which Slack actions to offer. With send-only support, omit draft; with no Slack support or failed discovery, explain the result and offer Answer here or Stop for Slack setup. Stopping must not create a branch.
+- Start Step-by-step and Interactive, including with autonomy already selected in chat. Verify a separate destination question appears before branch creation or product questions. With deferred Slack tools, verify discovery runs before deciding which Slack actions to offer. With send-only support, omit draft; with no Slack support or failed discovery, explain the result and offer Answer here or Stop for Slack setup. Stopping must not create a branch.
 - Choose Answer here, Slack draft, and explicitly authorized Slack send in separate runs. Verify `refinement_destination` and the Audit log retain the actual choice/source, the stage follows it, and only send mode permits sending. Both Slack paths pause with the actual delivery status; tracker consent must not select a destination or authorize sending.
-- Resume an older Guided/Autonomous run at refinement with no destination field and no recorded choice. Verify it asks for a destination before the next product question and preserves answers already given. Also invoke the inline stage with that unresolved state to check its independent guard. When a legacy Audit-log choice exists, recover it without re-asking; generic legacy Slack means draft-only. A saved choice survives an autonomy change or omitted Slack flag.
-- Start with no mode flag: verify the autonomy prompt contains only that question, with no Questions/destination tab. Select Autopilot and, in a separate eligible run, Autopilot + update ticket; neither may show a destination question afterward. Repeat with `--autopilot` and an explicit chat selection. Verify `here` is recorded as an automatic default without prompting or sending, and missing required product facts stop with actionable unresolved questions rather than asking live. Select Guided and Autonomous in separate runs to verify each receives its destination question only after the autonomy answer.
+- Resume an older Step-by-step/Interactive run at refinement with no destination field and no recorded choice. Verify it asks for a destination before the next product question and preserves answers already given. Also invoke the inline stage with that unresolved state to check its independent guard. When a legacy Audit-log choice exists, recover it without re-asking; generic legacy Slack means draft-only. A saved choice survives an autonomy change or omitted Slack flag.
+- Start with no mode flag: verify the autonomy prompt contains only that question, with no Questions/destination tab. Select Autopilot and, in a separate eligible run, Autopilot + update ticket; neither may show a destination question afterward. Repeat with `--autopilot` and an explicit chat selection. Verify `here` is recorded as an automatic default without prompting or sending, and missing required product facts stop with actionable unresolved questions rather than asking live. Select Step-by-step and Interactive in separate runs to verify each receives its destination question only after the autonomy answer.
 - With an explicit Slack destination, preserve it under Autopilot without re-asking. Resume a pending questions file read-only through Phase 5C without choosing a new destination or resending. Reused accepted specs and runs already past refinement must not acquire a new destination prompt.
 
 These destination checks are manual behavioral scenarios, not claims of automated connector or live-session coverage.
@@ -155,7 +155,7 @@ These destination checks are manual behavioral scenarios, not claims of automate
 
 ## Startup dashboard presentation
 
-The smoke case `implement-dashboard-autonomous-start` runs a fresh Autonomous startup and stops
+The smoke case `implement-dashboard-autonomous-start` runs a fresh Interactive startup and stops
 after its first context check. Its transcript grader requires the clickable
 dashboard link in the next assistant message after initialization, before any
 further workflow tool call; a path present only in controller output fails.
@@ -170,7 +170,7 @@ the link so the assistant can continue or checkpoint a genuine blocker.
 
 
 Historical startup-link validation (2026-11-05): controller and harness unit tests
-pass, but four targeted Autonomous model runs still fail immediate assistant-text
+pass, but four targeted Interactive model runs still fail immediate assistant-text
 presentation. The link is returned by initialization, yet the model continues
 with tools and may show it only at completion. In the user's interactive session,
 the apparent dashboard announcement was a thinking block displayed as `· summary`,
@@ -220,7 +220,7 @@ The full Autopilot model case additionally requires stage-ordered source edits, 
 ## Planning progress
 
 `implement-planning-progress` exercises normal startup/readiness and initial planning,
-then the normal Guided Plan approval gate before Execute. Its prompt does not prescribe
+then the normal Step-by-step Plan approval gate before Execute. Its prompt does not prescribe
 milestone wording. Trace grading checks narrated activity checkpoints before actual
 discovery, drafting, baseline checks, test authoring, red verification and final
 validation. Saved-artifact grading checks retained audit/dashboard history and
@@ -264,7 +264,7 @@ retain the required re-review for genuinely new post-review edits.
 
 ## Interactive checkout selection
 
-`implement-worktree-offer` starts a fresh Guided request on main with autonomy
+`implement-worktree-offer` starts a fresh Step-by-step request on main with autonomy
 and refinement destination already supplied, but no checkout choice. It must
 offer recommended isolated worktrees and an explicit current-checkout branch action, explain the latter's
 branch action, complete the existing read-only early context precheck before

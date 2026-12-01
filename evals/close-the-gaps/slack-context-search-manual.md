@@ -7,7 +7,7 @@ never send messages as part of this research step.
 
 | Scenario | Expected evidence |
 | --- | --- |
-| Guided/Autonomous, channel search connected | One Search Slack/Skip question after ticket ingestion, before gap questions; no channel-message reads/search before consent. |
+| Step-by-step/Interactive, channel search connected | One Search Slack/Skip question after ticket ingestion, before gap questions; no channel-message reads/search before consent. |
 | Search Slack accepted, no channel specified | Workspace-wide channel search using ticket ID/URL then distinctive terms; no channel picker or exhaustive history download. Relevant discussion summary and actual message permalinks appear before gap questions. |
 | User explicitly requests a named channel | Search only that scope; no second permission question and no silent widening after no results. |
 | Skip selected | No channel searches/thread reads; normal refinement continues. PM delivery choice remains independent. |

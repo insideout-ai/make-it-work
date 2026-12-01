@@ -645,7 +645,7 @@ test('a live terminal retrospective may finish, but its handback still requires 
 });
 
 test('live agents permit yielding in their active stage without completing or pausing the workflow', async (t) => {
-  for (const phase of ['close-the-gaps', 'plan', 'execute', 'review', 'lightweight', 'fix-plan']) {
+  for (const phase of ['close-the-gaps', 'plan', 'execute', 'review', 'lightweight', 'fix-plan', 'final-approval']) {
     const run = await activeAgentRun(t, phase);
     run.launch();
     run.events.push(assistant(text('The delegated agent is still running; waiting for its report.')));
@@ -660,7 +660,7 @@ test('live agents permit yielding in their active stage without completing or pa
 });
 
 test('completion or failure notifications restore the active-stage continuation hold', async (t) => {
-  for (const phase of ['close-the-gaps', 'plan', 'review']) for (const status of ['completed', 'failed', 'killed', 'cancelled', 'stopped']) {
+  for (const phase of ['close-the-gaps', 'plan', 'review', 'final-approval']) for (const status of ['completed', 'failed', 'killed', 'cancelled', 'stopped']) {
     const run = await activeAgentRun(t, phase);
     run.launch();
     run.events.push({ type: 'queue-operation', operation: 'enqueue', content: `<task-notification>\n<task-id>worker</task-id>\n<status>${status}</status>\n</task-notification>` });
@@ -712,17 +712,60 @@ test('agent waits never release missing-link or premature-implementation protect
 });
 
 test('one completed child does not close another live wait, and TaskOutput closes the last child', async (t) => {
-  const run = await activeAgentRun(t);
-  run.launch('first');
-  run.launch('second');
-  run.events.push({ type: 'queue-operation', operation: 'enqueue', content: '<task-notification>\n<task-id>first</task-id>\n<status>completed</status>\n</task-notification>' });
-  await run.saveEvents();
-  assert.deepEqual(await run.check(), {});
-  run.events.push(assistant({ type: 'tool_use', id: 'output', name: 'TaskOutput' }),
-    { type: 'user', toolUseResult: { task: { task_id: 'second', status: 'completed' } },
-      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'output', content: 'Done' }] } });
+  for (const phase of ['execute', 'final-approval']) {
+    const run = await activeAgentRun(t, phase);
+    run.launch('first');
+    run.launch('second');
+    run.events.push({ type: 'queue-operation', operation: 'enqueue', content: '<task-notification>\n<task-id>first</task-id>\n<status>completed</status>\n</task-notification>' });
+    await run.saveEvents();
+    assert.deepEqual(await run.check(), {});
+    run.events.push(assistant({ type: 'tool_use', id: 'output', name: 'TaskOutput' }),
+      { type: 'user', toolUseResult: { task: { task_id: 'second', status: 'completed' } },
+        message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'output', content: 'Done' }] } });
+    await run.saveEvents();
+    assert.equal((await run.check()).decision, 'block');
+  }
+});
+
+test('final approval requires a live current-phase child, never waiting prose, report files or stale inventory', async t => {
+  const run = await activeAgentRun(t, 'final-approval');
+  const before = await readFile(run.result.state, 'utf8');
+  run.events.push(assistant(text('Waiting for the assessment report.')));
+  await writeFile(artifactJoin(path.dirname(run.result.state), 'assessment.md'), '# Assessment complete');
   await run.saveEvents();
   assert.equal((await run.check()).decision, 'block');
+  run.launch('earlier-phase', run.epoch - 1);
+  await run.saveEvents();
+  assert.equal((await run.check()).decision, 'block');
+  run.events.push({ type: 'api-request-blob', toolUseResult: { isAsync: true, status: 'async_launched', agentId: 'replay' } });
+  await run.saveEvents();
+  assert.equal((await run.check()).decision, 'block');
+  run.launch('assessment');
+  await run.saveEvents();
+  assert.deepEqual(await run.check(), {});
+  for (const status of ['completed', 'failed', 'idle', null]) {
+    const inventory = [assistant({ type: 'tool_use', id: 'inventory', name: 'ListAgents' }),
+      { type: 'user', toolUseResult: { sections: [
+        { kind: 'subagents', rows: status ? [{ id: 'assessment', status }] : [] },
+        { kind: 'sessions', rows: [{ id: 'assessment', status: 'busy' }] },
+      ] }, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'inventory', content: 'Inventory' }] } }];
+    run.events.push(...inventory);
+    await run.saveEvents();
+    assert.equal((await run.check()).decision, 'block', String(status));
+    run.events.splice(-inventory.length);
+  }
+  assert.equal(withoutFeedbackNotes(await readFile(run.result.state, 'utf8')), before);
+});
+
+test('final approval live waits cannot bypass the dashboard announcement', async t => {
+  const run = await activeAgentRun(t, 'final-approval');
+  run.events.splice(2, 1); // Remove the dashboard announcement, as in startup guard fixtures.
+  run.launch('assessment');
+  await run.saveEvents();
+  assert.match((await run.check()).reason, /ASSISTANT CHAT MESSAGE/);
+  run.events.push(assistant(text(run.result.startup_message)));
+  await run.saveEvents();
+  assert.deepEqual(await run.check(), {});
 });
 
 
@@ -924,8 +967,8 @@ function launchBackground(run, tool = 'Bash', result = { backgroundTaskId: 'base
 }
 
 test('native Bash and finite Monitor waits preserve workflow and restore enforcement on terminal events', async t => {
-  for (const tool of ['Bash', 'Monitor']) {
-    const run = await activeAgentRun(t, 'plan');
+  for (const phase of ['plan', 'final-approval']) for (const tool of ['Bash', 'Monitor']) {
+    const run = await activeAgentRun(t, phase);
     launchBackground(run, tool, tool === 'Bash' ? { backgroundTaskId: 'baseline' } : { taskId: 'baseline', timeoutMs: 60000 });
     await run.saveEvents();
     const before = await readFile(run.result.state, 'utf8');
@@ -943,7 +986,7 @@ test('native Bash and finite Monitor waits preserve workflow and restore enforce
 });
 
 test('background wait rejects stale, expired, turn-bound and persistent work', async t => {
-  for (const [tool, output, old] of [
+  for (const phase of ['plan', 'final-approval']) for (const [tool, output, old] of [
     ['Bash', { backgroundTaskId: 'old' }, true],
     ['Bash', { backgroundTaskId: 'interrupted', interrupted: true }],
     ['Bash', { backgroundTaskId: 'turn-bound', backgroundEndsWithFinalResponse: true }],
@@ -951,7 +994,7 @@ test('background wait rejects stale, expired, turn-bound and persistent work', a
     ['Monitor', { taskId: 'unbounded' }],
     ['Monitor', { taskId: 'expired', timeoutMs: 1 }],
   ]) {
-    const run = await activeAgentRun(t, 'plan');
+    const run = await activeAgentRun(t, phase);
     launchBackground(run, tool, output, output.taskId === 'expired' ? Date.now() - 60000 : old ? run.epoch - 1 : run.epoch + 1);
     if (output.taskId === 'expired') assert.equal(startupProgress(run.events).tasks.length, 0);
     await run.saveEvents();

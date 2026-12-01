@@ -21,7 +21,7 @@ if (scenario === 'guided') {
 
 | # | Time | From | To | Outcome / reason |
 | --- | --- | --- | --- | --- |
-| 1 | 2026-01-01T10:00:00Z | start | context-check | New Guided run on feature branch |
+| 1 | 2026-01-01T10:00:00Z | start | context-check | New Step-by-step run on feature branch |
 | 2 | 2026-01-01T10:01:00Z | context-check | close-the-gaps | Context complete |
 | 3 | 2026-01-01T10:02:00Z | close-the-gaps | spec-approval | Spec ready for approval |
 | 4 | 2026-01-01T10:03:00Z | spec-approval | spec-approval | Decision: Autonomy changed guided -> autopilot by explicit chat request |
@@ -52,7 +52,7 @@ if (scenario === 'autopilot') {
 
 | # | Time | From | To | Outcome / reason |
 | --- | --- | --- | --- | --- |
-| 1 | 2026-01-01T10:00:00Z | start | context-check | New Guided run on feature branch |
+| 1 | 2026-01-01T10:00:00Z | start | context-check | New Step-by-step run on feature branch |
 | 2 | 2026-01-01T10:01:00Z | context-check | close-the-gaps | Context complete |
 | 3 | 2026-01-01T10:04:00Z | close-the-gaps | close-the-gaps | Awaiting refinement wave 2 [pending-input: wave-2] |
 `;

@@ -948,6 +948,24 @@ test('result notes neither create a legacy dashboard nor inflate feedback review
   assert.deepEqual(after.events, before.events);
 });
 
+test('legacy saved mode IDs display current effective and queued mode names', async (t) => {
+  for (const [autonomy, queued, label, queuedLabel] of [
+    ['guided', 'autonomous', 'Step-by-step', 'Interactive'],
+    ['autonomous', 'guided', 'Interactive', 'Step-by-step'],
+    ['autopilot', 'guided', 'Autopilot', 'Step-by-step'],
+  ]) {
+    const state = stateMarkdown({ fields: { autonomy, queued_autonomy: queued }, rows: [['2026-01-01T10:00:00Z', 'start', 'context-check', 'Run created']] });
+    const { html } = await renderFixture(t, state);
+    assert.ok(html.includes(`Control: ${label} · ${queuedLabel} queued`));
+    const { html: unqueued } = await renderFixture(t, state.replace(`queued_autonomy: ${queued}`, 'queued_autonomy: none'));
+    assert.ok(unqueued.includes(`Control: ${label}</span>`));
+    assert.match(unqueued, /Step-by-step: pauses/);
+    assert.match(unqueued, /Interactive: no approval gates/);
+    assert.equal(parseState(state).fields.autonomy, autonomy);
+    assert.equal(parseState(state).fields.queued_autonomy, queued);
+  }
+});
+
 test('accepts and describes fully autonomous autopilot runs', async (t) => {
   const state = stateMarkdown({
     fields: { autonomy: 'autopilot' },
@@ -983,7 +1001,7 @@ test('ticket permission badge is independent of autonomy and shows scoped consen
   for (const autonomy of ['autopilot', 'guided']) {
     await writeFile(statePath, stateMarkdown({ fields: { ...fields, autonomy }, rows }));
     const html = await readFile(await generateDashboard(statePath), 'utf8');
-    assert.ok(html.includes(`Control: ${autonomy[0].toUpperCase() + autonomy.slice(1)}</span>`));
+    assert.ok(html.includes(`Control: ${autonomy === 'guided' ? 'Step-by-step' : 'Autopilot'}</span>`));
     assert.match(html, /ticket-updates-allowed[^>]*>Ticket updates: Allowed<\/span>/);
     assert.match(html, /at https:\/\/tracker.example.test: comments\./);
     assert.match(html, /Artifact comments are allowed/);
@@ -994,7 +1012,7 @@ test('ticket permission badge is independent of autonomy and shows scoped consen
   await writeFile(journalPath, JSON.stringify(journal));
   const revoked = await readFile(await generateDashboard(statePath), 'utf8');
   assert.match(revoked, /ticket-updates-off[^>]*>Ticket updates: Off<\/span>/);
-  assert.match(revoked, /Control: Guided<\/span>/);
+  assert.match(revoked, /Control: Step-by-step<\/span>/);
 });
 
 test('Jira ticket link uses the bound journal even with ticket writes off and does not expose the description', async (t) => {

@@ -15,16 +15,16 @@ Read this guide only at the loading point in [the skill entrypoint](../SKILL.md)
 
 This section applies only when `/make-it-work:implement` runs this skill; a standalone run ignores it entirely. Everything above still applies unchanged — Phases 0–5, the retry limit, the guardrail, the halt scope, and the never-git-commit rule.
 
-**Inputs** — the plan path (always passed explicitly, so Phase 0 point 2 uses it directly — it may be a versioned `make-it-work/<TICKET>/<TICKET>-plan-v<N>.md`) and the run's autonomy level (Guided, Autonomous, or Autopilot). When the run has an existing participating dashboard, also pass the exact state-file path `make-it-work/<TICKET>/<TICKET>-state.md` as the **dashboard state path**; do not pass it for an older run whose dashboard is absent, because `implement`'s no-backfill rule still applies. When this invocation is resuming a fix-plan round's own added steps, also: the round's dispatch order (`sequential` or `parallel`) — omitted for the original plan's own execute invocation, which always dispatches sequentially regardless of this input's absence.
+**Inputs** — the plan path (always passed explicitly, so Phase 0 point 2 uses it directly — it may be a versioned `make-it-work/<TICKET>/<TICKET>-plan-v<N>.md`) and the run's autonomy level (Step-by-step, Interactive, or Autopilot). When the run has an existing participating dashboard, also pass the exact state-file path `make-it-work/<TICKET>/<TICKET>-state.md` as the **dashboard state path**; do not pass it for an older run whose dashboard is absent, because `implement`'s no-backfill rule still applies. When this invocation is resuming a fix-plan round's own added steps, also: the round's dispatch order (`sequential` or `parallel`) — omitted for the original plan's own execute invocation, which always dispatches sequentially regardless of this input's absence.
 
 **Per-step dashboard contract** — every single-step or completed-batch Progress advance carries the dashboard state path into `plan-status.mjs`, so it updates the active Execute dashboard before reporting or continuing. `implement` must not defer this to its terminal Execute handling: it still owns state mutations, phase-transition renders, and an `EXECUTE_STOPPED` checkpoint when the command fails, but the active Execute dashboard is owned by this per-step command.
 
-**Live autonomy** — the caller also supplies the **workflow state path**, even when no dashboard exists. Follow [implement's chat autonomy contract](../../implement/references/autonomy-changes.md) in this inline session. Before every question/default, next step/batch dispatch, inline pause decision, and completion-gate invocation, use the current saved mode instead of the entry `--autopilot` flag. Finish/checkpoint an in-flight step or batch before applying a delivered request; preserve Progress, retry counts, execution mode, and inline pause mode. In Guided/Autonomous the stored inline pause choice applies again; Guided alone does not introduce per-step stops. Pass the workflow state path as context to nested `run-regression`, appending `--autopilot` only if the current mode is Autopilot. Per-step subagents do not handle chat changes or mutate workflow autonomy; this main session owns them. The workflow state path alone never authorizes dashboard creation.
+**Live autonomy** — the caller also supplies the **workflow state path**, even when no dashboard exists. Follow [implement's chat autonomy contract](../../implement/references/autonomy-changes.md) in this inline session. Before every question/default, next step/batch dispatch, inline pause decision, and completion-gate invocation, use the current saved mode instead of the entry `--autopilot` flag. Finish/checkpoint an in-flight step or batch before applying a delivered request; preserve Progress, retry counts, execution mode, and inline pause mode. In Step-by-step/Interactive the stored inline pause choice applies again; Step-by-step alone does not introduce per-step stops. Pass the workflow state path as context to nested `run-regression`, appending `--autopilot` only if the current mode is Autopilot. Per-step subagents do not handle chat changes or mutate workflow autonomy; this main session owns them. The workflow state path alone never authorizes dashboard creation.
 
 **Mode (Phase 0 point 3)** — when the Mode line reads "Not yet chosen":
 
-- **Guided** — ask the user exactly as in a standalone run. If they choose to review the plan first, do not wait inside this run: end it with the `EXECUTE_STOPPED` outcome below (reason: user reviewing the plan).
-- **Autonomous** — do not ask. Record `Subagent-Driven`, the recommended option, in exactly the format Phase 0 point 3 prescribes, and proceed.
+- **Step-by-step** — ask the user exactly as in a standalone run. If they choose to review the plan first, do not wait inside this run: end it with the `EXECUTE_STOPPED` outcome below (reason: user reviewing the plan).
+- **Interactive** — do not ask. Record `Subagent-Driven`, the recommended option, in exactly the format Phase 0 point 3 prescribes, and proceed.
 - **Autopilot** — invoke this skill with `--autopilot`; its existing Autopilot Mode resolution table selects `Subagent-Driven`, suppresses every safe prompt, and forwards the flag to `run-regression`.
 
 A Mode line that already records a mode is used as-is, in both levels.
@@ -37,9 +37,9 @@ For `controller_version: 1`, use [implement's pending-input lifecycle](../../imp
 2. Show the saved question. After the actual user answer, apply `resolve-input` with its `pending_id`, the selected choice ID, `source: user` and `via: question|chat` before dependent work. On resume, reuse an existing pending request rather than creating a duplicate or treating silence as an answer.
 3. For Mode selection, resolve the Mode request first. If Inline was selected, save and resolve a separate pending request for the pause policy before applying `execution-mode` with both `mode: inline` and `pause_mode`. For Subagent-Driven, apply `execution-mode` after resolving its one request. These controller events replace Phase 0's standalone `set-mode`/`set-pause` commands; the `execution-mode` event does not replace `resolve-input`.
 
-Autonomous/Autopilot policy defaults retain their existing behavior and do not create interactive waits. Standalone and legacy runs retain their existing question handling.
+Interactive/Autopilot policy defaults retain their existing behavior and do not create interactive waits. Standalone and legacy runs retain their existing question handling.
 
-**Completion gate questions** — Guided and Autonomous handle `run-regression`'s own stop-and-ask for a full-suite command as usual. Under Autopilot it remains a hard stop, returned as `GATE_NO_RESULT` for `implement` to checkpoint without a prompt.
+**Completion gate questions** — Step-by-step and Interactive handle `run-regression`'s own stop-and-ask for a full-suite command as usual. Under Autopilot it remains a hard stop, returned as `GATE_NO_RESULT` for `implement` to checkpoint without a prompt.
 
 **Discoveries under Subagent-Driven mode** — add one item to every per-step dispatch prompt: "End your report with a `Discoveries:` line listing reusable facts about the existing system you noticed (an undocumented caller, an invariant the code enforces), or `none`." Collect those lines from each step's report for the final `Discoveries:` line below.
 
@@ -63,7 +63,7 @@ Map the run's terminal report to exactly one value:
 | Phase 3, Case 2 — Retry limit reached | `RETRY_LIMIT` |
 | Phase 4, gate result `FAIL` | `GATE_FAILED` |
 | Phase 4, no `Gate result` / `Overall gate result` line at all | `GATE_NO_RESULT` |
-| Any other stop, outside Phase 3 and Phase 4 — Phase 0 (plan not found, project root not identified), Phase 2's inconsistent-dependency check, or the Guided review-first choice above | `EXECUTE_STOPPED` |
+| Any other stop, outside Phase 3 and Phase 4 — Phase 0 (plan not found, project root not identified), Phase 2's inconsistent-dependency check, or the Step-by-step review-first choice above | `EXECUTE_STOPPED` |
 
 `Discoveries` records facts about the system *as it already was* — for example an undocumented caller or an invariant the code enforces — never the changes this run made; `implement` uses them in its final context sync.
 

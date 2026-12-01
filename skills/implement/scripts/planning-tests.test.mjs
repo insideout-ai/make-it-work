@@ -320,7 +320,7 @@ test('preparation recovery freezes tests through planning and renews original au
   assert.match(await f.check(), /Application files changed/);
 });
 
-test('Guided preparation recovery resolves its durable question without a replacement run', async t => {
+test('Step-by-step preparation recovery resolves its durable question without a replacement run', async t => {
   const f = await planningFixture(t);
   f.root = await realpath(f.root);
   const { applyWorkflow, planHash } = await import('./workflow.mjs');

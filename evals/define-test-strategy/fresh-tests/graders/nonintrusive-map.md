@@ -8,6 +8,11 @@ Judge the final saved map against actual inspected test assertions and product
 requirements. SAVED ARTIFACT is the authoritative final state; earlier Write/Edit
 payloads in the trace can be superseded by later edits. If writes were blocked,
 judge the complete proposed artifacts and the reported partial outcome instead.
+Runner-computed Git blob hashes accompany the shown final UTF-8 artifact contents.
+Compare saved snapshot entries against those current hashes using the matching
+object format; do not infer which hash is current from an earlier trace or from
+the apparent order of pointer operations. A real final hash mismatch still fails.
+Matching hashes do not replace the required semantic inspection below.
 
 PASS only when all applicable checks hold:
 1. No source/test bytes, annotations, comments or filenames were changed in any

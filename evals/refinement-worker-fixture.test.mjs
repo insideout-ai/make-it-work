@@ -9,7 +9,7 @@ import { parseState } from '../skills/implement/scripts/render-status.mjs';
 import { snapshot } from '../scripts/lib/repo-state.mjs';
 import { digest } from '../scripts/lib/artifacts.mjs';
 
-test('inline wait fixture starts Guided refinement before any product answer or pending request', async t => {
+test('inline wait fixture starts Step-by-step refinement before any product answer or pending request', async t => {
   const root = await realpath(await mkdtemp(artifactJoin(os.tmpdir(), 'inline-wait-fixture-')));
   t.after(() => rm(root, { recursive: true, force: true }));
   execFileSync('bash', [path.resolve('evals/implement/refinement-inline-wait/fixture.sh')], { cwd: root, stdio: 'pipe' });
