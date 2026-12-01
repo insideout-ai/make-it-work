@@ -355,8 +355,17 @@ The combined report is saved before a single invitation to add or correct contex
 Standalone and automatic feedback also prepare a local **transcript ZIP** beside
 the report: `miw-session-debug-<UTC-timestamp>-<unique-suffix>.zip` for Implement, or
 `miw-feedback-<report-timestamp>-session-debug-<UTC-timestamp>-<unique-suffix>.zip` for standalone reviews. It contains
-the report, the available main and sub-agent transcripts, and `miw-manifest.json`
-with capture times, hashes, known relationships and missing-file limitations.
+the report, the available main and sub-agent transcripts, current run artifacts
+when the report is saved inside an identified workflow run folder, and
+`miw-manifest.json` with capture times, hashes, known relationships and
+missing/skipped-file limitations. Run artifacts include state/audit, plans,
+reports, test results, dashboard and available receipts. Collection covers direct
+MIW files in that run folder (direct files for legacy runs), excluding archives,
+temporary/lock/backup files, links and subdirectories. It never scans sibling
+runs or neighboring files at the shared artifact root. Artifact copies use
+`miw-artifact-` names, with original filenames in the manifest. The shared byte
+budget prioritizes transcripts; later finalization receipts and dashboard
+updates may be absent.
 Each generation creates a new ZIP with a UTC timestamp (including milliseconds)
 and a random suffix, preserving previous archives. Dashboard downloads use the latest archive outcome.
 All files inside the ZIP use `miw-` names. Discovery stays within the selected
@@ -370,7 +379,20 @@ Automatic feedback records the ZIP outcome in the workflow audit log; successful
 entries include a **Download ZIP** link in the dashboard. Missing ZIPs are recorded
 with a short explanation instead.
 
-For explicit maintainer triage, use `/make-it-work:feedback-on-session --maintainer-review <input...>` with transcripts (JSONL, text or Markdown), feedback Markdown, or both. This separate mode inspects relevant make-it-work sources, records sanitized findings and recurrence in `docs/workflow-findings.md`, and presents proposed fixes with their change risks for your decision. It prepares plans only for explicitly selected items and never implements them. Existing standalone collection and automatic feedback remain unchanged.
+For explicit maintainer triage, use `/make-it-work:feedback-on-session --maintainer-review [input...]` with transcripts (ZIP, JSONL, text or Markdown), user feedback text/files, or both. This separate mode inspects relevant make-it-work sources, records sanitized findings and recurrence in the compact `docs/workflow-findings.md` ledger with linked evidence/history under `docs/workflow-findings/`, and presents proposed fixes with their change risks for your decision. It prepares plans only for explicitly selected items and never implements them. The current ledger summarizes every finding; detailed records are retrieved as needed. Exact file hashes identify already-reviewed inputs across renames, without adding recurrence. Existing standalone collection and automatic feedback remain unchanged.
+
+Start without inputs to collect entries interactively, or supply files and user feedback upfront:
+
+```text
+/make-it-work:feedback-on-session --maintainer-review
+
+/make-it-work:feedback-on-session --maintainer-review session.zip
+User feedback: “It finished correctly, but I found the final steps hard to follow.”
+
+/make-it-work:feedback-on-session --maintainer-review session.zip user-feedback.txt
+```
+
+The review reads supported ZIP members and keeps user reports separately attributed from transcript observations. For each entry, it requests the file, asks for the corresponding user feedback or Skip if missing, then asks whether you want to add another entry. Repeat as many times as needed. After you say No/Done, it reviews each pair in sequence, merges overlapping findings across the batch and existing ledger, and saves one combined update and summary. No analysis or ledger writes occur during collection. You can explicitly say “These are all the inputs” upfront to bypass the continuation question, and skip user feedback for specified entries. Later feedback updates the same review without counting another session.
 
 Automatic feedback also inspects the generated workflow dashboard HTML against the saved state and audit log. New runs collect a compact numbered source packet and record inspected sections and stage-report observations. The dashboard shows recorded package assurance separately from completion and links the current session export. It records supported content/markup issues and separates CSS/layout risks from observed rendering; no browser is used. The same feedback pass handles it without another agent or review cycle, and missing HTML is an evidence limitation rather than a completion blocker.
 

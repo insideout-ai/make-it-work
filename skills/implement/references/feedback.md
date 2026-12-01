@@ -20,8 +20,18 @@ The terminal state-file write and dashboard regeneration happen first. Feedback 
 Each successful writer save also attempts a local `miw-session-debug-<UTC-timestamp>-<unique-suffix>.zip` beside
 the session report. Its `archive` result supplies the actual path, captured and
 unavailable transcript counts, or a non-blocking failure. It contains the current
-report, raw main/sub-agent transcript snapshots and `miw-manifest.json`; every
-entry starts with `miw-`. Pass the actual `--transcript` path to include runtime
+report, raw main/sub-agent transcript snapshots, current run artifacts and
+`miw-manifest.json`; every entry starts with `miw-`. The helper identifies the
+report's `make-it-work/<TICKET>` folder by its run marker or legacy state file,
+and snapshots its direct MIW files (direct files for legacy runs), including
+state/audit, reports, dashboard, evidence and available receipts. Artifact copies
+use `miw-artifact-` names; the manifest maps them to original filenames and records
+hashes, capture times, skipped files and read/size failures. It excludes archives,
+temporary/lock/backup files, symlinks and subdirectories, and never scans sibling
+runs or the shared artifact root. The existing byte budget is shared, with
+transcripts captured before additional artifacts. Files created or updated after
+capture, including later finalization receipts and dashboard updates, are absent;
+do not repeat collection to include them. Pass the actual `--transcript` path to include runtime
 transcripts; without one the manifest explicitly records their unavailability.
 After the required report readback, link a successfully prepared ZIP beside the
 report in the completion message as **Local transcript ZIP**. Explain that it

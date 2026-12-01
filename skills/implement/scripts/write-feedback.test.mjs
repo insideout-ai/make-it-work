@@ -11,6 +11,7 @@ import { noteCell } from './audit-notes.mjs';
 import { createHash } from 'node:crypto';
 import { parseState } from './render-status.mjs';
 import { recordFeedbackArchive } from './feedback-progress.mjs';
+import { readCostArchive } from '../../../scripts/lib/cost-archive.mjs';
 
 function withoutFeedbackNotes(markdown) {
   return markdown.replace(/^\| \d+ \| [^\n]*\[audit-note: (?:activity|result); id: feedback-(?:start|saved|unavailable|archive-saved|archive-unavailable):[a-f0-9]{64}\] \|\n/gm, '');
@@ -123,6 +124,11 @@ test('writer prepares a prefixed transcript ZIP and preserves it in compact rece
   assert.equal(result.archive.status, 'saved');
   assert.match(path.basename(result.archive.archivePath), /^miw-session-debug-\d{8}T\d{9}Z-[a-f0-9]{12}\.zip$/);
   assert.equal(result.archive.capturedTranscripts, 1);
+  const snapshot = readCostArchive(await readFile(result.archive.archivePath));
+  const stateEntry = snapshot.manifest.entries.find(entry => entry.role === 'artifact' && entry.source === path.basename(f.statePath));
+  assert.equal(stateEntry.status, 'captured');
+  assert.ok(snapshot.files.get(stateEntry.name).toString().includes('status: Complete'));
+  assert.ok(result.archive.capturedArtifacts > 0);
   assert.equal(result.archive.auditRecorded, true);
   assert.equal((await readFile(result.archive.archivePath)).readUInt32LE(0), 0x04034b50);
   assert.deepEqual(feedbackWriteReceipt(result, { compact: true }).archive, result.archive);

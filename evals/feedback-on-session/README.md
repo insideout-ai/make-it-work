@@ -123,3 +123,65 @@ node evals/run-suite.mjs full --case=feedback-maintainer-followup-gaps --case=fe
 ```
 
 These cases remain in extended/full; smoke and critical membership is unchanged.
+
+Maintainer feedback intake is covered by these headless scenarios:
+
+- `feedback-maintainer-zip-feedback`: ZIP plus pasted user feedback, conflicting
+  agent/user accounts, same-session deduplication and preserved Defer decisions.
+- `feedback-maintainer-intake-file`: invocation without inputs asks for the first
+  file and waits, without discovering fixture files or writing the ledger.
+- `feedback-maintainer-intake-more`: a feedback skip leads to the continuation
+  question, not analysis or a ledger save.
+- `feedback-maintainer-intake-next-file`: a Yes with an already collected first
+  pair requests the next file and waits. This uses supplied conversation state;
+  it does not establish a live multi-turn pass.
+- `feedback-maintainer-intake-missing`: read inputs, distinguish an agent report
+  from user feedback, then ask once for feedback or Skip without writing a review.
+- `feedback-maintainer-intake-skip`: an upfront skip permits analysis while user
+  perspective remains unavailable rather than inferred from the agent's report.
+- `feedback-maintainer-unreadable-zip`: actual failed inspection is disclosed;
+  the review does not invent evidence or replace it with the current conversation.
+
+`feedback-intake-fixtures.test.mjs` checks disposable-workspace guards, archive
+readability and evidence-protection graders, including mutations and missing files.
+These checks do not establish live intake behavior. The scenarios are available
+through the headless runner on demand; smoke membership is unchanged. Existing
+feedback-only, overlap and relayed-answer scenarios cover attributed feedback and
+later updates. Transcript-only scenarios explicitly skip intake where needed.
+
+Interactive checks: invoke with a transcript lacking user perspective, answer the
+single intake invitation first with feedback and then in a fresh review with Skip.
+Verify no ledger write precedes either answer, no repeat feedback invitation follows it,
+and feedback is attributed to the original session. Answer the continuation question
+with No/Done before expecting analysis. Also try feedback inside a
+ZIP and a feedback file alongside the transcript; neither should prompt again.
+
+Split-ledger maintenance cases cover cross-history recommendations and an identical renamed feedback input. Legacy single-file fixtures remain supported. Duplicate sources must not add occurrences or repeat feedback intake.
+
+
+Repeated maintainer intake needs a manual multi-turn check; headless checkpoints
+and fixture tests do not establish the complete conversation:
+
+- Invoke `--maintainer-review` without arguments. Provide three ZIPs in successive
+  rounds, each followed by different user text. Say Yes after the first two and
+  No/Done after the third. Verify file → user feedback → continuation order in
+  every round, no findings analysis or ledger writes before Done, then sequential
+  entry reviews followed by one merged save and combined summary. Verify each
+  user statement stays with its ZIP and cross-session findings retain evidence.
+- Leave each prompt unanswered in turn; none should advance collection. Reply
+  Yes and verify the next file request appears before any feedback prompt.
+- Skip feedback for one entry; verify it remains unavailable only for that entry
+  and collection continues. Supply feedback inside another ZIP; do not ask again.
+- Supply all pairs upfront with “These are all the inputs”; verify no redundant
+  file, feedback or continuation prompts. Missing feedback still needs an answer.
+- Include feedback-only evidence, an exact duplicate and overlapping reports;
+  preserve prior intake decisions, avoid demanding a transcript and do not count
+  entries as distinct sessions. Clarify material ambiguous pairings; preserve
+  unknown associations if unresolved.
+- Provide an unreadable ZIP, replace it or explicitly continue with available
+  evidence, then add another entry. Disclose gaps without inventing ZIP contents.
+
+Existing headless analysis cases declare their inputs complete so they continue
+testing analysis rather than pausing at the new continuation question. The batch
+analysis case checks sequential source attribution and one merged result. New
+checkpoint cases are on-demand headless cases; smoke membership is unchanged.

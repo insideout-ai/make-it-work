@@ -1,78 +1,38 @@
-# Anthropic runtime distribution
+# Anthropic directory distribution retired
 
-The InsideOut AI marketplace continues following `main`. Anthropic's directory
-can follow `anthropic-release`, an automatically generated plugin-only branch.
-Both contain identical runtime files and use the source plugin's version and
-license. Tests, evaluations and development tooling remain on `main`.
+On December 1, 2026, the maintainer requested delisting Make It Work through
+Anthropic's developer portal. The portal confirmed “Delist requested. Waiting
+for the directory to pick it up.” This records the request, not completed removal
+from every Claude app or the community marketplace mirror.
 
-## Release flow
+At the time of the request, the portal served v4.2.0 and refused newer versions
+under its directory policies, including restrictions on executable helpers,
+command hooks and frontmatter. The separate community catalog was still pinned
+to commit `aac589f62e2eded9333767a0490c0a1b1751cd0e` (v1.0.0).
 
-Make changes, bump the version using the existing maintainer release process,
-push and open a PR. CI validates the source, builds a committed runtime export,
-checks its dependencies, and installs it in a disposable local marketplace.
-After merge, a successful main workflow publishes the export to
-`anthropic-release`. Publication failures leave its previous commit untouched.
-They do not change the publisher marketplace source or roll back `main`.
+## Supported distribution
 
-The release branch has independent, append-only history. Do not merge it into
-main, edit it manually, or force-push it. Each commit records its source SHA,
-tree and package digest. Concurrent runs recheck current main before pushing;
-outdated runs skip. An unchanged package is a successful no-op. Runtime changes
-still require the ordinary version bump for installed-plugin cache updates.
+The InsideOut AI marketplace follows `main` and is the supported installation
+channel. See the [installation and update instructions](../README.md#install).
+Existing community installations do not switch channels automatically; users
+should select one plugin copy in `/plugin` to avoid duplicate workflows.
 
-## Local preparation
+## CI and retained tooling
 
-From the source checkout, export an explicit committed SHA to a new directory:
+The Validate plugin workflow validates the source plugin, skills and InsideOut
+AI marketplace, runs deterministic tests, and checks an isolated installation
+of the committed source. It no longer builds Anthropic-only runtime exports,
+uploads their reports, or publishes to `anthropic-release`. CI needs only
+read access to repository contents.
 
-```sh
-node tools/anthropic-release/package.mjs build --source HEAD --output /tmp/miw-release/plugin --report /tmp/miw-release/report.json
-node tools/anthropic-release/package.mjs verify --output /tmp/miw-release/plugin --report /tmp/miw-release/report.json
-bash evals/end-to-end/clean-install.sh /tmp/miw-release/plugin
-```
+The historical `anthropic-release` branch and `tools/anthropic-release/` utilities
+are retained for reference. They are not invoked by CI. Do not run the publisher
+or resume directory publication as part of an ordinary release.
 
-Use a new output directory on each build. The report stays outside the installed
-package. It lists every file/hash/mode, source version, counts, and known policy
-qualifications. Runtime bytes are preserved; public documentation links to
-omitted development files are redirected to the immutable source commit.
+## Verify external removal
 
-The existing deterministic helper tests and packaging checks remain source
-checks. Smoke is the only required model-evaluation tier for a release; reuse the
-release PR's smoke ledger and targeted failed-case retries. `critical`,
-`extended`, `full`, focused model cases, and implementation/failure-resume
-rehearsals run only when explicitly requested by the maintainer. A version bump,
-release, or directory switch does not authorize additional model evaluations.
-See the [release checklist](eval-release-checklist.md).
-
-## Directory rollout
-
-After the first generated branch passes local and CI checks, edit the existing
-Make It Work submission in https://claude.ai/directory/manage. Keep its repository
-and repository-root plugin path; set **Tracked branch or tag** to
-`anthropic-release`. Select **Check for new commits** and verify the scanned SHA
-matches the generated branch. Record the directory findings before and after.
-Only request publication when the portal permits it, and verify the live SHA.
-
-Packaging success is not directory approval. Executable helpers, hooks and
-frontmatter remain present, so organization policy restrictions can still block
-publication. A successful local CLI validation does not run all directory policy
-checks. Scheduled checks pick up new commits; webhook setup is not required.
-
-## Monitoring and recovery
-
-Inspect the Validate plugin Actions run, its package-report artifact and publication
-summary. Set repository Actions variable `ANTHROPIC_RELEASE_PAUSED` to `true` to
-pause only publication; PR and main validation continue. Remove it or set it to
-`false` to resume, then manually dispatch Validate plugin on `main` to retry.
-No PAT or additional long-lived credential is required by the publisher job.
-
-For a bad release, pause publication and restore a previously verified package
-through a normal commit on `anthropic-release`, retaining the documented bot
-identity and provenance trailers. A maintainer can use `git commit-tree` with
-the known-good tree and the current release as parent. Do not rewrite history.
-Fix and validate the generator/source on main before resuming. Unexpected branch
-edits make automation fail rather than overwriting the branch.
-
-To abandon the directory experiment, restore its prior tracked-branch setting.
-This does not roll back an already-published version; verify the portal's live
-version separately and request the supported recovery action from Anthropic.
-The publisher marketplace remains on main throughout.
+Check the existing [submission](https://claude.ai/directory/manage/plugins/2bf7f541-6b83-41fe-84c8-c348ac31c5d2)
+and the [community catalog](https://github.com/anthropics/claude-plugins-community/blob/main/.claude-plugin/marketplace.json)
+after Anthropic processes the request. The portal said the published version
+would stay live until delisting was applied. Contact Anthropic if the stale
+community entry remains after the directory delisting completes.

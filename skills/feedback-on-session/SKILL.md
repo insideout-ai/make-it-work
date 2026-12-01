@@ -15,10 +15,10 @@ The default standalone collection and automatic `implement` integration below re
 
 Use these separate maintainer operations **instead of** the collection procedure below:
 
-- `/make-it-work:feedback-on-session --maintainer-review <input...>` analyzes supplied transcripts and/or feedback files and merges findings into the repository ledger. Retain candidate remedies and fix risks, but do not rank work, ask for fix selections, or automatically prepare plans.
+- `/make-it-work:feedback-on-session --maintainer-review [input...]` collects one or more evidence-and-user-feedback entries, then analyzes them sequentially and merges findings into the repository ledger. Inputs are optional at invocation; ask for the first file when none are supplied. Retain candidate remedies and fix risks, but do not rank work, ask for fix selections, or automatically prepare plans.
 - `/make-it-work:feedback-on-session --recommend` prioritizes the existing ledger without requiring a transcript. It presents an explained shortlist and asks for explicit decisions; it does not implement them.
 
-Follow [maintainer analysis, recommendations and decisions](references/maintainer-review.md) for either operation and for explicit natural-language requests for the same work. Inputs to analysis may be JSONL/text/Markdown or pasted evidence. `--recommend` is standalone: if combined with `--maintainer-review` or analysis inputs, explain the separate commands and request separation without performing either. Neither operation runs automatically after `implement`. Preparing selected plans requires a separate explicit request; supplied decisions alone are recorded without automatically planning.
+Follow [maintainer analysis, recommendations and decisions](references/maintainer-review.md) for either operation and for explicit natural-language requests for the same work. Inputs to analysis may be ZIP bundles, JSONL/text/Markdown, or pasted evidence. For each entry, collect the session user’s feedback or an explicit skip, then ask whether to add another entry. Wait until the maintainer says No/Done (or explicitly declares all inputs supplied) before analyzing the batch or writing the ledger. Review each entry with its own user feedback in sequence, then merge findings and present one combined summary. `--recommend` is standalone: if combined with `--maintainer-review` or analysis inputs, explain the separate commands and request separation without performing either. Maintainer operations use a compact ledger with linked evidence and a source-hash index, following the reference’s retrieval and duplicate-input rules. Neither operation runs automatically after `implement`. Preparing selected plans requires a separate explicit request; supplied decisions alone are recorded without automatically planning.
 
 ## Feedback collection (existing default)
 
@@ -136,8 +136,17 @@ In standalone collection, complete these operations in order, including when the
 
 Also prepare a local debugging ZIP containing this session's feedback report, the
 main transcript, all available sub-agent transcripts (including nested agents),
+current run artifacts when the report is in an identified workflow run folder,
 and a manifest of capture times, hashes, known agent relationships and missing
-transcripts. Every new archive and every file inside it must start with `miw-`,
+or skipped files. Run artifact discovery is limited to direct files in the
+report's `make-it-work/<TICKET>` folder with a run marker or legacy state file:
+MIW-prefixed files for marked runs, direct files for legacy runs. Copies use
+`miw-artifact-` names with original filenames in the manifest. Archives,
+temporary/lock/backup files, links and subdirectories are excluded. Never search
+other run folders or collect neighboring files around standalone reports at the
+shared artifact root. The byte budget is shared and transcripts take priority.
+Later finalization receipts and dashboard updates may be absent; do not recreate
+the archive just to include them. Every new archive and every file inside it must start with `miw-`,
 including when the source session retains legacy filenames. Never rename or
 modify original runtime transcripts.
 

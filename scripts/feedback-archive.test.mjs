@@ -114,6 +114,87 @@ test('standalone and legacy inputs always produce miw-prefixed copies and unique
   assert.equal(unpack(await readFile(update.archivePath)).get('miw-workflow-feedback.md').toString(), '# Corrected feedback\n');
 });
 
+test('includes current run artifacts with hashes, excludes other runs, archives, temporary files and links', async t => {
+  const f = await fixture(t);
+  const artifacts = {
+    'miw-run.json': '{"artifact_naming_version":1}',
+    'miw-DEMO-state.md': '# State',
+    'miw-DEMO-status.html': '<html>Dashboard</html>',
+    'miw-DEMO-review.md': '# Review',
+    'miw-feedback-observations.json': '{"receipt":true}',
+    // Artifact JSONL must not be mistaken for an additional agent transcript.
+    'miw-hook-events.jsonl': records('artifact-is-not-an-agent'),
+  };
+  for (const [name, body] of Object.entries(artifacts)) await writeFile(path.join(f.directory, name), body);
+  const exclusions = {
+    'miw-previous.zip': 'ARCHIVE_EXCLUDED',
+    'miw-report.md.tmp': 'TEMPORARY_EXCLUDED',
+    'miw-state.json.lock': 'TEMPORARY_EXCLUDED',
+    'miw-write-probe-123': 'TEMPORARY_EXCLUDED',
+    'personal.txt': 'NOT_MIW_ARTIFACT',
+    'miw-nested': 'NOT_REGULAR',
+    'miw-linked.json': 'SYMLINK',
+  };
+  for (const name of Object.keys(exclusions).slice(0, 5)) await writeFile(path.join(f.directory, name), 'excluded');
+  await mkdir(path.join(f.directory, 'miw-nested'));
+  await writeFile(path.join(f.directory, 'miw-nested', 'miw-secret.txt'), 'nested');
+  const sibling = path.join(path.dirname(f.directory), 'OTHER');
+  await mkdir(sibling);
+  await writeFile(path.join(sibling, 'miw-private.json'), 'private');
+  await symlink(path.join(sibling, 'miw-private.json'), path.join(f.directory, 'miw-linked.json'));
+  const result = await createFeedbackArchive(f);
+  const files = unpack(await readFile(result.archivePath));
+  const manifest = JSON.parse(files.get('miw-manifest.json'));
+  assert.equal(manifest.artifacts.directory, 'make-it-work/DEMO');
+  assert.equal(result.capturedArtifacts, Object.keys(artifacts).length);
+  assert.equal(result.skippedArtifacts, Object.keys(exclusions).length);
+  assert.equal(result.capturedTranscripts, 1);
+  assert.equal(result.unavailableTranscripts, 1); // Only the actual transcript references child.
+  assert.ok(!manifest.entries.some(entry => entry.agentId === 'artifact-is-not-an-agent'));
+  for (const [source, body] of Object.entries(artifacts)) {
+    const entry = manifest.entries.find(entry => entry.source === source);
+    assert.equal(entry.role, 'artifact');
+    assert.equal(files.get(entry.name).toString(), body);
+    assert.equal(entry.sha256, createHash('sha256').update(body).digest('hex'));
+  }
+  for (const [source, reason] of Object.entries(exclusions)) {
+    const entry = manifest.entries.find(entry => entry.source === source);
+    assert.equal(entry.status, 'skipped');
+    assert.equal(entry.reason, reason);
+    assert.ok(!files.has(entry.name));
+  }
+  assert.ok(![...files.values()].some(body => body.toString() === 'private'));
+});
+
+test('captures legacy run files with miw names and preserves transcript counts when artifacts exceed budget', async t => {
+  const f = await fixture(t, 'workflow-feedback.md');
+  await writeFile(path.join(f.directory, 'DEMO-state.md'), '# State');
+  await writeFile(path.join(f.directory, 'DEMO-status.html'), 'x'.repeat(4096));
+  const result = await createFeedbackArchive({ ...f, maxBytes: 1024 });
+  const files = unpack(await readFile(result.archivePath));
+  const manifest = JSON.parse(files.get('miw-manifest.json'));
+  assert.equal(files.get('miw-artifact-DEMO-state.md').toString(), '# State');
+  assert.equal(manifest.entries.find(e => e.source === 'DEMO-status.html').reason, 'SIZE_LIMIT');
+  assert.equal(result.capturedArtifacts, 1);
+  assert.equal(result.unavailableArtifacts, 1);
+  assert.equal(result.capturedTranscripts, 1);
+  assert.equal(result.unavailableTranscripts, 1);
+});
+
+test('standalone feedback never collects neighboring files or searches for workflow runs', async t => {
+  const f = await fixture(t);
+  const reportPath = path.join(f.root, 'make-it-work', 'miw-feedback.md');
+  await writeFile(reportPath, '# Standalone');
+  await writeFile(path.join(f.root, 'make-it-work', 'miw-unrelated.json'), 'private');
+  await writeFile(path.join(f.directory, 'miw-run.json'), '{"artifact_naming_version":1}');
+  await writeFile(path.join(f.directory, 'miw-state.json'), 'private');
+  const result = await createFeedbackArchive({ root: f.root, reportPath });
+  const files = unpack(await readFile(result.archivePath));
+  assert.deepEqual([...files.keys()], ['miw-workflow-feedback.md', 'miw-manifest.json']);
+  assert.equal(JSON.parse(files.get('miw-manifest.json')).artifacts.reason, 'RUN_DIRECTORY_NOT_IDENTIFIED');
+  assert.equal(result.capturedArtifacts, 0);
+});
+
 test('retains partial JSONL and reports incomplete relationship discovery without executing content', async t => {
   const f = await fixture(t);
   await writeFile(f.transcriptPath, records('absent') + '{"type":');
