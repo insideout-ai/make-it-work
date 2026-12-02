@@ -378,6 +378,20 @@ this same procedure with current inputs. Complete context updates before review
 so known relevant facts are available. Unresolved review blockers replace the
 normal successful completion with the existing blocked/question route.
 
+For a new product question found by review, return through the applicable Phase 5
+answer path and its existing mode policy; a reviewer finding is not an answer.
+Record any permitted Autopilot resolution in both decision logs with its actual
+source. Do not silently supply an answer while counting the issue as a local
+review correction, and do not reset the review allowance on this return.
+
+After a local correction, read the changed saved region and obtain the required
+confirmation review of the final candidate and current inputs before successful
+handoff. Read the target region before editing it; a line-number deletion or a
+new hash does not establish that the revised content is correct. Reserve work
+for that confirmation instead of skipping it to save budget. If confirmation
+cannot finish, keep the existing incomplete/blocked disposition and report the
+missing review; never present the correction note as a completed review.
+
 ## Phase 7 — Context Update
 
 Run this once Phase 6 has saved the spec, in every run that reaches Phase 6 — live or offline injection. Skip it silently when the project has no `go-deep` context to update (no `uc-*` / `domain-*` skills under `.claude/skills/` and no `.claude/rules/` files).

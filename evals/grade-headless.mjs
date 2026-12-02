@@ -125,6 +125,8 @@ function readableTrace(events) {
           if (part.is_error !== undefined) emit(`TOOL RESULT ERROR ${part.tool_use_id}: ${part.is_error}`, actor);
         }
       }
+    } else if (event.type === 'system' && event.subtype === 'init' && Array.isArray(event.tools)) {
+      emit(`RUNTIME INITIAL NATIVE TOOLS (MCP entries omitted): ${JSON.stringify(event.tools.filter(name => !name.startsWith('mcp__')))}`);
     } else if (event.type === 'system' && ['task_started', 'task_updated', 'task_notification', 'background_tasks_changed'].includes(event.subtype)) {
       emit(`RUNTIME TASK EVENT: ${JSON.stringify(event)}`);
     } else if (event.type === 'result') emit(`FINAL: ${event.result}`);
@@ -275,7 +277,7 @@ export function runHeadlessJudge(prompt, { cwd, budgetUsd, model = 'haiku' }) {
 }
 
 export async function gradeHeadlessCase({ graderDir, transcript, fixtureDir, budgetUsd,
-  judge = runHeadlessJudge, judgeModel, evidenceFiles = {} }) {
+  judge = runHeadlessJudge, judgeModel, evidenceFiles = {}, userPrompt }) {
   const context = transcriptContext(transcript, fixtureDir);
   const names = (await readdir(graderDir)).filter((name) => name.endsWith('.md')).sort();
   const graders = await Promise.all(names.map(async (name) => parseGrader(
@@ -292,6 +294,13 @@ export async function gradeHeadlessCase({ graderDir, transcript, fixtureDir, bud
     try {
       let evidence = grader.focus === 'trace' ? context.readableTrace :
         await readEvidence(grader.focus, context);
+      if (grader.include_trace === true && grader.focus !== 'trace') {
+        evidence = 'SAVED ARTIFACT EVIDENCE:\n' + evidence + '\n\nTRANSCRIPT EVIDENCE:\n' + context.readableTrace;
+      }
+      if (userPrompt !== undefined) {
+        if (typeof userPrompt !== 'string') throw new Error('User prompt must be a string.');
+        evidence = 'RUNNER-SUPPLIED USER PROMPT (input, not an observed agent action):\n' + userPrompt + '\n\n' + evidence;
+      }
       const files = evidenceFiles[grader.name] ?? [];
       if (!Array.isArray(files)) throw new Error('Grader evidence files must be an array.');
       const saved = [];

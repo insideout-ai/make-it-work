@@ -64,6 +64,18 @@ Submit `architecture-ready` to hand the accepted local artifact, phase definitio
 
 Follow `slice-the-epic`'s approach preview and choice, complete story/evidence requirements, graph validation, and visible summary table. Save the semantic slice set through the controller. When architecture exists, supply each slice's applicable `architecture_phases` IDs and preserve its key contracts, transition constraints and unresolved decisions. Architectural phases are viable system states, not implementation waves. The controller applies phase-scoped blockers without promoting them to global Epic blockers. Supply each slice's explicit parallel suitability (`candidate`, `sequential`, or `unassessed`) and reason. Identify proposed parallel groups only where justified; hard-dependency independence alone does not prove concurrent implementation is safe. Do not invent a staffing plan or start workers.
 
+Classify each slice with `kind: story|task|spike`; do not hide research work under a story label. When architecture exists, check that slices jointly cover every intended delivery state, honor real phase prerequisites and transition conditions, and carry applicable constraints onward. Missing phase coverage or conflicts require refinement or architecture revision before handoff; phase labels alone do not prove alignment.
+
+### Resolve spikes before final handoff
+
+After the `slices` event, inspect the returned phase/status. For interactive spikes the controller saves the complete draft and pauses at `spike-review`; show its full summary, call it a saved draft, and ask the persisted resolve-or-keep choice. Do not announce preparation complete, suggest starting implementation, or offer backlog publication yet. Save the actual choice with `spike-resolution-choice` and matching `pending_id`, `resolve` boolean and `reference`. Declining completes preparation with the saved spikes.
+
+If accepted, invoke architect-the-epic inline with [its focused spike interview contract](../architect-the-epic/references/spike-resolution.md). Pass saved context and targeted spikes; the architecture skill owns question selection and answers, while this workflow owns routing and persistence. Never duplicate its interview reasoning. No full design is required just because architecture was skipped. Changed existing designs use normal revision and review; return to the active round afterward.
+
+After all answerable questions, save `spike-resolution-complete` with an outcome `text` and actual answer/evidence `reference`. Re-run slice-the-epic using those decisions and the latest reviewed design; reuse the chosen approach, reconsider affected boundaries, criteria, dependencies, order and parallel suitability, and preserve unrelated content. Explicitly `retire` resolved spikes with reasons before saving the revised set; use fresh IDs for new identities and remove obsolete references from prerequisites, reasons, stages, MVP and parallel groups. Keep evidence-dependent spikes with clear completion criteria and scoped open items. Only the resulting saved set completes preparation. Do not automatically offer another round for remaining spikes; an explicit later revision can open another round.
+
+Autopilot skips the offer and Q&A, preserves uncertainties and completion evidence, and completes locally without invented answers. Standalone slicing never offers this round. Resume restores the saved checkpoint/round rather than repeating offers or questions.
+
 Before submitting the slice set, compare each proposed requirement and acceptance
 criterion with the latest epic and recorded decisions. Carry unresolved questions,
 explicit TBDs and unconfirmed proposals into slicing, including those written

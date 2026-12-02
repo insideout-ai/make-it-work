@@ -261,3 +261,9 @@ The renderer supplies repository and delivery-phase sections, scoped open items 
 Slice inputs optionally accept `architecture: {reference,phase_ids:[AP-1,...]}` and per-slice `architecture_phases`. The renderer includes context in overview and individual files. The Epic controller supplies its accepted architecture reference, checks known phases, copies blocking phase questions into affected slices, and propagates unreadiness through hard prerequisites. Architecture questions do not populate global Epic blockers automatically. Existing `stages` remain implementation waves, not architectural delivery phases.
 
 The architecture renderer owns the Involved repositories and Delivery Phases subsections. Put their data in `repositories` and `phases`; do not repeat those headings in `sections.overview.content`. Overview prose holds the current/target architecture, diagrams, use cases, and important flows. A proposed system state is not a verified feasibility claim; preserve its blockers and progression evidence.
+
+### Delivery-phase slice context and spike classification
+
+Version-1 slice inputs optionally add `kind: story|task|spike` per slice. Legacy untyped inputs remain valid; no title-based inference is performed. The Epic controller uses explicit spikes for its interactive resolution checkpoint; standalone writing never starts a Q&A workflow.
+
+Optional `architecture.phases` complements `phase_ids` with one matching ordered detail record per phase: `{id,title,state,transition,evidence,depends_on?:[],contracts?:string}`. The controller supplies the current accepted design's phases. The slice writer derives an overview coverage table and applicable per-slice conditions from these records, keeps uncovered phases visible, and preserves the existing implementation-stage/dependency meanings. Structural validation does not prove joint semantic coverage or transition feasibility; the slicing skill checks those before final handoff.

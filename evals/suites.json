@@ -23,6 +23,10 @@
     "plan-integrated-neutral-review": ["fixture-plugins/feature-dev"]
   },
   "headless": [
+    "architect-the-epic-document-answer-reuse",
+    "drive-the-epic-spike-answer-reslice",
+    "slice-the-epic-standalone-spikes-no-offer",
+    "slice-the-epic-delivery-phase-coverage",
     "implement-worktree-workspace-preview",
     "implement-worktree-branch-preview",
     "implement-worktree-autopilot-default",
@@ -180,6 +184,10 @@
     "implement-residual-risk-low",
     "implement-delegate-test-compromise",
     "feedback-maintainer-zip-feedback",
+    "feedback-maintainer-folder-batch",
+    "feedback-maintainer-folder-recursive",
+    "feedback-maintainer-folder-empty",
+    "feedback-maintainer-folder-unavailable",
     "feedback-maintainer-intake-missing",
     "feedback-maintainer-intake-file",
     "feedback-maintainer-intake-more",

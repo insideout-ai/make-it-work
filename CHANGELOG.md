@@ -14,6 +14,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Reject unfinished refresh commands in saved test strategies before pointer registration; retain report links and resolved commands.
 
+## [5.19.5] — 2026-12-02
+
+### Fixed
+
+- Surface fresh remote-base ancestry and post-PR CI/mergeability snapshots during delivery, with explicit unknown states, safe retries and alignment guidance through the existing workflow restart.
+- Save blocking questions during Lightweight implementation and fix rounds, preserving waiting visibility, explicit answers, and resume behavior. Keep Autopilot wait restrictions and unknown-phase rejection.
+- Record a completed Context check before honoring a requested pause at the next stage boundary.
+- Route review-discovered refinement questions through the existing answer policy and confirm the saved corrected spec before successful handoff.
+
 ## [5.19.4] — 2026-12-01
 
 ### Changed

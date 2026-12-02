@@ -15,6 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertRunState, runArtifact, runArtifactName } from './artifact-layout.mjs';
 import { readDelivery } from './delivery-progress.mjs';
+import { baseLabel } from './delivery-observations.mjs';
 import { readPublicationPermission } from './ticket-publication.mjs';
 import { parseDecisionCell } from './workflow-decisions.mjs';
 import { parseNoteCell } from './audit-notes.mjs';
@@ -942,12 +943,20 @@ function renderDeliveryDetails(delivery) {
   if (!delivery || ['not-started', 'offered', 'declined'].includes(delivery.status)) return '';
   const link = (url, label) => url
     ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>` : escapeHtml(label);
-  const rows = delivery.repos.map((repo) => `<tr><td>${escapeHtml(repo.name)}</td><td>${repo.commit ? link(repo.commitUrl, repo.commit.slice(0, 12)) : 'Not committed'}</td><td>${repo.pushed ? 'Pushed' : 'Not pushed'}</td><td>${repo.pr ? link(repo.pr, repo.prStatus === 'draft' ? 'Draft pull request' : repo.prStatus === 'ready' ? 'Ready for review' : 'View pull request') : repo.prRecorded ? 'Created (link unavailable)' : 'Not created'}</td></tr>`).join('\n');
+  const observed = repo => {
+    const snapshots = repo.observations;
+    const post = snapshots?.post_pr;
+    const base = post?.base ?? snapshots?.before_publication ?? snapshots?.prepared_base;
+    const detail = value => value ? `${value.status}${value.reason ? ` — ${value.reason}` : ''}${value.provider_state ? ` (${value.provider_state})` : ''}` : 'Not recorded';
+    return `<td>${escapeHtml(baseLabel(base))}${base?.observed_at ? `<br>Observed: ${escapeHtml(base.observed_at)}` : ''}</td><td>${escapeHtml(detail(post?.ci))}</td><td>${escapeHtml(detail(post?.mergeability))}${post?.observed_at ? `<br>Observed: ${escapeHtml(post.observed_at)}` : ''}</td>`;
+  };
+  const rows = delivery.repos.map((repo) => `<tr><td>${escapeHtml(repo.name)}</td><td>${repo.commit ? link(repo.commitUrl, repo.commit.slice(0, 12)) : 'Not committed'}</td><td>${repo.pushed ? 'Pushed' : 'Not pushed'}</td><td>${repo.pr ? link(repo.pr, repo.prStatus === 'draft' ? 'Draft pull request' : repo.prStatus === 'ready' ? 'Ready for review' : 'View pull request') : repo.prRecorded ? 'Created (link unavailable)' : 'Not created'}</td>${observed(repo)}</tr>`).join('\n');
   return `<section class="delivery-details" aria-label="Delivery progress"><h3>Delivery — ${DELIVERY_LABELS[delivery.status]}</h3>
 ${delivery.activity ? `<p>${escapeHtml(delivery.activity)}</p>` : ''}
 ${delivery.error ? `<p class="delivery-error"><strong>Delivery error:</strong> ${escapeHtml(delivery.error)}</p>` : ''}
 ${delivery.updatedAt ? `<p class="delivery-updated">Last updated: <span class="ts" data-ts="${escapeHtml(delivery.updatedAt)}"></span></p>` : ''}
-${rows ? `<div class="table-scroll" tabindex="0" aria-label="Repository delivery"><table><tr><th>Repository</th><th>Commit</th><th>Push</th><th>Pull request</th></tr>${rows}</table></div>` : ''}
+<p>Publication and merge readiness are separate. Status observations are historical snapshots; missing checks do not establish success.</p>
+${rows ? `<div class="table-scroll" tabindex="0" aria-label="Repository delivery"><table><tr><th>Repository</th><th>Commit</th><th>Push</th><th>Pull request</th><th>Base freshness</th><th>CI</th><th>Mergeability</th></tr>${rows}</table></div>` : ''}
 </section>`;
 }
 

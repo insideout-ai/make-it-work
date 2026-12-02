@@ -207,3 +207,35 @@ test('overview cannot duplicate renderer-owned headings, while fenced examples r
   assert.match(rendered, /Check progression evidence and unresolved constraints/);
   assert.doesNotMatch(rendered, /These are viable system states/);
 });
+
+test('active spike interview survives architecture revision and requires reviewed design before re-slicing', async t => {
+  const f = await fixture(t); await accepted(f); await f.apply({ type: 'architecture-ready' });
+  const b = slices(); b.slices[0].kind = 'spike';
+  const draft = await f.apply({ type: 'slices', input: b });
+  await f.apply({ type: 'spike-resolution-choice', pending_id: draft.state.pending.id, resolve: true, reference: 'Resolve spike' });
+  const revision = await f.apply({ type: 'revise', scope: 'architecture', reason: 'Spike answer changes export contract', reference: 'Architect answer' });
+  assert.equal(revision.state.phase, 'architecture'); assert.equal(revision.state.spike_resolution.status, 'active');
+  assert.equal(revision.state.architecture_supporting_complete, true);
+  const d = design(); d.open_items = []; d.phases[0].contracts = 'Verified versioned CSV contract';
+  const saved = await f.apply({ type: 'architecture', input: d });
+  await assert.rejects(f.apply({ type: 'spike-resolution-complete', text: 'done', reference: 'chat' }), /pending input/);
+  await f.apply({ type: 'accept-architecture', pending_id: saved.state.pending.id, reference: 'Accept updated design' });
+  const ready = await f.apply({ type: 'architecture-ready' }); assert.equal(ready.state.phase, 'spike-resolution');
+  await f.apply({ type: 'spike-resolution-complete', text: 'Contract settled, retention verified.', reference: 'Reviewed design' });
+  await f.apply({ type: 'retire', slice_id: 'S-1', reason: 'Contract resolved', reference: 'Reviewed design' });
+  b.slices.shift(); b.slices[0].hard = []; b.slices[0].reasons = {};
+  const final = await f.apply({ type: 'slices', input: b });
+  assert.equal(final.state.status, 'Complete'); assert.equal(final.state.spike_resolution.status, 'complete');
+  const overview = await readFile(path.join(f.directory, final.state.overview.path), 'utf8');
+  assert.match(overview, /Delivery phase coverage/); assert.match(overview, /Customers can filter/);
+  assert.ok(!final.state.slices.some(s => s.open_items.length));
+  const story = await readFile(path.join(f.directory, final.state.slices[0].artifact.path), 'utf8');
+  assert.match(story, /Progression evidence/); assert.match(story, /Requests without filters/);
+});
+
+test('architecture handoff rejects an uncovered delivery state without inventing slice dependencies', async t => {
+  const f = await fixture(t); await accepted(f); await f.apply({ type: 'architecture-ready' });
+  const b = slices(); b.slices.forEach(s => { s.architecture_phases = ['AP-1']; });
+  await assert.rejects(f.apply({ type: 'slices', input: b }), /Uncovered architecture phase AP-2/);
+  assert.equal((await f.show()).state.phase, 'slice');
+});

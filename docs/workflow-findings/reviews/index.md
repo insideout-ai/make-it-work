@@ -144,3 +144,41 @@ No exact input hash extracted; inspect source identity in record.
 ## [R035](R035.md)
 
 - **Identity:** archive SHA-256 `f13492267f561779dc7c61915941825d197ec6881bd5b39be0fc704c23d4d056`; feedback F `2895bffb82d02ac00c7ba60524e0aa1de9183cba24cbcc7013c0b74501aba651`; main `37ae0e96cd842e49e4636d6a461d7770d60ae4aa71a6bb789584560536247475`; implementation C1 `4fa6e378035de275429bb66c92fb1be6edf1dcc55eaaf85c5f7f5a2a1ad906b3`; review C2 `ed5c7ba8a647317d97ec7e70bff11aa9ff66abd6fa3b45a68cdee829d9e9600e`. All four content lengths/hashes match the manifest, which was inspected in full. No identity/hash overlap with earlier reviewed sources established; report and children corroborate one distinct session.
+
+## [R036](R036.md)
+
+- S036 archive SHA-256 `472f84768d0d99043d1cc2ee860943ddf07e70a68cfd9edabc201b7d6dfb0970`; F report `d6bff59bb1d7e64ce43f6d0a1b7d9eab976025b2a8f7831ba0e08132c8df387e`; M main `ccf032187588dd92bb28c3e47501ff16c7b7c5391b989eedbcbbb7f50943884b`; A manifest `3623ba1057085f30b7b8b5332722632d094cfd685954e9d05a3db0176efad5fd`. Both captured content lengths/hashes match. Anonymous review group W: reported completed episode plus an earlier 67-record interrupted planning transcript whose continuity with that episode is unknown; no additional session for the earlier file or derived report. No prior input/member hash match or established A–V identity overlap. U is relayed feedback in the review conversation, no invented file hash. See R036 for source correspondence and evidence limits.
+
+## [R037](R037.md)
+
+- Anonymous review group X, reported earlier attempt plus later continuation of the same task; no second session inferred. ZIP SHA-256 `51344fe2ec93d5ca33a3f3e719296bc4f45eb0c866502f45924421fb6899384b`; main JSONL (1,120 records) `091a5c948a65ce6c26b04c93d98e5048f886f047795fb5646c0d8898e09ec75f`; generated feedback `56968b17f35ce6a217361688849aeefdaf0e849e52def9e4892a26b068375df9`; derived preview `d5b00a8814bd53f679d5e047ae6b75536d9b2e9b9826f73b47231113feeee3b8`. U is relayed human feedback, no file hash. No exact prior input hash match; earlier-attempt identity/overlap remains unknown. M locators are physical records; request replays/derived reports add no events or recurrence. Coverage limits in R037.
+
+## [R038](R038.md)
+
+Twelve filename-ordered folder entries; anonymous Y01–Y12 are mutually distinct parent IDs within this batch. Earlier historical overlap remains qualified; see review coverage. Archive / main / feedback SHA-256:
+
+- Y01: archive `9983203c4c9b5882d8829397f3774e303d1b9c71543fdd9f5ecc50a3ef6aebe7`; main `382c679c115251ba1ae3b7d3080af2d12cdb05efea309dce92c2f11e05cb8945`; no feedback member. [Review](R038.md#y01).
+- Y02: archive `72f381cd87170a3c99d5234f135111bd3104e66aa19b0c1ac4a44ecee5523324`; main `8ac049e41633334c256b2ca63b702d89ee73336995767490dc0b2cd69a8ac5ed`; no feedback member. [Review](R038.md#y02).
+- Y03: archive `c09f928d9b734459ff092c9b8febb2980dd06c26b5f0b654eb4f427daa695fe6`; main `f315d097a853b13cc606028a961fb6b7cfa41be5c4750c66e20cd164a67e13ef`; feedback `6f427b6b9e051222d1b943f446f4073079a520dcbfe2e8f4f6516b470e2a781f`. [Review](R038.md#y03).
+- Y04: archive `bffb833c726b0fee7f2232294934c17f91bbff54e2c70b994db5ff8b0ffaabf6`; main `a555c8478ac490320b0b6c414ca5b240afdb67bb9f1d13d5f02dd685b4419981`; feedback `c0303e6d8fcdc2c3c225e554843791c3e59d279215e8f3e6a3b3205ab4104004`. [Review](R038.md#y04).
+- Y05: archive `9a914a1bdb65d610901b43d94219b4428247ad4ffab81d88b244d50ba0641aa6`; main `1881541dce065c4db323fbb213179efcd0a0fefa29ec78965aac0a1dc8f94bc7`; feedback `858f049717aa2087d08ebb58301a8ba08c5aaad851d2b825f2d0991e3bbdba32`. [Review](R038.md#y05).
+- Y06: archive `f881f8afaa09b5a2cf5d0a4f384c7ab12c82f137a37fdce7e28e76861f95df5b`; main `f14d8a6d7dd45d7f1888d77329ba752482a8fe981871fa3a26651bd5c851f50e`; feedback `daef95c4ddb993c89db764cc69dfee412400086a1904092d1efff04a8ede6b11`. [Review](R038.md#y06).
+- Y07: archive `b218b7104f5ec4c65928cb451321514f578ba036c1e035e19e64cc6775be6390`; main `56b0700375bf1c4cc45f026b9a37fa438b9bafb1e959ffc890d8f00c8e28f1da`; feedback `10a53c2005ce0b64d0af8076a421dd54e5e1c832244f0a511378fccc31b1b03c`. [Review](R038.md#y07).
+- Y08: archive `d4194dd36c1d6dd38b270a9c92f82edde9f110dba9b8f51fe468c7b9424a9a4e`; main `9b9f9914e1dc031839fc7878ed8ccc15be53ab6181427408e08930b2e3c94672`; feedback `468dd98a1c0a576557a795fdab054b96d5986ae4b20672a328fd1f45eeda61da`. [Review](R038.md#y08).
+- Y09: archive `9306f9f36368ddee80bade7564d86089b129126555be2ea96ac243a718af15fe`; main `b8590e9126b688fbc26e1a4a37ece710a2eab304d7f8a75aa788360a77039cbd`; feedback `41f623e6522d2b5add73aed6b0376c6fb6bcfe2ab918c3fd3ce479d30b1a4a5a`. [Review](R038.md#y09).
+- Y10: archive `4db24bc01150817c671c3afeb32800b41aa4ccdb66f070187604210be8d4fe7d`; main `d78a92437a8fcfed63559930607b6f80431470a9c909b41e4adfdb86ae48f680`; feedback `b25f7ca257040e9b3022dbd2b98887242d0e5b78d8d0f91131ecfed471500934`. [Review](R038.md#y10).
+- Y11: archive `ef2750bf02806d2e4e02655357542465b363dece08e10772460cfb3f9022360b`; main `80e6ce0cdcb98ce70cc9637947e0f8ea1634b119a52f09891d805079c53b12d4`; feedback `0fa28a129d10909bbf1cd66c9548d568514e6f940bda1354e8b05ba103ab07a9`. [Review](R038.md#y11).
+- Y12: archive `41704e74b42420e68f6043e9b924ec186988bddf550959a8da1add31a7cbee44`; main `91d1c1e7f5ff69f55383aa9cfc54cb1799e8a785c719cd3319fc7cddb4af6dc1`; no feedback member. [Review](R038.md#y12).
+
+
+## [R039](R039.md)
+
+Three filename-ordered archives Z01–Z03. Mutually different parent IDs/UUID sets in this batch; older anonymous overlap unknown. Z02 initial/replacement runs count once. Archive/main/report hashes below; child identities and coverage in [review](R039.md).
+
+- Z01: archive `61f60d7fdd070f3101605ebfec85e5969f751eacc619580310bbf411d5d8111e`; main `7bf63a58cbe9234afb91b66d6689bf7bba5ea7562eb6754bb201124912e1d701`; report `2eabf2bbab12c735b3df4ab2e22e3051db3102d0ebe0e4ed2a8d5645d095c921`; manifest `16c1c900b803617a03ec861d4b3e14093756af9ebd3f320b0408f9940600a44e`. [Review](R039.md#z01).
+
+- Z02: archive `ea624bcf6762c74ff6a285cbb5b539eb596dd14222db102df462bce11fbb6930`; main `6d7112406eb57098478443aad425e3ce85d6375545d3e98f0898c8e26cb598fc`; report `4a583d1d17a81c1f2eee76229ddfbe638af5cbe7ec9e64d294893417bd3d0620`; manifest `97505380a990397d5835e77a0fb0cd6c0228b465207badda39abc64626bd9e50`. [Review](R039.md#z02).
+
+- Z03: archive `dd41350efc62aaec88c2c10307ff88da8bbfe6027d9e6389a8eca562b2e71e0b`; main `d50ad477ce44c82948374e2f19414f39f52d4239e1914a583b32a1df473ab9f6`; report `7f4d9fd2ff345610e6756a14ed9690cb840f99806f0806371bd5f3c50cd68a2e`; manifest `eb292f0fc46405a14e75db261730b17c3910cd50fb845133b0a7a0770677263e`. [Review](R039.md#z03).
+
+- R039 Z01 supplement (2026-12-02): exact archive/member hashes above reused; associated pasted human feedback U1/U2a–c/U3, no file hash. Same Z01, no additional session or review. [Updated review](R039.md#z01-user-feedback-supplement--2026-12-02); WF-102–106 added as analysis, all Undecided.

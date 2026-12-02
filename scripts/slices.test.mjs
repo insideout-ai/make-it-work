@@ -88,3 +88,27 @@ test('compact slice sets have bounded ID-based names, valid links, and coherent 
   }
   const sliceBody = await readFile(artifactJoin(dir, second.slice_files['S-1']), 'utf8'); assert.ok(sliceBody.includes(input.slices[0].title));
 });
+
+test('phase coverage and constraints derive from assignments without adding dependency barriers', () => {
+  const input = data(); input.architecture = { reference: 'design.md', phase_ids: ['AP-1', 'AP-2'], phases: [
+    { id: 'AP-1', title: 'Drafts', state: 'Drafts can be saved', transition: 'Existing writers keep working', evidence: 'Verify saved drafts' },
+    { id: 'AP-2', title: 'Recovery', state: 'Drafts survive restart', transition: 'Old drafts open', evidence: 'Verify restart recovery', depends_on: ['AP-1'] },
+  ] };
+  input.slices.forEach(s => { s.architecture_phases = ['AP-1']; });
+  const rendered = renderSlices(input, 'phase-test');
+  assert.match(rendered.files[rendered.overview], /Uncovered — resolve before handoff/);
+  assert.deepEqual(rendered.graph.edges, sliceGraph(data()).edges);
+  input.slices[1].architecture_phases = ['AP-2'];
+  const covered = renderSlices(input, 'phase-test');
+  assert.doesNotMatch(covered.files[covered.overview], /Uncovered/);
+  const story = covered.files[covered.slice_files['S-2']];
+  assert.match(story, /Old drafts open/); assert.match(story, /Phase prerequisites: AP-1/);
+  assert.match(story, /Verify restart recovery/);
+  input.architecture.phases[1].id = 'AP-99';
+  assert.throws(() => sliceGraph(input), /phase details must match/);
+});
+test('optional classification validates explicit kinds while legacy sets stay valid', () => {
+  const input = data(); assert.doesNotThrow(() => sliceGraph(input));
+  input.slices[0].kind = 'spike'; assert.doesNotThrow(() => sliceGraph(input));
+  input.slices[0].kind = 'research-ish'; assert.throws(() => sliceGraph(input), /kind/);
+});

@@ -140,6 +140,13 @@ invalid/unavailable judge is a failure, not an unreviewed pass. See grader tests
 for supported file, regex, decision-log, strategy-pointer and unchanged-file
 contracts. Read-only evidence paths cannot escape the disposable fixture.
 
+Semantic graders receive the runner's original user prompt separately from observed
+actions, plus the runtime's initial native-tool inventory when available. Each new
+case report retains `input-prompt.md`. A file/files-focused semantic grader can set
+`include_trace: true` to inspect saved artifacts together with actual tool use and
+final chat; missing artifacts still fail closed. Preserve original failures when
+repairing grading evidence and record regrading as a separate report.
+
 Headless reports also save `context-metrics.json` when request usage can be
 parsed. Parent peak input includes cached input and excludes identified child
 streams; across-request input is cumulative processing, not occupied context.

@@ -16,7 +16,7 @@ import { qualifyAuditLinks } from './lib/audit-presentation.mjs';
 import { normalizeEntry } from './decision-log.mjs';
 
 const prose = (value, name) => { if (typeof value !== 'string' || !value.trim() || value.includes('\0')) fail(`${name} must be nonempty text.`); return value; };
-const phases = ['intake', 'shape', 'epic-review', 'architecture-choice', 'architecture-repos', 'architecture', 'architecture-review', 'architecture-publication', 'slice', 'complete'];
+const phases = ['intake', 'shape', 'epic-review', 'architecture-choice', 'architecture-repos', 'architecture', 'architecture-review', 'architecture-publication', 'slice', 'spike-review', 'spike-resolution', 'complete'];
 const list = (value, name) => {
   if (!Array.isArray(value) || value.some((item) => typeof item !== 'string' || !item.trim())) fail(`${name} must be a text array.`);
   return value;
@@ -48,7 +48,7 @@ function pending(state, question, returnPhase, kind = 'question') {
 }
 const architectureFingerprint = state => digest(JSON.stringify(state.epic_input ?? state.sources));
 function routeArchitecture(state) {
-  if (!state.architecture_mode || state.architecture_mode === 'skip') { state.phase = 'slice'; return; }
+  if (!state.architecture_mode || state.architecture_mode === 'skip') { state.phase = state.spike_resolution?.status === 'active' ? 'spike-resolution' : 'slice'; return; }
   state.phase = 'architecture-repos';
   if (state.architecture_mode === 'ask') {
     state.phase = 'architecture-choice';
@@ -56,7 +56,7 @@ function routeArchitecture(state) {
   }
 }
 function finishArchitecture(state) {
-  state.phase = state.workflow === 'architecture' ? 'complete' : 'slice';
+  state.phase = state.workflow === 'architecture' ? 'complete' : state.spike_resolution?.status === 'active' ? 'spike-resolution' : 'slice';
   state.status = state.workflow === 'architecture' ? 'Complete' : 'In Progress';
 }
 function architectureIsAccepted(state) {
@@ -70,6 +70,19 @@ function validateArchitectureSlices(state, input) {
     list(slice.architecture_phases, 'Slice architecture phases');
     if (!slice.architecture_phases.length || new Set(slice.architecture_phases).size !== slice.architecture_phases.length || slice.architecture_phases.some(id => !known.has(id))) fail('Slices must reference known architecture phases.');
   }
+  for (const id of known) if (!input.slices.some(slice => slice.architecture_phases.includes(id))) fail(`Uncovered architecture phase ${id}; refine slices or revise the design before handoff.`);
+}
+function invalidateSlices(state, ids) {
+  const affected = new Set(ids);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const s of state.slices) if (!affected.has(s.id) && (s.hard ?? []).some(id => affected.has(id))) {
+      affected.add(s.id); grew = true;
+    }
+  }
+  state.affected = [...affected];
+  for (const slice of state.slices) if (affected.has(slice.id)) slice.preparation = 'Needs revision';
 }
 function validateSliceExtras(input) {
   sliceGraph(input);
@@ -232,6 +245,7 @@ export function evolve(previous, event) {
       finishArchitecture(state); break;
     case 'slices': {
       active(); if (state.phase !== 'slice' || !state.epic || (state.autonomy === 'interactive' && state.epic_accepted_hash !== state.epic.hash)) fail('Slices require an accepted epic or autopilot continuation.');
+      if (state.spike_resolution?.status === 'active') fail('Complete spike Q&A before re-slicing.');
       validateSliceExtras(event.input);
       validateArchitectureSlices(state, event.input);
       // A slice may be edited, but an existing ID must not silently change identity or disappear.
@@ -254,10 +268,39 @@ export function evolve(previous, event) {
       state.slices_input = event.input; state.graph = sliceGraph(event.input); state.overview = event.overview;
       state.parallel_groups = event.input.parallel_groups ?? [];
       state.phase = 'complete'; state.status = 'Complete'; state.pending = null;
+      const spikes = state.slices.filter(s => s.kind === 'spike').map(s => s.id);
+      if (state.spike_resolution?.status === 'reslicing') state.spike_resolution.status = 'complete';
+      else if (spikes.length && state.autonomy === 'interactive' && state.workflow !== 'architecture') {
+        state.spike_resolution = { status: 'offered', spike_ids: spikes, revision: state.revision };
+        state.phase = 'spike-review';
+        pending(state, 'Resolve the spike uncertainties through Q&A before re-slicing, or keep this backlog?', 'spike-resolution', 'spike-review');
+      }
+      break;
+    }
+    case 'spike-resolution-choice': {
+      if (state.phase !== 'spike-review' || state.status !== 'Paused' || state.pending?.kind !== 'spike-review' || event.pending_id !== state.pending.id) fail('No matching spike-resolution choice.');
+      if (typeof event.resolve !== 'boolean') fail('Spike-resolution choice requires resolve true or false.');
+      decision(state, event, event.resolve ? 'Resolve spike uncertainties through architecture Q&A.' : 'Keep the backlog with its unresolved spikes.');
+      state.spike_resolution.status = event.resolve ? 'active' : 'declined';
+      state.pending = null; state.phase = event.resolve ? 'spike-resolution' : 'complete';
+      state.status = event.resolve ? 'In Progress' : 'Complete';
+      break;
+    }
+    case 'spike-resolution-complete': {
+      active();
+      if (state.phase !== 'spike-resolution' || state.spike_resolution?.status !== 'active') fail('No active spike-resolution round.');
+      if (state.architecture && state.architecture_mode !== 'skip' && !architectureIsAccepted(state)) fail('Review changed architecture before re-slicing.');
+      prose(event.text, 'Spike-resolution outcome');
+      prose(event.reference, 'Spike-resolution evidence reference');
+      decision(state, event, event.text, 'policy');
+      state.spike_resolution.status = 'reslicing'; state.spike_resolution.summary = event.text;
+      invalidateSlices(state, state.slices.map(s => s.id));
+      state.phase = 'slice';
       break;
     }
     case 'retire':
-      active(); requireText(event.reason, 'Retirement reason');
+      active(); if (state.phase !== 'slice') fail('Retire slices during re-slicing.');
+      requireText(event.reason, 'Retirement reason');
       if (!state.slices.some((slice) => slice.id === event.slice_id)) fail('Unknown slice ID.');
       state.retired.push({ id: event.slice_id, reason: event.reason }); state.slices = state.slices.filter((s) => s.id !== event.slice_id);
       decision(state, event, `Retire ${event.slice_id}: ${event.reason}`); break;
@@ -283,11 +326,9 @@ export function evolve(previous, event) {
       if (state.workflow === 'architecture' && event.scope === 'epic') state.phase = 'architecture-repos';
       if (!state.sources.some(source => source.available && source.content.trim())) state.phase = 'intake';
 
-      const affected = new Set(Array.isArray(event.scope) ? event.scope : state.slices.map((s) => s.id));
-      let grew = true;
-      while (grew) { grew = false; for (const s of state.slices) if (!affected.has(s.id) && (s.hard ?? []).some((id) => affected.has(id))) { affected.add(s.id); grew = true; } }
-      state.affected = [...affected];
-      for (const slice of state.slices) if (affected.has(slice.id)) slice.preparation = 'Needs revision';
+      if (!['active', 'reslicing'].includes(state.spike_resolution?.status)) state.spike_resolution = null;
+      if (state.spike_resolution?.status === 'active' && state.phase === 'slice') state.phase = 'spike-resolution';
+      invalidateSlices(state, Array.isArray(event.scope) ? event.scope : state.slices.map(s => s.id));
       decision(state, event, `Revisit ${JSON.stringify(event.scope)}: ${event.reason}`, event.source ?? 'user'); break;
     }
     case 'stop':
@@ -377,7 +418,7 @@ export async function inspectEpicRun({ root, run }) {
   const state = JSON.parse(await readFile(statePath, 'utf8'));
   if (state.version !== 1 || state.run !== run) fail('Unsupported or mismatched run state.');
   const problems = [];
-  for (const item of [state.epic_stale ? null : state.epic, state.architecture_stale ? null : state.architecture, state.phase === 'complete' ? state.overview : null, ...state.slices.filter((s) => s.preparation !== 'Needs revision').map((s) => s.artifact)].filter(Boolean)) {
+  for (const item of [state.epic_stale ? null : state.epic, state.architecture_stale ? null : state.architecture, state.slices.some(s => s.preparation === 'Needs revision') ? null : state.overview, ...state.slices.filter((s) => s.preparation !== 'Needs revision').map((s) => s.artifact)].filter(Boolean)) {
     try { if ((await artifact(dir, item.path)).hash !== item.hash) problems.push(`Changed artifact: ${item.path}`); }
     catch (error) { problems.push(`Unavailable artifact ${item.path}: ${error.message}`); }
   }
@@ -422,7 +463,7 @@ export async function updateEpicRun({ root, run, event }) {
         }
       }
       const input = { ...event.input, source: [state.epic.path, ...(state.architecture && state.architecture_mode !== 'skip' ? [state.architecture.path] : []), ...state.sources.map((s) => s.reference)].join(' | '),
-        ...(state.architecture && state.architecture_mode !== 'skip' ? { architecture: { reference: `[Architecture](<${state.architecture.path}>)`, phase_ids: state.architecture_input.phases.map(p => p.id) } } : {}),
+        ...(state.architecture && state.architecture_mode !== 'skip' ? { architecture: { reference: `[Architecture](<${state.architecture.path}>)`, phase_ids: state.architecture_input.phases.map(p => p.id), phases: state.architecture_input.phases } } : {}),
         slices: event.input.slices.map((s) => ({ ...s, preparation: proposed.slices.find((slice) => slice.id === s.id).preparation, content: [s.content, ...(proposed.slices.find(x => x.id === s.id).open_items?.length ? ['\n## Open items', ...proposed.slices.find(x => x.id === s.id).open_items.map((text) => `- ${text}`)] : []), `\n## Parallel suitability\n\n${s.parallel.suitability}: ${s.parallel.reason}`].join('\n') })),
         assumptions: event.input.assumptions ?? [],
         open_items: [...new Set([...state.open_items, ...(event.input.open_items ?? []),

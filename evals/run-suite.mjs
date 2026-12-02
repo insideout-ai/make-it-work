@@ -127,6 +127,7 @@ async function runCase(item, remaining) {
   const caseReportDir = path.join(reportDir, item.name);
   await mkdir(caseReportDir, { recursive: true });
   const prompt = promptConfig(await readFile(path.join(item.dir, 'prompt.md'), 'utf8'));
+  await writeFile(path.join(caseReportDir, 'input-prompt.md'), prompt.body + '\n');
   const tools = caseTools({ skill: item.skill, name: item.name, tools: prompt.tools, suites });
   const headless = suites.headless.includes(item.name);
   let result;
@@ -181,7 +182,7 @@ async function runCase(item, remaining) {
       if (result.status === 0 && !data.is_error && !result.error) {
         const grading = await gradeHeadlessCase({
           graderDir: path.join(item.dir, 'graders'), transcript: result.stdout,
-          fixtureDir, budgetUsd: Math.max(0, remaining - caseCost), judgeModel,
+          fixtureDir, budgetUsd: Math.max(0, remaining - caseCost), judgeModel, userPrompt: prompt.body,
           evidenceFiles: suites.graderEvidenceFiles?.[item.name],
         });
         caseCost += grading.judgeCostUsd;

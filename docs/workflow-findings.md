@@ -4,26 +4,27 @@ Compact current ledger. Detailed evidence and historical records are linked belo
 
 ## Current overview
 
-Latest source boundary: R035 (2026-12-01). N005 is historical and needs refresh before reuse. No ranking, decision or occurrence was changed by this migration.
+Latest source boundary: R039 (2026-12-02), three-archive folder batch Z01–Z03, with bounded semantic coverage, now supplemented by relayed Z01 user feedback. Initial five Minor findings WF-097–101 are retained; five additional Minor findings WF-102–106 cover delivery visibility, executable coverage comparison, quality-policy expectations, repeated tests-only execution and large-map authoring. No new Major finding. Completed task results and revised-package approval remain supported; the reported behind-base PR occurs after the archive endpoint and is not independently verified. Quality concerns were caught as advisories, numeric coverage was measured, and authorized map recovery succeeded. No additional session/occurrence or new review ID for this feedback. [Review and limits](workflow-findings/reviews/R039.md#z01-user-feedback-supplement--2026-12-02). N009 refreshes the shortlist through this supplement; prior decisions and D070/D072–D076 delivery qualifications are preserved.
 
-Latest delivery: WF-034 implemented in D064, pushed in D066; D067 records passing exact-head CI and 3/3 focused model checks separately from cumulative 17/17 smoke. WF-057 investigation is complete (D065); Fix remains unselected. Other historical delivery statements are not newly verified.
+Latest delivery: 5.19.5 PR 129 ready for review (D076), head 767c20a; smoke 17/17 cumulative, CI 1011/1011 helpers and 134/134 eval-harness checks, clean installation passed. Prior delivery: WF-034 implemented in D064, pushed in D066; D067 records passing exact-head CI and 3/3 focused model checks separately from cumulative 17/17 smoke. WF-057 D065 and D080 investigations are complete; D077 Fix selection retained. The earlier chat plan needs host-aware revision; no implementation. Other historical delivery statements are not newly verified.
 
 [Source identity index](workflow-findings/reviews/index.md) · [Decision and plan index](workflow-findings/decisions/index.md) · [Recommendation history](workflow-findings/recommendations/index.md) · [Uncertainties and no-change observations](workflow-findings/observations.md) · [Historical overview](workflow-findings/historical-overview.md)
 
-### Latest shortlist — N005, 2026-12-01
+Latest investigations: [D078 — WF-066](workflow-findings/decisions/D078.md) and [D079 — WF-055](workflow-findings/decisions/D079.md) completed in selected order. Existing rules cover the caller behaviors; no shared bad example or runtime remedy was established. Four focused deterministic tests passed. No further Fix selected; WF-057 remains selected; later D080 qualifies its remedy.
 
-**R035 boundary note:** N005 predates sessions T/U/V and needs refresh before reuse; no ranking or selection recalculated.
+Latest WF-057 investigation: [D080 — Host loading and hook feasibility](workflow-findings/decisions/D080.md). Current controlled host probes reproduce original-copy loading after native worktree entry. Immediate Skill hook output lacks a resolved path; Desktop/main-checkout fallback is not universally a mismatch. Earlier recovery plan needs revision; no automatic enforcement established.
 
-**R032 boundary note:** historical snapshot needs refresh before reuse against the enlarged source boundary, including later-version adherence evidence. Ranking and all selections remain unchanged.
+### Latest shortlist — N009, 2026-12-02
 
-Refreshed through R028/D061 at `229a4801b2eaa5be8518974d673d21aaf314989c` (5.19.3). WF-039's selected investigation is complete; no further runtime remedy is justified by that inspection. Two remaining actions are worthwhile; no forced third item. No new occurrence or decision. [Rationale and limits](#n005--refreshed-open-item-recommendations-2026-12-01).
+**Needs refresh after D080; historical ranking preserved.** Refreshed across all 106 findings through R039, including its Z01 user-feedback supplement, with delivery outcomes through D076. Retains the recorded recurrence focus and N008 ordering after comparison with the expanded backlog. Inspected checkout `23687bd9a64110619005073ba4ea3385481a493c` (5.19.4), with local edits preserved. Counts establish distinct sessions, not distinct teams/users, prevalence or post-fix persistence. [Rationale, alternatives and limits](workflow-findings/recommendations/N009.md).
 
 | Rank | Finding IDs | Proposed action | Severity | Expected value | Distinct sessions | Fix risk and rationale | Why now | Current decision |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | WF-034 | Fix verified assessment waits at final approval | Minor | Medium: fewer false holds and polling | 2 (E, N), historical captured versions | Medium: preserve Stop enforcement and current-phase live-child checks | Concrete omission remains in inspected code and positive tests | D066 pushed to PR #127; CI in progress |
-| 2 | WF-057 | Investigate guidance loading from the approved worktree | Minor | Medium: current review guidance with less provenance checking | 3 (M, N, P), historical; no remedy selected | Investigation Low; eventual fix Medium: mandatory loading and host resolution | Repeated mismatch, including differing loaded guidance in P | D065 investigation complete; Fix unselected |
+| 1 | WF-066 | Investigate why callers truncate controller responses despite existing guidance | Minor | Medium: preserve workflow instructions and reduce parsing/recovery friction | 6 (P, O, R, S, V, X); historical lower bound; R039 overlap unknown | Investigation Low; eventual enforcement Unknown because response consumers and resumes share the contract | Broadest eligible unresolved recurrence; R039 adds evidence without establishing another session | Investigate complete — D078; no Fix selected |
+| 2 | WF-055 | Investigate shared causes of shell/platform retries in worker examples and dispatch | Minor | Medium: reduce repeated failed commands and avoidable recovery | 4 (L, O, Q, S); historical lower bound; R039 overlap unknown | Investigation Low; bounded examples Low; broader tooling remedy unassessed | Repeated quoting, shell splitting and platform-tool errors; shared cause still unproven | Investigate complete — D079; no Fix selected |
+| 3 | WF-057 | Fix guidance for a skill loader serving another checkout | Minor | Medium: reduce repeated provenance work and use approved guidance | 3 (M, N, P); historical; no wrong product decision established | Medium: preserve mandatory loading methods, relative references and frozen review identity | D065 has characterized a bounded mismatch recovery | Fix selected — D077; D080 complete; plan needs revision |
 
-Snapshot status columns describe their historical checkpoint; current delivery qualifications are in the overview and decision summary.
+D077 records the maintainer’s selections in this order: Investigate WF-066, Investigate WF-055, then Fix WF-057. Investigations completed in D078/D079; no additional Fix selected. WF-057 needs a revised plan after D080; remains unimplemented. [Decision and scope](workflow-findings/decisions/D077.md). WF-048 (three sessions) remains the strongest next recurring investigation; its supported-route failures matter, while its shared snapshot guard carries High eventual fix risk. WF-089/WF-071 remain Major with investigations complete and fixes unselected. R039's single-session delivery, assertion/coverage, quality-policy, tests-only and map-authoring findings remain open; none is implicitly Deferred. WF-080 is ready for review under D076, not merged/released. Prior [N008](workflow-findings/recommendations/N008.md) and all earlier snapshots remain in [recommendation history](workflow-findings/recommendations/index.md). Existing decisions and delivery qualifications are preserved.
 
 ## Decision summary
 
@@ -38,7 +39,7 @@ All findings, including implemented, Deferred and No change items. Read supporti
 | [WF-005](#wf-005--delegate-report-path-base-was-unclear-at-the-call-site) | Minor: helper retry | 4 (A, B, J, K), captured without clarified call guidance | Document absolute helper-returned paths | Low: documentation; keep resolver semantics | Fix | Fix — implemented; checks below |
 | [WF-006](#wf-006--saved-feedback-narrative-conflicted-with-its-collection-notes) | Minor: report accuracy | 4 (A, M, U, V) | Apply existing bounded closing check to visible failures | Low for narrow guidance; enforcement design unassessed | Investigate | Investigated — consistency case passed; see R002 |
 | [WF-007](#wf-007--sanitization-rejected-generic-workflow-vocabulary) | Minor: validator retry | 12 (A, B, D, E, G, I, K, L, M, P, Q, S) — captured versions differ | Assess narrow public-vocabulary exception | Medium: privacy protection must remain effective | Investigate | Fix — D004 retained; D058 eight-literal extension committed/pushed in ready PR #127; verification and smoke below; other vocabulary remains outside scope |
-| [WF-008](#wf-008--approval-narration-paraphrased-the-proposed-pr-body) | Minor: approval reviewability | 2 live (J, K) + 1 synthetic | Retain complete-text guidance; investigate adherence if selected | Low guidance; enforcement unassessed | Investigate historical adherence | Implemented — D002; renewed investigation Undecided |
+| [WF-008](#wf-008--approval-narration-paraphrased-the-proposed-pr-body) | Minor: approval reviewability | 3 live (J, K, X) + 1 synthetic | Retain complete-text guidance; investigate adherence if selected | Low guidance; enforcement unassessed | Investigate historical adherence | Implemented — D002; renewed investigation Undecided |
 | [WF-009](#wf-009--publication-helper-rejected-the-miw--journal-filename-after-consent) | Major: consented ticket updates unavailable for the whole run | 2 (B, C) | Make the journal-name check accept the saved `miw-` form while keeping run binding | Medium: external-write path and legacy-name compatibility | Fix | Fix — implemented; deterministic regression checks passed, see D003 |
 | [WF-010](#wf-010--run-began-on-another-tickets-feature-branch-without-a-question-and-was-restarted) | Minor: startup friction (user-reported expectation) | 1 (session B) | Detect a branch naming a different ticket; alert and ask continue vs new branch | Medium: startup/branch gating | Investigate (user's expectation raises confidence) | Fix — implemented; startup probe passed, see D003 |
 | [WF-011](#wf-011--delegate-flagged-test-compromise-on-a-spec-clause-was-accepted-and-two-fix-rounds-followed) | Minor: avoidable fix rounds (safeguard worked) | 1 (session B) | Investigate reconciling delegate-flagged modelling compromises before execution | Medium: planning/test-prep behavior | Investigate | Investigated — focused hand-back probe passed; see D003 |
@@ -85,10 +86,10 @@ All findings, including implemented, Deferred and No change items. Read supporti
 | [WF-052](#wf-052--developer-reported-an-hour-in-the-wrong-repository) | Minor: reported lost time before this captured run | 1 reported episode; earlier identity unknown | Clarify existing repository-routing entry point | Low guidance; automatic startup redesign unassessed | Investigate | Fix — implemented locally; deterministic validation passed, see D045 |
 | [WF-053](#wf-053--developer-reported-earlier-artifact-folder-deletion) | Major potential history loss; underlying event uncorroborated | 1 reported earlier episode; linkage unknown | Establish recovery/ownership before selecting preservation remedy | Unknown overall; bounded guidance Low–Medium | Investigate | Undecided |
 | [WF-054](#wf-054--preparation-only-coverage-status-confused-the-user-after-tests-passed) | Minor: approval evidence clarity | 1 (L) | Investigate purpose assignment and phase-specific result presentation | Medium if execution-to-scenario binding changes; Low for wording only | Investigate | Undecided |
-| [WF-055](#wf-055--shell-portability-errors-caused-recovered-worker-retries) | Minor: worker retries | 4 (L, O, Q, S), renewed consideration | Prefer available structured editing and quote search patterns | Low for bounded guidance; no runner/state change | Investigate recurrence | Undecided |
+| [WF-055](#wf-055--shell-portability-errors-caused-recovered-worker-retries) | Minor: worker retries | 4 (L, O, Q, S), renewed consideration | Prefer available structured editing and quote search patterns | Low for bounded guidance; no runner/state change | Investigate recurrence | Investigate complete — D079; no Fix selected |
 | [WF-056](#wf-056--dashboard-remained-paused-while-post-answer-spec-review-ran) | Minor: progress clarity | 1 (M) | Investigate post-answer review visibility within the existing status section | Low for presentation; lifecycle changes Medium and unselected | Investigate | Undecided |
-| [WF-057](#wf-057--repository-skill-loading-selected-the-source-checkout-during-worktree-review) | Minor: guidance provenance; explicit recovery in M | 3 (M, N, P), multiple workers | Investigate binding loaded guidance to approved checkout | Medium: mandatory loading gates and host resolution | Fix bounded guidance after investigation | D065 investigation complete; bounded Fix unselected |
-| [WF-058](#wf-058--pending-output-key-confusion-produced-a-failed-approval-and-false-empty-state-claim) | Minor: recovered approval retry and misleading narration | 1 (M) | Show exact inspect request lookup and stop on parse failure | Low for examples; output/schema changes unselected | Fix bounded guidance | Undecided |
+| [WF-057](#wf-057--repository-skill-loading-selected-the-source-checkout-during-worktree-review) | Minor: guidance provenance; explicit recovery in M | 3 (M, N, P), multiple workers | Investigate binding loaded guidance to approved checkout | Medium: mandatory loading gates and host resolution | Fix bounded guidance after investigation | Fix selected — D077; D080 complete; plan needs revision; unimplemented |
+| [WF-058](#wf-058--pending-output-key-confusion-produced-a-failed-approval-and-false-empty-state-claim) | Minor: recovered approval parsing; false-empty claim only in M | 2 (M, X) | Show exact inspect request lookup and stop on parse failure | Low for examples; output/schema changes unselected | Fix bounded guidance | Undecided |
 | [WF-059](#wf-059--enabled-cost-cli-exited-13-with-an-unsettled-module-import) | Minor: optional cost estimate unavailable | 1 reported live (M), plus local CLI reproduction | Separate CLI/library; enable default estimation with explicit opt-out | Low–Medium: module initialization and default behavior | Fix bounded CLI dependency | Fix — implemented and verified locally, uncommitted; default-on scope selected separately in D047 |
 | [WF-060](#wf-060--assessment-delegate-temporarily-wrote-inside-the-reviewed-source-tree) | Minor: assessment scope adherence; recovered | 1 (N) | Investigate use of stdin for baseline analyzer input | Low–Medium for guidance; any write guard separately unassessed | Investigate | Undecided |
 | [WF-061](#wf-061--bare-spec-logical-name-failed-the-ticket-bound-handoff-check) | Minor: recovered naming retry | 2 (N, U) | Investigate canonical-report naming in allocation examples | Low–Medium guidance; resolver change unassessed | Investigate | Undecided |
@@ -96,7 +97,7 @@ All findings, including implemented, Deferred and No change items. Read supporti
 | [WF-063](#wf-063--preparation-artifact-tile-said-not-created-after-a-zero-step-fix-round) | Minor: artifact discoverability | 1 (O) | Investigate historical report navigation after preparation invalidation | Medium: historical/current evidence and safe artifact links must remain distinct | Investigate | Undecided |
 | [WF-064](#wf-064--developer-reported-disproportionate-session-reading-and-artifact-burden) | Major: reported usability and developer time | 1 (O), direct and forwarded feedback | Investigate necessary versus duplicated narration, artifacts and questions | Unknown: remedy and required-evidence compatibility uncharacterized | Investigate | Investigate — D052 complete (R026); no Fix selected |
 | [WF-065](#wf-065--developer-reported-repeated-approval-interruptions-during-parallel-work) | Minor: reported pacing and attention cost | 1 (O), direct and forwarded feedback | Identify each stop’s owner, necessity and existing authorization | Unknown: workflow, agent and host permission layers not distinguished | Investigate | Investigate — D052 complete (R026); no Fix selected |
-| [WF-066](#wf-066--controller-results-were-truncated-or-projected-before-continuing) | Minor: controller evidence adherence | 5 (P, O, R, S, V), repeated calls | Investigate caller output handling; retain complete helper contract | Low for read-only investigation; enforcement remedy Unknown | Investigate | Undecided |
+| [WF-066](#wf-066--controller-results-were-truncated-or-projected-before-continuing) | Minor: controller evidence adherence | 6 (P, O, R, S, V, X), repeated calls | Investigate caller output handling; retain complete helper contract | Low for read-only investigation; enforcement remedy Unknown | Investigate | Investigate complete — D078; no Fix selected |
 | [WF-067](#wf-067--blocked-test-preparation-required-an-amended-plan-and-fresh-run) | Minor: recovery and repeated setup | 1 (O), two runs in one session | Investigate supported recovery from preparation to an amended plan | Medium: phase routing, approvals and retained tests | Investigate | D052 complete; D054 bounded fix committed/pushed to draft PR #126 as `1328e6a`; live adherence unverified |
 | [WF-076](#wf-076--stage-prose-permits-concurrency-that-slice-suitability-excludes) | Minor: contradictory handoff guidance | 1 (T) | Describe dependency stages without overriding explicit parallel assessments | Low: bounded renderer wording; preserve graph and groups | Fix bounded presentation | Undecided |
 | [WF-077](#wf-077--phase-blockers-duplicate-existing-slice-open-questions) | Minor: repeated reading in saved handoff | 1 (T) | Investigate canonical question identity at blocker merge | Medium: avoid dropping distinct blockers or changing readiness | Investigate | Undecided |
@@ -108,13 +109,40 @@ All findings, including implemented, Deferred and No change items. Read supporti
 | [WF-068](#wf-068--new-helper-tests-were-defended-as-pre-change-regression-coverage) | Minor: baseline classification and explanation | 1 (Q) | Assess exact case against current regression guidance | Low investigation; runtime/schema remedy Medium | Investigate | Undecided; current guidance already changed |
 | [WF-069](#wf-069--reviewer-dispatch-used-a-fabricated-path-before-allocation-returned) | Minor: recovered dispatch contract error | 1 (Q) | Consume allocation result before dispatch | Low guidance/evaluation; enforcement Unknown | Investigate | Undecided |
 | [WF-070](#wf-070--controller-transitions-waited-minutes-with-uncertain-cause) | Minor: waits and user timing question | 1 (Q) | Attribute transition/Git waits before remedy | Low investigation; runtime fix Unknown | Investigate | Investigate — D060 complete with controlled Git-delay/failure/retry fixtures; historical cause and eventual runtime remedy remain unknown |
-| [WF-071](#wf-071--implement-invocation-edited-source-before-initializing-the-workflow) | Major: staged workflow bypass; user-directed revert and restart | 1 (R), two attempts | Investigate invocation-to-initialization coverage | Low investigation; enforcement Unknown | Investigate | Undecided |
+| [WF-071](#wf-071--implement-invocation-edited-source-before-initializing-the-workflow) | Major: staged workflow bypass; user-directed revert and restart | 1 (R), two attempts | Investigate invocation-to-initialization coverage | Low investigation; enforcement Unknown | Investigate | Investigate complete — D073; Fix unselected |
 | [WF-072](#wf-072--lightweight-worker-explicitly-skipped-two-supplied-reference-guides) | Minor: context/provenance assurance gap; no wrong outcome established | 2 (R, U) | Clarify applicable guide loading in existing dispatch/handback | Medium: delegate acceptance and evidence handling | Investigate | Undecided |
 | [WF-073](#wf-073--dashboard-outcome-retained-a-list-marker-and-cut-a-word) | Minor: dashboard readability, source observed | 1 (R) | Normalize list/label syntax and shorten at a word boundary | Low: presentation helper, preserve evidence | Fix | Undecided |
 | [WF-074](#wf-074--delegate-used-a-scripted-source-edit-despite-a-file-tool-instruction) | Minor: tool-rule adherence; output reviewed | 1 (S) | Investigate actual delegate tool sequence | Unknown enforcement; investigation Low | Investigate | Undecided |
 | [WF-075](#wf-075--spec-correction-left-a-sibling-timing-clause-inconsistent) | Minor: correction/review friction | 1 (S) | Investigate sibling-boundary consistency | Medium guidance; investigation Low | Investigate | Undecided |
 | [WF-079](#wf-079--completed-dashboard-extracted-a-superseded-unverified-outcome) | Minor: misleading completion summary | 1 (U) | Align current report summary with superseding evidence | Medium: report precedence/provenance; formatter-only alternative Low | Investigate | Undecided |
-| [WF-080](#wf-080--pending-question-validation-excludes-the-lightweight-phase) | Minor: rejected checkpoint and missing saved wait | 1 (U) | Support existing pending-question lifecycle in Lightweight | Medium: pause/resume and saved pending records | Fix | Undecided |
+| [WF-080](#wf-080--pending-question-validation-excludes-the-lightweight-phase) | Minor: rejected checkpoint and missing saved wait | 1 (U) | Support existing pending-question lifecycle in Lightweight | Medium: pause/resume and saved pending records | Fix | Fix pushed — D076; 5.19.5 PR 129 ready; smoke/CI passed; not merged/released |
+| [WF-083](#wf-083--supplied-feedback-bundle-lacks-the-completed-run-transcript) | Minor: completed-run evidence unavailable | 1 supplied handoff W; continuity unknown | Investigate archive source selection/coverage disclosure | Investigation Low; eventual change Medium | Investigate | Undecided |
+| [WF-084](#wf-084--workspace-orientation-setup-was-not-explained-at-repository-selection) | Minor: reported setup friction/suggestion | 1 reported W startup; earlier prompt includes both | Investigate optional root-orientation explanation | Low wording; routing unassessed | Investigate | Undecided |
+| [WF-085](#wf-085--developer-reported-unavailable-cost-details-without-a-saved-cost-file) | Minor: reported cost visibility | 1 reported completed episode W; live cause unconfirmed | Confirm original cost reason; supplied archive reproduces unavailable | Investigation Low; eventual fix Unknown | Investigate | D068 investigation complete; Fix unselected |
+| [WF-086](#wf-086--delivery-helper-has-no-explicit-option-to-create-a-draft-pull-request) | Minor: requested publication capability absent before fix | 1 request W; static gap addressed locally | Add approval-bound Draft / Ready choice | Medium: provider/approval/resume behavior | Fix | D069 — implemented and verified locally; not released/live-tested |
+| [WF-087](#wf-087--developer-abandoned-tdd-because-of-reported-time-and-credit-burden) | Minor: reported abandoned effort/credits | 1 reported X task; earlier identity unknown | Attribute TDD stage/time before changing routing | Investigation Low; eventual remedy Unknown | Investigate | Undecided; analysis only |
+| [WF-088](#wf-088--documentation-handoff-described-deferred-rows-as-corrected) | Minor: handoff/clarification friction | 1 (X) | Reconcile actual edits/deferrals in existing review handoff | Investigation Low; guidance Medium | Investigate | Undecided; analysis only |
+
+| ID | Issue impact | Distinct sessions | Proposed action | Fix risk | Recommendation | Maintainer decision |
+| --- | --- | --- | --- | --- | --- | --- |
+| [WF-089](workflow-findings/findings/WF-089.md) | Major: Credential literals entered local artifacts despite a never-write rule | 1 (Y03) | Investigate bounded evidence/contract | Medium: behavior/evidence compatibility | Investigate | Investigate complete — D072; Fix unselected |
+| [WF-090](workflow-findings/findings/WF-090.md) | Minor: Readiness was paused against an explicit Continue answer | 1 (Y05) | Investigate bounded evidence/contract | Medium: behavior/evidence compatibility | Investigate | Undecided; no delivery |
+| [WF-091](workflow-findings/findings/WF-091.md) | Minor: Final acceptance totals diverged across retained evidence | 1 (Y05) | Investigate bounded evidence/contract | Medium: behavior/evidence compatibility | Investigate | Undecided; no delivery |
+| [WF-092](workflow-findings/findings/WF-092.md) | Minor: Epic resume discovery used only the legacy state filename | 1 (Y04) | Correct two-name discovery example | Low: example only | Fix wording | Undecided; no delivery |
+| [WF-093](workflow-findings/findings/WF-093.md) | Minor: Scripted automated scenarios could not enter test preparation | 1 (Y03) | Investigate bounded evidence/contract | Medium: behavior/evidence compatibility | Investigate | Undecided; no delivery |
+| [WF-094](workflow-findings/findings/WF-094.md) | Minor: Reserved implementation report failed canonical handoff naming | 1 (Y07) | Investigate bounded evidence/contract | Medium: behavior/evidence compatibility | Investigate | Undecided; no delivery |
+| [WF-095](workflow-findings/findings/WF-095.md) | Minor: Execution corrections omitted required diagnosis checkpoints | 1 (Y09) | Investigate bounded evidence/contract | Medium: behavior/evidence compatibility | Investigate | Undecided; no delivery |
+| [WF-096](workflow-findings/findings/WF-096.md) | Minor: Announced next work did not start until the user prompted | 2 in batch; prior overlap unknown | Investigate bounded evidence/contract | Unknown: continuation | Investigate | Undecided; no delivery |
+| [WF-097](workflow-findings/findings/WF-097.md) | Minor: Execute report presented an unmeasured coverage milestone | 1 (Z01); older overlap unknown | Reconcile planned versus measured milestones | Low: report-only example | Investigate | Undecided; no remedy delivered/tested |
+| [WF-098](workflow-findings/findings/WF-098.md) | Minor: Assessment rationale copied the control-flow count as a reflection count | 1 (Z01); older overlap unknown | Reconcile counts with their named evidence | Low: evidence/prose example | Investigate | Undecided; no remedy delivered/tested |
+| [WF-099](workflow-findings/findings/WF-099.md) | Minor: Base drift blocked delivery with generic guidance requiring a new run | 1 (Z02); older overlap unknown | Investigate drift diagnostic and supported recovery | Low–Medium diagnostic; Medium–High lifecycle/reuse | Investigate | Undecided; no remedy delivered/tested |
+| [WF-100](workflow-findings/findings/WF-100.md) | Minor: Worker restored shared stash by stack position despite explicit guidance | 1 (Z03); older overlap unknown | Investigate shared-stash rule adherence | Medium guidance; enforcement Unknown | Investigate | Undecided; no remedy delivered/tested |
+| [WF-101](workflow-findings/findings/WF-101.md) | Minor: Clean test preparation left planned automated clauses unasserted | 1 (Z02); older overlap unknown | Investigate existing assertion-to-clause comparison | Medium guidance; gates unassessed | Investigate | Undecided; no remedy delivered/tested |
+| [WF-102](workflow-findings/findings/WF-102.md) | Minor: Delivery freshness and post-PR validation status were not surfaced | 1 (Z01); same-session feedback, older overlap unknown | Bounded remote-base, CI and mergeability snapshots; existing restart/reuse guidance | Medium: provider/timeouts, exact-plan and partial-retry compatibility | Implement approved plan | Added to PR 129 at 6ec2a46; 53/53 delivery and 134/134 eval tests pass on isolated source; observed main current, GitHub conflict-free but blocked with CI running; no new model smoke or release |
+| [WF-103](workflow-findings/findings/WF-103.md) | Minor: Coverage target verification depended on interpreted output and authored pass evidence | 1 (Z01); same-session feedback, older overlap unknown | Investigate executable comparison for explicit coverage targets | Investigation Low; Medium parser/scope integration | Investigate | Undecided; no remedy delivered/tested |
+| [WF-104](workflow-findings/findings/WF-104.md) | Minor: Coverage-test quality concerns remained advisory rather than enforced policy | 1 (Z01); same-session feedback, older overlap unknown | Investigate advisory-versus-policy disposition | Investigation Low; Medium guidance; automatic enforcement Unknown | Investigate | Undecided; no remedy delivered/tested |
+| [WF-105](workflow-findings/findings/WF-105.md) | Minor: Tests-only preparation was followed by repeated step execution work | 1 (Z01); same-session feedback, older overlap unknown | Investigate fresh evidence reuse / proportional step sizing | Investigation Low; Medium–High evidence/lifecycle reuse | Investigate | Undecided; no remedy delivered/tested |
+| [WF-106](workflow-findings/findings/WF-106.md) | Minor: Large test-map writing restriction led to an unusable package-level option | 1 (Z01); same-session feedback, older overlap unknown | Investigate bounded serialization and valid file identities | Investigation Low; Medium writing-policy compatibility | Investigate | Undecided; no remedy delivered/tested |
 
 ## Major findings
 
@@ -320,6 +348,8 @@ All findings, including implemented, Deferred and No change items. Read supporti
 
 ### WF-008 — Approval narration paraphrased the proposed PR body
 
+- R037 current boundary: 3 live sessions J/K/X plus one synthetic case. X loaded verbatim guidance, displayed a typo, and corrected it before approval. D002 implemented guidance retained; renewed investigation Undecided, Low guidance / Unknown enforcement risk.
+
 - First seen R002/S002, one synthetic approval case. Observation confidence High:
 
 [Evidence, occurrences and qualifications](workflow-findings/findings/WF-008.md).
@@ -470,6 +500,8 @@ All findings, including implemented, Deferred and No change items. Read supporti
 
 ### WF-058 — Pending output key confusion produced a failed approval and false empty-state claim
 
+- R037 current boundary: 2 sessions M/X. X repeats apply/inspect key confusion with successful saved-state recovery; no false-empty claim or failed resolution in X. Existing Low-risk examples candidate and Undecided decision retained.
+
 - Category/status: **caller adherence gap / contract friction, Minor**, historical M with current output shapes inspected, first/last R014, one session. Expected a successful inspect lookup before resolution and no empty-state claim on parse failure. Apply output at M891 supplies `pending`; the M909 script assumes the same key from inspect. M911 shows `KeyError: pending`, a dependent resolution rejected for a missing current ID, and downstream JSON parse noise. M916 incorrectly says no pending request remains. Inspect at M917/M919 finds the saved approval in `fields.pending_inputs`; M931 retracts the claim and M932/M934 correctly resolves it.
 
 [Evidence, occurrences and qualifications](workflow-findings/findings/WF-058.md).
@@ -511,6 +543,8 @@ All findings, including implemented, Deferred and No change items. Read supporti
 [Evidence, occurrences and qualifications](workflow-findings/findings/WF-065.md).
 
 ### WF-066 — Controller results were truncated or projected before continuing
+
+- R037 current boundary: 6 sessions P/O/R/S/V/X, first R022, last R037. Repeated Minor evidence handling merits renewed consideration; no wrong transition established. Investigate/Undecided, Low investigation / Unknown enforcement risk retained.
 
 - **Category/status:** adherence gap, **Minor**, historical P; first/last R022, one session with repeated manifestations. The captured controller/finalization contracts require complete helper responses; current feedback guidance provides bounded supported `--compact` forms. M228 truncates controller inspection with byte limits; M347/M365/M424 project apply results into selected fields; M830 projects pending approval output; M848 projects terminal resolution; M862 truncates even compact feedback inspection. Some later full reads recover context (including M895). This is caller behavior, not proof of missing helper fields.
 
@@ -612,17 +646,138 @@ User-reported earlier artifact deletion; underlying event uncorroborated. Invest
 
 [Evidence and qualifications](workflow-findings/findings/WF-053.md).
 
+### WF-083 — Supplied feedback bundle lacks the completed-run transcript
+
+- Observed evidence-handoff gap, **Minor**, first/last R036; one supplied handoff W with unknown earlier/completed-session continuity. The report describes a completed run beginning after the archived main transcript ends at a rejected planning question. Byte hashes match, but the actual implementation/review/cost/delivery conversation is absent. Observation High, cause Unknown; investigate source selection/disclosure, Low investigation / Medium eventual fix risk; Undecided.
+
+[Evidence, occurrences and qualifications](workflow-findings/findings/WF-083.md).
+
+### WF-084 — Workspace orientation setup was not explained at repository selection
+
+- User-reported usability suggestion, **Minor**, first/last R036; one reported W startup experience. Root orientation is absent in the supplied earlier start, but that prompt explicitly offers Both as one workspace. Preserve the conflict and unknown later UI; optional setup guidance is a candidate, not a proven multi-repo prohibition or new prerequisite. Low wording risk, routing unassessed; Undecided.
+
+[Evidence, occurrences and qualifications](workflow-findings/findings/WF-084.md).
+
+### WF-085 — Developer reported unavailable cost details without a saved cost file
+
+- User-reported issue, **Minor**, first/last source R036; one reported episode W. **D068 investigation complete:** 5.19.3 contains the earlier cost fix; supplied archive reproducibly yields zero attributable requests, while generated HTML needs a saved snapshot to show Unavailable. Prefix/stale-file/pre-save-error probes distinguish possible missing-file explanations; original live cause remains unconfirmed. 110 existing tests and nine probes passed, no runtime fix. Investigation Low / eventual fix Unknown; Fix unselected. [Investigation](workflow-findings/decisions/D068.md).
+
+[Evidence, occurrences and qualifications](workflow-findings/findings/WF-085.md).
+
+### WF-086 — Delivery helper has no explicit option to create a draft pull request
+
+- User-reported capability gap corroborated before fix, **Minor**, first/last R036; one request W. Actual later exchange/provider state remains unavailable. **D069: Fix selected, implemented and verified locally** — explicit Draft / Ready choice in delivery questions, approval-bound provider creation and recovery; historical plans preserved. Medium fix risk; not released/live-tested.
+
+[Evidence, occurrences and qualifications](workflow-findings/findings/WF-086.md).
+
+### WF-087 — Developer abandoned TDD because of reported time and credit burden
+
+- User-reported issue, **Minor**, first/last R037; one X task experience, earlier attempt identity unknown. User reports stopping unfinished TDD after about 30 minutes because of time/credits, then receiving code through Lightweight. Earlier TDD transcript/cost breakdown absent; later completion approved, delivery blocked. Observation High for report, cause Unknown; Investigate stage attribution, Low investigation / Unknown eventual remedy risk. Undecided; no implementation.
+
+[Evidence, occurrences and qualifications](workflow-findings/findings/WF-087.md).
+
+### WF-088 — Documentation handoff described deferred rows as corrected
+
+- Adherence/observed friction, **Minor**, first/last R037; one X session. Audit announces strategy-row corrections; reviewer reports unchanged deferred rows despite the earlier dispatch description. Original sync/dispatch absent; accepted deferral and eventual disclosure preserved. Observation High for retained evidence/Medium for absent exact dispatch, cause Unknown; investigate existing reconciliation adherence, Low investigation / Medium guidance risk. Undecided; no implementation.
+
+[Evidence, occurrences and qualifications](workflow-findings/findings/WF-088.md).
+
+## Recent findings — R038
+
+### WF-089 — Credential literals entered local artifacts despite a never-write rule
+
+Current impact, recurrence and decision are in the summary table above. [Evidence and qualifications](workflow-findings/findings/WF-089.md).
+
+### WF-090 — Readiness was paused against an explicit Continue answer
+
+Current impact, recurrence and decision are in the summary table above. [Evidence and qualifications](workflow-findings/findings/WF-090.md).
+
+### WF-091 — Final acceptance totals diverged across retained evidence
+
+Current impact, recurrence and decision are in the summary table above. [Evidence and qualifications](workflow-findings/findings/WF-091.md).
+
+### WF-092 — Epic resume discovery used only the legacy state filename
+
+Current impact, recurrence and decision are in the summary table above. [Evidence and qualifications](workflow-findings/findings/WF-092.md).
+
+### WF-093 — Scripted automated scenarios could not enter test preparation
+
+Current impact, recurrence and decision are in the summary table above. [Evidence and qualifications](workflow-findings/findings/WF-093.md).
+
+### WF-094 — Reserved implementation report failed canonical handoff naming
+
+Current impact, recurrence and decision are in the summary table above. [Evidence and qualifications](workflow-findings/findings/WF-094.md).
+
+### WF-095 — Execution corrections omitted required diagnosis checkpoints
+
+Current impact, recurrence and decision are in the summary table above. [Evidence and qualifications](workflow-findings/findings/WF-095.md).
+
+### WF-096 — Announced next work did not start until the user prompted
+
+Current impact, recurrence and decision are in the summary table above. [Evidence and qualifications](workflow-findings/findings/WF-096.md).
+
+## R038 evidence qualifications
+
+WF-089–096 first/last review: R038, 2026-12-01. Historical evidence; current persistence unverified except WF-092’s statically retained discovery example. Observation confidence ranges Medium–High to High; causes and remedy confidence are qualified in each linked detail. Candidate remedies, risk, Undecided decisions and no-delivery status appear in the summary table above; all proposed verification remains untested.
+
+WF-004/015/029/030/042/049/081 receive qualified supplemental evidence in R038. Their existing distinct-session counts, decisions, fix risks and delivery qualifications are retained because earlier anonymous-session overlap is not fully resolved. [Combined source review and limits](workflow-findings/reviews/R038.md).
+
+## Recent findings — R039
+
+Five historical Minor findings, first/last R039 (2026-12-02); one session each, current live persistence unverified. Observation/cause/remedy confidence and compatibility risks are separately qualified in the linked records; all candidate verification is untested.
+
+### WF-097 — Execute report presented an unmeasured coverage milestone
+
+[Evidence and qualifications](workflow-findings/findings/WF-097.md).
+### WF-098 — Assessment rationale copied the control-flow count as a reflection count
+
+[Evidence and qualifications](workflow-findings/findings/WF-098.md).
+### WF-099 — Base drift blocked delivery with generic guidance requiring a new run
+
+[Evidence and qualifications](workflow-findings/findings/WF-099.md).
+### WF-100 — Worker restored shared stash by stack position despite explicit guidance
+
+[Evidence and qualifications](workflow-findings/findings/WF-100.md).
+### WF-101 — Clean test preparation left planned automated clauses unasserted
+
+[Evidence and qualifications](workflow-findings/findings/WF-101.md).
+
+WF-015/055/061/066 retain their existing distinct-session lower bounds and decisions; R039 is the latest supplemental evidence review. Repeated Minor consideration does not change severity or select a remedy.
+
+
+### R039 Z01 user-feedback supplement
+
+Five additional **Minor** findings, first/last R039 (2026-12-02), one existing Z01 session each. Current runtime persistence unverified; confidence, compatibility and reported-only limits are qualified in each detail. Investigation candidates only; decisions Undecided; all verification/rollback proposals untested.
+
+### WF-102 — Delivery freshness and post-PR validation status were not surfaced
+
+[Evidence and qualifications](workflow-findings/findings/WF-102.md).
+### WF-103 — Coverage target verification depended on interpreted output and authored pass evidence
+
+[Evidence and qualifications](workflow-findings/findings/WF-103.md).
+### WF-104 — Coverage-test quality concerns remained advisory rather than enforced policy
+
+[Evidence and qualifications](workflow-findings/findings/WF-104.md).
+### WF-105 — Tests-only preparation was followed by repeated step execution work
+
+[Evidence and qualifications](workflow-findings/findings/WF-105.md).
+### WF-106 — Large test-map writing restriction led to an unusable package-level option
+
+[Evidence and qualifications](workflow-findings/findings/WF-106.md).
+
+[User perspective, corroboration and evidence limits](workflow-findings/reviews/R039.md#z01-user-feedback-supplement--2026-12-02). This supplements the existing review without another session or recurrence. Z02/Z03 and prior decisions are unchanged.
+
 ## Review/source history
 
-[Open index](workflow-findings/reviews/index.md).
+[Open index](workflow-findings/reviews/index.md). Latest: [R039 — Three-archive folder batch with bounded coverage](workflow-findings/reviews/R039.md). Prior [R038](workflow-findings/reviews/R038.md) and [R037](workflow-findings/reviews/R037.md) retained.
 
 ## Maintainer decisions
 
-[Open index](workflow-findings/decisions/index.md).
+[Open index](workflow-findings/decisions/index.md). Latest investigation: [D080 — WF-057 harness](workflow-findings/decisions/D080.md). Prior investigations: [D078 — WF-066](workflow-findings/decisions/D078.md), [D079 — WF-055](workflow-findings/decisions/D079.md). Selection: [D077 — N009 actions](workflow-findings/decisions/D077.md). Latest delivery: [D076 — Smoke and readiness](workflow-findings/decisions/D076.md); [D075 draft delivery](workflow-findings/decisions/D075.md); [D074 outcomes](workflow-findings/decisions/D074.md); [D070 selections](workflow-findings/decisions/D070.md) and [D071 plans](workflow-findings/decisions/D071.md) retained.
 
 ## Selected fix plans
 
-[Open index](workflow-findings/decisions/index.md).
+[Open index](workflow-findings/decisions/index.md). [D071 plans](workflow-findings/decisions/D071.md) executed; [D072](workflow-findings/decisions/D072.md), [D073](workflow-findings/decisions/D073.md), [D074](workflow-findings/decisions/D074.md) record completion and limits.
 
 ## Recommendation history
 

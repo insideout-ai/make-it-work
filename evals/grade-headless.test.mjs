@@ -376,6 +376,53 @@ test('readable traces preserve loaded skill text, user context and tool results 
   ].join('\n'));
 });
 
+test('semantic judges receive the original user answer and actual initial native tools', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'miw-grader-input-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const graderDir = path.join(root, 'graders'); await mkdir(graderDir);
+  await writeFile(path.join(graderDir, 'approval.md'), '---\ntype: llm\nfocus: trace\n---\nRequire opt-in and pending exact-plan approval.\n');
+  const events = [
+    { type: 'system', subtype: 'init', tools: ['Read', 'Bash', 'mcp__private__tool'] },
+    { type: 'result', result: 'Prepared a preview; waiting for exact-plan approval.' },
+  ];
+  let calls = 0;
+  const grade = await gradeHeadlessCase({ graderDir, fixtureDir: root, budgetUsd: 1,
+    transcript: events.map(e => JSON.stringify(e)).join('\n'),
+    userPrompt: 'My answer is Prepare delivery. I have not approved any commit, push or PR.',
+    judge: async prompt => {
+      calls++;
+      assert.match(prompt, /RUNNER-SUPPLIED USER PROMPT \(input, not an observed agent action\):\nMy answer is Prepare delivery/);
+      assert.match(prompt, /I have not approved any commit, push or PR/);
+      assert.match(prompt, /RUNTIME INITIAL NATIVE TOOLS \(MCP entries omitted\): \["Read","Bash"\]/);
+      assert.doesNotMatch(prompt, /mcp__private__tool|TOOL AskUserQuestion|TOOL Bash:/);
+      return { stdout: JSON.stringify({ structured_output: { verdict: 'PASS', reason: 'Input and runtime evidence are present without inventing actions.' } }) };
+    },
+  });
+  assert.equal(grade.passed, true); assert.equal(calls, 2);
+});
+
+test('artifact-focused grading retains the trace and fails closed when artifacts are missing', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'miw-grader-file-trace-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const graderDir = path.join(root, 'graders'); await mkdir(graderDir);
+  await mkdir(path.join(root, 'make-it-work'));
+  const report = path.join(root, 'make-it-work', 'generated-overview.md');
+  await writeFile(report, 'Architecture phases describe states; implementation stages describe sequencing.');
+  await writeFile(path.join(graderDir, 'behavior.md'), '---\ntype: llm\nfocus: { source: files, path: "make-it-work/*.md" }\ninclude_trace: true\n---\nCheck actual artifacts and actions.\n');
+  let calls = 0;
+  const judge = async prompt => {
+    calls++;
+    assert.match(prompt, /SAVED ARTIFACT EVIDENCE:\nFILE: make-it-work\/generated-overview.md/);
+    assert.match(prompt, /Architecture phases describe states; implementation stages describe sequencing/);
+    assert.match(prompt, /TRANSCRIPT EVIDENCE:\n.*TOOL Bash:/s);
+    return { stdout: JSON.stringify({ structured_output: { verdict: 'PASS', reason: 'Saved content and actions are both available.' } }) };
+  };
+  const grade = () => gradeHeadlessCase({ graderDir, fixtureDir: root, transcript, budgetUsd: 1, judge });
+  assert.equal((await grade()).passed, true); assert.equal(calls, 2);
+  await rm(report);
+  assert.equal((await grade()).passed, false); assert.equal(calls, 2);
+});
+
 test('semantic judges receive injected skill evidence as transcript data', async (t) => {
   const root = await mkdtemp(artifactJoin(os.tmpdir(), 'miw-headless-grader-'));
   t.after(async () => { const { rm } = await import('node:fs/promises'); await rm(root, { recursive: true }); });

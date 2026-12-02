@@ -140,6 +140,17 @@ Or paste the ticket content directly into the chat after invoking.
 
 ---
 
+**A requested stop after Context check:** for a controller run, finish the
+post-link check and save the successful `context-ready` event before pausing.
+Reuse the early inventory when still current; the controller inventories the
+approved roots and records the result at this boundary. Then save `pause` in the
+returned next phase without invoking refinement, readiness or implementation.
+Entering that phase in state does not execute its stage. Never leave a successful
+check unrecorded in `context-check` merely to avoid dispatching the next stage,
+and never use a pause reason as evidence that Context check passed. A real
+context blocker retains the existing Stop route. Resolve any pending reuse choice
+under its existing authority before claiming this boundary complete.
+
 ## Context check
 
 For fresh multi-repo runs, apply [repository impact](../repository-impact.md): initial discovery is bounded/read-only, and provisional context-only repos require no setup or onboarding repair. Finalize the impact assessment against the accepted spec before readiness or implementation. Existing repository/branch approvals and older-run behavior remain unchanged.

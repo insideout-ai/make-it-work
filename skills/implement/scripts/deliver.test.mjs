@@ -116,6 +116,15 @@ const file = path.join(__dirname, '..', 'mock-prs.json');
 let prs = {}; try { prs = JSON.parse(fs.readFileSync(file)); } catch {}
 let body = a.includes('--body-file') ? fs.readFileSync(0, 'utf8') : '';
 if (process.env.GH_LOG) fs.appendFileSync(process.env.GH_LOG, a.join(' ') + '\\n' + body + '\\n');
+if (a[1] === 'view') {
+  if (process.env.OBS_JOURNAL && !JSON.parse(fs.readFileSync(process.env.OBS_JOURNAL)).repos.service.pr) throw new Error('PR receipt missing before observation');
+  if (process.env.FAIL_OBSERVATION) { console.error('PRIVATE_TOKEN'); process.exit(1); }
+  const cp = require('node:child_process');
+  const head = process.env.OBS_REPO ? cp.execFileSync('git', ['-C', process.env.OBS_REPO, 'rev-parse', 'HEAD'], {encoding:'utf8'}).trim() : null;
+  console.log(JSON.stringify({ number: 7, headRefName: 'DEMO', baseRefName: 'main', headRefOid: head,
+    baseRefOid: process.env.OBS_BASE, mergeable: 'MERGEABLE', mergeStateStatus: 'BEHIND',
+    statusCheckRollup: [{__typename:'CheckRun', name:'CI', status:'IN_PROGRESS', conclusion:null}] })); process.exit(0);
+}
 if (a[1] === 'list') {
   if (slug.endsWith('service-two') && process.env.FAIL_PREFLIGHT === '1') { console.error('second repository SSO required'); process.exit(1); }
   console.log(JSON.stringify(prs[key] ? [prs[key]] : [])); process.exit(0);
@@ -151,6 +160,8 @@ async function legacyPrepared(f, prepared) {
   const file = artifactJoin(f.artifacts, 'DEMO-delivery-plan.json');
   const plan = JSON.parse(await readFile(file, 'utf8'));
   delete plan.full_delivery_version;
+  delete plan.observation_version;
+  for (const repo of plan.repos) delete repo.base_observation;
   delete plan.readiness_version;
   delete plan.pr_status;
   for (const repo of plan.repos) delete repo.pr_readiness;
@@ -1089,4 +1100,65 @@ test('a matching PR appearing after approval cannot be adopted without a recorde
   assert.deepEqual(await sourceSnapshot(f.repo), before);
   assert.deepEqual(cli(deliveryCli, 'status', f.root, f.state).repos, {});
   assert.doesNotMatch(await readFile(env.GH_LOG, 'utf8'), /pr create|pr edit/);
+});
+
+
+test('fresh base warnings, post-PR snapshots and explicit recovery preserve exact publication and restart context', async t => {
+  const f = await fixture(t, { dashboard: true });
+  const originalState = await readFile(f.state, 'utf8');
+  const originalHead = git(f.repo, 'rev-parse', 'HEAD');
+  git(f.repo, 'push', f.bare, `${originalHead}:refs/heads/main`);
+  const journal = artifactJoin(f.artifacts, 'DEMO-delivery-progress.json');
+  const initial = cli(deliveryCli, 'inspect-base', f.root, f.state);
+  assert.equal(initial.repos[0].status, 'current'); assert.equal(initial.restart.available, true);
+  assert.equal(initial.restart.invocation, '/make-it-work:implement DEMO');
+  assert.equal(initial.restart.artifact_root, await realpath(f.root));
+  assert.match(initial.restart.guidance, /same checkout.*preserve the previous artifact root/);
+  assert.equal(git(f.repo, 'rev-parse', 'HEAD'), originalHead);
+  await assert.rejects(readFile(journal), { code: 'ENOENT' });
+  const env = await mockDelivery(f);
+  const prepared = cli(deliveryCli, 'prepare', f.root, f.state, [], env);
+  assert.equal(cli(deliveryCli, 'prepare', f.root, f.state, [], env).sha256, prepared.sha256);
+  const tree = git(f.repo, 'rev-parse', 'HEAD^{tree}');
+  const advanced = git(f.repo, 'commit-tree', tree, '-p', originalHead, '-m', 'Parallel work merged');
+  git(f.repo, 'push', f.bare, `${advanced}:refs/heads/main`);
+  const observedEnv = { ...env, OBS_REPO: f.repo, OBS_BASE: advanced, OBS_JOURNAL: journal };
+  const result = cli(deliveryCli, 'run', f.root, f.state, ['--hash', prepared.sha256], observedEnv);
+  assert.equal(result.delivered, true);
+  assert.equal(result.observations.service.prepared_base.status, 'current');
+  assert.equal(result.observations.service.before_publication.status, 'behind');
+  assert.equal(result.observations.service.post_pr.base.behind, 1);
+  assert.equal(result.observations.service.post_pr.ci.status, 'pending');
+  assert.equal(result.observations.service.post_pr.mergeability.status, 'blocked');
+  assert.equal(cli(deliveryCli, 'inspect-base', f.root, f.state).restart.available, false);
+  const html = await readFile(artifactJoin(f.artifacts, 'DEMO-status.html'), 'utf8');
+  assert.match(html, /Behind base by 1/); assert.match(html, /pending/); assert.match(html, /blocked/);
+  const log = await readFile(env.GH_LOG, 'utf8');
+  cli(deliveryCli, 'status', f.root, f.state);
+  assert.deepEqual(cli(deliveryCli, 'run', f.root, f.state, ['--hash', prepared.sha256], observedEnv).observations, result.observations);
+  assert.equal(await readFile(env.GH_LOG, 'utf8'), log, 'Completed observations are historical, with no new provider calls');
+  // Model an interruption after the durable PR receipt but before the snapshot save.
+  const progress = JSON.parse(await readFile(journal, 'utf8'));
+  delete progress.observations.service.post_pr; progress.status = 'partial';
+  await writeFile(journal, JSON.stringify(progress));
+  const recovered = cli(deliveryCli, 'run', f.root, f.state, ['--hash', prepared.sha256], { ...observedEnv, FAIL_OBSERVATION: '1' });
+  assert.equal(recovered.delivered, true); assert.equal(recovered.observations.service.post_pr.ci.status, 'unknown');
+  assert.doesNotMatch(JSON.stringify(recovered), /PRIVATE_TOKEN/);
+  assert.equal((await readFile(env.GH_LOG, 'utf8')).match(/^pr create /gm).length, 1);
+  assert.equal(git(f.repo, 'rev-list', '--count', 'HEAD'), '2');
+  assert.equal(await readFile(f.state, 'utf8'), originalState);
+});
+
+test('inspect-base explains behind status even when package validation refuses preparation', async t => {
+  const f = await fixture(t);
+  git(f.repo, 'config', 'user.name', 'Test'); git(f.repo, 'config', 'user.email', 'test@example.test');
+  const advanced = git(f.repo, 'commit-tree', git(f.repo, 'rev-parse', 'HEAD^{tree}'), '-p', 'HEAD', '-m', 'New base');
+  git(f.repo, 'push', f.bare, `${advanced}:refs/heads/main`);
+  const preview = cli(deliveryCli, 'prepare', f.root, f.state);
+  assert.match(await readFile(preview.plan, 'utf8'), /Base freshness: Behind base by 1 commit/);
+  await writeFile(artifactJoin(f.repo, 'code.txt'), 'package is stale now');
+  const inspection = cli(deliveryCli, 'inspect-base', f.root, f.state);
+  assert.equal(inspection.repos[0].status, 'behind');
+  assert.throws(() => cli(deliveryCli, 'prepare', f.root, f.state), /stale|changed/i);
+  assert.equal(git(f.root, '--git-dir', f.bare, 'for-each-ref', 'refs/heads/DEMO'), '');
 });

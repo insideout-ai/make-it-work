@@ -55,3 +55,30 @@ If this message explicitly requests a mode change, apply **Change autonomy durin
    - `status: Complete` with an explicit response to its saved delivery offer, or a request to continue its already opted-in preparation → follow Completion's delivery-response handling and inline `deliver` continuation below. Preserve Complete and its package; do not offer a new implementation or repeat the delivery opt-in question. A previously recorded opt-in is not exact-plan approval.
    - `status: Complete`, or `status: Stopped` with `phase: context-check` → ask whether to start a new run (the state file is overwritten) or stop. Under `--autopilot`, stop rather than overwriting the state or artifacts. A run that never got past Context Check produced no artifacts worth resuming. Only if the user chooses a new run, continue to Choose autonomy below.
    - Any other status → go to **Resume**. Do not ask for a fresh autonomy choice or create a branch before comparing the saved branch and workspace fingerprints.
+
+## Delivery-requested restart after base alignment
+
+When delivery reports a behind base and the user requests a new Implement run,
+use normal fresh-run/reuse handling, not Resume of Complete. Resolve the supplied
+previous artifact root and exact repository/worktree set before initialization.
+Offer the existing checkout containing the finished implementation; do not
+silently allocate a clean worktree from base and duplicate the implementation.
+Alignment must have been separately requested and completed, or remains an
+explicit prerequisite; invoking Implement alone does not update the branch.
+
+Keep the old completed artifacts as history. Managed worktree markers route back
+to their saved private root, so do not promise that invocation location alone
+creates a different run. If the fresh-run route would overwrite that same run
+directory, preserve a copy of the complete previous ticket artifact directory in
+a distinct ignored sibling history directory first, record its returned/resolved
+path, and follow the existing explicit fresh-run choice. Preserve external
+artifacts in their original root when a distinct new destination is already in
+use. Do not edit the old state to reopen it or copy its approval into the new run.
+
+Reassess the accepted spec/plan and prepared tests for reuse against the aligned
+tree. Carry-over implementation is existing work to inspect and validate, not
+permission to skip current checks. Follow the ordinary readiness, test preparation,
+execution gate, independent review, final sync and new package requirements;
+reuse does not automatically rerun all implementation steps. Delivery of the new
+package requires its own exact-plan approval. A partially executed delivery uses
+its existing recovery path instead of this restart guidance.

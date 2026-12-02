@@ -672,3 +672,27 @@ test('actual controller accepts current preparation, renders its report, and ent
   await generateDashboard(f.statePath);
   assert.match(await readFile(f.result.dashboard, 'utf8'), /Superseded/);
 });
+
+test('a requested pause after Context check retains its completed boundary without running refinement', async t => {
+  const { root, statePath, apply } = await fixture(t);
+  const source = await readFile(artifactJoin(root, 'source.txt'), 'utf8');
+  const ready = await apply('context-ready');
+  assert.equal(ready.fields.phase, 'close-the-gaps');
+  const checked = parseState(await readFile(statePath, 'utf8'));
+  assert.equal(checked.audit.at(-1).from, 'context-check');
+  assert.equal(checked.audit.at(-1).to, 'close-the-gaps');
+  const paused = await apply('pause', { reason: 'User requested stopping after Context check, before refinement.' });
+  assert.equal(paused.fields.status, 'Paused');
+  assert.equal(paused.fields.phase, 'close-the-gaps');
+  assert.equal(paused.fields.spec, 'none');
+  assert.equal(paused.fields.plan, 'none');
+  assert.equal(paused.fields.execution, 'not-started');
+  const state = parseState(await readFile(statePath, 'utf8'));
+  assert.equal(state.audit.length, checked.audit.length + 1);
+  assert.equal(state.audit.at(-1).from, 'close-the-gaps');
+  assert.equal(state.audit.at(-1).to, 'close-the-gaps');
+  const resumed = await apply('resume', { blocker_resolved: true });
+  assert.equal(resumed.fields.phase, 'close-the-gaps');
+  assert.equal(resumed.fields.spec, 'none');
+  assert.equal(await readFile(artifactJoin(root, 'source.txt'), 'utf8'), source);
+});
