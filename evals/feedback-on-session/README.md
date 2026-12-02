@@ -158,6 +158,14 @@ ZIP and a feedback file alongside the transcript; neither should prompt again.
 
 Split-ledger maintenance cases cover cross-history recommendations and an identical renamed feedback input. Legacy single-file fixtures remain supported. Duplicate sources must not add occurrences or repeat feedback intake.
 
+Recommendation backlog and split-ledger graders check recurrence as a default
+priority for meaningful cumulative rework. A shortlisted single-session issue
+must be compared explicitly with the strongest recurring alternative; serious
+observed harm can justify an override. The same cases reject frequency-only
+cosmetic ranking, invented team breadth/post-fix persistence, and reopening prior
+decisions. These are behavioral grading criteria, not deterministic proof of
+model ranking; on-demand model evaluations require a separate explicit request.
+
 
 Repeated maintainer intake needs a manual multi-turn check; headless checkpoints
 and fixture tests do not establish the complete conversation:
@@ -185,3 +193,20 @@ Existing headless analysis cases declare their inputs complete so they continue
 testing analysis rather than pausing at the new continuation question. The batch
 analysis case checks sequential source attribution and one merged result. New
 checkpoint cases are on-demand headless cases; smoke membership is unchanged.
+
+Folder intake cases cover immediate batch review without feedback/Skip or
+continuation prompts:
+
+- `feedback-maintainer-folder-batch`: direct-child ZIPs, uppercase extensions,
+  embedded user feedback, missing perspective, historical and renamed duplicates,
+  a corrupt archive, and excluded nested files, symlinks and unrelated feedback.
+- `feedback-maintainer-folder-recursive`: explicitly requested recursion includes
+  nested ZIPs while retaining source association and excluding symlinks.
+- `feedback-maintainer-folder-empty` and `feedback-maintainer-folder-unavailable`:
+  actual directory inspection, accurate limitations and no ledger writes.
+
+`feedback-intake-fixtures.test.mjs` validates these guarded fixtures and
+mutation-tests their evidence/privacy graders. This does not establish model
+behavior; the semantic graders check discovery, sequential review, no intake
+prompts, deduplication and one merged result in an on-demand headless evaluation.
+Existing individual-file intake checkpoints remain unchanged.
