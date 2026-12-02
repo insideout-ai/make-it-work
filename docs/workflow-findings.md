@@ -726,11 +726,21 @@ WF-004/015/029/030/042/049/081 receive qualified supplemental evidence in R038. 
 
 Five historical Minor findings, first/last R039 (2026-12-02); one session each, current live persistence unverified. Observation/cause/remedy confidence and compatibility risks are separately qualified in the linked records; all candidate verification is untested.
 
-- [WF-097 — Execute report presented an unmeasured coverage milestone](workflow-findings/findings/WF-097.md).
-- [WF-098 — Assessment rationale copied the control-flow count as a reflection count](workflow-findings/findings/WF-098.md).
-- [WF-099 — Base drift blocked delivery with generic guidance requiring a new run](workflow-findings/findings/WF-099.md).
-- [WF-100 — Worker restored shared stash by stack position despite explicit guidance](workflow-findings/findings/WF-100.md).
-- [WF-101 — Clean test preparation left planned automated clauses unasserted](workflow-findings/findings/WF-101.md).
+### WF-097 — Execute report presented an unmeasured coverage milestone
+
+[Evidence and qualifications](workflow-findings/findings/WF-097.md).
+### WF-098 — Assessment rationale copied the control-flow count as a reflection count
+
+[Evidence and qualifications](workflow-findings/findings/WF-098.md).
+### WF-099 — Base drift blocked delivery with generic guidance requiring a new run
+
+[Evidence and qualifications](workflow-findings/findings/WF-099.md).
+### WF-100 — Worker restored shared stash by stack position despite explicit guidance
+
+[Evidence and qualifications](workflow-findings/findings/WF-100.md).
+### WF-101 — Clean test preparation left planned automated clauses unasserted
+
+[Evidence and qualifications](workflow-findings/findings/WF-101.md).
 
 WF-015/055/061/066 retain their existing distinct-session lower bounds and decisions; R039 is the latest supplemental evidence review. Repeated Minor consideration does not change severity or select a remedy.
 
@@ -739,11 +749,21 @@ WF-015/055/061/066 retain their existing distinct-session lower bounds and decis
 
 Five additional **Minor** findings, first/last R039 (2026-12-02), one existing Z01 session each. Current runtime persistence unverified; confidence, compatibility and reported-only limits are qualified in each detail. Investigation candidates only; decisions Undecided; all verification/rollback proposals untested.
 
-- [WF-102 — Delivery freshness and post-PR validation status were not surfaced](workflow-findings/findings/WF-102.md).
-- [WF-103 — Coverage target verification depended on interpreted output and authored pass evidence](workflow-findings/findings/WF-103.md).
-- [WF-104 — Coverage-test quality concerns remained advisory rather than enforced policy](workflow-findings/findings/WF-104.md).
-- [WF-105 — Tests-only preparation was followed by repeated step execution work](workflow-findings/findings/WF-105.md).
-- [WF-106 — Large test-map writing restriction led to an unusable package-level option](workflow-findings/findings/WF-106.md).
+### WF-102 — Delivery freshness and post-PR validation status were not surfaced
+
+[Evidence and qualifications](workflow-findings/findings/WF-102.md).
+### WF-103 — Coverage target verification depended on interpreted output and authored pass evidence
+
+[Evidence and qualifications](workflow-findings/findings/WF-103.md).
+### WF-104 — Coverage-test quality concerns remained advisory rather than enforced policy
+
+[Evidence and qualifications](workflow-findings/findings/WF-104.md).
+### WF-105 — Tests-only preparation was followed by repeated step execution work
+
+[Evidence and qualifications](workflow-findings/findings/WF-105.md).
+### WF-106 — Large test-map writing restriction led to an unusable package-level option
+
+[Evidence and qualifications](workflow-findings/findings/WF-106.md).
 
 [User perspective, corroboration and evidence limits](workflow-findings/reviews/R039.md#z01-user-feedback-supplement--2026-12-02). This supplements the existing review without another session or recurrence. Z02/Z03 and prior decisions are unchanged.
 
