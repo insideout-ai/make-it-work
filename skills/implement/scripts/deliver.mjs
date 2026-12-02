@@ -13,6 +13,7 @@ import { checkFinalPackage } from './final-package.mjs';
 import { generateDashboard, parseState } from './render-status.mjs';
 import { assertRunState, runDirectory } from './artifact-layout.mjs';
 import { deliveryPaths } from './delivery-progress.mjs';
+import { inspectBase, baseLabel, observePullRequest } from './delivery-observations.mjs';
 import { reviewDisclosure } from '../../../scripts/lib/review-evidence.mjs';
 import { SENSITIVE_PATH } from '../../../scripts/lib/delivery-scope.mjs';
 import { readFeedbackProgress } from './feedback-progress.mjs';
@@ -151,6 +152,9 @@ function preview(plan) {
       lines.push(`PR readiness: ${readiness.status === 'draft' ? 'Draft' : 'Ready for review'}`,
         readiness.existing_id === null ? 'Action: Create a new pull request.' : `Action: Update existing PR ${readiness.existing_id}; preserve readiness.`, '');
     }
+    if (plan.observation_version === 1) lines.push(`Base freshness: ${baseLabel(repo.base_observation)}`,
+      `Observed base commit: ${repo.base_observation.base_sha ?? 'unknown'}`,
+      'Freshness is advisory. Publication does not establish CI success or merge readiness.', '');
     lines.push(`Commit message: ${plan.draft.commit_message}`, `PR title: ${plan.draft.pr_title}`, '',
       plan.draft.pr_description, '', 'Paths:', '', ...repo.paths.map((item) => `- \`${item}\``), '');
     if (plan.full_delivery_version === 1) {
@@ -212,6 +216,7 @@ async function prepareLocked(context, selectionInput, prStatus) {
   const selection = selectionInput === undefined ? null : parseSelection(selectionInput, pkg);
   const repos = [];
   const candidateDiffs = [];
+  const baseObservations = new Map();
   for (const original of selection?.repos ?? pkg.repos) {
     const full = selection ? null : await savedFullScope(context, original);
     const repo = { ...original, paths: full?.paths ?? original.paths };
@@ -249,6 +254,9 @@ async function prepareLocked(context, selectionInput, prStatus) {
     fail(`${error.message} Preparation stopped before delivery approval. Existing package draft: ${pkg.draft_path}. Fix the blocker and prepare again; no commit, push or PR write was performed.`);
   }
   for (const repo of repos) {
+    const { observed_at, ...baseObservation } = inspectBase(repo);
+    repo.base_observation = baseObservation;
+    baseObservations.set(repo.name, { ...baseObservation, observed_at });
     const existing = await discoverPullRequest(repo);
     if (existing && prStatus && existing.status !== prStatus) fail(`PR readiness conflicts with requested ${prStatus} in ${repo.name}: ${existing.url}. Resolve readiness outside delivery, then prepare again.`);
     repo.pr_readiness = { status: existing?.status ?? prStatus ?? 'ready', existing_id: existing?.id ?? null };
@@ -257,7 +265,7 @@ async function prepareLocked(context, selectionInput, prStatus) {
   const sourceDraft = selection?.draft ?? pkg.draft;
   const candidateDisclosure = selection ? selectionDisclosure(repos, selection.omitted_repos) : '## Review and browser verification\n\n';
   const draft = { ...sourceDraft, pr_description: `${sourceDraft.pr_description}\n\n${candidateDisclosure}${disclosure}` };
-  const plan = { version: 1, readiness_version: 1, pr_status: prStatus, ticket: pkg.ticket, package_sha256: check.sha256, draft, repos,
+  const plan = { version: 1, observation_version: 1, readiness_version: 1, pr_status: prStatus, ticket: pkg.ticket, package_sha256: check.sha256, draft, repos,
     ...(selection ? { selection_version: 1, selection: { omitted_repos: selection.omitted_repos } } : { full_delivery_version: 1 }) };
   const hash = sha(JSON.stringify(plan));
   for (const item of candidateDiffs) await writeFile(item.file, item.bytes);
@@ -265,11 +273,13 @@ async function prepareLocked(context, selectionInput, prStatus) {
   await atomicWrite(files.plan, plan);
   await saveProgress(context, { version: 1, ticket: state.fields.ticket, plan_sha256: hash,
     expected_repos: repos.map((repo) => repo.name), repos: {}, status: 'awaiting-approval',
+    observations: Object.fromEntries(repos.map(repo => [repo.name, { prepared_base: baseObservations.get(repo.name) }])),
     ...(prior?.offered_at ? { offered_at: prior.offered_at } : {}), prepared_at: new Date().toISOString(), activity: null, error: null });
-  return { plan: files.preview, sha256: hash, repos: repos.map(({ name, branch, base, remote }) => ({ name, branch, base, remote })) };
+  return { plan: files.preview, sha256: hash, repos: repos.map(({ name, branch, base, remote, base_observation }) => ({ name, branch, base, remote, base_observation })) };
 }
 
 async function verifyEvidence(context, plan) {
+  if (plan.observation_version !== undefined && (plan.observation_version !== 1 || plan.repos.some(repo => !repo.base_observation || !['current', 'behind', 'unknown'].includes(repo.base_observation.status)))) fail('Invalid delivery observation contract.');
   if (plan.readiness_version !== undefined) {
     if (plan.readiness_version !== 1 || ![null, 'draft', 'ready'].includes(plan.pr_status)) fail('Invalid PR readiness contract.');
     for (const repo of plan.repos) {
@@ -491,8 +501,12 @@ async function runLocked(context, expectedHash) {
   }
   try {
     let progress = await loadProgress(context);
-    const hadActions = progress && Object.keys(progress.repos).length > 0;
     if (progress?.plan_sha256 && progress.plan_sha256 !== expectedHash) fail('Delivery progress belongs to a different plan.');
+    if (progress?.status === 'delivered' && plan.observation_version === 1
+        && plan.repos.every(repo => progress.repos[repo.name]?.commit && progress.repos[repo.name]?.pushed === progress.repos[repo.name]?.commit && progress.repos[repo.name]?.pr && progress.observations?.[repo.name]?.post_pr)) {
+      return { delivered: true, progress: files.journal, repos: progress.repos, observations: progress.observations };
+    }
+    const hadActions = progress && Object.keys(progress.repos).length > 0;
     if (!hadActions) {
       await checkFinalPackage(context.root, context.statePath, context.state.fields.autonomy === 'guided');
     }
@@ -523,6 +537,12 @@ async function runLocked(context, expectedHash) {
       if (utf8(git(repo.path, ['config', '--get', 'remote.origin.url']).stdout) !== repo.remote) fail(`Origin changed in ${repo.name}.`);
       if (utf8(git(repo.path, ['remote', 'get-url', '--push', '--all', 'origin']).stdout) !== repo.push_url) fail(`Origin push transport changed in ${repo.name}.`);
       if (plan.readiness_version === 1 && !item.pr) await checkPullReadiness(repo, { allowRecovery: Boolean(item.pr_attempted) });
+      if (plan.observation_version === 1 && !item.pr) {
+        progress.observations ??= {};
+        progress.observations[repo.name] ??= {};
+        progress.observations[repo.name].before_publication = inspectBase(repo);
+        await saveProgress(context, progress);
+      }
       let head = utf8(git(repo.path, ['rev-parse', 'HEAD']).stdout);
       if (!item.commit) {
         if (head === repo.head) {
@@ -578,16 +598,40 @@ async function runLocked(context, expectedHash) {
         });
         await saveProgress(context, progress);
       }
+      if (plan.observation_version === 1 && !progress.observations?.[repo.name]?.post_pr) {
+        progress.activity = `Observing base freshness, CI and mergeability for ${repo.name}.`;
+        await saveProgress(context, progress);
+        const observationStarted = Date.now();
+        const provider = await observePullRequest(repo, item.pr, item.commit, { request: bitbucketRequest });
+        const base = inspectBase(repo, { head: item.commit, timeout: Math.max(0, 30_000 - (Date.now() - observationStarted)) });
+        progress.observations ??= {};
+        progress.observations[repo.name] ??= {};
+        progress.observations[repo.name].post_pr = { ...provider, base };
+        await saveProgress(context, progress);
+      }
     }
     progress.status = 'delivered';
     progress.activity = null;
     progress.completed_at = new Date().toISOString();
     await saveProgress(context, progress);
-    return { delivered: true, progress: files.journal, repos: progress.repos };
+    return { delivered: true, progress: files.journal, repos: progress.repos, ...(plan.observation_version === 1 ? { observations: progress.observations } : {}) };
   } catch (error) {
     await recordFailure(context, error).catch((checkpointError) => { error.message += `; could not refresh delivery status: ${checkpointError.message}`; });
     throw error;
   }
+}
+
+async function inspectBases(context) {
+  const pkg = JSON.parse(await readFile(artifactJoin(runDirectory(context.root, context.state.fields.ticket), `${context.state.fields.ticket}-final-package.json`), 'utf8'));
+  const progress = await loadProgress(context);
+  const locked = await stat(context.files.lock).then(() => true, error => { if (error.code === 'ENOENT') return false; throw error; });
+  const canRestart = !locked && !Object.keys(progress?.repos ?? {}).length;
+  return { repos: pkg.repos.map(repo => ({ name: repo.name, path: repo.path, branch: repo.branch, ...inspectBase(repo) })),
+    restart: { available: canRestart, ticket: context.state.fields.ticket, artifact_root: context.root, state: context.statePath,
+      invocation: `/make-it-work:implement ${context.state.fields.ticket}`,
+      guidance: canRestart
+        ? 'Stop delivery. Request alignment of the existing worktree with its configured remote base, then re-invoke implement. Select a fresh run using the same checkout, preserve the previous artifact root, and reassess spec/plan/tests for reuse. Fresh validation, independent review and a new package are required. Alignment is a separately requested operation.'
+        : 'Delivery is running or actions already exist. Preserve this exact plan and use its partial-delivery recovery; do not restart or change scope.' } };
 }
 
 async function main(args) {
@@ -598,13 +642,14 @@ async function main(args) {
     if (!['--root', '--state', '--hash', '--selection', '--pr-status'].includes(flag) || !args.length) fail(`Invalid option: ${flag}`);
     options[flag.slice(2)] = args.shift();
   }
-  if (!['offer', 'decline', 'prepare', 'run', 'status'].includes(action) || !options.root || !options.state) {
-    fail('Usage: deliver.mjs offer|decline|prepare|run|status --root ROOT --state STATE [--hash PLAN_SHA256] [--selection SELECTION.json] [--pr-status draft|ready]');
+  if (!['offer', 'decline', 'prepare', 'run', 'status', 'inspect-base'].includes(action) || !options.root || !options.state) {
+    fail('Usage: deliver.mjs offer|decline|prepare|run|status|inspect-base --root ROOT --state STATE [--hash PLAN_SHA256] [--selection SELECTION.json] [--pr-status draft|ready]');
   }
   if (options.selection && action !== 'prepare') fail('--selection is only supported by prepare.');
   if (options['pr-status'] !== undefined && (action !== 'prepare' || !['draft', 'ready'].includes(options['pr-status']))) fail('--pr-status requires prepare and draft|ready.');
   const context = await readContext(options.root, options.state);
   if (action === 'offer' || action === 'decline') return withDeliveryLock(context, () => lifecycle(context, action));
+  if (action === 'inspect-base') return inspectBases(context);
   if (action === 'prepare') return prepare(context, options.selection, options['pr-status']);
   if (action === 'status') {
     try { return JSON.parse(await readFile(context.files.journal, 'utf8')); }

@@ -39,6 +39,7 @@ export function summarizeDelivery({ ticket, plan = null, progress = null, locked
     const commitUrl = commit && host && config.owner && config.repo
       ? `https://${host}/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/${host === 'github.com' ? 'commit' : 'commits'}/${encodeURIComponent(commit)}` : null;
     return { name, commit, commitUrl, pushed, pr, prRecorded,
+      observations: progress?.observations?.[name] ?? null,
       prStatus: ['draft', 'ready'].includes(item.pr?.status) ? item.pr.status : null, complete: Boolean(commit && pushed && prRecorded) };
   });
   const complete = names.length > 0 && names.every((name) => repos.find((repo) => repo.name === name)?.complete);
