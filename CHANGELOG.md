@@ -14,6 +14,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Reject unfinished refresh commands in saved test strategies before pointer registration; retain report links and resolved commands.
 
+## [5.19.6] — 2026-12-02
+
+### Fixed
+
+- Keep assessment-enabled Implement runs current across delivery commits when only HEAD changes. Preserve exact revision evidence, content/base/branch invalidation, and strict standalone and PR assessment checks.
+
 ## [5.19.5] — 2026-12-02
 
 ### Fixed

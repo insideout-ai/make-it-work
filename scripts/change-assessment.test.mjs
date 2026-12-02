@@ -25,6 +25,95 @@ function evidence(snapshot, { complexity = 'Low', risk = 'Low', measurements = '
     measurements, measurement_limitation: 'Analyzer unavailable; qualitative judgment only', metrics: measurements === 'complete' ? [{ file: 'code.py', symbol: 'run', kind: 'cyclomatic', value, before: value, command: 'radon cc', evidence: 'analyzer.txt:1', inheritance: 'All inherited; return value edit adds no complexity' }] : [] })) };
 }
 
+async function implementState(root, enabled = true) {
+  const dir = path.join(root, 'make-it-work/DEMO');
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(dir, 'miw-run.json'), JSON.stringify({ artifact_naming_version: 1 }));
+  const fields = {
+    ticket: 'DEMO', artifact_naming_version: '1', status: 'Complete', phase: 'complete',
+    autonomy: 'autonomous', start_time: '2026-01-01T10:00:00Z', execution_mode: 'inline',
+    inline_pause_mode: 'run-straight-through', spec: 'none', spec_hash: 'none',
+    plan: 'none', plan_version: '1', plan_hash: 'none', execution: 'passed', review: 'clean',
+    review_cycle: '1', fix_cycle: '0', fix_plan_round_steps: 'none', fix_plan_dispatch: 'none',
+    replans_used: '0', gate: 'full-suite', pause_reason: 'none', branch: 'feature', base: 'main',
+    head: 'saved', worktree_fingerprint: 'saved', execute_report: 'none', context_updated: 'none',
+    current_activity: 'none', real_rows_from: '1', ...(enabled ? { change_assessment_version: '1' } : {}),
+  };
+  const state = path.join(dir, 'miw-DEMO-state.md');
+  await writeFile(state, '# Workflow state — DEMO\n\n```\n' + Object.entries(fields).map(([k,v]) => `${k}: ${v}`).join('\n') +
+    '\n```\n\n## Known regressions\n\nNone\n\n## Decided findings\n\nNone\n\n## Context discoveries\n\nNone\n\n## Audit log\n\n| # | Time | From | To | Outcome / reason |\n| --- | --- | --- | --- | --- |\n| 1 | 2026-01-01T10:00:00Z | final-sync | complete | Complete |\n');
+  const { parseState } = await import('../skills/implement/scripts/render-status.mjs');
+  parseState(await readFile(state, 'utf8'), state);
+  return state;
+}
+
+test('Implement assessment survives a HEAD-only commit without rewriting evidence; CLI and supplied snapshots agree', async t => {
+  const { scope, snapshot, root, git } = await fixture(t);
+  const saved = await saveAssessment(root, 'DEMO', assess(snapshot, evidence(snapshot)));
+  const files = Object.values(saved.reports).map(file => path.join(root, file));
+  const before = await Promise.all(files.map(file => readFile(file, 'utf8')));
+  await implementState(root);
+  git('add', 'code.py'); git('commit', '-m', 'delivery');
+  const next = await captureScope(scope);
+  assert.notEqual(next.snapshot_id, snapshot.snapshot_id);
+  assert.throws(() => assess(next, evidence(snapshot)), /snapshot/);
+  for (const result of [
+    await readAssessment(root, 'DEMO'),
+    await readAssessment(root, 'DEMO', next.repos),
+    JSON.parse(execFileSync(process.execPath, [path.resolve('scripts/change-assessment.mjs'), 'check', '--root', root, '--ticket', 'DEMO'], { encoding: 'utf8' })),
+  ]) {
+    assert.equal(result.complexity, 'Low');
+    assert.equal(result.stale, undefined);
+    assert.deepEqual(result.scope, snapshot);
+  }
+  assert.deepEqual(await Promise.all(files.map(file => readFile(file, 'utf8'))), before);
+  await writeFile(files.find(file => file.endsWith('.md')), 'tampered');
+  assert.match((await readAssessment(root, 'DEMO')).reason, /disagree/);
+});
+
+test('standalone, unmarked, malformed and unreadable states retain exact revision matching', async t => {
+  const { snapshot, root, git } = await fixture(t);
+  await saveAssessment(root, 'DEMO', assess(snapshot, evidence(snapshot)));
+  git('add', 'code.py'); git('commit', '-m', 'delivery');
+  assert.equal((await readAssessment(root, 'DEMO')).stale, true);
+  const state = await implementState(root, false);
+  assert.equal((await readAssessment(root, 'DEMO')).stale, true);
+  await writeFile(state, 'change_assessment_version: 1\n');
+  assert.equal((await readAssessment(root, 'DEMO')).stale, true);
+  await rm(state); await mkdir(state);
+  assert.equal((await readAssessment(root, 'DEMO')).stale, true);
+});
+
+test('Implement exception rejects every snapshot difference except HEAD, including repository capture errors', async t => {
+  const { snapshot, root } = await fixture(t);
+  await saveAssessment(root, 'DEMO', assess(snapshot, evidence(snapshot)));
+  await implementState(root);
+  const headOnly = structuredClone(snapshot.repos);
+  headOnly[0].head = 'new-head';
+  assert.equal((await readAssessment(root, 'DEMO', headOnly)).complexity, 'Low');
+  for (const [field, value] of Object.entries({
+    name: 'other', path: '/other', branch: 'other', base: 'other', base_sha: 'other', merge_base: 'other',
+    paths: ['other.py'], diff_sha256: 'other', error: 'Cannot capture repository',
+  })) {
+    const changed = structuredClone(headOnly);
+    changed[0][field] = value;
+    assert.equal((await readAssessment(root, 'DEMO', changed)).stale, true, field);
+  }
+  assert.equal((await readAssessment(root, 'DEMO', [...headOnly, headOnly[0]])).stale, true);
+  assert.equal((await readAssessment(root, 'DEMO', [])).stale, true);
+});
+
+test('Implement multi-repository assessments require every repository to retain its content', async t => {
+  const a = await fixture(t), b = await fixture(t);
+  const snapshot = await captureScope({ ...a.scope, repos: [...a.scope.repos, ...b.scope.repos] });
+  await saveAssessment(a.root, 'DEMO', assess(snapshot, evidence(snapshot)));
+  await implementState(a.root);
+  for (const { git } of [a, b]) { git('add', 'code.py'); git('commit', '-m', 'delivery'); }
+  assert.equal((await readAssessment(a.root, 'DEMO')).complexity, 'Low');
+  await writeFile(path.join(b.repo, 'code.py'), 'def run():\n    return 3\n');
+  assert.equal((await readAssessment(a.root, 'DEMO')).stale, true);
+});
+
 test('straightforward qualitative changes remain rated with missing analyzer measurements', async t => {
   const { snapshot } = await fixture(t);
   const result = assess(snapshot, evidence(snapshot));

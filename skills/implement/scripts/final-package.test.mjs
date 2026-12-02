@@ -542,6 +542,7 @@ for (const suffix of ['change-assessment', 'complexity']) for (const mode of ['t
   const root = await mkdtemp(artifactJoin(os.tmpdir(), 'assessment-package-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   await initRepo(root);
+  git(root, 'switch', '-c', 'feature');
   const { state, draft, dir } = await artifacts(root);
   if (mode === 'lightweight') {
     await writeFile(state, adaptiveState('DEMO', { mode, risk: 'low', escalations: 0 }));
@@ -639,6 +640,21 @@ for (const suffix of ['change-assessment', 'complexity']) for (const mode of ['t
   await generateDashboard(state);
   assert.equal((await assessmentRows()).length, 4);
   assert.match(header(await readFile(html, 'utf8')), /Production risk: High/);
+  const reportFiles = [path.join(dir, `DEMO-${suffix}.json`), path.join(dir, `DEMO-${suffix}.md`), built.json, built.package];
+  const preserved = await Promise.all(reportFiles.map(file => readFile(file, 'utf8')));
+  git(root, '-c', 'user.name=Test', '-c', 'user.email=test@example.test', 'commit', '-am', 'Deliver assessed content');
+  await generateDashboard(state); await generateDashboard(state);
+  execFileSync(process.execPath, [path.resolve('skills/implement/scripts/dashboard-checkpoint.mjs'), 'resume', '--state', state], { encoding: 'utf8' });
+  await generateDashboard(state);
+  assert.match(header(await readFile(html, 'utf8')), /Code complexity: High/);
+  assert.doesNotMatch(header(await readFile(html, 'utf8')), /Assessment: Stale/);
+  assert.equal((await assessmentRows()).length, 4, 'Delivery commit and refresh/resume cannot add a stale assessment result.');
+  assert.deepEqual(await Promise.all(reportFiles.map(file => readFile(file, 'utf8'))), preserved);
+  await writeFile(artifactJoin(root, 'src/existing.txt'), 'post-delivery edit\n');
+  await generateDashboard(state);
+  assert.match(header(await readFile(html, 'utf8')), /Assessment: Stale/);
+  await writeFile(artifactJoin(root, 'src/existing.txt'), 'changed again\n');
+  // Restore the saved audit for the remaining unavailable-report scenarios.
   await writeFile(state, completed.replace('status: Complete', 'status: In Progress').replace('phase: complete', 'phase: final-approval'));
   await writeFile(artifactJoin(dir, `DEMO-${suffix}.json`), '{broken report');
   await generateDashboard(state);
