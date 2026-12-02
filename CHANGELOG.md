@@ -19,6 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - Save blocking questions during Lightweight implementation and fix rounds, preserving waiting visibility, explicit answers, and resume behavior. Keep Autopilot wait restrictions and unknown-phase rejection.
+- Record a completed Context check before honoring a requested pause at the next stage boundary.
+- Route review-discovered refinement questions through the existing answer policy and confirm the saved corrected spec before successful handoff.
 
 ## [5.19.4] — 2026-12-01
 
