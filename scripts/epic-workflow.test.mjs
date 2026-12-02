@@ -14,7 +14,7 @@ test('Epic JSON decision details use the shared readable preview', async t => {
   const { state } = await prepare(f);
   state.decisions.push({ id: 'json-decision', at: '2026-11-30T10:00:00Z', phase: 'shape', source: 'user', text: 'Use selected options', reference: 'miw-decision-details.json' });
   await writeFile(path.join(f.directory, 'miw-decision-details.json'), '{"selected":true,"reason":"Fits the requirements"}');
-  const dashboardPath = path.join(f.directory, 'dashboard.html');
+  const dashboardPath = artifactJoin(f.directory, 'dashboard.html');
   const html = await generateArtifactPreviews(await qualifyAuditLinks(renderEpicDashboard(state), dashboardPath), { dashboardPath });
   assert.match(html, /href="miw-decision-details.json.preview.html"[^>]*>View decision details/);
   assert.match(await readFile(path.join(f.directory, 'miw-decision-details.json.preview.html'), 'utf8'), /Fits the requirements/);
@@ -287,4 +287,73 @@ test('question choices stay in state history after their temporary input and pen
   assert.equal(result.state.pending, null);
   assert.deepEqual(result.state.history.find((h) => h.event === 'question').options, options);
   assert.equal(result.state.history.at(-1).pending_id, paused.state.pending.id);
+});
+
+const spikeBacklog = () => {
+  const b = backlog(); b.parallel_groups = [];
+  b.slices[0].kind = 'spike'; b.slices[0].content = 'Determine export feasibility; evidence: verified export contract.';
+  b.slices[1].kind = 'spike'; b.slices[1].content = 'Benchmark inclusive date queries; evidence: measured latency under representative load.';
+  return b;
+};
+async function saveSpikes(f) {
+  await f.apply({ type: 'intake' });
+  const e = await f.apply({ type: 'epic', input: epic() });
+  if (e.state.pending) await f.apply({ type: 'accept', pending_id: e.state.pending.id, reference: 'Accept Epic' });
+  return f.apply({ type: 'slices', input: spikeBacklog() });
+}
+test('spike draft is saved and resumable before choice; publication and generic answers cannot bypass it', async t => {
+  const f = await fixture(t); const draft = await saveSpikes(f);
+  assert.equal(draft.state.phase, 'spike-review'); assert.equal(draft.state.status, 'Paused');
+  assert.match(draft.chat_summary, /S-1/);
+  const resumed = await f.show(); assert.deepEqual(resumed.state.pending, draft.state.pending);
+  assert.equal(resumed.problems.length, 0);
+  assert.ok(await readFile(path.join(f.directory, draft.state.overview.path), 'utf8'));
+  await assert.rejects(f.apply({ type: 'answer', pending_id: draft.state.pending.id, answer: 'yes', reference: 'chat' }), /matching acceptance/);
+  await assert.rejects(f.apply({ type: 'publication', text: 'publish', reference: 'chat' }), /local deliverables/);
+  await assert.rejects(f.apply({ type: 'spike-resolution-choice', pending_id: 'old', resolve: true, reference: 'chat' }), /matching spike/);
+  const html = await readFile(artifactJoin(f.directory, 'dashboard.html'), 'utf8');
+  assert.match(html, /waiting for spike-resolution choice/); assert.doesNotMatch(html, /<strong>Preparation complete/);
+  const declined = await f.apply({ type: 'spike-resolution-choice', pending_id: draft.state.pending.id, resolve: false, reference: 'Keep the spikes' });
+  assert.equal(declined.state.status, 'Complete'); assert.deepEqual(declined.state.slices, draft.state.slices);
+  assert.equal(declined.state.spike_resolution.status, 'declined');
+  assert.match(renderEpicDashboard(declined.state), /Spike Q&A[\s\S]*?Skipped/);
+});
+test('spike Q&A survives stop/resume and replay; retirement and re-slicing preserve evidence-dependent spikes', async t => {
+  const f = await fixture(t); const draft = await saveSpikes(f);
+  await f.apply({ type: 'spike-resolution-choice', pending_id: draft.state.pending.id, resolve: true, reference: 'Resolve the spikes' });
+  const q = await f.apply({ type: 'question', question: 'Use existing export contract?', scope: ['S-1'] });
+  await f.apply({ type: 'stop', reason: 'Interrupted interview' });
+  const resumed = await f.apply({ type: 'resume' }); assert.deepEqual(resumed.state.pending, q.state.pending);
+  await f.apply({ type: 'answer', pending_id: q.state.pending.id, answer: 'Yes, retain the verified contract', reference: 'User answer' });
+  await assert.rejects(f.apply({ type: 'slices', input: spikeBacklog() }), /accepted epic|Complete spike/);
+  const event = { id: 'qa-finished-once', type: 'spike-resolution-complete', text: 'S-1 settled by verified contract. S-2 still needs benchmark evidence.', reference: 'User answer plus source contract' };
+  const finish = await f.apply(event);
+  const replay = await f.apply(event); assert.deepEqual(replay.state, finish.state);
+  assert.equal(finish.state.decisions.at(-1).source, 'policy');
+  assert.ok(finish.state.decisions.some(d => d.source === 'user' && d.text === 'Yes, retain the verified contract'));
+  assert.equal(finish.state.phase, 'slice'); assert.equal(finish.state.status, 'In Progress');
+  assert.match(renderEpicDashboard(finish.state), /Re-slice using the resolved spike decisions/);
+  await assert.rejects(f.apply({ type: 'publication', text: 'publish', reference: 'chat' }), /local deliverables/);
+  await f.apply({ type: 'retire', slice_id: 'S-1', reason: 'Contract uncertainty resolved', reference: 'Q&A outcome' });
+  const stale = spikeBacklog(); stale.slices.shift();
+  await assert.rejects(f.apply({ type: 'slices', input: stale }), /unknown/);
+  const next = structuredClone(stale);
+  for (const s of next.slices) { s.hard = []; s.reasons = {}; }
+  const final = await f.apply({ type: 'slices', input: next });
+  assert.equal(final.state.status, 'Complete'); assert.equal(final.state.spike_resolution.status, 'complete');
+  assert.equal(final.state.pending, null); assert.equal(final.state.slices[0].id, 'S-2');
+  assert.match(final.state.slices[0].content, /measured latency/);
+  assert.notEqual(final.state.overview.path, draft.state.overview.path);
+  assert.deepEqual(final.state.epic, draft.state.epic);
+  assert.ok(await readFile(path.join(f.directory, draft.state.overview.path), 'utf8'));
+  await f.apply({ type: 'revise', scope: 'slices', reason: 'Another round requested', reference: 'User explicitly requested further resolution' });
+  const offered = await f.apply({ type: 'slices', input: next }); assert.equal(offered.state.phase, 'spike-review');
+});
+test('autopilot spikes finish without Q&A and inspecting legacy completion creates no new checkpoint', async t => {
+  const f = await fixture(t, 'autopilot'); const result = await saveSpikes(f);
+  assert.equal(result.state.status, 'Complete'); assert.equal(result.state.pending, null);
+  assert.equal(result.state.spike_resolution, undefined);
+  assert.equal((await f.show()).state.status, 'Complete');
+  const legacy = await fixture(t); await prepare(legacy);
+  assert.equal((await legacy.show()).state.spike_resolution, undefined);
 });

@@ -14,7 +14,7 @@ const PHASES = [
   ['intake', 'Intake', ''], ['shape', 'Shape', 'shape-the-epic'], ['epic-review', 'Epic review', ''],
   ['architecture-choice', 'Design choice', ''], ['architecture-repos', 'Repositories', 'find-the-repos'],
   ['architecture', 'Architecture', 'architect-the-epic'], ['architecture-review', 'Design review', ''],
-  ['architecture-publication', 'Save / publish', ''], ['slice', 'Slice', 'slice-the-epic'], ['complete', 'Prepared', ''],
+  ['architecture-publication', 'Save / publish', ''], ['slice', 'Slice', 'slice-the-epic'], ['spike-review', 'Resolve spikes?', ''], ['spike-resolution', 'Spike Q&A', 'architect-the-epic'], ['complete', 'Prepared', ''],
 ];
 const phaseLabel = (phase) => PHASES.find(([id]) => id === phase)?.[1] ?? phase;
 const NEXT = {
@@ -25,6 +25,8 @@ const NEXT = {
   architecture: 'Describe current architecture and continue the design interview.',
   'architecture-review': 'Review the complete architecture document.',
   'architecture-publication': 'Choose a save destination or optional Confluence publication.',
+  'spike-review': 'Choose spike Q&A or keep the saved backlog.',
+  'spike-resolution': 'Resolve answerable spike questions, then re-slice.',
   complete: 'Review the slices and start a separate implement run when ready.',
 };
 const EPIC_STYLES = `
@@ -62,12 +64,15 @@ const EPIC_STYLES = `
 `;
 
 function renderTimeline(state) {
-  const timeline = PHASES.filter(([id]) => !(state.workflow === 'architecture' && ['shape', 'epic-review', 'architecture-choice', 'slice'].includes(id)) && !(!state.architecture_mode && id.startsWith('architecture')));
+  const timeline = PHASES.filter(([id]) => !(state.workflow === 'architecture' && ['shape', 'epic-review', 'architecture-choice', 'slice'].includes(id)) && !(id.startsWith('spike-') && !state.spike_resolution) && !(!state.architecture_mode && id.startsWith('architecture')));
   const current = timeline.findIndex(([phase]) => phase === state.phase);
   return timeline.map(([phase, label, skill], i) => {
     const active = i === current && state.status !== 'Complete';
-    const passed = i < current || state.status === 'Complete';
-    const skipped = phase.startsWith('architecture') && state.architecture_mode === 'skip';
+    const passed = i < current || state.status === 'Complete'
+      || (phase === 'spike-review' && state.spike_resolution?.status !== 'offered')
+      || (phase === 'spike-resolution' && ['reslicing', 'complete'].includes(state.spike_resolution?.status));
+    const skipped = (phase.startsWith('architecture') && state.architecture_mode === 'skip')
+      || (phase === 'spike-resolution' && state.spike_resolution?.status === 'declined');
     const automatic = ['epic-review', 'architecture-review'].includes(phase) && state.autonomy === 'autopilot';
     const status = skipped ? 'Skipped' : automatic ? passed ? 'Automatic continuation' : phase === 'architecture-review' ? 'Automatic after design' : 'Automatic after shaping'
       : active ? state.status : passed ? 'Complete' : 'Pending';
@@ -128,7 +133,8 @@ function renderAudit(state) {
 }
 
 export function renderEpicDashboard(state, { usageSnapshot = null } = {}) {
-  const next = state.pending?.question ?? state.stop_reason ?? NEXT[state.phase];
+  const next = state.pending?.question ?? state.stop_reason ?? (state.phase === 'slice' && state.spike_resolution?.status === 'reslicing'
+    ? 'Re-slice using the resolved spike decisions and latest reviewed architecture.' : NEXT[state.phase]);
   const refresh = ['In Progress', 'Paused'].includes(state.status);
   const badges = `<span class="pill autonomy-pill" title="${state.autonomy === 'autopilot' ? 'Unattended Epic preparation; all outputs stay local.' : 'Interactive Epic preparation with repository and design review when architecture is included.'}">Autonomy: ${escape(state.autonomy)}</span>`;
   const artifacts = [
