@@ -1,0 +1,27 @@
+evals/run-suite.mjs
+  s_3734ab37798a08::t_ab3c3dc28d1342 130,185
+evals/grade-headless.test.mjs
+  s_3734ab37798a08::t_488dcaee237e39 379-425
+evals/README.md
+  s_3734ab37798a08::t_488dcaee237e39 143-149
+evals/grade-headless.mjs
+  s_3734ab37798a08::t_ab3c3dc28d1342 128-129,280,297-303
+evals/slice-the-epic/delivery-phase-coverage/graders/behavior.md
+  s_3734ab37798a08::t_ab3c3dc28d1342 3-4,8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "65f341d15b8d3b3c26944281309622ed6bf91672",
+  "prompts": {},
+  "sessions": {
+    "s_3734ab37798a08": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2360c-7ee9-7373-b857-1263a8414545",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
