@@ -367,3 +367,58 @@ test('an explicit stop cancels its blocking question without pretending it was a
   assert.match((await state()).audit.at(-1).outcome, /cancelled without an answer/);
   assert.equal((await apply('resume', { blocker_resolved: true })).fields.status, 'In Progress');
 });
+
+for (const round of [0, 1]) test(`Lightweight round ${round} saves a blocking question and resumes only its explicit answer`, async (t) => {
+  const f = await fixture(t);
+  await f.seed({ phase: 'lightweight', mode: 'lightweight', mode_source: 'assessed', risk: 'low',
+    risk_rationale: 'Bounded local change.', fix_cycle: String(round), review_cycle: String(round),
+    current_activity: 'Checking an implementation decision.' });
+  const before = await f.state();
+  const event = await f.input('await-input', { pending: question() });
+  const waiting = await applyWorkflow({ root: f.root, statePath: f.statePath, input: event });
+  assert.equal(waiting.fields.status, 'Paused');
+  assert.equal(waiting.fields.current_activity, 'none');
+  assert.equal(waiting.pending[0].phase, 'lightweight');
+  assert.match(await f.html(), /Implementation is waiting for your input/);
+  assert.match(await f.html(), /Which behavior should apply\?/);
+  for (const key of ['phase', 'mode', 'fix_cycle', 'review_cycle', 'worktree_fingerprint', 'spec_hash', 'plan_hash']) {
+    assert.equal(waiting.fields[key], before.fields[key], key);
+  }
+  const saved = await f.state();
+  const replay = await applyWorkflow({ root: f.root, statePath: f.statePath, input: event });
+  assert.equal(replay.replayed, true);
+  assert.equal((await f.state()).audit.length, saved.audit.length);
+  const resumed = await f.apply('resume', { blocker_resolved: true });
+  assert.equal(resumed.fields.status, 'Paused');
+  assert.deepEqual(resumed.pending, saved.pendingInputs);
+  await assert.rejects(f.apply('resolve-input', { pending_id: 'question-1', answer: 'continue' }), /explicit answer/);
+  await assert.rejects(f.apply('resolve-input', { pending_id: 'question-1', answer: 'invented', source: 'user', via: 'chat' }), /offered/);
+  await assert.rejects(f.apply('resolve-input', { pending_id: 'wrong-id', answer: 'continue', source: 'user', via: 'chat' }), /pending|Pending/);
+  await assert.rejects(f.apply('resolve-input', { pending_id: 'question-1', answer: 'continue', source: 'user', via: 'chat', expected_hash: '0'.repeat(64) }), /state changed/);
+  const mismatched = structuredClone(saved.fields);
+  mismatched.pending_inputs = JSON.stringify(saved.pendingInputs.map(record => ({ ...record, phase: 'execute' })));
+  assert.throws(() => pendingInputs(mismatched), /saved phase/);
+  assert.deepEqual((await f.state()).pendingInputs, saved.pendingInputs);
+  const answer = await f.input('resolve-input', { pending_id: 'question-1', answer: 'continue', source: 'user', via: 'chat' });
+  const resolved = await applyWorkflow({ root: f.root, statePath: f.statePath, input: answer });
+  assert.equal(resolved.fields.status, 'In Progress');
+  assert.deepEqual(resolved.pending, []);
+  for (const key of ['phase', 'fix_cycle', 'review_cycle', 'spec_hash', 'plan_hash']) assert.equal(resolved.fields[key], before.fields[key], key);
+  assert.doesNotMatch(await f.html(), /aria-label="Pending input"/);
+  assert.equal((await applyWorkflow({ root: f.root, statePath: f.statePath, input: answer })).replayed, true);
+  await f.apply('await-input', { pending: question({ id: 'cancel-me' }) });
+  await f.apply('stop', { reason: 'Developer cancelled the question.' });
+  const stopped = await f.state();
+  assert.equal(stopped.fields.status, 'Stopped');
+  assert.deepEqual(stopped.pendingInputs, []);
+  assert.match(stopped.audit.at(-1).outcome, /cancelled without an answer/);
+});
+
+test('Lightweight phase support retains Autopilot wait restrictions and rejects unknown phases', async (t) => {
+  const f = await fixture(t, 'autopilot');
+  await f.seed({ phase: 'lightweight', mode: 'lightweight', mode_source: 'assessed', risk: 'low', risk_rationale: 'Bounded local change.' });
+  const before = await readFile(f.statePath, 'utf8');
+  await assert.rejects(f.apply('await-input', { pending: question() }), /Autopilot cannot open an interactive wait/);
+  assert.equal(await readFile(f.statePath, 'utf8'), before);
+  assert.throws(() => createPendingInput(question(), 'unknown-phase', '2026-01-01T00:00:00Z'), /kind or phase/);
+});

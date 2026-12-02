@@ -14,6 +14,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Reject unfinished refresh commands in saved test strategies before pointer registration; retain report links and resolved commands.
 
+## [5.19.5] — 2026-12-02
+
+### Fixed
+
+- Save blocking questions during Lightweight implementation and fix rounds, preserving waiting visibility, explicit answers, and resume behavior. Keep Autopilot wait restrictions and unknown-phase rejection.
+
 ## [5.19.4] — 2026-12-01
 
 ### Changed
