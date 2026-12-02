@@ -1,0 +1,25 @@
+.claude-plugin/plugin.json
+  s_0b51f10b580c2d::t_cc6609d5e0e73b 6
+CHANGELOG.md
+  s_0b51f10b580c2d::t_46573f209dd9ec 17-22
+skills/implement/scripts/pending-input.mjs
+  s_0b51f10b580c2d::t_3d607d8f07d6cb 4
+skills/implement/scripts/pending-input.test.mjs
+  s_0b51f10b580c2d::t_f0c3be406d76ea 370-424
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ee9d7067af2e5f9c72ab0791f3cb18402b422c9b",
+  "prompts": {},
+  "sessions": {
+    "s_0b51f10b580c2d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a232cd-0a42-7023-9357-93c6610d1a84",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
