@@ -161,3 +161,15 @@
 ## [D079](D079.md)
 
 ## [D080](D080.md)
+
+
+## [D081](D081.md)
+
+Investigate WF-114/115/116/064/117 — completed within evidence boundary, 2026-12-03; later No change for WF-064 artifact duplication/size and WF-116 recovery report. Earlier burden evidence and other decisions retained.
+
+D081 focused cost-trigger review (2026-12-03): trigger sequencing/coverage and orphan-lock recovery characterized; 15 existing tests passed, no Fix selected.
+
+
+## [D082](D082.md)
+
+WF-115 bounded automatic finalization — locally implemented and validated: 1,050 helper/workflow and 143 harness checks passed, plus focused failure cases. Code commit `5a871cd` prepared for PR 130 with maintainer records; 277 targeted checks passed on the isolated PR source. Draft publication authorized; no merge/release selected.

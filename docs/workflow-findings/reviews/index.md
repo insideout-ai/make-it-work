@@ -133,6 +133,9 @@ No exact input hash extracted; inspect source identity in record.
 
 - **Identity:** new anonymous session S; ZIP SHA-256 `b4da3e35a26fc7adb62996ebc9984700432dd0bea4ed881c317beeac8384ab6e`; report `1e4e8e567850777e3a6a87d30ced5ca7e443b9e88584eff373a478e17cfe271c`; main `f90db6e980bfbba7fc3429c5be94e279a0879525fa2120f4ae7b7103995b4ae1`. All **32 content-entry** byte lengths/hashes match the manifest. One report, main and 30 children are one session, not 32 occurrences. No prior source-hash match found in this ledger. Earlier unrelated work in this same long session does not add reviewed occurrences.
 
+- R032 user-feedback supplement (2026-12-03): same archive/member hashes above; pasted attributed human input U1–U5, no file hash. Existing S perspective updated; no new review/session. U3 episode and U4 quantified inventory linkage unknown; no extra recurrence inferred. [Supplement](R032.md#user-feedback-supplement--2026-12-03).
+- [D081 selected investigation](../decisions/D081.md), 2026-12-03: same R032 archive and U1–U5; no new input hash, review/session or recurrence. Current mechanisms checked; original incident gaps retained.
+
 ## [R033](R033.md)
 
 - **Source / identity:** anonymous source T-package, ZIP of saved preparation artifacts, SHA-256 `efd6298b1ddc74a54e4d9e1e94b3d259a226649e2d0ef77be67fe74de72d4531`. Fourteen file members: eight Markdown artifacts (epic, architecture, overview, five slices), state JSON, naming metadata JSON, dashboard HTML and three Markdown-preview HTML files. No transcript or feedback report. No matching source hash found in the ledger; no established overlap with A–S, so T counts once per new finding. Multiple artifacts and repeated formulations do not increase session counts.
@@ -182,3 +185,16 @@ Three filename-ordered archives Z01–Z03. Mutually different parent IDs/UUID se
 - Z03: archive `dd41350efc62aaec88c2c10307ff88da8bbfe6027d9e6389a8eca562b2e71e0b`; main `d50ad477ce44c82948374e2f19414f39f52d4239e1914a583b32a1df473ab9f6`; report `7f4d9fd2ff345610e6756a14ed9690cb840f99806f0806371bd5f3c50cd68a2e`; manifest `eb292f0fc46405a14e75db261730b17c3910cd50fb845133b0a7a0770677263e`. [Review](R039.md#z03).
 
 - R039 Z01 supplement (2026-12-02): exact archive/member hashes above reused; associated pasted human feedback U1/U2a–c/U3, no file hash. Same Z01, no additional session or review. [Updated review](R039.md#z01-user-feedback-supplement--2026-12-02); WF-102–106 added as analysis, all Undecided.
+
+
+## [R040](R040.md)
+
+Six filename-ordered entries; B03/B04/B05 duplicate R039 Z01/Z01/Z02 exactly. Three new evidence groups, older anonymous overlap unresolved; no supplemental recurrence inflation. [Coverage and outcome](R040.md).
+
+- B01 archive SHA-256 `5b945501371fa00ce99a995b8a408d003d368bfa681279a9f292e6991d85ec42`; main `f8129f477f25fe3e84a14240e18564dc0ab8e98be9d42bea1fb882f7fdf73661`; report `0f4da5192c79e2eaf99606374e143ead919e5c4d8828b43cf6b408d6127cac65`; manifest `b7bcea276b07fc2ba41049f45df3b62f10e919b68092d7f10a04dc569da6b2d8`.
+B01 outer JSON export SHA-256 `9c5325d4f6702d3860ab57f9bdb1c7a3fbcf41a74ea956651a8e09c88091643a`; nested ZIP `d3d92db1a8cca4db401476aa15fe6dde951ac09c5c89bd3788f5bbada22093fe`. Outer report and nested report share the report hash above.
+- B02 archive SHA-256 `06f2b387daa8cbac1e8af3444f7369fd7b66225fdd40b5135ead053ee6f3f29e`; main `d677eabd960f1beda6bcfffb8e9d465fff181b69ec3650d547ac8656e4bcf8f3`; report `8e1f25d7fd6297ed50171d47dce5c5a268d069da22577b239d970edb6b11a02b`; manifest `4186ea5c4acbf0b7b67320d2e94e12008663d1ba3cf33b09555b416e59861639`.
+- B03 archive SHA-256 `61f60d7fdd070f3101605ebfec85e5969f751eacc619580310bbf411d5d8111e`; exact duplicate of R039 Z01.
+- B04 archive SHA-256 `61f60d7fdd070f3101605ebfec85e5969f751eacc619580310bbf411d5d8111e`; exact duplicate of R039 Z01.
+- B05 archive SHA-256 `ea624bcf6762c74ff6a285cbb5b539eb596dd14222db102df462bce11fbb6930`; exact duplicate of R039 Z02.
+- B06 archive SHA-256 `2b253d5d1706ee35c1595f9ffe40f4d57499a679ab44421bc9f86e6590f696ce`; main `3e6ba890e29732bfef18824abb51cb299369954167fa846b2bba9c218ec58f0d`; report `4bb07d24149e0a85973f21e5c5e3a3d108bffb1e6e09894e2fd1bc9ba54e2f20`; manifest `f2cc9fc9b2957d73d458006c5a5fc05a7b2e6f6b742f9ea51afd10a4df2cbbd2`.
