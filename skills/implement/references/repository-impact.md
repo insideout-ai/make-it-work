@@ -1,3 +1,5 @@
+> **TDD testing scope:** Follow [testing scope](../../../docs/testing-scope.md) before selecting checks. With progression only, each check must have `purpose: "Progression"`, scoped/manual requested-behavior evidence, and no full-suite check; changed repos do not require a full suite. A plan's command inventory must match automated scoped checks. With regression enabled, retain the full-suite requirements below.
+
 # Repository impact in multi-repo runs
 
 Apply this contract only when saved state has `repo_impact_version: 1`. New multi-repo Implement runs enable it; standalone, single-repo and older saved runs retain their existing behavior. Impact is separate from repository/branch approval and product/test/support roles. Never remove an approved repository to avoid verification. Keep all approved repos in review and final packaging; existing delivery skips unchanged repos.

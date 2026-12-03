@@ -6,6 +6,8 @@ Template for `plan-the-work`'s `### Plan structure` step. Reproduce this exact s
 
 **Test preparation contract:** 1
 
+**Testing scope contract:** 1
+
 > **Spec:** `<resolved spec path>` · **Target branch:** `<branch>` · **For executors:** complete steps in order unless a step is marked **parallel**; do not proceed past a step until its **Verify** passes; do not edit files not listed in Affected Code; files under a `(test scope only)` section are editable test files only.
 
 ## What This Changes
@@ -79,6 +81,13 @@ One line per product repo — `execute`'s gate reads this section:
 
 Distinguish missing prerequisites selected for this ticket from relevant observations left outside its scope. Missing test coverage is assessed under Regression Impact below; it does not automatically become work. Briefly explain exclusions where relevant without inventorying unrelated testing debt.
 
+## Testing Scope
+
+Copy the resolved choice and its actual source/via/reason using the JSON contract
+in docs/testing-scope.md. Inventory exact verification commands, their scenarios
+and inspected isolation evidence. This is independent of automated/manual policy.
+Progression-only is the default choice, not an unanswered interactive decision.
+
 ## Verification Policy
 
 For impact-enabled Implement runs only: add `**Repository impact contract:** 1` after the plan header and a preceding `## Repository Impact` section with a brief summary and the exact supplied JSON definition. The policy below covers change/verify product repos; Affected Code still lists actual edits only. See implement/references/repository-impact.md. Standalone/legacy plans omit this optional section/marker.
@@ -136,9 +145,11 @@ A verification-only step that runs existing automated regression tests lists the
 
 ### Step N — Verify manual scenarios
 
-_Include for required manual-policy verification or runnable manual scenarios. For automated-policy repos, known unavailable supplemental checks go in Post-delivery Verification instead. Do not silently defer a manual-policy gate. This is the final numbered execution step._ Walk through the relevant Test Plan scenarios against the running behavior, including nearby regression paths, and record observed results. **Verify:** each named manual scenario was actually performed and matched its expected observation; required build/lint/type checks also pass. Missing access or an unperformed scenario stops verification. This step neither installs a runner nor claims an automated suite passed.
+_Include for required manual-policy verification or runnable manual scenarios. For automated-policy repos, known unavailable supplemental checks go in Post-delivery Verification instead. Do not silently defer a manual-policy gate. This is the final numbered execution step._ Walk through the relevant Test Plan scenarios against the running behavior, including nearby regression paths only when regression was explicitly enabled, and record observed results. **Verify:** each named manual scenario was actually performed and matched its expected observation; required build/lint/type checks also pass. Missing access or an unperformed scenario stops verification. This step neither installs a runner nor claims an automated suite passed.
 
 ## Regression Impact
+
+For progression-only scope, write exactly `Not assessed — regression testing not requested` and omit the assessment table and regression selection below.
 
 For new coverage-contract plans, assess candidate regression UCs by tracing changed code → domains → related UCs → actual affected behavior → mapped assertions. Links discover candidates; they do not automatically select tests. Use repo-qualified paths/domains/UCs. Explain exclusions and uncertain mappings. Where documentation is missing, cite traced code and the mapping limitation. A no-regression assessment still has an Excluded row with its reason and Test scenarios `None`.
 
@@ -153,6 +164,8 @@ This records selection reasoning; do not broaden selectors or run additional tes
 ## Test Plan
 
 Define every planned automated and manual scenario here, including its expected result, originating step, intended test path, supported command and prerequisites. This is the coverage specification consumed by write-the-tests, not an observed test report.
+
+Only include the example regression rows below when regression is authorized. Progression-only plans have only Progression purposes.
 
 New plans carry `**Test coverage contract:** 1` after the header. Older saved runs retain their existing contract on resume/amendment; do not backfill markers. New standalone plans use the marker too. Purpose is Progression or Regression, independently of Type. Give each scenario one purpose; the same test file/command may serve separate scenarios without duplicate execution. Keep AC traceability linked to these exact names; regression protection need not invent a new-ticket AC. Before implementation, summarize purpose counts, protected UCs and unresolved gaps in chat.
 

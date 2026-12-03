@@ -1,6 +1,7 @@
 import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import path from 'node:path';
+import { planTestingScope, assertScopedCommand } from '../../../scripts/lib/testing-scope.mjs';
 import { scenarios as plannedScenarios } from '../../../scripts/lib/test-coverage.mjs';
 import { fileURLToPath } from 'node:url';
 import { planImpact, validateImpactPolicy } from './repo-impact.mjs';
@@ -26,10 +27,11 @@ function table(body, headers) {
 }
 
 export function testingPolicy(plan, { required = false } = {}) {
+  const scope = planTestingScope(plan);
   const body = section(plan, 'Verification Policy');
   if (body === null || /^None(?:\s|$)/.test(body.trim())) {
     const impact = planImpact(plan);
-    if (impact) { validateImpactPolicy(impact, []); return []; }
+    if (impact) { validateImpactPolicy(impact, [], { testingScope: scope }); return []; }
     if (required) fail('Testing readiness requires a Verification Policy table.');
     return null;
   }
@@ -44,7 +46,7 @@ export function testingPolicy(plan, { required = false } = {}) {
     if (row.Mode === 'manual' && !['user', 'project-policy', 'autonomy-default'].includes(row.Decision)) fail('Manual verification requires a user, project-policy or recorded autonomy-default decision.');
   }
   const impact = planImpact(plan);
-  if (impact) validateImpactPolicy(impact, rows);
+  if (impact) validateImpactPolicy(impact, rows, { testingScope: scope });
   const affected = section(plan, 'Affected Code');
   if (affected !== null) {
     const products = [...affected.matchAll(/^### `([^`]+)`[ \t]*([^\n]*)/gm)]
@@ -94,10 +96,22 @@ export function testingScope(plan, options) {
 }
 
 if (process.argv[1] && artifactResolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2);
-  if (args.shift() !== 'check' || args.shift() !== '--plan' || !args.length) fail('Usage: testing-policy.mjs check --plan PATH [--required]');
-  const planPath = args.shift();
-  const required = args.length === 1 && args[0] === '--required';
-  if (args.length && !required) fail('Unknown testing-policy argument.');
-  console.log(JSON.stringify(testingScope(await readFile(planPath, 'utf8'), { required })));
+  // This entry validates authorization only; it never executes the command.
+  const { args, jsonInput } = await import('../../../scripts/lib/artifacts.mjs');
+  const argv = process.argv.slice(2);
+  if (argv.at(-1) === '--required') argv.push('1');
+  const options = args(argv, ['--plan', '--required', '--input']);
+  if (!['check', 'authorize-command'].includes(options.command) || !options.plan) fail('Usage: testing-policy.mjs check --plan PATH [--required] | authorize-command --plan PATH --input JSON');
+  const plan = await readFile(options.plan, 'utf8');
+  const scope = planTestingScope(plan, { required: true });
+  const { validateCoverage } = await import('../../../scripts/lib/test-coverage.mjs');
+  validateCoverage(plan);
+  if (options.command === 'authorize-command') {
+    const input = await jsonInput(options.input);
+    if (!input || typeof input.command !== 'string' || !input.command.trim() || input.scenario !== undefined && (typeof input.scenario !== 'string' || !input.scenario.trim())) fail('Command authorization requires an exact command and optional scenario name.');
+    assertScopedCommand(scope, input.command, input.scenario);
+    console.log(JSON.stringify({ authorized: true, testing_scope: scope.mode, command: input.command }));
+  } else {
+    console.log(JSON.stringify({ ...testingScope(plan, { required: options.required === '1' }), testing_scope: scope }));
+  }
 }

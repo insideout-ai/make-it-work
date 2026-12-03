@@ -5,6 +5,7 @@ import { scenarios as plannedScenarios, validateCoverage, testDeclarationErrors 
 import { parseSteps } from './lib/plan.mjs';
 import { inspectPlan } from '../skills/execute/scripts/plan-status.mjs';
 import { traceability } from '../skills/implement/scripts/verification.mjs';
+import { planTestingScope } from './lib/testing-scope.mjs';
 import { testingPolicy } from '../skills/implement/scripts/testing-policy.mjs';
 
 const REQUIRED = ['What This Changes', 'Execution Status', 'Open Questions & Blockers', 'Decision Log', 'Goal', 'Requirement Summary', 'Approach', 'Affected Code', 'Domains/UCs Touched', 'Codebase Gaps', 'Verification Policy', 'Risks', 'Pre-flight', 'Steps', 'Test Plan', 'Definition of Done'];
@@ -74,6 +75,7 @@ cli(import.meta.url, async (argv) => {
   const plan = await readFile(o.plan, 'utf8');
   if (o.command === 'normalize-risk') { await atomicWrite(o.plan, normalizeRisk(plan)); return riskSummary(plan); }
   if (!['check', 'steps'].includes(o.command)) fail('Unknown plan command.');
+  planTestingScope(plan, { required: true });
   const result = validatePlan(plan, { executionOnly: o.command === 'steps', checkTestDeclarations: o['check-test-declarations'] === '1' });
   if (!result.valid) process.exitCode = 1;
   return result;

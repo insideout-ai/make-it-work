@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { planTestingScope, assertStateTestingScope, regressionOmission } from '../../../scripts/lib/testing-scope.mjs';
 import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 
 import { createHash } from 'node:crypto';
@@ -65,6 +66,7 @@ function markdown(pkg) {
     pkg.validation.mode === 'lightweight'
       ? `Review: ${pkg.review.status}. Validation: ${pkg.validation.result}.`
       : `Review: ${pkg.review.status}. Validation: ${pkg.validation.mode} — ${pkg.validation.result}.`,
+    ...(pkg.validation.testing_scope === 'progression-only' ? [regressionOmission] : []),
     '',
     ...(acceptance ? [`**${pkg.assurance_version === 1 ? 'Acceptance verification' : 'Verification'}: ${acceptance.text}**`, '', ...(acceptance.pending ? [
       '### Pending verification', '', '| Criterion | Scenario | Verification needed / recorded reason |', '| --- | --- | --- |',
@@ -190,7 +192,9 @@ async function packageFromState(root, statePath, repoInputs, baseInputs, draftPa
     if (verification.gate.mode !== f.gate) fail('Verification gate mode disagrees with state.');
     evidence.verification = await artifact(root, relative);
   } else if (f.execution !== 'passed' && !unrelatedGate) fail('Final package requires passed execution.');
-  const validation = { mode: f.gate, result: unrelatedGate ? UNRELATED_GATE_RESULT : verification ? verification.gate.result : f.gate === 'none' ? 'automated gate skipped; see execution report for manual verification' : 'PASS' };
+  const testingScope = f.testing_scope_version === '1' ? planTestingScope(await readFile(artifactResolve(root, f.plan), 'utf8'), { required: true }) : null;
+  if (testingScope) assertStateTestingScope(f, testingScope);
+  const validation = { ...(testingScope ? { testing_scope: testingScope.mode } : {}), mode: f.gate, result: unrelatedGate ? UNRELATED_GATE_RESULT : verification ? verification.gate.result : f.gate === 'none' ? 'automated gate skipped; see execution report for manual verification' : 'PASS' };
   return assemble(root, state, repoInputs, baseInputs, draftArtifact, draft, evidence, validation, verification ? { acceptance: verification.acceptance.map((row) => {
     if (!row.clause || row.status === 'unverified') return row;
     const check = verification.steps.find((step) => step.number === row.step).checks.find((item) => item.type === row.status && item.subject === row.scenario && item.assertions?.some((assertion) => assertion.clause === row.clause));

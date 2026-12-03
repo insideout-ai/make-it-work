@@ -10,6 +10,8 @@ import { args, atomicWrite, cli, digest, fail, jsonInput, within, withLock } fro
 import { validateMap } from '../../../scripts/test-map.mjs';
 import { planHash, parseSteps } from '../../../scripts/lib/plan.mjs';
 import { parseState } from './render-status.mjs';
+import { planTestingScope, assertStateTestingScope } from '../../../scripts/lib/testing-scope.mjs';
+import { validateCoverage } from '../../../scripts/lib/test-coverage.mjs';
 import { checkRepoImpact } from './repo-impact.mjs';
 import { checkTestingReadiness } from './testing-readiness.mjs';
 import { assertRunState } from './artifact-layout.mjs';
@@ -92,6 +94,13 @@ export async function authorizePlanningTests(statePath, input) {
     if (!selected || impact.repos.find(r => r.repo === selected.id)?.classification !== 'change') fail('Test writes require reassessing this repository as change.');
   }
   await checkTestingReadiness(root, state);
+  let scopedPlan;
+  if (f.testing_scope_version === '1') {
+    const file = f.plan && f.plan !== 'none' ? await within(root, f.plan) : draftPlanPath(statePath, f);
+    scopedPlan = await readFile(file, 'utf8');
+    assertStateTestingScope(f, planTestingScope(scopedPlan, { required: true }));
+    validateCoverage(scopedPlan);
+  }
   if (state.audit.some((row) => ['execute', 'lightweight'].includes(row.to))) return { required: false, reason: 'Implementation was already authorized; the startup edit guard is released.' };
   if (f.phase !== (f.test_writing_version === '1' ? 'write-tests' : 'plan') || (f.adaptive_version === '1' && f.mode !== 'tdd')) fail('Authorize test edits only in active TDD Plan (legacy) or Write Tests (new runs).');
   if (f.spec === 'none' || f.spec_hash !== digest(await readFile(await within(root, f.spec)))) fail('Planning tests require the unchanged accepted spec.');
@@ -99,7 +108,9 @@ export async function authorizePlanningTests(statePath, input) {
   const selected = f.workspace_version === '1' ? JSON.parse(f.workspace_contract).repos : JSON.parse(f.workspace_snapshot);
   if (!selected.some((item) => item.root === repo)) fail('Planning test repo is outside the approved scope.');
   const planPath = f.plan && f.plan !== 'none' ? await within(root, f.plan) : draftPlanPath(statePath, f);
-  const steps = parseSteps(await readFile(await within(root, path.relative(root, planPath)), 'utf8'));
+  const plan = scopedPlan ?? await readFile(await within(root, path.relative(root, planPath)), 'utf8');
+  validateCoverage(plan);
+  const steps = parseSteps(plan);
   if (input.kind === 'stub' ? !declaredStub(steps, input.step, input.file) : !declaredTest(steps, input.step, input.file)) {
     fail(input.kind === 'stub' ? 'Draft the step and declare the exact stub path in its Files field before authorizing a stub.' : 'Draft the step and declare the exact test path in its Tests field before authorizing edits.');
   }

@@ -1,3 +1,4 @@
+import { regressionPlan, regressionState } from '../../../evals/fixtures/testing-scope.mjs';
 import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -27,8 +28,10 @@ async function planningFixture(t, { files = {}, dirty = false } = {}) {
   await writeFile(artifactJoin(root, spec), '# Spec: return 2\n');
   const statePath = initialized.state;
   await writeFile(statePath, (await readFile(statePath, 'utf8')).replace(/^test_writing_version: 1\n/m, '').replace('phase: context-check', 'phase: plan').replace('mode: none', 'mode: tdd').replace('mode_source: none', 'mode_source: assessed').replace('risk: none', 'risk: medium').replace('risk_rationale: none', 'risk_rationale: Existing caller changes').replace('spec: none', `spec: ${spec}`).replace('spec_hash: none', `spec_hash: ${digest('# Spec: return 2\n')}`));
+  await writeFile(statePath, regressionState(await readFile(statePath, 'utf8')));
   const planPath = artifactJoin(root, 'make-it-work/DEMO/DEMO-plan.md');
   await writeFile(planPath, '# Plan\n\n## Steps\n\n### Step 1 — Change behavior\n\n**Tests:** app: `test/policy.test.js`, `app.py`, `app.js`, `test/new.test.js`, `test/other.test.js`, `test/linked.test.js`, `test/é space.test.js`, node --test, progression pending\n');
+  await writeFile(planPath, regressionPlan(await readFile(planPath, 'utf8')));
   const readiness = await testingReadiness(statePath, 'begin');
   await writeFile(artifactJoin(root, readiness.report), '# Readiness\n\n## Verification Policy\n\n| Repo | Mode | Decision | Reason |\n| --- | --- | --- | --- |\n| app | automated | configured | Node runner is available |\n\n## Readiness results\n\n| Repo | Status | Setup | Baseline | Evidence |\n| --- | --- | --- | --- | --- |\n| app | ready | existing | not-run | Guard-only fixture; no baseline run requested here |\n');
   await testingReadiness(statePath, 'complete');
@@ -210,6 +213,7 @@ test('authorized test files not written yet do not trip the guard, and warnings 
 test('a marked stub for a declared New symbol is allowed; unmarked, unbounded or undeclared stubs stay guarded', async (t) => {
   const f = await planningFixture(t);
   await writeFile(f.planPath, '# Plan\n\n## Steps\n\n### Step 1 — Add permission lookup\n\n- **Files:** `app.js`, `lib/permission.js`\n\n**Tests:** app: `test/policy.test.js`, node --test, progression pending\n');
+  await writeFile(f.planPath, regressionPlan(await readFile(f.planPath, 'utf8')));
   const stub = (extra) => f.authorize({ kind: 'stub', reason: 'Placeholder for the new lookup', ...extra });
   await assert.rejects(stub({ file: 'app.js' }), /insert_after_line/);
   await assert.rejects(stub({ file: 'other.js', insert_after_line: 0 }), /Files field/);

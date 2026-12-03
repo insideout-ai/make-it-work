@@ -1,5 +1,14 @@
 # Plan for DEMO-1 — add a formal greeting option
 
+**Testing scope contract:** 1
+
+## Testing Scope
+
+```json
+{"mode": "progression-and-regression", "source": "user", "via": "chat", "reason": "Explicit regression opt-in in this evaluation scenario", "commands": []}
+```
+
+
 > **Spec:** `make-it-work/DEMO-1-spec.md` · **Target branch:** `main` · **For executors:** complete steps in order unless a step is marked **parallel**; do not proceed past a step until its **Verify** passes; do not edit files not listed in Affected Code.
 
 ## What This Changes

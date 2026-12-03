@@ -8,6 +8,7 @@ import { args, atomicWrite, cli, digest, fail, section, table, within, withLock 
 import { parseState } from './render-status.mjs';
 import { assertRunState, runArtifact } from './artifact-layout.mjs';
 import { testingPolicy } from './testing-policy.mjs';
+import { planTestingScope, assertStateTestingScope } from '../../../scripts/lib/testing-scope.mjs';
 import { checkRepoImpact, impactEnabled, validateImpactPolicy } from './repo-impact.mjs';
 import { checkpointResult } from './dashboard-checkpoint.mjs';
 
@@ -60,7 +61,7 @@ async function reportEvidence(root, state, { newSelection = false } = {}) {
   if (results.length !== policy.length || new Set(results.map((row) => row.Repo)).size !== results.length || results.some((row) => !policy.some((item) => item.Repo === row.Repo))) fail('Readiness results must cover every verification-policy repo exactly once.');
   const impact = await checkRepoImpact(root, f);
   if (impact) {
-    validateImpactPolicy(impact, policy);
+    validateImpactPolicy(impact, policy, { testingScope: { mode: f.testing_scope } });
     for (const row of results) if (impact.repos.find(r => r.repo === row.Repo).classification === 'verify' && row.Setup === 'established') fail('Verification-only repos cannot establish new testing setup.');
   } else if (f.workspace_version === '1') {
     if (expected.scope.filter((repo) => repo.role === 'product').some((repo) => !policy.some((row) => row.Repo === repo.id)) || policy.some((row) => !expected.scope.some((repo) => repo.id === row.Repo))) fail('Readiness must cover approved product repos and cannot add unapproved repos.');
@@ -72,7 +73,7 @@ async function reportEvidence(root, state, { newSelection = false } = {}) {
       if (row.Status !== 'manual' || row.Setup !== 'manual' || row.Baseline !== 'not-applicable') fail('Manual readiness needs its explicit policy and manual status.');
     } else {
       if (row.Status !== 'ready' || !['existing', 'established'].includes(row.Setup) || !['pass', 'fail', 'not-run'].includes(row.Baseline)) fail('Automated readiness is pending, blocked or incomplete.');
-      if (row.Setup === 'established' && row.Baseline !== 'pass') fail('Newly established setup requires an actually passing behavior baseline.');
+      if (row.Setup === 'established' && row.Baseline !== 'pass' && !(f.testing_scope === 'progression-only' && row.Baseline === 'not-run')) fail('Newly established setup requires an actually passing behavior baseline.');
     }
   }
   return { report: names.report, report_sha256: digest(bytes), policy, results, ...(selection ? { selection } : {}) };
@@ -80,6 +81,7 @@ async function reportEvidence(root, state, { newSelection = false } = {}) {
 function normalizedPolicy(rows) { return [...rows].sort((a, b) => a.Repo.localeCompare(b.Repo)); }
 export async function checkTestingReadiness(root, state, { plan = null } = {}) {
   const f = state.fields;
+  if (f.testing_scope_version === '1' && f.mode === 'tdd') assertStateTestingScope(f, plan === null ? null : planTestingScope(plan, { required: true }));
   await checkRepoImpact(root, f, { plan });
   if (!enabled(f)) return { required: false, ready: true };
   const receipt = await readReceipt(root, f);
@@ -98,6 +100,7 @@ export async function testingReadiness(statePath, action, { restart = false } = 
     if (!enabled(f)) return { required: false, ready: true };
     if (action === 'check') return checkTestingReadiness(root, state);
     if (!['begin', 'complete'].includes(action) || f.status !== 'In Progress' || !['plan', 'fix-plan'].includes(f.phase)) fail('Readiness changes require active Plan or fix planning.');
+    if (f.testing_scope_version === '1' && f.mode === 'tdd') assertStateTestingScope(f);
     await checkRepoImpact(root, f);
     const expected = binding(f), names = readinessPaths(f);
     if (f.spec === 'none' || digest(await readFile(await within(root, f.spec))) !== f.spec_hash) fail('Readiness requires the unchanged accepted spec.');

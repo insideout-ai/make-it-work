@@ -1,5 +1,14 @@
 # Plan for MANUAL-1 — Allow administrators
 
+**Testing scope contract:** 1
+
+## Testing Scope
+
+```json
+{"mode": "progression-and-regression", "source": "user", "via": "chat", "reason": "Explicit regression opt-in in this evaluation scenario", "commands": []}
+```
+
+
 ## Execution Status
 
 **Mode:** Inline — execute steps in this session, checkpointed after each step's Verify.

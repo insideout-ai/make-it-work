@@ -1,3 +1,5 @@
+> **Testing scope:** Follow [the shared contract](../../../docs/testing-scope.md) before the instructions below. Pass the saved choice and exact command inventory to workers. Regression selection, baselines and suite requirements apply only after explicit opt-in; progression-only completion uses its validated checks and discloses omitted regression.
+
 # Test authoring and verification
 
 The approved plan supplies scenarios, expected behavior, layers, test paths and commands. Do not redesign coverage or edit the plan while preparing it. Missing declarations, changed requirements or a required unconfigured layer return to the coordinator/planner before dependent edits.

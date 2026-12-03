@@ -27,6 +27,7 @@ import { WORKFLOW_STYLES, WORKFLOW_TIMESTAMPS, renderWorkflowHeader } from '../.
 import { generateArtifactPreviews } from '../../../scripts/lib/artifact-preview.mjs';
 import { coverageSummary } from '../../../scripts/lib/test-coverage.mjs';
 import { parseSteps, nextBatch, planHash } from '../../../scripts/lib/plan.mjs';
+import { validateScopeDecision, regressionOmission } from '../../../scripts/lib/testing-scope.mjs';
 import { parseTestingSummary } from './testing-summary.mjs';
 import { finalScenarioResults, outcomeSentence, recordedWaiting } from './completion-summary.mjs';
 import { summarizeAcceptance, acceptanceMarkdown } from './acceptance-summary.mjs';
@@ -65,7 +66,7 @@ const EXECUTION_VALUES = new Set([
 ]);
 const REVIEW_VALUES = new Set(['not-started', 'clean', 'fix-required', 'replan-required', 'human-decision']);
 const FIX_DISPATCH_VALUES = new Set(['none', 'sequential', 'parallel']);
-const GATE_VALUES = new Set(['none', 'full-suite', 'scoped', 'scoped+full']);
+const GATE_VALUES = new Set(['none', 'full-suite', 'scoped', 'scoped+full', 'progression-only']);
 const CANONICAL_PHASES = new Set([
   'context-check', 'close-the-gaps', 'plan', 'write-tests', 'execute', 'review', 'fix-plan',
   'final-sync', 'final-approval', 'complete',
@@ -312,6 +313,11 @@ export function parseState(markdown, statePath = '') {
     if (!['pending', 'offered', 'awaiting-continuation', 'declined', 'continued', 'skipped', 'cancelled'].includes(fields.compaction_checkpoint)) fail('Invalid compaction checkpoint.');
     if (typeof fields.compaction_recovery !== 'string' || !fields.compaction_recovery.trim()
         || ['offered', 'awaiting-continuation'].includes(fields.compaction_checkpoint) && fields.compaction_recovery === 'none') fail('Compaction checkpoint needs its recovery artifact.');
+  }
+  if (fields.testing_scope_version !== undefined) {
+    if (fields.testing_scope_version !== '1') fail('Unsupported testing_scope_version.');
+    if (fields.testing_scope !== 'none') validateScopeDecision({ mode: fields.testing_scope, source: fields.testing_scope_source, via: fields.testing_scope_via, reason: 'Saved decision' });
+    else if (fields.testing_scope_source !== 'none' || fields.testing_scope_via !== 'none') fail('Unset testing scope cannot have a decision source.');
   }
   if (fields.test_coverage_version !== undefined && fields.test_coverage_version !== '1') fail('Unsupported test_coverage_version.');
   if (fields.test_writing_version !== undefined && fields.test_writing_version !== '1') fail('Unsupported test_writing_version.');
@@ -1025,7 +1031,8 @@ function renderCompletion({ state, timing, invalidTimestampFrom, delivery, feedb
     ...(state.knownRegressions.length ? [`${state.knownRegressions.length} known unrelated test failure(s), documented, not fixed`] : []),
     ...(ac?.pending ? [`${ac.pending} acceptance criteria pending`] : []),
     ...(verification?.gate && ['fail', 'no-result'].includes(verification.gate.result) ? [`Regression gate: ${verification.gate.result}`] : []),
-    ...(verification?.gate?.result === 'manual-accepted' ? ['Manual verification completed; automated regression unavailable'] : []),
+    ...(verification?.gate?.result === 'manual-accepted' ? [state.fields.testing_scope === 'progression-only' ? 'Manual progression verification completed' : 'Manual verification completed; automated regression unavailable'] : []),
+    ...(state.fields.testing_scope === 'progression-only' ? [regressionOmission] : []),
     ...(state.fields.mode === 'lightweight' ? ['Lightweight — no regression gate; verified by independent review'] : []),
     ...(parseTestingSummary(state.fields.testing_summary).length ? ['Test strategy missing'] : []),
     ...(delivery?.error ? [delivery.error] : []),
@@ -1195,7 +1202,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     WORKFLOW_HEADER: renderWorkflowHeader({
       workflow: 'Implementation Workflow', title: state.fields.ticket, logoBase64, pluginVersion: state.fields.plugin_version, usageSnapshot: usageSnapshot ? { ...usageSnapshot, estimated_cost_usd: null } : null,
       badges: renderAutonomyBadge(state) +
-        renderPublicationBadge(publication ?? { status: state.fields.ticket_publication && state.fields.ticket_publication !== 'none' ? 'unknown' : 'off' }) + renderModePill(state),
+        renderPublicationBadge(publication ?? { status: state.fields.ticket_publication && state.fields.ticket_publication !== 'none' ? 'unknown' : 'off' }) + renderModePill(state) + (state.fields.testing_scope === 'progression-only' ? `<span class="pill" title="${regressionOmission}">Testing: progression only</span>` : state.fields.testing_scope === 'progression-and-regression' ? '<span class="pill">Testing: progression + regression</span>' : ''),
       assessmentBadges: renderAssessmentBadges(state, assessment),
       ticketLinkHtml: renderTicketReference(publication),
     }),

@@ -1,6 +1,7 @@
 /** Scenario metadata is presentation/validation only; never runner input. */
 import { section, table, cell } from './artifacts.mjs';
 import { declaresTestFile } from './plan.mjs';
+import { planTestingScope, validateScopeScenarios } from './testing-scope.mjs';
 
 // Opt-in drafting check only. Never infer paths from selectors or execute commands.
 export function testDeclarationErrors(rows, steps) {
@@ -39,12 +40,18 @@ export function scenarios(plan) {
   return table(body, expected);
 }
 export function validateCoverage(plan, { required = false } = {}) {
+  const scope = planTestingScope(plan);
+  if (scope && (coverageContract(plan) || scope.mode === 'progression-only')) validateScopeScenarios(scope, scenarios(plan));
   if (!coverageContract(plan)) {
     if (required) throw new Error('Coverage metadata needs repair in planning: missing Test coverage contract: 1.');
     return;
   }
   const rows = scenarios(plan), names = new Set(rows.map(r => r.Scenario));
   if (!rows.length || names.size !== rows.length || rows.some(r => !r.Scenario.trim() || !['Progression', 'Regression'].includes(r.Purpose))) throw new Error('Coverage metadata needs unique scenarios with Progression or Regression purpose.');
+  if (scope?.mode === 'progression-only') {
+    if (!/^Not assessed — regression testing not requested\.?$/.test((section(plan, 'Regression Impact') ?? '').trim())) throw new Error('Progression-only Regression Impact must disclose that regression was not assessed.');
+    return;
+  }
   const impact = table(section(plan, 'Regression Impact') ?? '', ['Changed code', 'Domain', 'UC / behavior', 'Decision', 'Reason / evidence', 'Test scenarios']);
   if (!impact.length) throw new Error('Regression Impact needs a reasoned assessment, including when none is required.');
   for (const row of impact) {
@@ -61,7 +68,7 @@ export function coverageSummary(plan, preparation = null) {
     const rows = scenarios(plan);
     if (!rows.some(r => r.Purpose)) return null;
     const impactBody = section(plan, 'Regression Impact');
-    const impacts = impactBody ? table(impactBody, ['Changed code', 'Domain', 'UC / behavior', 'Decision', 'Reason / evidence', 'Test scenarios']) : [];
+    const impacts = impactBody && !impactBody.trim().startsWith('Not assessed —') ? table(impactBody, ['Changed code', 'Domain', 'UC / behavior', 'Decision', 'Reason / evidence', 'Test scenarios']) : [];
     return { progression: rows.filter(r => r.Purpose === 'Progression').length, regression: rows.filter(r => r.Purpose === 'Regression').length,
       scenarios: rows.map(row => {
         const entry = preparation?.entries?.find(e => e.scenario === row.Scenario && (!row.Repo || row.Repo === e.repo));

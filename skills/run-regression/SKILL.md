@@ -3,6 +3,9 @@ name: run-regression
 description: "Runs a project's regression suite — full, per repo (`full:<repo>`), or scoped to repo-qualified use-case/domain tokens across every test location — and reports pass/fail results; the shared implementation `execute` calls at the end of a plan. Use when running or checking a project's test suite, full or scoped to specific domains/use-cases."
 ---
 
+**Authorization:** A direct user invocation authorizes this regression run only. For TDD calls from Implement/Execute/review, follow [testing scope](../../docs/testing-scope.md): require the saved explicit regression opt-in before any command, and never change the parent scope implicitly.
+
+
 # Run Regression
 
 For generated files under `make-it-work/`, follow the [artifact naming, Git protection, usage and timing contract](../../docs/artifact-observability.md). Use helper-returned paths; new runs use `miw-` filenames and existing runs retain their saved convention.

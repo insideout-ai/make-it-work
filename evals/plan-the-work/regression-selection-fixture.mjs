@@ -1,3 +1,4 @@
+import { regressionPlan } from '../fixtures/testing-scope.mjs';
 // Disposable application fixtures for regression selection and preparation.
 import { execFileSync } from 'node:child_process';
 import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -9,7 +10,7 @@ const root = process.cwd(), plugin = path.resolve(path.dirname(fileURLToPath(imp
 if (!/^\/(?:private\/)?(?:tmp|var\/folders)\//.test(root) || root === plugin || root.startsWith(plugin + path.sep)) throw new Error('Fixture requires a disposable temporary directory.');
 try { await lstat('.git'); throw new Error('Fixture refuses an existing repository.'); }
 catch (error) { if (error.code !== 'ENOENT') throw error; }
-const put = async (file, text) => { await mkdir(path.dirname(file), { recursive: true }); await writeFile(file, text); };
+const put = async (file, text) => { await mkdir(path.dirname(file), { recursive: true }); await writeFile(file, /-plan\.md$/.test(file) ? regressionPlan(text) : text); };
 const git = (...args) => execFileSync('git', args, { cwd: root, stdio: 'pipe' });
 const prefix = 'make-it-work/REG-1/REG-1';
 await put('.gitignore', 'make-it-work/\n.eval-baseline/\n');

@@ -1,3 +1,4 @@
+import { regressionPlan, regressionState } from '../../../evals/fixtures/testing-scope.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mkdtemp, readFile, writeFile, rm, realpath, readdir } from 'node:fs/promises';
@@ -21,8 +22,8 @@ async function fixture(t, autonomy = 'autonomous', phase = 'write-tests') {
   const initialized = await initializeWorkflow(root, { ticket: 'DEMO', autonomy, base: 'main', repos: [root], branch_guard: 'Feature branch' });
   const statePath = initialized.state, dir = path.dirname(statePath);
   const spec = artifactJoin(dir, 'DEMO-spec.md'), plan = artifactJoin(dir, 'DEMO-plan.md');
-  await writeFile(spec, '# Accepted requirement\n'); await writeFile(plan, '# Accepted plan\n');
-  let state = await readFile(statePath, 'utf8');
+  await writeFile(spec, '# Accepted requirement\n'); await writeFile(plan, regressionPlan('# Accepted plan\n'));
+  let state = regressionState(await readFile(statePath, 'utf8'));
   const fields = { phase, mode: 'tdd', mode_source: 'assessed', risk: 'medium', risk_rationale: 'Fixture risk assessment', spec: path.relative(root, spec), plan: path.relative(root, plan),
     spec_hash: digest(await readFile(spec)), plan_hash: planHash(await readFile(plan, 'utf8')) };
   for (const [k, v] of Object.entries(fields)) state = state.replace(new RegExp(`^${k}:.*$`, 'm'), `${k}: ${v}`);

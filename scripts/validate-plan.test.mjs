@@ -1,3 +1,4 @@
+import { regressionPlan } from '../evals/fixtures/testing-scope.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
@@ -127,7 +128,7 @@ test('CLI declaration option is opt-in and preserves default and execution-only 
   const root = await mkdtemp(path.join(tmpdir(), 'plan-declarations-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const file = path.join(root, 'plan.md');
-  await writeFile(file, carriedRegressionPlan());
+  await writeFile(file, regressionPlan(carriedRegressionPlan()));
   const run = (command, ...options) => spawnSync(process.execPath, ['scripts/validate-plan.mjs', command, '--plan', file, ...options], { encoding: 'utf8' });
   assert.equal(run('check').status, 0);
   assert.equal(run('check', '--check-test-declarations', '0').status, 0);
@@ -136,6 +137,6 @@ test('CLI declaration option is opt-in and preserves default and execution-only 
   assert.equal(JSON.parse(failed.stdout).errors.length, 2);
   assert.equal(run('steps', '--check-test-declarations', '1').status, 0);
   assert.notEqual(run('check', '--check-test-declarations', 'yes').status, 0);
-  await writeFile(file, carriedRegressionPlan({ declared: true }));
+  await writeFile(file, regressionPlan(carriedRegressionPlan({ declared: true })));
   assert.equal(run('check', '--check-test-declarations', '1').status, 0);
 });

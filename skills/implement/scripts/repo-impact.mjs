@@ -1,5 +1,6 @@
 // Shared impact/verification scope. Semantic dependency assessment is parent work;
 // this helper binds it to real repository changes and retained evidence.
+import { planTestingScope, assertScopedCommand } from '../../../scripts/lib/testing-scope.mjs';
 import path from 'node:path';
 import { realpath } from 'node:fs/promises';
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
@@ -87,7 +88,16 @@ export function requireAvailableImpactChecks(impact) {
   if (unavailable.length) fail(`Required verification unavailable: ${unavailable.map(c => `${c.id}: ${c.blocker}`).join('; ')}. Readiness remains pending; do not substitute partial coverage.`);
 }
 
-export function validateImpactPolicy(impact, policy) {
+export function validateImpactTestingScope(impact, scope) {
+  if (scope?.mode !== 'progression-only') return;
+  for (const c of impact.checks) {
+    if (c.scope === 'full' || c.purpose !== 'Progression') fail('Progression-only impact checks must protect requested behavior and cannot require full suites.');
+    if (scope.commands && c.scope !== 'manual') assertScopedCommand(scope, impactCommandText(c.command), c.scenario);
+  }
+}
+
+export function validateImpactPolicy(impact, policy, { testingScope = null } = {}) {
+  validateImpactTestingScope(impact, testingScope);
   validateImpactDefinition(impact);
   requireAvailableImpactChecks(impact);
   const expected = impact.repos.filter(r => r.role === 'product' && r.classification !== 'context').map(r => r.repo).sort();
@@ -95,7 +105,7 @@ export function validateImpactPolicy(impact, policy) {
   for (const p of policy) {
     const r = impact.repos.find(r => r.repo === p.Repo), checks = impact.checks.filter(c => c.repos.includes(p.Repo));
     if (!checks.length || checks.some(c => (c.scope === 'manual') !== (p.Mode === 'manual'))) fail(`Required checks disagree with verification policy for ${p.Repo}.`);
-    if (p.Mode === 'automated' && r.classification === 'change' && !checks.some(c => c.scope === 'full')) fail(`Changed automated product repo ${p.Repo} retains its full-suite gate.`);
+    if (testingScope?.mode !== 'progression-only' && p.Mode === 'automated' && r.classification === 'change' && !checks.some(c => c.scope === 'full')) fail(`Changed automated product repo ${p.Repo} retains its full-suite gate.`);
     if (p.Mode === 'manual' && r.classification === 'verify' && !['user', 'project-policy'].includes(p.Decision)) fail('Verification-only repos cannot silently fall back to manual.');
   }
 }
@@ -116,6 +126,7 @@ export async function inspectRepoImpact(fields) {
 export async function assessRepoImpact(root, fields, input) {
   if (!impactEnabled(fields) || fields.workspace_version !== '1') fail('This run is not enabled for repository impact.');
   validateImpactDefinition(input);
+  validateImpactTestingScope(input, fields.testing_scope === 'progression-only' ? { mode: fields.testing_scope } : null);
   const scope = selected(fields);
   if (input.repos.length !== scope.length || input.repos.some(r => !scope.some(s => s.id === r.repo && s.role === r.role))) fail('Impact must cover every approved repository with its saved role.');
   if (fields.spec === 'none' || digest(await readFile(await within(root, fields.spec))) !== fields.spec_hash) fail('Impact assessment requires the unchanged accepted spec.');
@@ -176,6 +187,7 @@ export async function checkImpactUpdate(root, fields, assessed, update) {
 export async function checkRepoImpact(root, fields, { plan = null, requireChecks = false } = {}) {
   const value = await readImpact(root, fields);
   if (!value) return null;
+  validateImpactTestingScope(value, plan === null ? (fields.testing_scope === 'progression-only' ? { mode: fields.testing_scope } : null) : planTestingScope(plan));
   const current = await checkImpactObservations(fields, value);
   for (const item of value.evidence) {
     const repo = selected(fields).find(r => r.id === item.repo);
@@ -210,6 +222,7 @@ export function validateImpactGate(impact, gate, { passing = false } = {}) {
 }
 
 export function impactRegressionManifest(impact, fields) {
+  if (fields.testing_scope === 'progression-only') fail('Regression testing was not requested.');
   requireAvailableImpactChecks(impact);
   const scope = selected(fields);
   return { version: 1, mode: 'tokens', workspace: true, runs: impact.checks.filter(c => c.scope !== 'manual').map(c => ({

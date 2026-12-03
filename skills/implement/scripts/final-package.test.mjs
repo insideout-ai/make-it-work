@@ -690,3 +690,32 @@ test('explicit standalone reports leave older package bytes and approval intact'
   assert.equal(await readFile(state, 'utf8'), stateBytes);
   assert.equal(await readFile(built.json, 'utf8'), bytes);
 });
+
+test('packages progression-only completion and preserves its regression limitation through approval and dashboard rendering', async t => {
+  const root = await mkdtemp(artifactJoin(os.tmpdir(), 'final-package-progression-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await initRepo(root);
+  const { state, draft, dir } = await artifacts(root);
+  await writeFile(state, stateMarkdown('DEMO')
+    .replace('final_package_version: 1', 'final_package_version: 1\nverification_version: 1\ntesting_scope_version: 1\ntesting_scope: progression-only\ntesting_scope_source: user\ntesting_scope_via: question')
+    .replace('gate: full-suite', 'gate: progression-only'));
+  const command = 'node --test --test-name-pattern=feature test.js';
+  const scope = { mode: 'progression-only', source: 'user', via: 'question', reason: 'User selected progression only', commands: [{ command, scope: 'progression-only', scenarios: ['Happy path'], evidence: 'Inspected runner: only current-task feature case executes' }] };
+  await writeFile(artifactJoin(dir, 'DEMO-plan.md'), '# Plan\n\n**Testing scope contract:** 1\n**Test coverage contract:** 1\n\n## Testing Scope\n\n```json\n' + JSON.stringify(scope) + '\n```\n\n## Steps\n\n### Step 1 — Feature\n\n## Regression Impact\n\nNot assessed — regression testing not requested\n\n## Test Plan\n\n| Scenario | Purpose | Type | File / command |\n| --- | --- | --- | --- |\n| Happy path | Progression | Unit | `test.js`; ' + command + ' |\n\n**AC traceability:**\n\n| Acceptance criterion | Test scenario |\n| --- | --- |\n| AC1 works | Happy path |\n');
+  await writeFile(artifactJoin(dir, 'DEMO-verification-v1.json'), JSON.stringify({ version: 1, ticket: 'DEMO', plan_version: 1,
+    steps: [{ number: 1, checks: [{ type: 'automated', subject: 'Happy path', command, result: 'pass', note: 'Named progression assertion passed' }] }],
+    gate: { mode: 'progression-only', result: 'pass', note: 'Required progression checks passed; regression not requested' },
+    acceptance: [{ criterion: 'AC1 works', scenario: 'Happy path', status: 'automated', step: 1, note: 'Named progression evidence' }],
+  }));
+  await writeFile(draft, JSON.stringify({ commit_message: 'DEMO Add feature', pr_title: 'DEMO: Add feature', pr_description: 'Progression checks passed. Regression testing not requested; not run.' }));
+  const built = run('build', root, state, '--draft', draft, '--repo', root);
+  const pkg = JSON.parse(await readFile(artifactJoin(dir, 'DEMO-final-package.json'), 'utf8'));
+  assert.equal(pkg.validation.mode, 'progression-only');
+  assert.equal(pkg.validation.testing_scope, 'progression-only');
+  assert.match(await readFile(built.package, 'utf8'), /Regression testing not requested; not run/);
+  assert.equal(run('check', root, state).assurance_summary.label, 'Limited');
+  run('approve', root, state, '--hash', built.sha256);
+  assert.equal(run('check', root, state, '--require-approval').current, true);
+  const dashboard = await generateDashboard(state);
+  assert.match(await readFile(dashboard, 'utf8'), /Regression testing not requested; not run/);
+});

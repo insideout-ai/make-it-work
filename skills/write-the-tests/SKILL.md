@@ -1,7 +1,10 @@
 ---
 name: write-the-tests
-description: "Prepares the automated coverage specified by an implementation plan: reuses or writes tests, verifies regression baselines and expected progression failures, and saves revision-bound preparation evidence. Use after plan-the-work and before execute, including preparation for replans and fix amendments. Does not decide requirements or implement production behavior."
+description: "Prepares the automated coverage specified by an implementation plan: reuses or writes tests, verifies expected progression failures and explicitly authorized regression baselines, and saves revision-bound preparation evidence. Use after plan-the-work and before execute, including preparation for replans and fix amendments. Does not decide requirements or implement production behavior."
 ---
+
+**TDD testing scope:** Before any testing-related work, read and follow [the shared testing-scope contract](../../docs/testing-scope.md). It overrides unconditional regression planning, baselines, suite runs and completion gates below. Propagate the saved choice to workers. New TDD plans/runs require this contract; do not resume artifacts from an older plugin version. For standalone review/strategy work without a TDD plan, retain the skill’s ordinary scope; a TDD caller supplies its saved testing scope.
+
 
 # Test Preparation
 

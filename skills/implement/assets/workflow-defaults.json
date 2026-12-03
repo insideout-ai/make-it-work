@@ -59,5 +59,9 @@
   "compaction_version": "1",
   "compaction_checkpoint": "pending",
   "compaction_recovery": "none",
-  "test_coverage_version": "1"
+  "test_coverage_version": "1",
+  "testing_scope_version": "1",
+  "testing_scope": "none",
+  "testing_scope_source": "none",
+  "testing_scope_via": "none"
 }

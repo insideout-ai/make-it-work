@@ -1,3 +1,4 @@
+import { regressionPlan } from '../../../evals/fixtures/testing-scope.mjs';
 import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -40,7 +41,7 @@ test('checks a ledger file stays inside the run root', async (t) => {
   await mkdir(artifactJoin(root, 'make-it-work', 'DEMO'), { recursive: true });
   await writeFile(artifactJoin(root, 'make-it-work/DEMO/DEMO-verification-v1.json'), JSON.stringify(ledger()));
   const planPath = artifactJoin(root, 'make-it-work/DEMO/DEMO-plan.md');
-  await writeFile(planPath, plan);
+  await writeFile(planPath, regressionPlan(plan));
   assert.equal((await readVerification(root, 'make-it-work/DEMO/DEMO-verification-v1.json', { ticket: 'DEMO', planVersion: 1, plan, outcome: 'PASSED' })).ticket, 'DEMO');
   const cli = path.resolve('skills/implement/scripts/verification.mjs');
   const result = JSON.parse(execFileSync(process.execPath, [cli, 'check', '--root', root, '--file', 'make-it-work/DEMO/DEMO-verification-v1.json',
@@ -171,7 +172,7 @@ async function auditedFixture(t) {
   const dashboard = artifactJoin(directory, 'DEMO-status.html');
   const fixture = await readFile('evals/implement/feedback-clean/fixture/fixture-artifacts/DEMO-state.md', 'utf8');
   await writeFile(statePath, fixture.replace('phase: final-sync', 'phase: final-approval').replace('real_rows_from: 1', 'real_rows_from: 1\nverification_version: 1\nfinal_package_version: 1'));
-  await writeFile(artifactJoin(directory, 'DEMO-plan.md'), plan);
+  await writeFile(artifactJoin(directory, 'DEMO-plan.md'), regressionPlan(plan));
   const relative = 'make-it-work/DEMO/DEMO-verification-v1.json';
   await writeFile(artifactJoin(root, relative), JSON.stringify(ledger()));
   await writeFile(dashboard, 'previous dashboard');

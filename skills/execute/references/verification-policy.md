@@ -1,3 +1,5 @@
+> **Testing scope first:** [The shared scope contract](../../../docs/testing-scope.md) overrides the regression gate below. Progression-only automation completes from validated progression checks with gate `progression-only` / `pass`, no full suites and no run-regression invocation; manual requirements still apply.
+
 # Execute a resolved verification policy
 
 **Impact-enabled override:** when the plan has `**Repository impact contract:** 1`, follow [repository impact](../../implement/references/repository-impact.md). Use its required-check manifest instead of requesting a full suite for every automated policy row. Record scoped/manual/full results in `gate.checks`; normal step/AC evidence and failures still apply. Standalone legacy policies retain the procedure below.

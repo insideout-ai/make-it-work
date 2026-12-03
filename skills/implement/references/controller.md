@@ -333,3 +333,14 @@ Fresh TDD states have `test_coverage_version: 1`; pass it into planning to requi
 A new-style TDD `tests` handoff with `code: "PREPARATION_PLAN_CONFLICT"` can return to Plan within the same run. The existing replan budget and applicable plan approval remain. An unanswered Step-by-step route is a normal durable pending input; do not turn a tooling detail into a second human decision after an explicit replan answer.
 
 The controller alone writes optional `test_recovery`, a JSON reference containing run-relative `path` and `sha256`. Its immutable, versioned `<TICKET>-test-recovery-v<N>-<digest>.json` artifact binds the run/spec, prior accepted plan and receipt, next plan version, event and frozen authorized test-file images. During planning/approval the guard permits those exact existing bytes only. After revised approval/readiness, normal authorization selects `<TICKET>-planning-tests-v<N>.json`, retaining original pre-edit images and protected regions. Unmarked/legacy saves retain their original paths and routing; never add or reconstruct recovery state manually on resume. Changed evidence, removed declarations, widened regions and unrelated edits remain blocking. Prior receipts/reports stay historical; the run, original baseline and resolved compaction are retained. After execution has released the startup guard, ordinary replanning no longer uses the preparation-recovery reference.
+
+## TDD testing-scope decision
+
+Follow [testing scope](../../../docs/testing-scope.md). Event `testing-scope` accepts
+`mode`, `source`, `via`, and `reason`; it is allowed when entering TDD and in
+Plan/fix planning for explicit scope changes. Pending input supports continuation
+`{ "event": "testing-scope" }`. Source `user` uses `question|chat|flag`; only
+Autopilot may default progression-only with `source: autopilot`, `via: policy`.
+A non-user source cannot enable regression. Plan/preparation/Execute handoffs must
+match saved scope, source and via. Fresh state has `testing_scope_version: 1` and
+unresolved scope/source/via `none`; readiness waits for resolution.

@@ -1,3 +1,4 @@
+import { regressionPlan } from '../../../evals/fixtures/testing-scope.mjs';
 import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -104,6 +105,7 @@ for (const { autonomy, workspace, worktree } of [{ autonomy: 'autonomous' }, { a
   };
   await writeFile(artifactJoin(directory, 'DEMO-2-spec.md'), '# Formal greeting\n\nAdd a formal greeting while preserving the existing greeting.\n');
   await apply('mode', { risk: 'medium', mode: 'tdd', source: 'assessed', rationale: 'Touches shared behavior with existing callers.' });
+  await apply('testing-scope', { mode: 'progression-and-regression', source: 'user', via: 'chat', reason: 'Explicitly exercise progression and existing greeting regression in this integration scenario' });
   const specResult = await apply('handoff', { handoff: await saveHandoff('gaps', { outcome: 'SPEC_SAVED', artifacts: { spec: 'make-it-work/DEMO-2/DEMO-2-spec.md' }, data: { tbd_items: 0, context_updated: [] } }) });
   if (autonomy === 'guided') {
     assert.equal(specResult.fields.status, 'Paused');
@@ -135,6 +137,7 @@ for (const { autonomy, workspace, worktree } of [{ autonomy: 'autonomous' }, { a
   }
   plan = plan.replace('## Test Plan', '## Regression Impact\n\n| Changed code | Domain | UC / behavior | Decision | Reason / evidence | Test scenarios |\n| --- | --- | --- | --- | --- | --- |\n| src/greeting.js | greeting | Existing greeting | Required | shared module retains punctuation | Regression row above |\n| src/greeting.js | greeting | Unrelated flow | Excluded | separate implementation | None |\n\n## Test Plan');
   plan = plan.replace(' | Regression row above |', ' | ' + coverageRows[1].Scenario + ' |');
+  plan = regressionPlan(plan);
   await writeFile(planPath, plan); await updatePlan(planPath, 'set-total', { total: 1 }); await updatePlan(planPath, 'set-mode', { mode: 'inline' });
   const regression = async (audited = false) => runRegression(impact && audited ? impactRegressionManifest(impact, parseState(await readFile(statePath, 'utf8')).fields) : { version: 1, mode: 'full', workspace: Boolean(workspace), runs: repos.map((cwd, index) => ({ repo: workspace ? index === 0 ? 'api' : 'web' : 'tiny-greeter-full', cwd, scope: 'full', command: { bin: process.execPath, args: ['test.js'] } })) }, impact && audited ? { statePath, auditId: 'final-impact-gate' } : {});
   assert.equal((await regression()).overall, 'fail');
@@ -221,7 +224,7 @@ for (const { autonomy, workspace, worktree } of [{ autonomy: 'autonomous' }, { a
     assert.deepEqual(pkg.repos.map(repo => repo.name), ['api', 'web']);
     assert.deepEqual(pkg.repos.map((repo) => repo.base), ['main', 'develop']);
     assert.throws(() => execFileSync(process.execPath, [helper, 'build', '--root', root, '--state', statePath, '--draft', draft, '--repo', sourceRoot], { stdio: 'pipe' }), /every approved repository/);
-    assert.deepEqual(pkg.validation, { mode: 'full-suite', result: 'pass' });
+    assert.deepEqual(pkg.validation, { testing_scope: 'progression-and-regression', mode: 'full-suite', result: 'pass' });
     const packagedVerification = JSON.parse(await readFile(path.join(root, pkg.evidence.verification.path), 'utf8'));
     assert.deepEqual(packagedVerification.gate.full_suites.map(({ repo, result }) => ({ repo, result })),
       [{ repo: 'api', result: 'pass' }, { repo: 'web', result: 'pass' }]);

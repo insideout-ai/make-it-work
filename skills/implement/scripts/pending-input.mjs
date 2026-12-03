@@ -42,7 +42,7 @@ export function validatePendingInput(value) {
   }
   if (value.continuation) {
     keys(value.continuation, ['event', 'handoff', 'related_failures'], 'continuation');
-    if (!['handoff', 'approval', 'final-approval', 'resume-stage'].includes(value.continuation.event)) fail('Invalid pending input continuation.');
+    if (!['handoff', 'approval', 'final-approval', 'resume-stage', 'testing-scope'].includes(value.continuation.event)) fail('Invalid pending input continuation.');
     if (value.continuation.event === 'handoff') text(value.continuation.handoff, 'handoff continuation');
     if (value.continuation.related_failures !== undefined && (!Number.isSafeInteger(value.continuation.related_failures) || value.continuation.related_failures < 0)) fail('Invalid pending regression classification count.');
   }

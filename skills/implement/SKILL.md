@@ -22,6 +22,9 @@ hooks:
           timeout: 20
 ---
 
+**TDD testing scope:** Before any testing-related work, read and follow [the shared testing-scope contract](../../docs/testing-scope.md). It overrides unconditional regression planning, baselines, suite runs and completion gates below. Propagate the saved choice to workers. New TDD plans/runs require this contract; do not resume artifacts from an older plugin version. For standalone review/strategy work without a TDD plan, retain the skill’s ordinary scope; a TDD caller supplies its saved testing scope.
+
+
 # Implement
 
 Display modes as **Step-by-step / Interactive / Autopilot**. Their saved IDs remain `guided` / `autonomous` / `autopilot` for helper calls, policies and Resume. Accept Guided and Autonomous as chat aliases, and use the current names in user-facing responses. Existing gates and permissions are unchanged.

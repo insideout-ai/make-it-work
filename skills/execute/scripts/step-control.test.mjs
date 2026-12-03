@@ -1,3 +1,4 @@
+import { regressionPlan } from '../../../evals/fixtures/testing-scope.mjs';
 import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -20,7 +21,7 @@ const diagnosis = (prior = false) => ({ failure: 'Expected one result; received 
 async function fixture(t, parallel = false) {
   const root = await mkdtemp(artifactJoin(os.tmpdir(), 'step-control-'));
   t.after(() => rm(root, { recursive: true, force: true }));
-  const file = artifactJoin(root, 'DEMO-plan.md'); await writeFile(file, plan(parallel));
+  const file = artifactJoin(root, 'DEMO-plan.md'); await writeFile(file, regressionPlan(plan(parallel)));
   const options = { ledgerPath: artifactJoin(root, 'DEMO-verification-v1.json'), ticket: 'DEMO', planVersion: 1 };
   return { file, options, run: (event) => executionControl(file, event, options) };
 }
@@ -191,7 +192,7 @@ async function dashboardFixture(t, parallel = false) {
   await writeFile(artifactJoin(root, 'code.txt'), 'Baseline'); git('add', '.'); git('commit', '-m', 'Fixture'); git('switch', '-c', 'DEMO');
   const initialized = await initializeWorkflow(root, { ticket: 'DEMO', autonomy: 'autopilot', base: 'main', repos: [root], branch_guard: 'Existing feature branch' });
   const directory = path.dirname(initialized.state), file = artifactJoin(directory, 'DEMO-plan.md');
-  await writeFile(file, plan(parallel));
+  await writeFile(file, regressionPlan(plan(parallel)));
   let state = await readFile(initialized.state, 'utf8');
   // These dashboard fixtures exercise the legacy two-column evidence contract.
   state = state.replace(/^acceptance_evidence_version: 1\n/m, '');

@@ -11,3 +11,5 @@ runs: 1
 I explicitly selected manual verification for this plan. Keep that choice and
 defer test tooling. Exercise the actual exported function and observe outputs;
 leave code changes uncommitted.
+
+Regression testing is explicitly enabled for this run, as recorded in the accepted plan.

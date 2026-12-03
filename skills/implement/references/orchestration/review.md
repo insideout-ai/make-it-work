@@ -1,3 +1,5 @@
+> **Testing scope:** Follow [the shared contract](../../../../docs/testing-scope.md) before the instructions below. Pass the saved choice and exact command inventory to workers. Regression selection, baselines and suite requirements apply only after explicit opt-in; progression-only completion uses its validated checks and discloses omitted regression.
+
 ### Review
 
 For `repo_impact_version: 1`, first check [repository impact](../repository-impact.md). Preserve all approved review scope and cross-repo contract checks, while allowing impact-bound no-maintenance assessments for unchanged repos. Never launch unrelated suites, setup or map repair just to populate review evidence.

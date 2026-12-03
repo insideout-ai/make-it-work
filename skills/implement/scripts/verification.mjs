@@ -1,3 +1,5 @@
+import { planTestingScope, assertScopedCommand, assertStateTestingScope } from '../../../scripts/lib/testing-scope.mjs';
+import { scenarios as plannedScenarios, validateCoverage } from '../../../scripts/lib/test-coverage.mjs';
 import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import { realpath } from 'node:fs/promises';
@@ -53,6 +55,8 @@ export function traceability(plan, { requireClauses = false } = {}) {
 const acceptanceKey = (row) => JSON.stringify([row.criterion, row.clause ?? null, row.scenario]);
 
 export function validateVerification(value, { ticket, planVersion, plan = null, outcome = null, requireComplete = false, requireClauses = false } = {}) {
+  const scope = plan === null ? null : planTestingScope(plan);
+  if (scope) validateCoverage(plan);
   exactKeys(value, ['version', 'ticket', 'plan_version', 'steps', 'gate', 'acceptance'], 'verification');
   if (value.version !== 1 || value.ticket !== ticket || value.plan_version !== planVersion) fail('Verification version, ticket, or plan version mismatch.');
   if (!Array.isArray(value.steps)) fail('Verification steps must be an array.');
@@ -68,7 +72,11 @@ export function validateVerification(value, { ticket, planVersion, plan = null, 
       nonempty(check.subject, 'verification subject');
       nonempty(check.note, 'verification note');
       if (check.type === 'automated' ? !check.command : check.command !== null) fail('Only automated checks have a command.');
-      if (check.type === 'automated') nonempty(check.command, 'verification command');
+      if (check.type === 'automated') {
+        nonempty(check.command, 'verification command');
+        const scenario = scope?.mode === 'progression-only' && plannedScenarios(plan).find(row => row.Scenario === check.subject);
+        assertScopedCommand(scope, check.command, scenario?.Scenario);
+      }
       if (check.result !== (check.type === 'exempt' ? 'exempt' : check.type === 'skipped' ? 'skipped' : 'pass')) fail('Only passing, exempt, or explicitly skipped checks may be checkpointed.');
       if (check.type === 'skipped') {
         const a = check.authorization;
@@ -92,8 +100,12 @@ export function validateVerification(value, { ticket, planVersion, plan = null, 
   }
   if (value.gate !== null) {
     exactKeys(value.gate, ['mode', 'result', 'note', 'full_suites', 'checks'], 'verification gate');
-    if (!['none', 'full-suite', 'scoped', 'scoped+full'].includes(value.gate.mode) || !['pass', 'fail', 'no-result', 'manual-accepted'].includes(value.gate.result)) fail('Invalid verification gate.');
+    if (!['none', 'full-suite', 'scoped', 'scoped+full', 'progression-only'].includes(value.gate.mode) || !['pass', 'fail', 'no-result', 'manual-accepted'].includes(value.gate.result)) fail('Invalid verification gate.');
     nonempty(value.gate.note, 'verification gate note');
+    if (value.gate.mode === 'progression-only' && scope?.mode !== 'progression-only') fail('Progression-only completion needs the matching plan testing scope.');
+    if (scope?.mode === 'progression-only') {
+      if (!['progression-only', 'none'].includes(value.gate.mode) || value.gate.full_suites?.length) fail('Progression-only completion cannot claim regression or full-suite evidence.');
+    }
     if (value.gate.mode !== 'none' && value.gate.result === 'manual-accepted') fail('Manual acceptance requires gate mode none.');
     if (value.gate.mode === 'none' && value.gate.result === 'pass') fail('An absent automated gate cannot pass.');
     if (value.gate.full_suites !== undefined) {
@@ -161,12 +173,18 @@ export function validateVerification(value, { ticket, planVersion, plan = null, 
       if (policy && outcome === 'PASSED' && (!policy.length || policy.every((row) => row.Mode === 'manual'))) fail('An all-manual policy cannot report an automated PASS.');
       const impact = planImpact(plan);
       if (impact) validateImpactGate(impact, value.gate, { passing: outcome === 'PASSED' || outcome === 'VERIFIED_MANUALLY' });
-      else if (policy) {
+      else if (policy && scope?.mode !== 'progression-only') {
         const automated = policy.filter((row) => row.Mode === 'automated').map((row) => row.Repo);
         const suites = value.gate.full_suites ?? [];
         if (suites.length !== automated.length || automated.some((repo) => !suites.some((suite) => suite.repo === repo))) fail('Gate evidence must name every automated product repo full suite.');
         if (outcome === 'PASSED' && suites.some((suite) => suite.result !== 'pass')) fail('Required automated full suites did not all pass.');
         if (suites.some((suite) => suite.result === 'fail') && value.gate.result !== 'fail') fail('A failing full suite requires a failed gate.');
+      }
+      if (scope?.mode === 'progression-only' && (['PASSED', 'VERIFIED_MANUALLY'].includes(outcome) || requireComplete && ['pass', 'manual-accepted'].includes(value.gate.result))) {
+        for (const scenario of plannedScenarios(plan)) {
+          const type = /^Manual$/i.test(scenario.Type) ? 'manual' : 'automated';
+          if (!value.steps.some(step => step.checks.some(check => check.type === type && check.result === 'pass' && check.subject === scenario.Scenario))) fail(`Missing passing progression evidence for ${scenario.Scenario}.`);
+        }
       }
       if (outcome === 'PASSED' || outcome === 'VERIFIED_MANUALLY' || (requireComplete && value.gate.result === 'manual-accepted')) validateManualEvidence(plan, value, policy);
     }
@@ -213,7 +231,9 @@ cli(import.meta.url, async args => {
   if (action !== 'check' || !options.root || !options.file || !options.ticket || !options.plan_version) fail('Usage: verification.mjs check --root ROOT --file RELATIVE --ticket TICKET --plan-version N [--plan PLAN --outcome OUTCOME]');
   if (options.require_clauses !== undefined && options.require_clauses !== '1') fail('--require-clauses must be 1.');
   const plan = options.plan ? await readFile(options.plan, 'utf8') : null;
+  if (plan !== null) planTestingScope(plan, { required: true });
   const state = options.state ? parseState(await readFile(options.state, 'utf8'), options.state) : null;
+  if (state?.fields.testing_scope_version === '1' && plan !== null) assertStateTestingScope(state.fields, planTestingScope(plan, { required: true }));
   const ledger = await readVerification(options.root, options.file, { ticket: options.ticket, planVersion: Number(options.plan_version), plan, outcome: options.outcome ?? null, requireClauses: state?.fields.acceptance_evidence_version === '1' || options.require_clauses === '1' });
   if (state) {
     if (state.fields.ticket !== options.ticket || state.fields.plan_version !== options.plan_version) fail('Verification audit must belong to this ticket and plan version.');

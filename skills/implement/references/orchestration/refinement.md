@@ -51,6 +51,14 @@ In Autopilot, also append this assessed mode to the initialized `implement` deci
 
 Pass the entry to the shared writer in its own tool call with the run's existing root and ticket, following `docs/autopilot-log-schema.md`. This log append is separate from the controller's state/Audit update; it does not replace or replay that update.
 
+### Resolve TDD testing scope
+
+After TDD selection, before readiness/planning or test commands, follow
+[testing scope](../../../../docs/testing-scope.md). Record the user's choice with
+the controller `testing-scope` event (or pending-input continuation). Autopilot
+records progression only unless regression was explicitly requested. Repeat this
+entry check for Lightweight-to-TDD escalation, without re-asking a saved choice.
+
 ### Spec approval (Step-by-step; every mode after a requirements conflict)
 
 Show the spec path and, in an adaptive run, the assessed risk, mode, and rationale. Ask: **Approve** / **Approve with <the other mode>** (adaptive runs only) / **Redo this phase** (with notes) / **Stop**. The user may edit the spec file before approving; record `spec_hash` at the moment of approval. **Approve with <the other mode>** switches `mode` with `mode_source: user` and notes it in `risk_rationale`; the transition row records the choice.

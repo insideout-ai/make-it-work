@@ -2,6 +2,16 @@
 
 Impact-enabled plans use [repository impact](repository-impact.md) for `gate.checks` and required-check completeness. Preserve actual full-suite records in `full_suites`; scoped evidence never counts as a full-suite pass.
 
+## Testing scope
+
+Follow [testing scope](../../../docs/testing-scope.md) before applying the full-suite
+rules below. For progression only, the automated gate is `progression-only` / `pass`
+after every named progression scenario has passing evidence; full_suites is absent
+or empty. Manual progression retains its manual gate. No regression invocation is
+made, and reports state “Regression testing not requested; not run”. The opt-in
+regression path retains the existing suite rules. New artifacts require scope;
+no cross-version resume or conversion is supported.
+
 ## Completion presentation
 
 Workflow completion, acceptance verification and overall assurance are separate. The final package

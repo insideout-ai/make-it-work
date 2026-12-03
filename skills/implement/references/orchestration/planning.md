@@ -1,3 +1,5 @@
+> **Testing scope:** Follow [the shared contract](../../../../docs/testing-scope.md) before the instructions below. Pass the saved choice and exact command inventory to workers. Regression selection, baselines and suite requirements apply only after explicit opt-in; progression-only completion uses its validated checks and discloses omitted regression.
+
 ### Plan
 
 Before TDD planning (including reused inputs and escalation), confirm refinement's
