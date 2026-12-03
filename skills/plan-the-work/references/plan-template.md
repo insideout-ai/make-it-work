@@ -132,6 +132,8 @@ Stop and flag if any fail before writing code.
 
 **Tests:** planned coverage, one line per in-scope repo: `<repo>: <backticked repo-relative test paths> [<layer>], <supported command>, <working directory>, <progression/regression scenarios and expected outcomes>, <prerequisites>`. Reuse existing test identities/selectors where adequate. State `Exempt — <reason>` only for an actual exemption; manual scenarios remain in Test Plan. Declare intended test-map changes in Affected Code and Files. Do not claim tests were written or observed passing/red. write-the-tests records results separately.
 
+A verification-only step that runs existing automated regression tests lists their exact paths here as **reuse unchanged**, even when it writes no tests. Unchanged reused files need no editable Files/Affected Code entry or edit authorization merely to run them.
+
 ### Step N — Verify manual scenarios
 
 _Include for required manual-policy verification or runnable manual scenarios. For automated-policy repos, known unavailable supplemental checks go in Post-delivery Verification instead. Do not silently defer a manual-policy gate. This is the final numbered execution step._ Walk through the relevant Test Plan scenarios against the running behavior, including nearby regression paths, and record observed results. **Verify:** each named manual scenario was actually performed and matched its expected observation; required build/lint/type checks also pass. Missing access or an unperformed scenario stops verification. This step neither installs a runner nor claims an automated suite passed.
@@ -156,11 +158,14 @@ New plans carry `**Test coverage contract:** 1` after the header. Older saved ru
 
 Use unique Scenario names. With an explicit verification policy, include the Repo column below. Manual repos use Type `Manual`, and File / command describes setup, actions, expected observations and the originating step. Legacy plans without a policy may retain the older three-column `Scenario | Type | File / command` format.
 
+In newly authored or deliberately revised drafts, start each automated File / command cell with exact backticked repo-relative test paths separated by commas, then a semicolon and its command/selector, originating step, prerequisites and expected result. Example: `test/save.test.js`, `test/save-fixture.js`; `node --test test/save.test.js`; Step 2; reuse unchanged. Every leading path must appear in that step's Tests field. Final drafting validation uses `validate-plan.mjs check --plan <path> --check-test-declarations 1`; selectors/class names alone cannot establish file declarations. Manual rows keep their existing format. Do not migrate an untouched approved plan on resume.
+
 | Scenario | Repo | Purpose | Type | File / command |
 | --- | --- | --- | --- | --- |
-| Happy path | <repo-name> | Progression | Unit | … |
-| _(edge case)_ | <repo-name> | Progression | Unit | … |
-| _(failure scenario — DB error, downstream timeout)_ | <repo-name> | Progression | Unit | … |
+| Happy path | <repo-name> | Progression | Unit | `test/feature.test.js`; <supported command; step; prerequisites; expected result> |
+| _(edge case)_ | <repo-name> | Progression | Unit | `test/feature.test.js`; <supported command; step; prerequisites; expected result> |
+| _(failure scenario — DB error, downstream timeout)_ | <repo-name> | Progression | Unit | `test/feature.test.js`; <supported command; step; prerequisites; expected result> |
+| _(regression — reuse existing assertions unchanged)_ | <repo-name> | Regression | Unit | `test/existing.test.js`; <supported command; verification step; prerequisites; expected result>; reuse unchanged |
 | _(regression — existing flow that must keep working)_ | <repo-name> | Regression | Manual | <setup; actions; expected observation; step> |
 
 **AC traceability:**

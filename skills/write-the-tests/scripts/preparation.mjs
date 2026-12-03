@@ -8,7 +8,7 @@ import { readdir, realpath } from 'node:fs/promises';
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import { args, atomicWrite, cli, digest, fail, jsonInput, section, table, within, withLock } from '../../../scripts/lib/artifacts.mjs';
 import { planImpact } from '../../implement/scripts/repo-impact.mjs';
-import { planHash, parseSteps } from '../../../scripts/lib/plan.mjs';
+import { planHash, parseSteps, declaresTestFile } from '../../../scripts/lib/plan.mjs';
 import { reportOpening } from '../../../scripts/lib/report-opening.mjs';
 
 function preparationOpening(data) {
@@ -70,7 +70,7 @@ export function validatePreparation(data, plan) {
       if (!Array.isArray(entry.additional_files ?? [])) fail('additional_files must be an array.');
       for (const file of [entry.file, ...(entry.additional_files ?? [])]) {
         text(file, 'Prepared file');
-        if (path.isAbsolute(file) || !step.tests?.includes(`\`${file}\``)) fail('Prepared test file is not declared by its plan step.');
+        if (path.isAbsolute(file) || !declaresTestFile(step, file)) fail('Prepared test file is not declared by its plan step.');
       }
     }
     if (entry.result === 'fail' && data.status !== 'blocked') fail('A failing preparation cannot be ready.');

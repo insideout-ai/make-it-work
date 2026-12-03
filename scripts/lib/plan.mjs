@@ -1,5 +1,8 @@
 import { digest, fail, section } from './artifacts.mjs';
 
+// Keep planning's optional preflight aligned with preparation's literal declaration check.
+export const declaresTestFile = (step, file) => Boolean(step?.tests?.includes(`\`${file}\``));
+
 export function planHash(markdown) {
   return digest(markdown.replace(/^## Execution Status\s*\n[\s\S]*?(?=^## |$(?![\s\S]))/m, ''));
 }

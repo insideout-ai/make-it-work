@@ -36,3 +36,106 @@ test('legacy execution fixture passes numbering/order checks without imposing ne
   const fixture = await readFile('evals/execute/execute-full-pass/fixture/make-it-work/DEMO-2/DEMO-2-plan.md', 'utf8');
   assert.equal(validatePlan(fixture, { executionOnly: true }).valid, true);
 });
+
+// Sanitized reproduction: selectors cover existing tests, but the verification
+// step incorrectly treats itself as exempt because it edits no test files.
+function carriedRegressionPlan({ declared = false } = {}) {
+  const tests = '`test/ConfigTest.java`, `test/ResolutionTest.java`';
+  const verification = `### Step 2 — Verify existing behavior
+
+- **Files:** \`src/save.js\`
+- **Depends on:** Step 1
+- **Can run in parallel with:** none
+
+**What to do:** Run existing regression tests unchanged.
+
+**Verify:** mvn test -Dtest='ConfigTest*,ResolutionTest*'
+
+**Tests:** ${declared ? `app: ${tests}; reuse unchanged` : 'Exempt — verification only; writes no tests'}
+
+`;
+  return plan()
+    .replace('Step 0 of 1 complete.', 'Step 0 of 2 complete.')
+    .replace('app: test/save.js, node --test, progression red', 'app: `test/save.js`, node --test, progression pending')
+    .replace('## Test Plan', verification + '## Test Plan')
+    .replace('| Scenario | Type | File / command |\n| --- | --- | --- |\n| Saved | Unit | Step 1 |', `| Scenario | Repo | Purpose | Type | File / command |
+| --- | --- | --- | --- | --- |
+| Saved | app | Progression | Unit | \`test/save.js\`; node --test; Step 1 |
+| Flags unchanged | app | Regression | Unit | \`test/ConfigTest.java\`; mvn test -Dtest='ConfigTest*'; Step 2 |
+| Resolution unchanged | app | Regression | Unit | \`test/ResolutionTest.java\`; mvn test -Dtest='ResolutionTest*'; Step 2 |`);
+}
+
+test('opt-in preflight catches carried regression declarations before preparation, and a declaration-only correction resolves it', async () => {
+  const { validatePreparation } = await import('../skills/write-the-tests/scripts/preparation.mjs');
+  const { planHash } = await import('./lib/plan.mjs');
+  const original = carriedRegressionPlan();
+  assert.equal(validatePlan(original).valid, true, 'preserve the previous/default validation behavior');
+  const errors = validatePlan(original, { checkTestDeclarations: true }).errors;
+  assert.equal(errors.length, 2);
+  assert.match(errors[0], /Regression scenario "Flags unchanged" \(app\).*test\/ConfigTest.java/);
+  assert.match(errors[1], /Resolution unchanged.*test\/ResolutionTest.java/);
+  const entries = [
+    ['Saved', 'test/save.js', 1, 'progression'],
+    ['Flags unchanged', 'test/ConfigTest.java', 2, 'regression'],
+    ['Resolution unchanged', 'test/ResolutionTest.java', 2, 'regression'],
+  ].map(([scenario, file, step, kind]) => ({ scenario, file, step, kind, repo: 'app', cwd: '/tmp/unused-app', command: 'existing command', result: 'pass', reason: 'Observed baseline', evidence: 'retained log' }));
+  assert.throws(() => validatePreparation({ version: 1, plan_hash: planHash(original), status: 'ready', entries }, original), /not declared/);
+  const corrected = carriedRegressionPlan({ declared: true });
+  assert.deepEqual(validatePlan(corrected, { checkTestDeclarations: true }).errors, []);
+  assert.equal(validatePreparation({ version: 1, plan_hash: planHash(corrected), status: 'ready', entries }, corrected).status, 'ready');
+  assert.ok(!corrected.includes('| `test/ConfigTest.java` |'), 'reused files do not need editable Affected Code entries');
+});
+
+test('strict draft check accepts shared commands/files and manual rows without probing new files', () => {
+  const p = carriedRegressionPlan({ declared: true }).replace('**AC traceability:**', `| Shared config check | app | Regression | Unit | \`test/ConfigTest.java\`; same command; Step 2 |
+| Environment check | app | Regression | Manual | Observe deployed behavior; Step 2 |
+
+**AC traceability:**`);
+  assert.equal(validatePlan(p, { checkTestDeclarations: true }).valid, true);
+  assert.equal(validatePlan(p, { executionOnly: true, checkTestDeclarations: true }).valid, true);
+});
+
+test('strict draft check rejects class names, selectors and malformed leading lists without guessing', () => {
+  const base = carriedRegressionPlan({ declared: true });
+  for (const reference of [
+    'ConfigTest#flags; mvn test', '`ConfigTest`; mvn test', '`test/*Test.java`; mvn test',
+    '`/tmp/ConfigTest.java`; mvn test', '`../ConfigTest.java`; mvn test',
+    '`test/ConfigTest.java#flags`; mvn test', '`test/config.test.js::flags`; node --test',
+    '`test/ConfigTest.java`, ResolutionTest; mvn test', '`test/ConfigTest.java` mvn test',
+  ]) {
+    const p = base.replace("`test/ConfigTest.java`; mvn test -Dtest='ConfigTest*'; Step 2", reference);
+    assert.equal(validatePlan(p).valid, true);
+    const result = validatePlan(p, { checkTestDeclarations: true });
+    assert.equal(result.valid, false, reference);
+    assert.match(result.errors.join('\n'), /Flags unchanged/);
+  }
+});
+
+test('multiple files must be declared by the same step using exact backticked paths', () => {
+  const base = carriedRegressionPlan({ declared: true });
+  const p = base.replace('`test/save.js`; node --test; Step 1', '`test/save.js`, `test/ConfigTest.java`; node --test; Step 1');
+  assert.match(validatePlan(p, { checkTestDeclarations: true }).errors.join('\n'), /no single step/);
+  assert.equal(validatePlan(p.replace('app: `test/save.js`, node', 'app: `test/save.js`, `test/ConfigTest.java`, node'), { checkTestDeclarations: true }).valid, true);
+  assert.equal(validatePlan(base.replace('app: `test/save.js`, node', 'app: `test/save.js.backup`, node'), { checkTestDeclarations: true }).valid, false);
+});
+
+test('CLI declaration option is opt-in and preserves default and execution-only validation', async t => {
+  const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const path = await import('node:path');
+  const { spawnSync } = await import('node:child_process');
+  const root = await mkdtemp(path.join(tmpdir(), 'plan-declarations-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const file = path.join(root, 'plan.md');
+  await writeFile(file, carriedRegressionPlan());
+  const run = (command, ...options) => spawnSync(process.execPath, ['scripts/validate-plan.mjs', command, '--plan', file, ...options], { encoding: 'utf8' });
+  assert.equal(run('check').status, 0);
+  assert.equal(run('check', '--check-test-declarations', '0').status, 0);
+  const failed = run('check', '--check-test-declarations', '1');
+  assert.equal(failed.status, 1);
+  assert.equal(JSON.parse(failed.stdout).errors.length, 2);
+  assert.equal(run('steps', '--check-test-declarations', '1').status, 0);
+  assert.notEqual(run('check', '--check-test-declarations', 'yes').status, 0);
+  await writeFile(file, carriedRegressionPlan({ declared: true }));
+  assert.equal(run('check', '--check-test-declarations', '1').status, 0);
+});

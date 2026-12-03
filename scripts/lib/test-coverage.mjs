@@ -1,5 +1,33 @@
 /** Scenario metadata is presentation/validation only; never runner input. */
 import { section, table, cell } from './artifacts.mjs';
+import { declaresTestFile } from './plan.mjs';
+
+// Opt-in drafting check only. Never infer paths from selectors or execute commands.
+export function testDeclarationErrors(rows, steps) {
+  const errors = [];
+  for (const row of rows) {
+    if (/^Manual$/i.test(row.Type)) continue;
+    const label = `${row.Purpose ?? 'Automated'} scenario "${row.Scenario}"${row.Repo ? ` (${row.Repo})` : ''}`;
+    const prefix = row['File / command'].trim().match(/^(`[^`\r\n]+`(?:\s*,\s*`[^`\r\n]+`)*)\s*;/);
+    if (!prefix) {
+      errors.push(`${label}: start File / command with exact backticked test paths separated by commas, then a semicolon and the command/description.`);
+      continue;
+    }
+    const files = [...prefix[1].matchAll(/`([^`]+)`/g)].map(match => match[1]);
+    const invalid = files.filter(file => file !== file.trim() || /[\\\r\n*?\[\]{}:#]/.test(file) || file.startsWith('/') || file.split('/').includes('..') || !/[/\.]/.test(file) || /(?:^|\/)\.?$/.test(file));
+    if (invalid.length) {
+      errors.push(`${label}: use exact repo-relative test file paths, not class names, absolute paths, traversal or selectors: ${invalid.join(', ')}.`);
+      continue;
+    }
+    if (!steps.some(step => files.every(file => declaresTestFile(step, file)))) {
+      const missing = files.filter(file => !steps.some(step => declaresTestFile(step, file)));
+      errors.push(missing.length
+        ? `${label}: no step declares these test files under Tests: ${missing.join(', ')}. Declare reused files too; no test edit is required.`
+        : `${label}: no single step declares all test files under Tests: ${files.join(', ')}. Assign the scenario to a step that declares all its files.`);
+    }
+  }
+  return errors;
+}
 export const coverageContract = plan => /^\*\*Test coverage contract:\*\* 1\s*$/m.test(plan);
 export function scenarios(plan) {
   const body = (section(plan, 'Test Plan') ?? '').split('**AC traceability:**')[0];

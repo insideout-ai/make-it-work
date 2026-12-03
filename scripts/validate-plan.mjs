@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises';
 import { args, atomicWrite, cli, fail, section, table } from './lib/artifacts.mjs';
-import { scenarios as plannedScenarios, validateCoverage } from './lib/test-coverage.mjs';
+import { scenarios as plannedScenarios, validateCoverage, testDeclarationErrors } from './lib/test-coverage.mjs';
 import { parseSteps } from './lib/plan.mjs';
 import { inspectPlan } from '../skills/execute/scripts/plan-status.mjs';
 import { traceability } from '../skills/implement/scripts/verification.mjs';
@@ -28,7 +28,7 @@ export function normalizeRisk(plan) {
   if (count !== 2) fail('Plan needs both Overall risk lines before normalization.');
   return output;
 }
-export function validatePlan(plan, { executionOnly = false } = {}) {
+export function validatePlan(plan, { executionOnly = false, checkTestDeclarations = false } = {}) {
   const errors = [];
   const check = (run) => { try { return run(); } catch (error) { errors.push(error.message); return null; } };
   const steps = check(() => parseSteps(plan));
@@ -48,6 +48,7 @@ export function validatePlan(plan, { executionOnly = false } = {}) {
   check(() => validateCoverage(plan));
   const scenarios = check(() => plannedScenarios(plan));
   if (scenarios) {
+    if (checkTestDeclarations && steps) errors.push(...testDeclarationErrors(scenarios, steps));
     const names = scenarios.map((row) => row.Scenario);
     if (!names.length || new Set(names).size !== names.length) errors.push('Test scenario names must be unique and nonempty.');
     for (const row of check(() => traceability(plan)) ?? []) if (!names.includes(row.scenario)) errors.push(`AC references an unknown test scenario: ${row.scenario}`);
@@ -67,12 +68,13 @@ export function validatePlan(plan, { executionOnly = false } = {}) {
   return { valid: errors.length === 0, errors, steps: steps?.length ?? 0, risk };
 }
 cli(import.meta.url, async (argv) => {
-  const o = args(argv, ['--plan']);
-  if (!o.plan) fail('Usage: validate-plan.mjs check|steps|normalize-risk --plan PLAN');
+  const o = args(argv, ['--plan', '--check-test-declarations']);
+  if (!o.plan) fail('Usage: validate-plan.mjs check|steps|normalize-risk --plan PLAN [--check-test-declarations 1]');
+  if (o['check-test-declarations'] !== undefined && !['0', '1'].includes(o['check-test-declarations'])) fail('--check-test-declarations must be 0 or 1.');
   const plan = await readFile(o.plan, 'utf8');
   if (o.command === 'normalize-risk') { await atomicWrite(o.plan, normalizeRisk(plan)); return riskSummary(plan); }
   if (!['check', 'steps'].includes(o.command)) fail('Unknown plan command.');
-  const result = validatePlan(plan, { executionOnly: o.command === 'steps' });
+  const result = validatePlan(plan, { executionOnly: o.command === 'steps', checkTestDeclarations: o['check-test-declarations'] === '1' });
   if (!result.valid) process.exitCode = 1;
   return result;
 });
