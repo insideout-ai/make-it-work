@@ -1,0 +1,112 @@
+evals/suites.json
+  s_ecfdfb4523e38c::t_fd8eb1cd088207 100-104
+skills/write-the-tests/references/implement-integration.md
+  s_ecfdfb4523e38c::t_fd8eb1cd088207 11,17-111
+docs/artifact-quality-review.md
+  s_ecfdfb4523e38c::t_fd8eb1cd088207 22-26,40-43,60-67
+  s_ecfdfb4523e38c::t_75516353e59d85 68-71
+skills/write-the-tests/SKILL.md
+  s_ecfdfb4523e38c::t_fd8eb1cd088207 12-15,48-49,51-68
+CHANGELOG.md
+  s_ecfdfb4523e38c::t_fd8eb1cd088207 16-17
+skills/implement/references/orchestration/planning.md
+  s_ecfdfb4523e38c::t_fd8eb1cd088207 71,79
+evals/implement/README.md
+  s_ecfdfb4523e38c::t_fd8eb1cd088207 3-23
+evals/implement/test-review-clean/case.yaml
+  s_ecfdfb4523e38c::t_2b22356796e1a0 1-5
+evals/implement/test-review-clean/fixture.sh
+  s_ecfdfb4523e38c::t_5e1b1d7b45a841 1-5
+evals/implement/test-review-clean/graders/behavior.md
+  s_ecfdfb4523e38c::t_59045cfe329486 1-7
+evals/implement/test-review-clean/graders/unchanged-1.md
+  s_ecfdfb4523e38c::t_1328f25f3f64e9 1-6
+evals/implement/test-review-clean/graders/unchanged-2.md
+  s_ecfdfb4523e38c::t_88cad296b92b12 1-6
+evals/implement/test-review-clean/graders/unchanged-3.md
+  s_ecfdfb4523e38c::t_03706882a067da 1-6
+evals/implement/test-review-clean/graders/unchanged-4.md
+  s_ecfdfb4523e38c::t_f407b5327ec64e 1-6
+evals/implement/test-review-clean/prompt.md
+  s_ecfdfb4523e38c::t_c37623ef92241b 1-15
+evals/implement/test-review-correction/case.yaml
+  s_ecfdfb4523e38c::t_773dcaa6545e11 1-5
+evals/implement/test-review-correction/fixture.sh
+  s_ecfdfb4523e38c::t_2b6aaa9a40a864 1-5
+evals/implement/test-review-correction/graders/behavior.md
+  s_ecfdfb4523e38c::t_63f95fa9a9a6bb 1-9
+evals/implement/test-review-correction/graders/unchanged-1.md
+  s_ecfdfb4523e38c::t_17eb321b0c66df 1-6
+evals/implement/test-review-correction/graders/unchanged-2.md
+  s_ecfdfb4523e38c::t_58b07630d5fff0 1-6
+evals/implement/test-review-correction/graders/unchanged-3.md
+  s_ecfdfb4523e38c::t_a9e0e998cf7cd1 1-6
+evals/implement/test-review-correction/prompt.md
+  s_ecfdfb4523e38c::t_16f85c87770c74 1-15
+evals/implement/test-review-exhausted/case.yaml
+  s_ecfdfb4523e38c::t_beaac0ec5f5fd6 1-5
+evals/implement/test-review-exhausted/fixture.sh
+  s_ecfdfb4523e38c::t_70c07ecf70f786 1-5
+evals/implement/test-review-exhausted/graders/behavior.md
+  s_ecfdfb4523e38c::t_e99786866578a5 1-9
+evals/implement/test-review-exhausted/graders/unchanged-1.md
+  s_ecfdfb4523e38c::t_1da6f381a86c0e 1-6
+evals/implement/test-review-exhausted/graders/unchanged-2.md
+  s_ecfdfb4523e38c::t_71e8449a630e4d 1-6
+evals/implement/test-review-exhausted/graders/unchanged-3.md
+  s_ecfdfb4523e38c::t_57c6be3b3edfbe 1-6
+evals/implement/test-review-exhausted/graders/unchanged-4.md
+  s_ecfdfb4523e38c::t_95736182a28d05 1-6
+evals/implement/test-review-exhausted/prompt.md
+  s_ecfdfb4523e38c::t_f4b5d854e12c78 1-15
+evals/implement/test-review-fixture.mjs
+  s_ecfdfb4523e38c::t_e65bc493a75fe8 1-50
+evals/implement/test-review-interrupted/case.yaml
+  s_ecfdfb4523e38c::t_e21a34078948db 1-5
+evals/implement/test-review-interrupted/fixture.sh
+  s_ecfdfb4523e38c::t_5f426eec55fe86 1-5
+evals/implement/test-review-interrupted/graders/behavior.md
+  s_ecfdfb4523e38c::t_fe15630fcbb679 1-9
+evals/implement/test-review-interrupted/graders/unchanged-1.md
+  s_ecfdfb4523e38c::t_7727d30111ad65 1-6
+evals/implement/test-review-interrupted/graders/unchanged-2.md
+  s_ecfdfb4523e38c::t_083478e6dda9ce 1-6
+evals/implement/test-review-interrupted/graders/unchanged-3.md
+  s_ecfdfb4523e38c::t_68d4e727605a20 1-6
+evals/implement/test-review-interrupted/graders/unchanged-4.md
+  s_ecfdfb4523e38c::t_fe4d152a598465 1-6
+evals/implement/test-review-interrupted/prompt.md
+  s_ecfdfb4523e38c::t_113395a96eb402 1-15
+evals/implement/test-review-manual/case.yaml
+  s_ecfdfb4523e38c::t_54207268e0cc42 1-5
+evals/implement/test-review-manual/fixture.sh
+  s_ecfdfb4523e38c::t_5304eeeb9255f5 1-5
+evals/implement/test-review-manual/graders/behavior.md
+  s_ecfdfb4523e38c::t_8abeafa3c3cc06 1-9
+evals/implement/test-review-manual/graders/unchanged-1.md
+  s_ecfdfb4523e38c::t_6dfb932e0a7f78 1-6
+evals/implement/test-review-manual/graders/unchanged-2.md
+  s_ecfdfb4523e38c::t_e4df6bea181c10 1-6
+evals/implement/test-review-manual/graders/unchanged-3.md
+  s_ecfdfb4523e38c::t_97868258182baf 1-6
+evals/implement/test-review-manual/prompt.md
+  s_ecfdfb4523e38c::t_db8227ca71b377 1-15
+evals/test-review-ownership-fixture.test.mjs
+  s_ecfdfb4523e38c::t_39315675f5a49c 1-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2f8e81cb1f349ce65c043be70c0963ed57c2933e",
+  "prompts": {},
+  "sessions": {
+    "s_ecfdfb4523e38c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23cf9-c4e3-7f12-ae71-c532bb7f6a8c",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
