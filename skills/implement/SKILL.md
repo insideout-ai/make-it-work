@@ -40,6 +40,11 @@ or similarly named plugin. Missing required resources are concrete blockers.
 
 ## Start and resume
 
+For a fresh validation run of a completed single-repository implementation after
+separately completed alignment with main, use the [guided revalidation route](references/revalidation.md).
+Keep the same conversation and checkout, with a new artifact directory; do not
+ask for another slash command or archive/overwrite the previous run.
+
 Before any startup action, read and follow the complete
 [startup/resume contract](references/orchestration/startup.md),
 [controller contract](references/controller.md),

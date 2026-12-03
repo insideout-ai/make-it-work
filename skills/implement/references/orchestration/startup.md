@@ -58,6 +58,13 @@ If this message explicitly requests a mode change, apply **Change autonomy durin
 
 ## Delivery-requested restart after base alignment
 
+For a completed **single-repository** run after separately completed alignment,
+follow [guided revalidation](../revalidation.md). It creates separate run storage
+bound to the same checkout, guides the user through a saved AskUserQuestion,
+and continues in this conversation. Do not use the archive/overwrite procedure
+below for that eligible route. Multi-repository and otherwise ineligible runs
+retain the existing rules below.
+
 When delivery reports a behind base and the user requests a new Implement run,
 use normal fresh-run/reuse handling, not Resume of Complete. Resolve the supplied
 previous artifact root and exact repository/worktree set before initialization.

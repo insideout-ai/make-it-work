@@ -67,7 +67,9 @@ export async function listSessions(cwd, { ticket, directory, workspaceRoot } = {
       const state = path.join(root, 'make-it-work', session.ticket, `miw-${session.ticket}-state.md`);
       let initialized = false;
       try { initialized = (await lstat(state)).isFile(); } catch (error) { if (error.code !== 'ENOENT') throw error; }
-      found.push({ artifact_root: root, ticket: session.ticket, state: initialized ? state : null, repositories: session.repositories });
+      found.push({ artifact_root: root, ticket: session.ticket, state: initialized ? state : null, repositories: session.repositories,
+        ...(session.version === 4 ? { checkout: 'reuse', previous_state: session.previous_state,
+          revalidation_journal: path.join(root, 'make-it-work', session.ticket, 'miw-revalidation.json'), requires_explicit_root: true } : {}) });
     }
   }
   return found.sort((a, b) => a.artifact_root.localeCompare(b.artifact_root));

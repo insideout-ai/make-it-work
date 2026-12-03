@@ -807,7 +807,7 @@ export async function workflowDefaults() {
       Object.entries(fields).some(([key, value]) => !/^[a-z_]+$/.test(key) || typeof value !== 'string' || /[\r\n]/.test(value))) fail('Invalid workflow defaults.');
   return fields;
 }
-export async function initializeWorkflow(root, input) {
+export async function initializeWorkflow(root, input, revalidation = null) {
   root = await realpath(root);
   await ensureArtifactIgnored(artifactJoin(root, 'make-it-work'));
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(input.ticket ?? '')) fail('Unsafe ticket.');
@@ -825,7 +825,9 @@ export async function initializeWorkflow(root, input) {
   fields.activity_timing_version = '1';
   const manifest = JSON.parse(await readFile(fileURLToPath(new URL('../../../.claude-plugin/plugin.json', import.meta.url)), 'utf8'));
   requireText(manifest.version, 'Plugin version');
-  const time = new Date().toISOString();
+  const time = revalidation?.runId ?? new Date().toISOString();
+  if (revalidation) Object.assign(fields, { revalidation_version: '1', revalidation_id: revalidation.id,
+    previous_run: revalidation.previousState });
   const baseline = await implementationBaseline(repos.map(repo => repo.root));
   if (input.retained_verification !== undefined) {
     explicit(input);
@@ -858,7 +860,12 @@ export async function initializeWorkflow(root, input) {
   const directory = path.join(artifactRoot, input.ticket);
   await mkdir(directory, { recursive: true });
   if (!(await lstat(directory)).isDirectory()) fail('Run directory must not be a symlink.');
-  await writeFile(artifactJoin(directory, 'miw-run.json'), JSON.stringify({ artifact_naming_version: 1 }), { flag: 'wx' });
+  const marker = { artifact_naming_version: 1, ...(revalidation ? { revalidation_id: revalidation.id } : {}) };
+  try { await writeFile(artifactJoin(directory, 'miw-run.json'), JSON.stringify(marker), { flag: 'wx' }); }
+  catch (error) {
+    if (error.code !== 'EEXIST' || !revalidation ||
+        JSON.stringify(JSON.parse(await readFile(artifactJoin(directory, 'miw-run.json'), 'utf8'))) !== JSON.stringify(marker)) throw error;
+  }
   const statePath = artifactJoin(directory, `${input.ticket}-state.md`);
   const markdown = `# Workflow state — ${input.ticket}\n\n\`\`\`\n${Object.entries(fields).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\`\`\`\n\n## Known regressions\n\nNone\n\n## Decided findings\n\nNone\n\n## Context discoveries\n\nNone\n\n## Audit log\n\n| # | Time | From | To | Outcome / reason |\n| --- | --- | --- | --- | --- |\n| 1 | ${time} | start | ${fields.phase} | New ${input.autonomy} run; ${requireText(input.branch_guard, 'Branch guard outcome').replaceAll('|', '&#124;')}${input.refinement_worker ? '; Decision: Refinement worker enabled; source: user; via: flag; scope: local Autopilot refinement' : ''} |\n`;
   parseState(markdown, statePath);
@@ -884,6 +891,16 @@ export async function initializeWorkflow(root, input) {
     startup_message: `[Open implementation dashboard](<${target}>)`,
     implementation_baseline: baseline, fields };
 }
+export function startupEnvelope(initialized) {
+  const offline = initialized.fields.pause_reason === 'offline refinement pending';
+  return { startup_message: initialized.startup_message,
+    next_action: { type: 'assistant_message', delivery_status: 'not_sent', text: initialized.startup_message,
+      instruction: 'Emit this clickable dashboard link now as a standalone assistant response with no tool calls, then finish the response. The Stop hook verifies actual chat and continues Context check automatically; no user acknowledgment is needed. Preserve an offline answer wait when applicable.' },
+    continuation: offline ? 'wait_for_offline_answers' : 'continue_context_check_without_user_reply',
+    runId: initialized.fields.start_time, state: initialized.state, dashboard: initialized.dashboard,
+    implementation_baseline: initialized.implementation_baseline };
+}
+
 cli(import.meta.url, async (argv) => {
   const o = args(argv, ['--root', '--state', '--input']);
   if (!o.root) fail('Usage: workflow.mjs init|inspect|apply --root ROOT [--state STATE] [--input EVENT.json]');

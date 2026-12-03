@@ -80,7 +80,8 @@ export async function prepareScope(root, input) {
     try { previous = await readScope(root, ticket); } catch (error) { if (error.code !== 'ENOENT') throw error; }
     if (previous?.status === 'partial') fail('Reconcile the partially applied selection before preparing another plan.');
     const session = await readSessionWorkspace(root);
-    const workspace = await resolveWorkspace(session?.source_root ?? root, session ? { workspaceRoot: session.source_root } : {});
+    const workspaceRoot = session?.version === 4 ? root : session?.source_root ?? root;
+    const workspace = await resolveWorkspace(workspaceRoot, session ? { workspaceRoot } : {});
     if (workspace.layout !== 'workspace' && !session) fail('Workspace selection is for workspace runs; retain the single-repo branch guard.');
     if (!Array.isArray(input.repos) || !input.repos.length) fail('Select at least one repository from find-the-repos.');
     const reportPath = requireText(input.report, 'find-the-repos report');
@@ -91,7 +92,7 @@ export async function prepareScope(root, input) {
       const repo = workspace.repositories.find((candidate) => candidate.id === selection.id && !candidate.unavailable);
       if (!repo || seen.has(repo.id)) fail('Unknown, unavailable or duplicate selected repository.');
       seen.add(repo.id);
-      let destination = session?.repositories.find(item => item.id === repo.id && item.source_root === repo.root)?.root;
+      let destination = session?.repositories.find(item => item.id === repo.id && (session.version === 4 ? item.root === repo.root : item.source_root === repo.root))?.root;
       if (session && !destination) {
         if (session.version === 2) fail('Single-repo session source binding changed; preserve the saved checkout.');
         if (session.repositories.some(item => item.id === repo.id) || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(repo.id)) fail('Session source repository binding changed.');
@@ -101,7 +102,7 @@ export async function prepareScope(root, input) {
         binding.root = destination;
         await atomicWrite(path.join(root, SESSION_MARKER), JSON.stringify(session, null, 2) + '\n');
       }
-      const retained = session && (activeContract?.repos ?? (previous?.status === 'applied' ? previous.plan.repos : [])).find(item => item.id === repo.id);
+      const retained = session && (activeContract?.repos ?? (previous?.status === 'applied' ? previous.plan.repos : session.version === 4 ? session.repositories : [])).find(item => item.id === repo.id);
       if (session?.version === 3 && !retained) await prepareSessionRepository(session, session.repositories.find(entry => entry.id === repo.id));
       const checkoutRoot = retained?.root ?? repo.root;
       const baseline = session && !retained ? sourceOverview(repo.root) : (await snapshot([checkoutRoot]))[0];
@@ -141,11 +142,12 @@ export async function prepareScope(root, input) {
       }
       if (git(repo.root, ['check-ref-format', '--branch', target]) !== target) fail('Use a literal target branch name.');
       const action = target === baseline.branch ? 'keep' : hasRef(repo.root, `refs/heads/${target}`) ? 'switch' : 'create';
+      if (session?.version === 4 && (action !== 'keep' || input.repos.length !== 1)) fail('Revalidation must retain its single existing checkout and branch.');
       const target_head = action === 'switch' ? git(repo.root, ['rev-parse', `refs/heads/${target}`]) : null;
       const start = target_head ?? baseline.head;
       if (target === base && selection.proceed_on_base !== true) fail(`Explicit proceed_on_base is required for ${repo.id}.`);
       if (!['product', 'test', 'support'].includes(selection.role ?? 'product')) fail('Invalid repository role.');
-      selected.push({ id: repo.id, root: checkoutRoot, ...(session ? { source_root: repo.root, git_common_dir: git(checkoutRoot, ['rev-parse', '--path-format=absolute', '--git-common-dir']) } : {}), role: selection.role ?? 'product', reason: requireText(selection.reason, 'Selection evidence'),
+      selected.push({ id: repo.id, root: checkoutRoot, ...(session ? { source_root: session.version === 4 ? session.source_root : repo.root, git_common_dir: git(checkoutRoot, ['rev-parse', '--path-format=absolute', '--git-common-dir']) } : {}), role: selection.role ?? 'product', reason: requireText(selection.reason, 'Selection evidence'),
         base, base_sha, branch: target, action, target_head, baseline,
         start_point: { sha: start, ...distance(repo.root, base_sha, start) }, remote_base: remoteBase(repo.root, base, base_sha) });
     }

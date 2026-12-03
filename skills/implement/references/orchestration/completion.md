@@ -32,6 +32,11 @@ Finally, for every completed run with `final_package_version: 1`, run `node "<ba
 
 **Continue after Prepare delivery:** this selection explicitly opts in to delivery preparation. Read [../deliver/SKILL.md](../../../deliver/SKILL.md) and follow it inline in this same session: run its `deliver.mjs prepare` step, honor an already stated Draft/Ready choice, show the entire delivery preview (including PR readiness) and plan hash, then use its `AskUserQuestion` choices **Deliver this exact plan** / **Adjust PR readiness** / **Adjust delivery scope** / **Stop**. **Adjust PR readiness** opens its **Draft** / **Ready for review** question and regenerates the preview for fresh approval. Do not ask a routine readiness question before preparation. Do not ask for preparation permission again or end by telling the user to invoke `/make-it-work:deliver` manually. The skill's `disable-model-invocation: true` setting does not prevent reading and following its instructions inline; do not rely on the Skill tool to invoke it. If preparation fails, report the actual command error and blocker without rebuilding the package or starting delivery execution. Opt-in never approves the exact delivery plan: no commit, push, or PR action may occur until that separate approval. The shared dashboard observes delivery through its journal and keeps refreshing while the choice, approval or delivery is pending.
 
+If the user requests revalidation after separately completed base alignment of a
+completed single-repository run, follow [guided revalidation](../revalidation.md)
+in this conversation. It preserves this completed run, uses separate new storage
+and the same checkout, and retains all fresh validation and delivery gates.
+
 ---
 
 
