@@ -18,6 +18,7 @@ import { reviewDisclosure } from '../../../scripts/lib/review-evidence.mjs';
 import { SENSITIVE_PATH } from '../../../scripts/lib/delivery-scope.mjs';
 import { readFeedbackProgress } from './feedback-progress.mjs';
 import { feedbackCommands } from './feedback-handoff.mjs';
+import { finalizeCost } from './finalization-cost.mjs';
 import { candidateScope, omittedLocalPaths, parseSelection, selectionDisclosure, selectionPreview } from './delivery-selection.mjs';
 import { assertFullDeliveryTree, fullDeliveryScope } from './delivery-full-tree.mjs';
 
@@ -656,7 +657,14 @@ async function main(args) {
   if (options.selection && action !== 'prepare') fail('--selection is only supported by prepare.');
   if (options['pr-status'] !== undefined && (action !== 'prepare' || !['draft', 'ready'].includes(options['pr-status']))) fail('--pr-status requires prepare and draft|ready.');
   const context = await readContext(options.root, options.state);
-  if (action === 'offer' || action === 'decline') return withDeliveryLock(context, () => lifecycle(context, action));
+  if (action === 'offer' || action === 'decline') {
+    // Do this before acquiring the delivery lock: that lock itself correctly
+    // makes the cost CLI regard delivery as already running.
+    const feedback = action === 'offer' ? await readFeedbackProgress(context.statePath, context.state) : null;
+    const cost = action === 'offer' && feedback?.status !== 'collecting' ? await finalizeCost(context.statePath) : undefined;
+    const progress = await withDeliveryLock(context, () => lifecycle(context, action));
+    return { ...progress, ...(cost ? { cost } : {}) };
+  }
   if (action === 'inspect-base') return inspectBases(context);
   if (action === 'prepare') return prepare(context, options.selection, options['pr-status']);
   if (action === 'status') {

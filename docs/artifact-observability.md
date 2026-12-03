@@ -121,8 +121,9 @@ Never guess among sessions. Rebind when resuming in a different Claude session. 
 Cost estimation runs by default for eligible workflow completions. Set
 `MIW_ESTIMATE_COST=0` in the Claude Code host environment to disable new
 calculations; existing `MIW_ESTIMATE_COST=1` settings remain supported. No
-status-line setup or cost API is used. After the
-existing feedback finalization, the skill calls:
+status-line setup or cost API is used. Once feedback finalization and transcript
+collection settle, the runtime automatically awaits this existing CLI for at
+most ten seconds before the summary/delivery offer:
 
 ```sh
 node /absolute/plugin/path/skills/implement/scripts/implementation-cost.mjs --state /absolute/project/path/make-it-work/DEMO/miw-DEMO-state.md
@@ -134,6 +135,15 @@ anything, change approval/package contents, or become a completion gate. The
 disabled helper returns immediately. Missing archives or technical failures
 leave implementation/delivery behavior unchanged and produce Unavailable where
 the result can be saved.
+
+The same bounded adapter covers normal hooks, explicit finalization recovery,
+legacy saves after ZIP collection, and a pre-offer fallback. An early call waits
+for the prerequisites instead of freezing a missing-archive result. If a launch,
+timeout or lock failure prevents a saved result, an informational audit warning
+is retained when writable and returned for the completion summary; it does not
+claim a saved cost file or dashboard row. Subsequent automatic calls do not retry
+that recorded failure. Locks are never deleted or taken over by finalization,
+and delivery already offered is not reopened for accounting.
 
 During calculation the Finalizing subtitle reads **Calculating cost…**. One
 informational activity note and one result note appear in the audit; the green

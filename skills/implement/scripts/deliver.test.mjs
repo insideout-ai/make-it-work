@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { parseRemote, pullRequest, checkDeliveryPrerequisites, discoverPullRequest } from './deliver.mjs';
-import { generateDashboard } from './render-status.mjs';
+import { generateDashboard, parseState } from './render-status.mjs';
 import { writeReview } from '../../../scripts/review-report.mjs';
 import { summarizeAssurance } from './assurance-summary.mjs';
 import { checkFinalPackage } from './final-package.mjs';
@@ -473,6 +473,38 @@ test('offering and declining update delivery alone and never authorize a commit'
   cli(deliveryCli, 'decline', root, state);
   assert.equal(git(repo, 'rev-list', '--count', 'HEAD'), '1');
   assert.equal(await readFile(state, 'utf8'), original);
+});
+
+test('delivery offer settles missing cost before taking its lock; failures never gate the offer', async t => {
+  const { root, state, artifacts } = await fixture(t);
+  const file = artifactJoin(artifacts, 'implementation-cost.json');
+  await rm(file, { force: true });
+  const before = parseState(await readFile(state, 'utf8'), state).fields;
+  const result = cli(deliveryCli, 'offer', root, state);
+  assert.equal(result.status, 'offered');
+  assert.equal(result.cost.status, 'unavailable');
+  assert.ok(result.cost.resultPath, 'offer must not make its own cost attempt skip as delivery-running');
+  assert.deepEqual(parseState(await readFile(state, 'utf8'), state).fields, before);
+  await rm(file);
+  assert.equal(cli(deliveryCli, 'offer', root, state).cost.status, 'skipped');
+  await assert.rejects(readFile(file), { code: 'ENOENT' });
+});
+
+test('an orphan cost lock cannot block the delivery offer or alter the approved package', async t => {
+  const { root, state, artifacts } = await fixture(t);
+  await rm(artifactJoin(artifacts, 'implementation-cost.json'), { force: true });
+  const lock = artifactJoin(artifacts, 'implementation-cost.json.lock');
+  await writeFile(lock, '');
+  const fields = parseState(await readFile(state, 'utf8'), state).fields;
+  const approvalFile = artifactJoin(artifacts, 'DEMO-final-approval.json');
+  const approval = await readFile(approvalFile);
+  const result = cli(deliveryCli, 'offer', root, state);
+  assert.equal(result.status, 'offered');
+  assert.equal(result.cost.status, 'unavailable');
+  assert.equal(result.cost.resultPath, undefined);
+  assert.equal(await readFile(lock, 'utf8'), '');
+  assert.deepEqual(parseState(await readFile(state, 'utf8'), state).fields, fields);
+  assert.deepEqual(await readFile(approvalFile), approval);
 });
 
 test('a stale package is displayed as failed before delivery starts', async (t) => {

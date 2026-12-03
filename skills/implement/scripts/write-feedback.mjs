@@ -15,6 +15,7 @@ import { parseState } from './render-status.mjs';
 import { feedbackEvidence, evidenceText, validateEvidenceReview } from './feedback-evidence.mjs';
 import { readFeedbackProgress, refreshFeedbackDashboard, startFeedbackCollection, recordFeedbackArchive } from './feedback-progress.mjs';
 import { finalizeFeedback } from './feedback-finalization.mjs';
+import { finalizeCost } from './finalization-cost.mjs';
 import { readFeedbackReceipts, recordFeedbackReceipt } from './feedback-receipts.mjs';
 import { collectFeedbackAttempts, renderCollectionNotes } from './feedback-collection.mjs';
 import { reportOpening } from '../../../scripts/lib/report-opening.mjs';
@@ -542,11 +543,12 @@ export async function writeFeedback(statePath, { analysis = null, sessionReview 
     { runId: summary.runId, stateHash: summary.stateHash, status: 'saved', kind: 'legacy-minimal' }, { refresh: false });
   const archive = await recordFeedbackArchive(statePath, summary, await prepareFeedbackArchive({ root: path.dirname(path.dirname(path.dirname(artifactResolve(statePath)))),
     reportPath: artifactResolve(sessionOutputPath), transcriptPath }));
+  const cost = await finalizeCost(statePath, { archiveSettled: true });
   // Keep the inspected dashboard snapshot stable through any required repair.
   // Verified finalization refreshes it after parent readback, including the ZIP
   // note; this informational event must not force another source review.
   const dashboard = summary.analysisRequired || summary.evidenceRequired ? {} : await refreshFeedbackDashboard(statePath);
-  return { ...(sessionReview ? { feedbackReport: 'combined', readback: { tool: 'Read', file_path: sessionOutputPath, instruction: 'Read the full saved Markdown before presenting feedback or offering delivery.' } } : {}), ...summary, outputPath, sessionOutputPath, archive, warning: result.warning, ...dashboard };
+  return { ...(sessionReview ? { feedbackReport: 'combined', readback: { tool: 'Read', file_path: sessionOutputPath, instruction: 'Read the full saved Markdown before presenting feedback or offering delivery.' } } : {}), ...summary, outputPath, sessionOutputPath, archive, cost, warning: result.warning, ...dashboard };
 }
 
 export async function unavailableFeedback(statePath, { reason, transcriptPath, failureId, limitStop = false } = {}) {
@@ -607,7 +609,8 @@ export async function finalizeSavedFeedback(statePath, { transcriptPath, limitSt
   if (held?.decision === 'block') fail(held.reason);
   const progress = await readFeedbackProgress(statePath, parseState(await readFile(statePath, 'utf8'), statePath));
   if (!progress || progress.status === 'collecting') fail('Feedback finalization is incomplete: verify both current saved reports and their runtime evidence; keep the workflow terminal.');
-  return { feedbackFinalization: progress.status, runId: fields.start_time, ...progress };
+  const cost = await finalizeCost(statePath);
+  return { feedbackFinalization: progress.status, runId: fields.start_time, ...progress, cost };
 }
 
 // Saving has already validated and retained the report. A compact acknowledgement

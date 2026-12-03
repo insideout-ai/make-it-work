@@ -1,9 +1,11 @@
 ## Completion
 
-After feedback finalization, run the optional cost helper described in
+After feedback finalization, use the automatic cost outcome described in
 [Feedback retrospective](feedback.md) before reading the final dashboard or
 offering delivery. Estimation is enabled by default; set `MIW_ESTIMATE_COST=0`
-to disable it. If enabled,
+to disable it. The runtime waits at most ten seconds; do not launch a second
+calculation. If no result could be saved, disclose the returned cost warning
+without claiming the dashboard shows it. If enabled,
 mirror the green box's **Estimated Cost** and partial/unavailable
 qualification in the summary. For a partial estimate, briefly explain that it uses
 saved session data and excludes some usage and later steps. Link Cost details in

@@ -51,8 +51,8 @@ export function computeCost(input, timeout = 8000) {
   });
 }
 
-// Called explicitly after feedback finalization, never from a workflow gate,
-// feedback hook, renderer, or archive writer. No transcript discovery or rewrite.
+// Called by the bounded finalization adapter or the explicit CLI after feedback
+// settles. Rendering never calculates; no transcript discovery or rewrite.
 export async function calculateImplementationCost(statePath, { enabled = costEnabled(), compute = computeCost } = {}) {
   if (!enabled) return { status: 'disabled' };
   statePath = artifactResolve(statePath);

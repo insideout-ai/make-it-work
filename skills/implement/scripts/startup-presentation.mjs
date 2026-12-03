@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { compactionHold } from './compaction.mjs';
+import { finalizeCost, costWarning } from './finalization-cost.mjs';
 import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 // Skill-scoped hooks: verify assistant chat, never infer it from tool output.
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
@@ -274,7 +275,10 @@ export async function startupHook(input) {
       if (!awaitingRetrospective) {
         const feedback = await feedbackHold(input, feedbackState, state.fields, events);
         if (feedback) return feedback;
-        if (feedbackEligible(state.fields)) return {};
+        if (feedbackEligible(state.fields)) {
+          const warning = costWarning(await finalizeCost(feedbackState));
+          return warning ? { systemMessage: warning } : {};
+        }
       }
     }
   }

@@ -14,7 +14,7 @@ import { recordFeedbackArchive } from './feedback-progress.mjs';
 import { readCostArchive } from '../../../scripts/lib/cost-archive.mjs';
 
 function withoutFeedbackNotes(markdown) {
-  return markdown.replace(/^\| \d+ \| [^\n]*\[audit-note: (?:activity|result); id: feedback-(?:start|saved|unavailable|archive-saved|archive-unavailable):[a-f0-9]{64}\] \|\n/gm, '');
+  return markdown.replace(/^\| \d+ \| [^\n]*\[audit-note: (?:activity|result); id: (?:feedback-(?:start|saved|unavailable|archive-saved|archive-unavailable)|cost-(?:start|result|finalization-unavailable)):[a-f0-9]{64}\] \|\n/gm, '');
 }
 
 const EVAL_ROOT = path.resolve(import.meta.dirname, '../../../evals/implement');

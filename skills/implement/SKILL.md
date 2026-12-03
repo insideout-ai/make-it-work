@@ -8,18 +8,18 @@ hooks:
       hooks:
         - type: command
           command: 'node "${CLAUDE_PLUGIN_ROOT}/skills/implement/scripts/startup-presentation.mjs"'
-          timeout: 10
+          timeout: 20
   PreToolUse:
     - matcher: '*'
       hooks:
         - type: command
           command: 'node "${CLAUDE_PLUGIN_ROOT}/skills/implement/scripts/startup-presentation.mjs"'
-          timeout: 10
+          timeout: 20
   Stop:
     - hooks:
         - type: command
           command: 'node "${CLAUDE_PLUGIN_ROOT}/skills/implement/scripts/startup-presentation.mjs"'
-          timeout: 10
+          timeout: 20
 ---
 
 # Implement

@@ -1,17 +1,19 @@
 ## Feedback retrospective
 
-After the existing feedback finalization has settled (saved or verified unavailable),
-run `node "<base>/scripts/implementation-cost.mjs" --state "<state-path>"` once,
-before the terminal summary or delivery offer. Cost estimation is enabled by
-default; `MIW_ESTIMATE_COST=0` in the host environment disables it. The helper reads
-the existing transcript ZIP, never collects transcripts or rewrites the archive,
-and shows calculation progress under Finalizing. A saved partial/unavailable
-outcome is reused on resume. Allow up to ten seconds; failures, disabled status,
-and missing telemetry never change completion or delivery eligibility. Do not
-retry collection, reopen feedback, or seek approval because cost is unavailable.
-For eligible retry-limit stops, run the same helper after feedback settles and
-retain the stopped status. If feedback could not persist its finalization receipt,
-skip cost accounting; do not add a new finalization gate to obtain it.
+After feedback finalization and transcript archive collection settle, the runtime
+attempts cost estimation automatically before the terminal summary or delivery
+offer. It awaits the existing CLI for at most ten seconds, reuses saved outcomes,
+and honors `MIW_ESTIMATE_COST=0`. Do not run a second calculation manually.
+The helper reads the existing ZIP; it never collects transcripts or rewrites it.
+Failures and disabled/unavailable cost never change completion or delivery
+eligibility. A cost warning without a saved result must be disclosed in the
+completion summary; do not claim a saved cost file or dashboard update.
+An early finalization call defers accounting until the archive outcome exists.
+Eligible retry-limit stops use the same mechanism and retain Stopped status.
+Missing finalization receipts skip accounting without adding a new gate.
+Do not remove locks, retry failed accounting, reopen feedback, or seek approval
+because cost is unavailable. The existing explicit cost CLI remains available
+for diagnostics; already-offered delivery does not reopen accounting.
 
 This is part of session finalization, after final approval and before the completion summary or optional delivery. The implementation checkpoint stays terminal for artifact integrity; the HTML shows **Finalizing session** until feedback settles. It does not reopen package approval or add a review cycle.
 
