@@ -116,8 +116,10 @@ The main session owns workflow decisions, pending human input, activity,
 dashboard updates and ticket publication. Inline stages retain their current
 contract. Existing implementation/fix/review delegates return their actual work
 and evidence; their summaries do not supply consent or complete a workflow.
-Checkpoint the delegated activity before dispatch. Reconcile actual live-agent
-and returned-result evidence before resuming or redispatching interrupted work.
+Checkpoint the delegated assignment and last observed state before dispatch,
+following [delegated activity](references/activity.md#delegated-work). Reconcile
+actual live-agent and returned-result evidence before resuming or redispatching
+interrupted work.
 
 ## Finalization
 
