@@ -19,7 +19,11 @@ Keep existing structural validators and preparation checks. Review semantic
 adequacy rather than duplicating their checks. Do not run extra suites, install
 tooling, broaden selectors or rerun commands just to populate a review record.
 
-The producing skill owns corrections and the record. Under Implement, only the
+The producing skill owns corrections and the record. For Implement TDD tests,
+the [coordinator owns review dispatch and the record](../skills/write-the-tests/references/implement-integration.md#integrated-quality-review-ownership),
+with authorized corrections delegated to an author. The test author returns a
+candidate, never a nested reviewer or fallback review record. Other callers retain
+their existing ownership. Under Implement, only the
 coordinator owns state, pending inputs, activity and dashboard changes. A nested
 worker returns review evidence to that coordinator; it never writes activity.
 The coordinator narrates/checkpoints the review dispatch (or the containing test
@@ -33,7 +37,10 @@ worker's dispatch) and retains that description while waiting.
    prior record before starting: continuation/resume does not reset its allowance.
 2. Reserve a unique record before dispatch with
    `node <plugin-root>/scripts/artifact-output.mjs allocate --root <artifact-root> --directory make-it-work/<TICKET> --name <TICKET>-<stage>-quality-review.md`.
-   Use its returned path. The author writes the record, never the read-only reviewer.
+   Use its returned path. The author (coordinator for Implement TDD tests) writes
+   the record, never the read-only reviewer. Implement test reviews use the
+   integration guide's supported fingerprint command before dispatch; unavailable
+   required fingerprints leave the review incomplete, not CLEAN/accepted.
    Record the attempt number, input paths and SHA-256 fingerprints, review method
    and actual selected agent type (or `none` for author self-review),
    completed pass count, findings, corrections and disposition. For a plan, use
@@ -50,9 +57,18 @@ worker's dispatch) and retains that description while waiting.
    stage checklist, and the Inputs and ownership context above, using absolute
    artifact and prior-record paths. Require the reviewer to read that procedure
    and apply that stage's checklist. This applies to confirmation reviews too.
-   If neutral fresh-agent tooling is unavailable (including unavailable nested
-   delegation), perform the same inspection yourself and
-   disclose `author self-review` and the reason. Convenience/cost is not unavailability.
+   For Implement TDD tests, dispatch from the coordinator even when nested
+   delegation is available; a worker's missing Agent tool does not establish
+   coordinator unavailability. If neutral fresh-agent tooling is unavailable at
+   the owning caller (including unavailable nested delegation for other callers),
+   perform the same inspection yourself and disclose the actual inspector and
+   limitation (`author self-review` for an author; `coordinator fallback review`
+   for an Implement test coordinator). Neither is a fresh-agent independent review.
+   Convenience/cost is not unavailability.
+   Inspect the actual native tool inventory: `Task` is a delegation tool and
+   `ListAgents` is a supported discovery path, just as `Agent` is. When exposed,
+   use the neutral reviewer or check discovery before choosing fallback;
+   "no reviewer was invoked" is not evidence of unavailability.
    The exposed tool inventory is valid availability evidence: if no agent tool or
    supported discovery path exists, disclose that fact; do not invent a probe or
    attempt a nonexistent tool. If discovery exists, check it before falling back.

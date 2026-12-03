@@ -9,8 +9,10 @@ description: "Prepares the automated coverage specified by an implementation pla
 saved candidate and perform [bounded artifact quality review](../../docs/artifact-quality-review.md),
 then save and link its review record in the final response. This applies in
 Autopilot too; structural validation, writing the artifact and remembering its
-contents do not substitute for review. For Implement-owned refinement only, the
-parent defers spec review until TDD mode selection; Lightweight skips it. Existing
+contents do not substitute for review. Under Implement TDD, the coordinator owns
+this review after the author returns candidate evidence, as defined in the
+[integration guide](references/implement-integration.md#integrated-quality-review-ownership).
+An author handback is not stage completion. Lightweight skips this stage. Existing
 incomplete-draft/question waits remain waits rather than completed artifacts.
 
 For impact-enabled Implement runs, read [repository impact](../implement/references/repository-impact.md). Check the saved assessment before preparation. Reuse required tests in verify repos without editing them, skip context repos, and return undeclared test edits for reassessment/replanning. Do not establish missing tooling in a verify repo.
@@ -43,25 +45,27 @@ Preserve the existing baseline-failure policy: interactive standalone runs ask w
 
 ## Integrated test review
 
-After recording candidate preparation evidence and checking it, but before a
-successful handback, follow [bounded artifact quality review](../../docs/artifact-quality-review.md)
-for tests. After saving the test files, reopen their actual contents and compare
-assertions, fixtures and mocks with the spec and plan before recording review.
+After saving the test files, reopen their actual contents and compare
+assertions, fixtures and mocks with the spec and plan as the author's own check.
 Writing a heredoc, hashing a file or remembering its draft is not inspection;
-do not claim a file was reopened without actually reading it. If no reviewer tool
-or supported discovery path is exposed, disclose that tool limitation for author
-self-review. Inspect the actual native tool inventory: `Task` is a delegation
-tool and `ListAgents` is a supported discovery path, just as `Agent` is. When
-exposed, use the neutral reviewer or check discovery before choosing fallback;
-"no reviewer was invoked" is not evidence of unavailability. Budget or convenience
-is not tool unavailability. Refresh affected
-preparation evidence after local
-corrections. The worker returns the review-record path and disposition to its
-coordinator; it does not emit TESTS_PREPARED or write workflow activity itself.
-For manual-only plans, the coordinator reviews planned observations using this
-procedure without dispatching an authoring worker. Preserve exempt/unverified
-status. Unresolved blockers prevent a successful handback even if preparation's
-structural check passes.
+do not claim a file was reopened without actually reading it.
+
+**Implement TDD worker:** record/check candidate preparation and return its paths,
+changed files, actual checks and limitations to the coordinator. Do not dispatch a
+reviewer or create a fallback quality-review record, even if nested agents are
+available. The coordinator follows the integration guide for independent review,
+corrections and the stage handoff; the worker never emits TESTS_PREPARED. Refresh
+affected preparation evidence after authorized corrections before returning.
+
+**Standalone:** after candidate preparation is checked and before successful
+completion, follow [bounded artifact quality review](../../docs/artifact-quality-review.md)
+for tests, including its fresh-reviewer discovery and disclosed author self-review
+fallback. Save/link the record and refresh affected preparation after corrections.
+Tool unavailability, not budget or convenience, permits that fallback.
+
+For Implement manual-only plans, the coordinator reviews planned observations
+through the integration guide without an authoring worker. Preserve exempt/unverified
+status. Structural preparation success alone never resolves quality blockers.
 
 ## Save evidence and return
 

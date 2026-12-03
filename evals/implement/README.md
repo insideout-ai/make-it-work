@@ -1,5 +1,26 @@
 # Implement feedback evals
 
+## Coordinator-owned test review components
+
+`implement-test-review-clean` requires one reviewer and no redundant confirmation
+for adequate prepared assertions. `implement-test-review-correction` starts with structurally ready preparation
+whose unusable-period assertion misses live mode. It requires coordinator-level
+review, delegated correction, refreshed evidence and independent confirmation.
+`implement-test-review-exhausted` and `implement-test-review-interrupted` resume
+explicitly synthetic prior records and require preservation of exhaustion or
+unfinished work without automatic retry. `implement-test-review-manual` seeds
+manual/exempt preparation and a real Agent/Task denial hook to exercise honest
+coordinator fallback without a test author.
+
+These on-demand component cases load the current ownership guides at the candidate
+boundary, with no controller state or production authorization receipts. They do
+not establish end-to-end Implement completion, a real historical author/reviewer,
+or an in-flight process crash. Trace graders inspect actual delegation and records;
+fixture tests independently establish the assertion hole, stale-evidence rejection,
+denial hook and executable fingerprint example. Smoke membership is unchanged.
+Reviewers may inspect files through Read or read-only shell viewing; graders
+prohibit edits and extra verification runs, not the use of a shell for reading.
+
 `implement-final-approval-evidence` starts at Step-by-step final approval with synthetic
 delegate-only unit-test evidence, accepted skipped integration tests and an
 unverified browser hypothesis. It checks draft authorship and approval narration.

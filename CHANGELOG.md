@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Have the Implement coordinator dispatch independent test review after candidate authoring, preserving review limits and resume history; fingerprint current review inputs with a portable Node command before acceptance.
+
 - Keep assessment-enabled Implement runs current across delivery commits when only HEAD changes. Preserve exact revision evidence, content/base/branch invalidation, and strict standalone and PR assessment checks.
 - Preserve final spec-review coverage and require actual reviewer discovery before test self-review; reject slice stages that reverse their own recommended sequence.
 - Automatically attempt cost estimation after feedback and transcript collection, with a ten-second limit and nonblocking failure warnings; reuse saved results and retain existing locks and delivery cutoffs.
