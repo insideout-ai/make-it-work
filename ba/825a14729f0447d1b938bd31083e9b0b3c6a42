@@ -1,0 +1,30 @@
+skills/write-the-tests/SKILL.md
+  s_bb3aa640db6492::t_234b7a8f620945 70-74
+  s_bb3aa640db6492::t_6857347b601f13 69,75-78
+docs/deterministic-artifacts.md
+  s_bb3aa640db6492::t_9155974d7694d6 72
+evals/slice-the-epic/well-specified-epic-autopilot/graders/dependency-map-and-flow.md
+  s_bb3aa640db6492::t_b25482de6a6468 8-9
+scripts/slices.mjs
+  s_bb3aa640db6492::t_f5528e4dd95153 85-86,124-127,137
+scripts/slices.test.mjs
+  s_bb3aa640db6492::t_41b9b78081ca19 125-145
+skills/slice-the-epic/SKILL.md
+  s_bb3aa640db6492::t_2ee0e209aad05a 129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ba825a14729f0447d1b938bd31083e9b0b3c6a42",
+  "prompts": {},
+  "sessions": {
+    "s_bb3aa640db6492": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23d20-42a1-7300-bc2b-280a2dcd35ce",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
