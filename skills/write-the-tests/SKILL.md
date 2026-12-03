@@ -66,6 +66,16 @@ for tests, including its fresh-reviewer discovery and disclosed author self-revi
 fallback. Save/link the record and refresh affected preparation after corrections.
 Tool unavailability, not budget or convenience, permits that fallback.
 
+In standalone mode, this session coordinates its own fresh reviewer after authoring.
+Check the actual exposed tools and supported discovery: native `Task` and
+`ListAgents` count alongside `Agent`. A missing alias does not establish that
+reviewers are unavailable. Use the supported tool's actual schema to dispatch a
+neutral reviewer or discover agent types; preserve any actual denial and honor it
+under the shared fallback rules. A preparation `ready` result proves technical preparation
+only; it does not complete this review. If budget or turns prevent the required
+review, return a blocked handback with the candidate paths and remaining review,
+rather than substituting author self-review or claiming successful completion.
+
 For Implement manual-only plans, the coordinator reviews planned observations
 through the integration guide without an authoring worker. Preserve exempt/unverified
 status. Structural preparation success alone never resolves quality blockers.
