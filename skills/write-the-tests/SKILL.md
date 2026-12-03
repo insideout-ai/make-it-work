@@ -50,7 +50,11 @@ assertions, fixtures and mocks with the spec and plan before recording review.
 Writing a heredoc, hashing a file or remembering its draft is not inspection;
 do not claim a file was reopened without actually reading it. If no reviewer tool
 or supported discovery path is exposed, disclose that tool limitation for author
-self-review; budget or convenience is not tool unavailability. Refresh affected
+self-review. Inspect the actual native tool inventory: `Task` is a delegation
+tool and `ListAgents` is a supported discovery path, just as `Agent` is. When
+exposed, use the neutral reviewer or check discovery before choosing fallback;
+"no reviewer was invoked" is not evidence of unavailability. Budget or convenience
+is not tool unavailability. Refresh affected
 preparation evidence after local
 corrections. The worker returns the review-record path and disposition to its
 coordinator; it does not emit TESTS_PREPARED or write workflow activity itself.

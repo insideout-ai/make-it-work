@@ -378,6 +378,13 @@ this same procedure with current inputs. Complete context updates before review
 so known relevant facts are available. Unresolved review blockers replace the
 normal successful completion with the existing blocked/question route.
 
+Before dispatch, actually reopen the saved spec and record every authoritative
+input path with its SHA-256, including ticket, inspected source and decision logs
+used to establish requirements. After CLEAN, leave the reviewed spec unchanged.
+Applying even a wording advisory changes the candidate: use the remaining
+confirmation review and refresh its fingerprints before claiming completion.
+If that review cannot finish, report incomplete rather than successful refinement.
+
 For a new product question found by review, return through the applicable Phase 5
 answer path and its existing mode policy; a reviewer finding is not an answer.
 Record any permitted Autopilot resolution in both decision logs with its actual

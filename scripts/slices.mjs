@@ -74,6 +74,7 @@ export function sliceGraph(input) {
   if (staged.length !== ids.length || new Set(staged).size !== ids.length || ids.some((id) => !staged.includes(id))) fail('Implementation stages must include each slice exactly once.');
   const stage = Object.fromEntries(stages.flatMap((members, i) => members.map((id) => [id, i + 1])));
   if (edges.some((edge) => edge.kind === 'hard' && stage[edge.from] >= stage[edge.to])) fail('A hard prerequisite must be in an earlier stage.');
+  if (edges.some((edge) => edge.kind === 'recommended' && stage[edge.from] > stage[edge.to])) fail('Recommended stages contradict a preferred predecessor; supply consistent stages or revise the recommendation. Feasible parallel waves remain based on hard prerequisites only.');
   const closure = new Set();
   function add(id) {
     if (!ids.includes(id)) fail(`Unknown MVP slice: ${id}`);
