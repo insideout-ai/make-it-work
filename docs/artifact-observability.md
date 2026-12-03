@@ -160,6 +160,24 @@ so it cannot leave a permanent spinner. Historic runs are not backfilled
 automatically. The same helper supports eligible retry-limit stops while keeping
 their stopped presentation.
 
+New estimates also include a **Phase / Estimated cost / % of total** table in
+**Cost details**. Rows follow the dashboard's phase groups: repeated visits are
+combined, approval stages stay with their preceding phase, and final sync,
+final approval and captured feedback work appear under **Finalizing**. Main-agent
+requests use recorded timestamps; verified child agents and nested agents belong
+to the phase that launched them, even if they finish later. Startup usage before
+the first reliable phase timestamp and conflicting attribution appear under
+**Unattributed**. Only phases with priced requests appear; omission does not mean
+free usage. Amounts use four decimal places, percentages use one, and rounding
+can cause displayed totals to differ slightly. A zero total shows no percentage.
+
+The optional versioned `phaseBreakdown` in the existing version-1 cost record
+stores ordered rows of phase key, label, USD and request count. Its amounts and
+request counts must reconcile with the estimate; invalid phase details are
+ignored without discarding a valid total. Older saved records retain their
+existing display and are not recalculated to add a breakdown. Phase attribution
+does not extend transcript coverage or measure active processing time.
+
 Calculation uses per-request input/output/cache token counts, deduplicated by
 message ID, and verified child-agent relationships. It excludes usage before the
 invocation boundary (or saved run start when the invocation is missing), after

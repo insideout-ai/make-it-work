@@ -6,7 +6,7 @@ import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { calculateImplementationCost, computeCost, readImplementationCost } from './implementation-cost.mjs';
-import { parseState, generateDashboard, renderStatus } from './render-status.mjs';
+import { parseState, generateDashboard, renderStatus, costPhaseIntervals } from './render-status.mjs';
 import { feedbackStateHash } from './feedback-handoff.mjs';
 import { finalizeFeedback, readFeedbackFinalization } from './feedback-finalization.mjs';
 import { recordFeedbackArchive } from './feedback-progress.mjs';
@@ -145,6 +145,7 @@ test('real ZIP/worker path saves once, records audit, and preserves workflow fie
   const receipt = await readFeedbackFinalization(f.statePath, f.binding);
   const result = await calculateImplementationCost(f.statePath, { enabled: true, compute: offlineCompute });
   assert.equal(result.status, 'partial'); assert.ok(Math.abs(result.usd - 0.0045) < 1e-10); assert.ok(result.archiveSha256);
+  assert.deepEqual(result.phaseBreakdown.rows, [{ phase: 'close-the-gaps', label: 'Refinement', usd: result.usd, requests: 1 }]);
   const after = parseState(await readFile(f.statePath, 'utf8'), f.statePath);
   assert.deepEqual(after.fields, before.fields); assert.equal(feedbackStateHash(after.fields, after.audit), f.binding.stateHash);
   assert.equal(after.audit.filter(r => r.note?.id.startsWith('cost-start:')).length, 1);
@@ -161,6 +162,66 @@ test('real ZIP/worker path saves once, records audit, and preserves workflow fie
   assert.match(artifacts, /id="cost-details"/);
   assert.match(artifacts, /claude-sonnet-4-6/);
   assert.match(artifacts, /Coverage ends at transcript collection/);
+  assert.match(artifacts, /Estimated cost by workflow phase/);
+  assert.match(artifacts, /Refinement<\/th><td>~\$0.0045<\/td><td>100.0%/);
+});
+
+test('phase projection follows approvals, fix execution, repeated rounds and Finalizing', async t => {
+  const { state } = await fixture(t);
+  const phases = ['context-check', 'close-the-gaps', 'spec-approval', 'plan', 'plan-approval',
+    'write-tests', 'execute', 'review', 'fix-plan', 'write-tests', 'execute', 'review', 'final-sync', 'final-approval', 'complete'];
+  const project = (phases, fields = {}) => costPhaseIntervals({ ...state, fields: { ...state.fields, ...fields },
+    audit: phases.map((to, index) => ({ number: index + 1, epoch: index * 1000, from: phases[index - 1] ?? 'start', to, outcome: 'Transition' })) });
+  const modern = project(phases, { test_writing_version: '1', final_package_version: '1' });
+  assert.deepEqual(modern.map(row => row.phase), ['context-check', 'close-the-gaps', 'plan', 'write-tests', 'execute',
+    'review', 'fix-plan', 'write-tests', 'execute', 'review', 'finalizing']);
+  assert.equal(modern.find(row => row.phase === 'finalizing').label, 'Finalizing');
+  assert.deepEqual(project(['plan', 'execute', 'review', 'fix-plan', 'execute', 'review']).map(row => row.phase),
+    ['plan', 'execute', 'review', 'fix-plan', 'review']);
+  assert.deepEqual(project(['context-check', 'close-the-gaps', 'lightweight', 'review', 'lightweight', 'review', 'final-sync', 'complete'],
+    { adaptive_version: '1', mode: 'lightweight' }).map(row => row.label),
+    ['Context Check', 'Refinement', 'Implement (Lightweight)', 'Review', 'Fix (Lightweight)', 'Review', 'Finalizing']);
+  assert.deepEqual(project(['lightweight', 'review', 'plan', 'execute'], { adaptive_version: '1', mode: 'tdd', escalations: '1' })
+    .map(row => row.phase), ['lightweight', 'review', 'plan', 'execute']);
+});
+
+test('legacy phase timestamps grant attribution only from the first reliable audit row', async t => {
+  const { state } = await fixture(t);
+  state.realRowsFrom = 3;
+  state.audit[2] = { ...state.audit[2], to: 'spec-approval' };
+  const intervals = costPhaseIntervals(state);
+  assert.equal(intervals[0].at, state.audit[2].epoch);
+  assert.equal(intervals[0].phase, 'close-the-gaps');
+  state.realRowsFrom = state.audit.length + 1;
+  assert.deepEqual(costPhaseIntervals(state), []);
+});
+
+test('invalid optional phase details preserve saved totals; legacy records are reused without backfill', async t => {
+  const f = await fixture(t);
+  const result = await calculateImplementationCost(f.statePath, { enabled: true, compute: offlineCompute });
+  const file = path.join(f.dir, 'implementation-cost.json');
+  result.phaseBreakdown.rows[0].usd += 10;
+  await writeFile(file, JSON.stringify(result));
+  const read = await readImplementationCost(f.statePath, f.state);
+  assert.equal(read.usd, result.usd); assert.equal(read.phaseBreakdown, undefined);
+  const html = await readFile(await generateDashboard(f.statePath), 'utf8');
+  assert.match(html, /Estimated ~\$0.00 \(partial\)/);
+  assert.doesNotMatch(html, /Estimated cost by workflow phase/);
+  delete result.phaseBreakdown;
+  await writeFile(file, JSON.stringify(result));
+  assert.deepEqual(await calculateImplementationCost(f.statePath, { enabled: true, compute: () => { throw new Error('Must not backfill'); } }), result);
+});
+
+test('phase table escapes labels, formats small amounts, and avoids zero-total percentages', async t => {
+  const { state } = await fixture(t);
+  const cost = { status: 'partial', usd: 0.000001, pricedRequests: 1,
+    phaseBreakdown: { version: 1, rows: [{ phase: 'review', label: '<script>Review</script>', usd: 0.000001, requests: 1 }] } };
+  const render = () => renderStatus({ state, template: '{{COST_DETAILS}}', logoBase64: '', cost });
+  assert.match(render(), /&lt;script&gt;Review&lt;\/script&gt;<\/th><td>~\$0.0000<\/td><td>100.0%/);
+  assert.doesNotMatch(render(), /<script>Review/);
+  cost.usd = 0; cost.phaseBreakdown.rows[0].usd = 0;
+  assert.match(render(), /<td>—<\/td>/);
+  assert.doesNotMatch(render(), /NaN|Infinity|<td>0.0%/);
 });
 
 test('missing archive, calculator failure and timeout settle without changing completion or feedback', async t => {

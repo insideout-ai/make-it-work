@@ -3,6 +3,7 @@ import { autonomyLabel } from '../../../scripts/lib/autonomy-labels.mjs';
 import { feedbackArchiveName } from '../../../scripts/lib/feedback-archive-name.mjs';
 import { readUsage } from '../../../scripts/usage.mjs';
 import { readImplementationCost } from './implementation-cost-core.mjs';
+import { readPhaseBreakdown } from '../../../scripts/lib/cost-phases.mjs';
 import { artifactReference } from '../../../scripts/lib/artifact-path.mjs';
 import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 import { assessmentPhase, checkpointAssessment } from './assessment-audit.mjs';
@@ -495,6 +496,23 @@ export function groupFinalization(timeline) {
     if (slot === timeline.activeSlot) activeSlot = group;
   }
   return { slots, activeSlot };
+}
+
+// Use the same projection as the visible timeline, including hidden approval
+// boundaries and legacy fix execution. Only real timestamps grant attribution.
+export function costPhaseIntervals(state) {
+  const { slots } = groupFinalization(buildTimeline(state));
+  const activations = new Map(slots.filter(slot => slot.activationRow).map(slot => [slot.activationRow.number, slot]));
+  const intervals = [];
+  let active = null;
+  for (const row of state.audit) {
+    active = activations.get(row.number) ?? active;
+    if (!active || row.number < state.realRowsFrom || !Number.isFinite(row.epoch)) continue;
+    const phase = active.finalizing ? 'finalizing' : active.lightweightFix ? 'lightweight-fix' : active.phase;
+    if (intervals.at(-1)?.phase !== phase) intervals.push({ at: row.epoch, phase,
+      label: active.finalizing ? 'Finalizing' : slotInfo(active, state).label });
+  }
+  return intervals;
 }
 
 export function formatDuration(milliseconds) {
@@ -1042,7 +1060,9 @@ function renderCostDetails(cost) {
     cost.pricing ? `Pricing: ${cost.pricing.origin}; verified ${cost.pricing.verifiedAt}; ${cost.pricing.source}` : null,
     cost.pricing?.fallbackReason, ...(cost.limitations ?? [])].filter(Boolean);
   const models = Object.entries(cost.models ?? {}).map(([model, row]) => `<li>${escapeHtml(model)}: ~$${row.usd.toFixed(4)}; ${row.requests} request(s); ${Object.entries(row.tokens).map(([kind, n]) => `${escapeHtml(kind)}: ${escapeHtml(n)}`).join(', ')} tokens. Rates per million: ${Object.entries(row.rates).map(([kind, rate]) => `${escapeHtml(kind)} $${escapeHtml(rate)}`).join(', ')}.</li>`).join('');
-  return `<details id="cost-details" class="cost-details"><summary>Cost details</summary><p>Pricing and coverage for the estimated API-equivalent cost.</p><ul>${details.map(value => `<li>${escapeHtml(value)}</li>`).join('')}${models}</ul><p><a href="implementation-cost.json">Saved cost record</a></p></details>`;
+  const breakdown = readPhaseBreakdown(cost);
+  const phases = breakdown ? `<table><caption>Estimated cost by workflow phase</caption><thead><tr><th scope="col">Phase</th><th scope="col">Estimated cost</th><th scope="col">% of total</th></tr></thead><tbody>${breakdown.rows.map(row => `<tr><th scope="row">${escapeHtml(row.label)}</th><td>~$${row.usd.toFixed(4)}</td><td>${cost.usd > 0 ? `${(row.usd / cost.usd * 100).toFixed(1)}%` : '—'}</td></tr>`).join('')}</tbody></table><p>Requests use recorded phase timestamps; child agents and nested agents use their launching phase. Repeated phases are combined. Ambiguous usage is Unattributed. Omitted phases have no priced requests in this snapshot, which does not imply free usage. Values are rounded and may not add up exactly; coverage remains partial.</p>` : '';
+  return `<details id="cost-details" class="cost-details"><summary>Cost details</summary><p>Pricing and coverage for the estimated API-equivalent cost.</p>${phases}<ul>${details.map(value => `<li>${escapeHtml(value)}</li>`).join('')}${models}</ul><p><a href="implementation-cost.json">Saved cost record</a></p></details>`;
 }
 
 function renderRepositoryLocations(state, scope) {

@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Break down new implementation cost estimates by dashboard phase, including repeated rounds, launching-phase agent costs and an Unattributed bucket; preserve existing totals and older saved records.
 - Support Draft / Ready for review choices in optional delivery, including an Adjust PR readiness question, approval-bound previews and verified GitHub/Bitbucket creation. Preserve existing PR readiness and historical delivery plans.
 
 ### Fixed

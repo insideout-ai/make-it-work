@@ -18,7 +18,7 @@ try {
   const report = archive.manifest.entries.find(e => e.role === 'report');
   const body = archive.files.get(report?.name)?.toString('utf8') ?? '';
   if (!body.includes(`<!-- run:${workerData.runId} -->`) || !body.includes(`<!-- feedback-state:${workerData.stateHash} -->`)) throw new Error('Archive belongs to a different workflow boundary');
-  parentPort.postMessage({ ...estimateArchive(archive, { runId: workerData.runId, ticket: workerData.ticket, pricing: workerData.pricing ?? await loadPricing() }),
+  parentPort.postMessage({ ...estimateArchive(archive, { runId: workerData.runId, ticket: workerData.ticket, phaseIntervals: workerData.phaseIntervals, pricing: workerData.pricing ?? await loadPricing() }),
     archiveSha256: createHash('sha256').update(bytes).digest('hex') });
 } catch {
   parentPort.postMessage({ status: 'unavailable', usd: null, reason: 'The current transcript archive could not be read, validated or priced.' });
