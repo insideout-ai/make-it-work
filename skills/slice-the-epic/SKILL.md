@@ -24,6 +24,7 @@ Turn an oversized requirement into a small, ordered backlog of independently dem
 When invoked with `--autopilot`, resolve necessary clarification without calling `AskUserQuestion` or waiting for an answer. Deliver the work in this order:
 
 1. Review architecture and design as described below, then present 2–3 approaches, each with its fit, tradeoff and 2–3 example slice titles. End that message with “I'll use [recommended approach] automatically.” If the user already chose an approach, state that choice instead. Send this message before running any artifact helper or writing backlog input.
+   This must be a separate assistant chat message. Approach options inside Bash/JSON input, helper output or a saved decision log do not deliver the preview to the user. Verify that the message was sent before generating the backlog.
 2. Generate and save the overview and slice files, then write the decision log.
 3. Send the completion response with the writer's unchanged `chat_summary` and a link to the overview.
 

@@ -352,6 +352,8 @@ Before handing off, use these checks in the integrated review below:
 
 Follow [bounded artifact quality review](../../docs/artifact-quality-review.md) for the plan before completion/approval. Use a fresh read-only reviewer, with the documented self-review fallback, one correction round and one confirmation review. Retain existing validation and authorization. Return unresolved blockers through the existing routes; do not emit a successful plan handoff.
 
+Reopen the saved plan and authoritative inputs before review; computing their hashes alone is not inspection. A small remaining budget does not make an exposed `Agent` or `Task` tool unavailable. If the required fresh review cannot be completed within the available budget, save the candidate as review-incomplete and stop without claiming CLEAN or emitting a completed handoff.
+
 ---
 
 ## Step 5.6 — Context update
