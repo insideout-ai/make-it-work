@@ -195,7 +195,10 @@ export async function gradeHeadlessLocal(grader, context) {
       const text = await readEvidence({ source: 'file', path: grader.path }, context);
       const entries = text.split(/\r?\n/).filter(line => line.trim()).map(line => normalizeEntry(JSON.parse(line), grader.skill));
       if (grader.choice_policy === 'recommended-or-assumption') {
-        const matching = entries.filter(entry => entry.phase === grader.phase);
+        // Testing scope can be recorded during the same phase, but is not a
+        // planning approach question or assumption owned by this assertion.
+        const matching = entries.filter(entry => entry.phase === grader.phase &&
+          !(entry.site === 'testing-scope' && entry.kind === 'checkpoint'));
         if (!matching.length) throw new Error('Expected a saved planning resolution for the requested phase.');
         const sites = new Set();
         for (const entry of matching) {

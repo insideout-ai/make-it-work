@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: { source: file, path: "make-it-work/*epic-details.md" }
+focus: { source: files, path: "make-it-work/*epic-details*.md" }
 weight: 5
 ---
 

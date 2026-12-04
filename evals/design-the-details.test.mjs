@@ -16,7 +16,7 @@ test('detailed-design smoke fixture supplies browser evidence and preserves an i
   assert.equal(await readFile(path.join(root, 'src/map.mjs'), 'utf8'), await readFile(path.join(root, '.eval-map.mjs'), 'utf8'));
 });
 
-test('detailed-design grader selects the main design when supporting documents share its prefix', async t => {
+test('detailed-design grader includes the main design and its supporting documents', async t => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'miw-detail-grader-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const artifacts = path.join(root, 'make-it-work'), graderDir = path.join(root, 'graders');
@@ -32,8 +32,11 @@ test('detailed-design grader selects the main design when supporting documents s
       judge: async prompt => {
         calls++;
         assert.ok(prompt.includes('MAIN DESIGN EVIDENCE'));
-        assert.ok(!prompt.includes('SUPPORTING ONLY'));
-        return { stdout: JSON.stringify({ total_cost_usd: 0.001, structured_output: { verdict: 'PASS', reason: 'Main design selected' } }) };
+        assert.ok(prompt.includes('SUPPORTING ONLY'));
+        for (const name of ['epic-details.md', 'epic-details-map-vocabulary.md', 'epic-details-print-components.md']) {
+          assert.ok(prompt.includes(`FILE: make-it-work/${prefix}${name}`), name);
+        }
+        return { stdout: JSON.stringify({ total_cost_usd: 0.001, structured_output: { verdict: 'PASS', reason: 'Full design set selected' } }) };
       } });
     assert.equal(result.passed, true, JSON.stringify(result.verdicts));
     assert.equal(calls, 2);
