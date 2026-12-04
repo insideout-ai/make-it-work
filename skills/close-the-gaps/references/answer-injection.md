@@ -4,6 +4,11 @@ Read this guide only at the loading point in [the skill entrypoint](../SKILL.md)
 
 ### Phase 5C — Offline Injection
 
+Restore any `### Requirement Sources` block with its consumed requirements,
+provenance, explicit resolutions and outstanding conflicts under
+[the source contract](../../../docs/requirement-sources.md). Do not drop these
+inputs when restoring the original ticket or relabel them as new Autopilot answers.
+
 First read [the question-helper contract](../../../docs/deterministic-artifacts.md#refinement-questions) and run its required parser. Its active/conflict/N/A results replace manual checkbox counting and conditional propagation below; preserve the documented Slack provenance and semantic code-drift checks.
 
 **0. Check for ticket drift (tracker-sourced tickets only).** If `## Session Context → Source` names a tracker and issue ID, and that tracker's MCP integration is available in this session, fetch the current ticket read-only and compare it to the embedded `### Original Ticket` content.
@@ -21,6 +26,11 @@ metadata separately from local resolution: marking the questions file Answered
 does not mean the PM replied or the Slack thread was closed. Carry that
 distinction into Phase 6's Product follow-up note. Resume is read-only with
 respect to Slack; do not send a resolution FYI or close the thread automatically.
+
+Before resolving drift, distinguish a recorded human requirement/answer from an
+assistant default. Do not automatically replace the former with a recommendation;
+Autopilot stops for explicit resolution. Unknown authorship is not authorization
+to overwrite an answer. Continue ordinary authorized default handling otherwise.
 
 Resolve questions in two passes, since a conditional question can only be evaluated once its gating answer is known:
 

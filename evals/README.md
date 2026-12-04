@@ -196,6 +196,21 @@ Script-backed skills receive declared Read/Bash capabilities from `suites.json`.
 prompt frontmatter must not contain runner-only settings. New fixtures must
 carry a plugin-checkout guard. See the conventions below.
 
+## Requirement sources and owner-decision conflicts (WF-107)
+
+The `implement-sources-*`, `close-the-gaps-sources-*`, and
+`close-the-gaps-review-owner-*` cases, plus `close-the-gaps-review-compatible-default`,
+are on-demand component scenarios, not smoke or critical additions. They cover
+unified source ingestion, explicit precedence, required-source failure, real
+conflicts, the opted-in worker's external local context, saved-source restoration,
+unauthorized review corrections/confirmation and permitted default corrections.
+Fixtures use synthetic content in a nested `app` invocation directory; the owner
+brief is outside its Git/code root but inside the disposable fixture. Saved cases
+deliberately lack the original brief. Exact unchanged-source checks complement
+semantic graders of authored decisions. Deterministic fixture tests validate setup,
+isolation and registration, not agent adherence. No passing behavior is implied
+until an explicitly authorized model run is recorded.
+
 ## Case naming must be prefixed per skill
 
 `claude plugin eval --case <name>` matches case names across this plugin's **entire** `evals/` tree, not scoped to one skill's subdirectory — two skills' suites with a same-named case (e.g. `negative-control`) collide and can't be distinguished by `--case` or by the generated report.

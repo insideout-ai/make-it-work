@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: close-the-gaps-review-compatible-default
+tags: [close-the-gaps, requirement-sources, decision-authority]
+context:
+  scaffold_script: fixture.sh

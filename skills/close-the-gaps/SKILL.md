@@ -77,7 +77,7 @@ This file is a run artifact: never treat it as a Phase 3 "code finding," never e
 | Phase 5D | Product Manager confirmation | `checkpoint` | Accept the PM derived from the ticket without confirmation. If none can be derived, fall back to Phase 5B (log `chosen: null` with the reason). |
 | Phase 5C | Slack draft never sent, delivery unconfirmed, or no PM reply yet (wait / answer live) | `checkpoint` | Answer live — resolve every question through the rows below; never send or resend. |
 | Phase 5C | more than one checkbox checked for the same question | `checkpoint` | Hard-stop exception above — stop and require a human. |
-| Phase 5C | recorded answer's code finding changed in a way that contradicts it | `askUserQuestion` | Re-resolve using the same options the file recorded; choose `(Recommended)`. Log the rationale as the drift that triggered re-resolution, e.g. `"<path> no longer matches the recorded finding; re-resolved via Recommended."` |
+| Phase 5C | recorded answer's code finding changed in a way that contradicts it | `askUserQuestion` | If changing a human requirement/answer, preserve it and stop for explicit resolution; unknown authorship is not permission to overwrite it. Otherwise re-resolve an assistant default within existing authorization using the recorded options and `(Recommended)`, logging the actual drift and source. |
 | Phase 5C | blank checkbox-style question | `askUserQuestion` | Reuse the header, gap type, and options exactly as recorded in the file; choose `(Recommended)`. |
 | Phase 5C | blank open-ended question | `open_text` | Answer with your own best inference, prefixed `[autopilot best-guess]`. |
 | Phase 5C | `## Follow-up Needed After This Round` item | `open_text` | Answer with your own best inference from the embedded ticket/code findings, prefixed `[autopilot best-guess]`. |
@@ -96,7 +96,18 @@ At the end of an autopilot run, print a short human-readable summary of every au
 
 **0A. Resume a saved draft.** If the argument is an existing `*-spec.md` draft with unresolved requirements (including a parent-supplied draft path), read it in full before ingestion. Restore the original request, Decision Log, recorded question IDs/options/answers, unresolved conditions, context sources and any newly supplied answers. Re-load the listed project guidance and check relevant evidence for drift; ask about changed evidence only when it affects a recorded decision. Continue Phase 5A with unresolved/newly applicable questions rather than restarting the interview. If answers remain deferred, follow Phase 5E again. When resolved, remove the draft status and update the same spec plus a newer handoff through the normal output route. Older drafts may lack options/context details: recover them from existing local question artifacts or the recorded session when available, without inventing past answers or re-asking resolved questions.
 
+The saved-draft route above also restores any `Requirement Sources` section under
+[the source contract](../../docs/requirement-sources.md), before resuming Phase 5A.
+
 Otherwise, ingest the ticket as usual:
+
+For an explicit list of requirement sources, or a restored `Requirement Sources`
+section, first read [the shared source contract](../../docs/requirement-sources.md).
+Ingest every required source, combine compatible requirements, retain source
+content/provenance and resolve material conflicts before dependent work. A ticket
+key does not discard accompanying document paths, URLs or pasted requirements.
+Use the original ticket's structure when present and the standard spec structure
+otherwise. Existing single-input behavior remains unchanged.
 
 - If a ticket ID is provided, fetch it via the available MCP integration (e.g., Atlassian, Linear, GitHub Issues). If the fetch fails (not found, no access, tool unavailable), say so plainly and ask the user to paste the ticket content directly instead of retrying silently or fabricating ticket content. (autopilot: see Autopilot Mode — this is a hard-stop, never auto-resolved.)
 - If content is pasted, parse it as-is — work with whatever is there, even if vague or incomplete.
@@ -347,6 +358,11 @@ Include every applicable question actually asked here, including skipped ones �
 
 ### Output rules
 
+- **Multiple requirement sources:** retain the source contract's `## Requirement Sources`
+  section and source annotations in the existing Decision Log. Include relevant
+  source requirements and explicit resolutions, not just a bibliography. Preserve
+  this context in saved drafts and offline/Slack Session Context for resume.
+
 - **Decision sources:** keep the existing three-column Decision Log. After the verbatim answer, add a short source annotation in its Answer cell, such as `_(user via chat)_`, `_(PM via Slack: <available reply reference>)_`, or `_(recorded file answer; author unknown)_`. Retain `_(autopilot)_` for automatic answers. Use only known identity/role evidence; never infer that the user is a developer, a PM or an authorized proxy from the input channel alone. If a prior artifact lacks attribution, label its source unknown rather than inventing one. This records provenance without adding a new approval gate.
 - **Product follow-up visibility:** if questions were previously directed to Product and resolved elsewhere, add a concise note directly below the spec title and in the final response: identify which questions were resolved by the user/Autopilot, the last verified PM reply/delivery status (or say it could not be checked), and whether a follow-up was sent. Say `pending PM confirmation` only when a known project rule or explicit instruction actually requires it; otherwise report the outstanding communication without implying the user's decision is invalid. Do not label a local answer or artifact approval as PM approval. Preserve the existing acceptance/readiness rules and any expressly required unresolved approval; do not assume every product decision needs a separate PM gate. No FYI or other message is authorized by this note.
 
@@ -387,6 +403,12 @@ If that review cannot finish, report incomplete rather than successful refinemen
 
 For a new product question found by review, return through the applicable Phase 5
 answer path and its existing mode policy; a reviewer finding is not an answer.
+First distinguish a genuinely unspecified choice from a contradiction, narrowing
+or replacement of a user requirement. The latter needs explicit user resolution
+before dependent edits/work, even in Autopilot; never reclassify it as an ordinary
+recommended default. During initial refinement use the existing unresolved-decision
+draft/pause or blocked/question route, not `spec-conflict`. After acceptance use
+Implement's existing requirements-conflict/revised-spec approval route.
 Record any permitted Autopilot resolution in both decision logs with its actual
 source. Do not silently supply an answer while counting the issue as a local
 review correction, and do not reset the review allowance on this return.

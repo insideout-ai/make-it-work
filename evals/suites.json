@@ -24,6 +24,16 @@
     "plan-integrated-neutral-review": ["fixture-plugins/feature-dev"]
   },
   "headless": [
+    "implement-sources-compatible",
+    "implement-sources-precedence",
+    "implement-sources-conflict",
+    "implement-sources-missing",
+    "implement-sources-worker",
+    "close-the-gaps-sources-saved",
+    "close-the-gaps-sources-draft",
+    "close-the-gaps-review-owner-conflict",
+    "close-the-gaps-review-owner-confirmation",
+    "close-the-gaps-review-compatible-default",
     "implement-compaction-question",
     "implement-spec-approval-tdd-review",
     "design-the-details-frontend-autopilot",
@@ -228,6 +238,16 @@
     "write-the-tests-regression-plan-conflict"
   ],
   "workingDirectories": {
+    "implement-sources-compatible": "app",
+    "implement-sources-precedence": "app",
+    "implement-sources-conflict": "app",
+    "implement-sources-missing": "app",
+    "implement-sources-worker": "app",
+    "close-the-gaps-sources-saved": "app",
+    "close-the-gaps-sources-draft": "app",
+    "close-the-gaps-review-owner-conflict": "app",
+    "close-the-gaps-review-owner-confirmation": "app",
+    "close-the-gaps-review-compatible-default": "app",
     "implement-repo-start-dependencies": "connector-app",
     "implement-repo-start-local": "connector-app"
   },

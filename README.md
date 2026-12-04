@@ -77,6 +77,14 @@ Then start with an epic or a ticket:
 /make-it-work:implement APP-123
 ```
 
+Implement also accepts a natural-language list of requirement sources for one
+scope: a ticket plus local document paths, supported URLs, and pasted instructions.
+For example, follow the invocation with `Requirements: APP-123, docs/brief.md` and
+any additional requirements. It combines them into one spec, retains source and
+decision provenance, and pauses for unresolved material conflicts even in
+Autopilot. Source order does not establish priority; state any intended
+supersession explicitly. See [requirement sources](docs/requirement-sources.md).
+
 If you know the repository, start `implement` there. Unsure which repository owns the ticket? From your multi-repo workspace, run `/make-it-work:find-the-repos APP-123` first and review its evidence-backed shortlist before starting refinement or implementation. Use an identified workspace boundary; sibling repositories alone do not establish ownership. See [workspace usage](#implement-across-repositories) for running `implement` across repositories.
 
 Choose the skill that matches your work; these are separate entry points. [Installation details](#install) cover existing marketplace installs and plugin reloads. [Usage](#usage) lists options, and [example workflows](#example-workflows) show how the skills fit together.

@@ -6,6 +6,13 @@ Each phase reads its stage skill (see Stage skills), passes the inputs that skil
 
 ### Close the gaps
 
+For explicitly supplied multiple requirement sources, follow
+[the source contract](../../../../docs/requirement-sources.md). Pass the full
+original request, resolved source list and retained decisions to inline refinement
+or its worker. Check the returned spec/draft retains the material source
+requirements before accepting it. A conflicting user requirement is not an
+Autopilot default merely because its implementation was proposed by the agent.
+
 **Opt-in worker exception:** when `refinement_worker_version: 1` is eligible under [refinement-worker.md](../refinement-worker.md), follow that parent dispatch/acceptance route instead of the inline call below. Keep all risk assessment, routing and publication steps here in the parent. Otherwise retain the inline route.
 
 Before dispatch, resolve **Choose refinement destination** from the saved state or explicit instruction; if missing, recover a recorded choice or ask now under Step-by-step/Interactive instead of silently assuming live questions. Follow `close-the-gaps` inline with the ticket, autonomy, exact state path, and — when redoing the phase — the user's redo notes. Under `autopilot`, append `--autopilot` to the stage invocation. A saved `slack-draft` destination appends `--slack`; `slack-send` appends `--slack-send`. Persisted explicit choices also apply under Autopilot; autonomy alone never authorizes sending. If this run already has a pending questions file from a prior delivery attempt, resume it through Phase 5C instead of exporting or sending again. A redo that would send a new message requires a new explicit send instruction.

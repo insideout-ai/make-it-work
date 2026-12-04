@@ -15,6 +15,10 @@ the plan cannot amend it. Read actual assertions for test review. Pass retained
 command facts and preparation evidence, including failures and unknown provenance.
 A count, mapping or passing suite alone does not establish acceptance coverage.
 
+For multiple supplied requirement sources, follow [the source contract](requirement-sources.md).
+Pass the relevant source references, retained requirement content and decisions,
+including the user requirement behind any derived implementation/default choice.
+
 Keep existing structural validators and preparation checks. Review semantic
 adequacy rather than duplicating their checks. Do not run extra suites, install
 tooling, broaden selectors or rerun commands just to populate a review record.
@@ -77,12 +81,28 @@ return a fresh handoff for explicit approval, including for an unchanged spec.
    The exposed tool inventory is valid availability evidence: if no agent tool or
    supported discovery path exists, disclose that fact; do not invent a probe or
    attempt a nonexistent tool. If discovery exists, check it before falling back.
-4. If no blockers remain, record CLEAN (advisories may remain) and return to the
+4. Before applying corrections, distinguish local implementation/default changes
+   from changes that narrow, contradict or replace a user requirement. The latter
+   require explicit user resolution before dependent edits/work, including in
+   Autopilot. Preserve the requirement and surface its source, conflicting evidence
+   and decision needed. An agent default implementing a user requirement cannot
+   authorize a change to that requirement. Use initial refinement's unresolved
+   draft/pause route before acceptance, or the existing requirements-conflict and
+   revised-spec approval route after acceptance; do not issue `spec-conflict` in
+   initial refinement. Ordinary authorized defaults and compatible corrections
+   retain their existing handling.
+   If no blockers remain, record CLEAN (advisories may remain) and return to the
    skill's normal completion. Otherwise correct all local blockers in one round,
    within existing edit authorization, and rerun affected existing validators or
    preparation checks. Refresh changed test evidence; do not rewrite observations.
 5. Obtain one confirmation review in fresh context, or the disclosed fallback.
    Inspect the current artifact and prior findings, including consequences of fixes.
+   Compare requirement changes with the previous candidate and source decisions:
+   were they preserved, or explicitly resolved by the user? "Owner to confirm
+   later", a future live-enable gate or general plan approval does not authorize
+   changing what to build. Unresolved material requirement decisions remain
+   blockers, not advisories or zero-TBD successful handoffs. Do not re-ask a
+   conflict already explicitly resolved by the user.
    Record CLEAN only if no blockers remain. At most two completed reviews are
    allowed per attempt. An interrupted/invalid review is unfinished, not CLEAN;
    retain it and use existing operational recovery rather than automatic retries.
@@ -102,7 +122,10 @@ an accepted artifact or bypass existing reapproval/refinement requirements.
 > with the criterion/rule, exact artifact/source location, evidence, consequence
 > and responsible artifact. Distinguish verified observations from assumptions
 > and unavailable checks. Review previous findings and corrected regions when
-> supplied. Do not edit, run additional checks, ask the user, publish, write the
+> supplied. During confirmation, check requirement changes against their source and explicit
+> authorization, not just whether edits landed. Identify unresolved owner choices
+> even when labelled defaults or confirmation-before-enabling advisories.
+> Do not edit, run additional checks, ask the user, publish, write the
 > record or modify workflow activity. Do not treat absent production implementation
 > or expected progression failures as defects. Return CLEAN or BLOCKED and any
 > inspection limitations. CLEAN concerns artifact quality, not implementation

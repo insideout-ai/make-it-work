@@ -8,10 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Accept natural-language lists of requirement sources in Implement, retaining
+  source requirements and decision provenance through refinement and resume.
+
 - Break down new implementation cost estimates by dashboard phase, including repeated rounds, launching-phase agent costs and an Unattributed bucket; preserve existing totals and older saved records.
 - Support Draft / Ready for review choices in optional delivery, including an Adjust PR readiness question, approval-bound previews and verified GitHub/Bitbucket creation. Preserve existing PR readiness and historical delivery plans.
 
 ### Fixed
+
+- Pause review corrections that change user requirements until explicitly resolved,
+  including Autopilot; confirmation review checks authorization, not only landed edits.
 
 - Have the Implement coordinator dispatch independent test review after candidate authoring, preserving review limits and resume history; fingerprint current review inputs with a portable Node command before acceptance.
 

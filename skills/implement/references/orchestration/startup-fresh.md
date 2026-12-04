@@ -89,6 +89,20 @@ instructions instead of entering Context check.
 
 Or paste the ticket content directly into the chat after invoking.
 
+You may also supply one implementation request with a natural-language list of
+requirement sources, for example:
+
+```text
+/make-it-work:implement APP-123 --autopilot
+Requirements: APP-123, docs/rescue-brief.md, https://example.test/design
+Additional requirement: preserve the existing duplicate check.
+```
+
+For multiple sources, read [the requirement-source contract](../../../../docs/requirement-sources.md).
+Preserve the full request and resolve local source references from the invocation
+directory before worktree changes. Carry all sources into refinement, not only
+the ticket key. The list describes one scope; it does not start unrelated tickets.
+
 - **`--autopilot`** — strip this flag before resolving the ticket or spec path. It selects Autopilot without the initial autonomy question. This flag alone leaves ticket updates off; an explicit scoped instruction or the same run's saved consent can authorize publication. Both Autopilot menu choices use the same execution policy: no `AskUserQuestion` calls during implementation, and `--autopilot` forwarded to every dispatched stage. Requirements-conflict resolution and revised-spec approval are mandatory human exceptions during implementation. After a package-enabled run is Complete, the optional delivery offer is another exception: it always asks, but never delays or changes the completed result. It never commits, pushes, opens a PR, invokes `go-deep`, or guesses through a missing/contradictory required fact; those cases checkpoint a `Stopped` state with an actionable reason. Testing readiness uses existing automation without generating strategy metadata when no strategy exists; absent tooling then defaults to recorded manual verification. Repos with an existing strategy retain their setup flow.
 - **`--mode lightweight|tdd`** — strip this flag the same way. It forces that run mode for a new run (`mode_source: user`); risk is still assessed and recorded, and escalation still applies (see Risk assessment). Record it as a flag decision in the first Audit-log row. An explicit chat request for a mode has the same effect. An older run without `adaptive_version` ignores it.
 - **`--refinement-worker`** — explicit opt-in for a new local, single-repository Autopilot run only. Pass `refinement_worker: true` to controller initialization and record the flag in its first audit row. Read [the worker contract](../refinement-worker.md) for eligible initial refinement. No flag means inline; never infer it, add it on Resume, or enable it for Slack, workspace or Step-by-step runs. Preserve explicit research/delivery instructions; unsupported refinement routes stay inline after runtime reconciliation.
