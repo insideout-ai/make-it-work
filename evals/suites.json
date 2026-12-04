@@ -23,6 +23,7 @@
     "plan-integrated-neutral-review": ["fixture-plugins/feature-dev"]
   },
   "headless": [
+    "implement-spec-approval-tdd-review",
     "architect-the-epic-document-answer-reuse",
     "drive-the-epic-spike-answer-reslice",
     "slice-the-epic-standalone-spikes-no-offer",

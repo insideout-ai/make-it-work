@@ -27,7 +27,12 @@ their existing ownership. Under Implement, only the
 coordinator owns state, pending inputs, activity and dashboard changes. A nested
 worker returns review evidence to that coordinator; it never writes activity.
 The coordinator narrates/checkpoints the review dispatch (or the containing test
-worker's dispatch) and retains that description while waiting.
+worker's dispatch), waits for checkpoint success in a separate tool call before
+dispatch and retains that description while waiting. A blocking user input must
+be resolved through the controller first. For a Lightweight-to-TDD choice at Spec
+approval, follow Implement's `switch-to-tdd` continuation back into active
+refinement; the old approval is not left pending during review. After CLEAN,
+return a fresh handoff for explicit approval, including for an unchanged spec.
 
 ## Review and one correction round
 

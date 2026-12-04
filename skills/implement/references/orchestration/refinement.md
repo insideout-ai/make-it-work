@@ -32,12 +32,20 @@ A mode the user forced (`--mode` or an explicit chat request) wins: set it with 
 
 **TDD spec quality:** after selecting TDD and before accepting/routing the completed
 refinement handoff or publishing, invoke refinement's [integrated spec review](../../../close-the-gaps/SKILL.md#integrated-spec-review)
-with the current draft and relevant context. Keep phase ownership in refinement;
-this is not a controller event. If corrections change risk-relevant scope, reassess
+with the current draft and relevant context. Keep phase ownership in refinement.
+If corrections change risk-relevant scope, reassess
 risk. Replace an outdated draft handoff with the current result before routing.
-Lightweight skips this review. If a Step-by-step mode override selects TDD at Spec
-approval, perform the review before advancing/publishing and present corrections
-for acceptance. For reused specs or later Lightweight-to-TDD escalation, run it
+Lightweight skips this review. At Spec approval, resolve **Switch to TDD and review**
+through the saved `switch-to-tdd` choice. The controller consumes the old approval,
+records the user-selected mode and returns to active `close-the-gaps` with a
+`spec-quality-review` next action. Review the saved candidate, preserving existing
+review records and attempt limits; do not restart refinement from the ticket.
+Narrate and await a successful activity checkpoint in a separate tool call before
+dispatching the reviewer. A pending or failed checkpoint prevents dispatch.
+Resolve new product questions through the normal saved pending-input lifecycle.
+After CLEAN, return a fresh gaps handoff for explicit Spec approval, even if the
+spec is unchanged or autonomy changed during review. Do not publish or plan before
+that approval. For reused specs or later Lightweight-to-TDD escalation, run it
 before TDD planning unless a retained record covers unchanged relevant inputs.
 Accepted-spec changes follow existing spec-conflict/reapproval rules.
 
@@ -61,7 +69,18 @@ entry check for Lightweight-to-TDD escalation, without re-asking a saved choice.
 
 ### Spec approval (Step-by-step; every mode after a requirements conflict)
 
-Show the spec path and, in an adaptive run, the assessed risk, mode, and rationale. Ask: **Approve** / **Approve with <the other mode>** (adaptive runs only) / **Redo this phase** (with notes) / **Stop**. The user may edit the spec file before approving; record `spec_hash` at the moment of approval. **Approve with <the other mode>** switches `mode` with `mode_source: user` and notes it in `risk_rationale`; the transition row records the choice.
+Show the spec path and, in an adaptive run, the assessed risk, mode, and rationale.
+Present the exact question, labels and descriptions from the controller's saved
+pending request; do not add options to the displayed question. Its choices are
+**Approve** / **Switch to TDD and review** (Lightweight) or **Approve with Lightweight**
+(TDD) / **Request changes** (with notes) / **Stop**. Non-adaptive runs have no mode
+choice. Resolve the actual saved choice with `resolve-input`; do not issue a
+separate `mode` event while approval is pending. Switching to TDD is not approval:
+follow the review route above. **Approve with Lightweight** records the user mode
+and accepts the spec atomically under the existing downgrade restrictions.
+The user may edit the spec before approval; invalidate affected review coverage,
+complete the required review again within its existing allowance and refresh the
+request before acceptance. Record the current `spec_hash` at approval.
 
-On either approval, publish that exact accepted version if authorized, before advancing — to `lightweight` or `plan` by `mode` (an older run: Plan). A publication error leaves the artifact local and does not invalidate spec approval.
+On actual approval, publish that exact accepted version if authorized, before advancing — to `lightweight` or `plan` by `mode` (an older run: Plan). A publication error leaves the artifact local and does not invalidate spec approval.
 

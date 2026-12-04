@@ -17,6 +17,17 @@ import { runtimeObjects } from './runtime-output.mjs';
 import { readStartupConfirmation, saveStartupConfirmation, isConfirmationBoundary, hasDashboardLink as hasLink } from './startup-confirmation.mjs';
 import { bindRevalidationStart, recoverRevalidationEvents } from './revalidation-runtime.mjs';
 
+function refinementDispatchHold(input, state) {
+  if (!['Agent', 'Task'].includes(input.tool_name) || !['close-the-gaps', 'spec-approval'].includes(state.fields.phase)) return null;
+  if (state.fields.status !== 'In Progress' || state.pendingInputs.some(record => record.blocking)) {
+    return 'Refinement dispatch requires an active run without a blocking input. Resolve the saved question or approval through the controller first; do not dispatch while the dashboard is waiting for the user.';
+  }
+  if (!state.fields.current_activity || state.fields.current_activity === 'none') {
+    return 'Before refinement dispatch, narrate the assignment and await a successful dashboard activity checkpoint in a separate tool call. A pending or failed checkpoint does not authorize dispatch; correct its error before continuing.';
+  }
+  return null;
+}
+
 export function startupResult(output) {
   if (typeof output !== 'string') return null;
   for (const value of runtimeObjects(output).reverse()) {
@@ -291,7 +302,7 @@ export async function startupHook(input) {
   if (input.hook_event_name === 'PreToolUse') {
     let state;
     try { state = parseState(await readFile(progress.initialized.state, 'utf8'), progress.initialized.state); } catch { /* Existing state-repair handling remains available. */ }
-    const reason = state && (compactionHold(input, state.fields, progress) || planningActivityHold(input, events, state, progress.initialized.state));
+    const reason = state && (refinementDispatchHold(input, state) || compactionHold(input, state.fields, progress) || planningActivityHold(input, events, state, progress.initialized.state));
     if (reason) return observeHook(input, progress, events, { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }, 'active-stage');
   }
   if (input.hook_event_name === 'PreToolUse' && readinessMutationCommand(input)) {

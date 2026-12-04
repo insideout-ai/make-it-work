@@ -20,6 +20,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Automatically attempt cost estimation after feedback and transcript collection, with a ten-second limit and nonblocking failure warnings; reuse saved results and retain existing locks and delivery cutoffs.
 - Reject unfinished refresh commands in saved test strategies before pointer registration; retain report links and resolved commands.
 
+## [5.19.7] — 2026-12-04
+
+### Fixed
+
+- Switching from Lightweight to TDD at specification approval now clears the old approval wait, shows active refinement review and requires a fresh approval afterward. Refinement dispatch waits for a successful activity checkpoint.
+
 ## [5.19.5] — 2026-12-02
 
 ### Fixed
