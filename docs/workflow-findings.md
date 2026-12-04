@@ -412,7 +412,7 @@ All findings, including implemented, Deferred and No change items. Read supporti
 
 ### WF-033 — Prepared tests for later steps prevented real-tree verification
 
-- Category/status: adherence gap with sequencing friction; historical. First/last R006, one session E. Existing authoring rules require meaningful behavior failures rather than compile/import errors; planning calls each step independently verifiable.
+- Category/status: adherence gap with sequencing friction; historical evidence, bounded prevention implemented 2026-12-04. First/last R006, one session E. A minimal Maven reproduction and isolation control pass; planning/review guidance now checks all-prepared-test feasibility. Live-model prevention remains unverified; residual risk Medium. Historical counts and evidence qualifications are unchanged.
 
 [Evidence, occurrences and qualifications](workflow-findings/findings/WF-033.md).
 

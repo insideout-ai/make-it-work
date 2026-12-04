@@ -144,6 +144,15 @@ review cannot bless TBDs or supply unapproved product answers.
 
 ### Plan
 
+Check [verification feasibility](../skills/plan-the-work/references/verification-feasibility.md)
+with all prepared tests present and only production work through each step.
+Inspect compilation/loading boundaries and future symbol/behavior dependencies,
+including unselected tests and shared helpers. Runtime selection alone does not
+establish isolation. Require repository evidence for feasible checkpoints,
+preserve genuinely independent steps, and challenge unnecessary grouping as well
+as impossible early assertions. A compile-only check cannot complete a behavior
+step; retain required final verification.
+
 Trace each material spec clause to implementation work and meaningful verification.
 Check assumptions against the spec, interfaces against callers, architecture and
 security constraints, and required verification prerequisites. Challenge whether

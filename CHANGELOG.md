@@ -16,6 +16,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Check verification feasibility with all prepared tests present: use evidenced
+  compilation isolation or combine dependent implementation work, preserve
+  independent checkpoints, and return missed sequencing conflicts before Execute.
+
 - Preserve unchanged, frozen test preparation across one explicitly approved spec revision without resetting original authorization evidence; retain normal plan approval, readiness and test edit boundaries.
 
 - Pause review corrections that change user requirements until explicitly resolved,

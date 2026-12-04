@@ -295,6 +295,14 @@ Guidelines:
 
 ### Define each step's coverage
 
+**Verify feasibility with all prepared tests present.** Read and follow
+[verification feasibility](references/verification-feasibility.md) during command
+discovery and step design. Check the actual compilation/loading boundary, not
+only the runtime selector, against production symbols and behavior available
+through each step. Prefer established isolation; otherwise combine the minimum
+dependent work so the step's own assertions can pass. Record supporting evidence
+and uncertainties in Pre-flight, and keep declarations/dependencies consistent.
+
 **Regression selection: reuse first, add by justification.** Apply this paragraph and its baseline/full-suite requirements only when regression is explicitly enabled; otherwise record the shared contract’s not-assessed statement. Inspect relevant existing assertions and supported selectors before proposing new regression tests. Reuse adequate coverage unchanged; do not duplicate or restructure tests merely to match this plan. Missing coverage, a touched file, domain membership or an absent mapping alone does not require a new test.
 
 For each proposed new or extended regression test, record in Regression Impact's existing **Reason / evidence** field: the existing behavior at risk, how the planned change could break it, and why existing assertions are insufficient. When important affected behavior lacks protection, select the smallest useful test through an existing interface and plan a passing pre-implementation baseline. A test depending on a future helper cannot establish that baseline. Tests of new helpers are Progression coverage even when they preserve old semantics; use an existing entry point if a regression baseline is needed.

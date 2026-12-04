@@ -24,6 +24,9 @@
     "plan-integrated-neutral-review": ["fixture-plugins/feature-dev"]
   },
   "headless": [
+    "plan-compiled-verification",
+    "plan-isolated-verification",
+    "write-the-tests-compilation-conflict",
     "implement-sources-compatible",
     "implement-sources-precedence",
     "implement-sources-conflict",

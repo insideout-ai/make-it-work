@@ -129,6 +129,13 @@ Stop and flag if any fail before writing code.
 
 ## Steps
 
+Design checkpoints using [verification feasibility](verification-feasibility.md):
+all prepared tests are present, but only production work through the current
+step exists. Record compilation/loading boundaries, command/run-root evidence
+and uncertainties in Pre-flight. Keep supported independent checks separate;
+combine only work required for the step's assertions to run and pass. A runtime
+selector does not itself establish compilation isolation.
+
 ### Step 1 — <title>
 
 - **Files:** `path/to/file`

@@ -1,5 +1,20 @@
 # Running this plugin's eval suites
 
+## Compiled verification regression (WF-033)
+
+`node --test evals/compilation-feasibility-fixtures.test.mjs` checks disposable
+planning/preparation fixtures and a Node isolation control. Set `WF033_MAVEN`
+to Maven 3.9.9 with JDK 21 to also run the real module-wide compilation regression;
+without it that test is explicitly skipped. CI provisions both tools and requires
+the compiled check in a separate job. See the
+[fixture and evidence instructions](fixtures/compiled-verification/README.md).
+No tools/dependencies are installed by the test harness itself.
+
+On-demand behavioral cases are `plan-compiled-verification`,
+`plan-isolated-verification` and `write-the-tests-compilation-conflict`.
+Their scaffold/guard checks run deterministically; passing those checks does not
+establish passing live-model behavior. They are not added to smoke.
+
 ## Maintainer runs for pull requests and releases
 
 Use an installed, signed-in Claude Code. CI runs deterministic checks only; no
