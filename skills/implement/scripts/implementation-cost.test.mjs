@@ -167,8 +167,9 @@ test('real ZIP/worker path saves once, records audit, and preserves workflow fie
   assert.match(artifacts, /id="cost-details"/);
   assert.match(artifacts, /claude-sonnet-4-6/);
   assert.match(artifacts, /Coverage ends at transcript collection/);
-  assert.match(artifacts, /Estimated cost by workflow phase/);
-  assert.match(artifacts, /Refinement<\/th><td>~\$0.0045<\/td><td>100.0%/);
+  assert.doesNotMatch(artifacts, /Estimated cost by workflow phase|<table>/);
+  const timeline = html.match(/<section data-dashboard-section="workflow"[\s\S]*?<\/section>/)?.[0];
+  assert.match(timeline, /class="phase-cost"[^>]*>~\$0.0045<\/div>/);
 });
 
 test('phase projection follows approvals, fix execution, repeated rounds and Finalizing', async t => {
@@ -217,16 +218,16 @@ test('invalid optional phase details preserve saved totals; legacy records are r
   assert.deepEqual(await calculateImplementationCost(f.statePath, { enabled: true, compute: () => { throw new Error('Must not backfill'); } }), result);
 });
 
-test('phase table escapes labels, formats small amounts, and avoids zero-total percentages', async t => {
+test('phase cost labels use trusted timeline names and format small and zero amounts', async t => {
   const { state } = await fixture(t);
   const cost = { status: 'partial', usd: 0.000001, pricedRequests: 1,
-    phaseBreakdown: { version: 1, rows: [{ phase: 'review', label: '<script>Review</script>', usd: 0.000001, requests: 1 }] } };
-  const render = () => renderStatus({ state, template: '{{COST_DETAILS}}', logoBase64: '', cost });
-  assert.match(render(), /&lt;script&gt;Review&lt;\/script&gt;<\/th><td>~\$0.0000<\/td><td>100.0%/);
-  assert.doesNotMatch(render(), /<script>Review/);
+    phaseBreakdown: { version: 1, rows: [{ phase: 'close-the-gaps', label: '<script>Refinement</script>', usd: 0.000001, requests: 1 }] } };
+  const render = () => renderStatus({ state, template: '{{PHASE_TIMELINE}} {{COST_DETAILS}}', logoBase64: '', cost });
+  assert.match(render(), /class="phase-cost"[^>]*>~\$0.0000<\/div>/);
+  assert.doesNotMatch(render(), /script>Refinement|<table>/);
   cost.usd = 0; cost.phaseBreakdown.rows[0].usd = 0;
-  assert.match(render(), /<td>—<\/td>/);
-  assert.doesNotMatch(render(), /NaN|Infinity|<td>0.0%/);
+  assert.match(render(), /class="phase-cost"[^>]*>~\$0.0000<\/div>/);
+  assert.doesNotMatch(render(), /NaN|Infinity|%/);
 });
 
 test('missing archive, calculator failure and timeout settle without changing completion or feedback', async t => {

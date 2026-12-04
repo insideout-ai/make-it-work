@@ -103,6 +103,8 @@ export const WORKFLOW_STYLES = `
   .current-activity.interrupted strong { color: #8a5a00; }
   .activity-stale { margin: 0.4rem 0 0; font-size: 0.75rem; color: #8a5a00; }
   .phase-duration { margin-top: 0.1rem; font-size: 0.65rem; color: #596773; text-align: center; font-style: italic; }
+  .phase-cost { margin-top: 0.35rem; font-size: 0.75rem; color: #096bae; text-align: center; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; max-width: 100%; }
+  .phase-cost-rounds { display: block; font-size: 0.7rem; color: #596773; }
   .phase-status { margin-top: 0.15rem; font-size: 0.68rem; font-weight: 600; text-align: center; }
   .phase-status.status-in-progress { color: #096bae; }
   .phase-status.status-paused, .phase-status.status-stopped { color: #e65100; }
