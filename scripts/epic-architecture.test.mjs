@@ -20,7 +20,7 @@ const slice = (id, phase, hard = []) => ({ id, title: id, summary: 'Export order
 const slices = () => ({ version: 1, title: 'Order export', slices: [slice('S-1', 'AP-1'), slice('S-2', 'AP-2', ['S-1']), slice('S-3', 'AP-1', ['S-2']), slice('S-4', 'AP-1')] });
 async function fixture(t, extra = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'miw-architecture-test-')); t.after(() => rm(root, { recursive: true, force: true }));
-  const initial = await initEpicRun({ root, input: { title: 'Order export', goal: 'Reconcile orders', sources: [{ id: 'brief', reference: 'APP-1', available: true, content: 'Export only my orders.' }], ...extra } });
+  const initial = await initEpicRun({ root, input: { title: 'Order export', goal: 'Reconcile orders', lld: 'skip', sources: [{ id: 'brief', reference: 'APP-1', available: true, content: 'Export only my orders.' }], ...extra } });
   let next = 0;
   return { ...initial, root, apply: event => updateEpicRun({ root, run: initial.run, event: { id: `a-${++next}`, ...event } }), show: () => inspectEpicRun({ root, run: initial.run }) };
 }

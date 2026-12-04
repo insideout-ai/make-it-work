@@ -96,3 +96,5 @@ Two related, but distinct, conventions:
 A hard-stop site that actually fires during an autopilot run is still logged, with `chosen: null` — never omitted. A site that's merely moot this run (never reached, or already resolved from a prior run) is not logged at all. This is distinct from a skill that simply never has a hard-stop to fire (e.g. `shape-the-epic`, `slice-the-epic`) — such a skill's `chosen` never needs the `null` branch at all, and its own Decision log section says so.
 
 `architect-the-epic` uses the same automatic-resolution entry schema. Its standalone and drive-owned runs both keep those entries in the shared Epic controller state; they do not create an additional standalone JSONL journal. Automatic continuation and repository selection are not human approval.
+
+`design-the-details` uses stage `design-the-details`. Parent-owned decisions go only in the existing Epic controller state; standalone runs use the shared writer with skill `design-the-details` and log `make-it-work/design-the-details-decisions.jsonl`. Use its semantic interview contract for design recommendations; no fixed technology choice is registered as an unattended default.

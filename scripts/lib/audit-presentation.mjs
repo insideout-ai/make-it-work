@@ -146,6 +146,9 @@ export function epicAuditMessage(event, hasDecision) {
     architecture: 'Architecture saved.', 'accept-architecture': 'Complete architecture accepted.',
     'architecture-publication': 'Architecture publication outcome recorded.', 'epic-link': 'Architecture linked from the Epic.',
     'architecture-ready': 'Architecture handoff ready.',
+    'lld-choice': 'Detailed-design stage selected.',
+    lld: event.phase === 'lld-review' ? 'Detailed design saved; waiting for review.' : 'Detailed design saved.',
+    'accept-lld': 'Complete detailed design accepted.', 'lld-ready': 'Detailed-design handoff ready.',
     'spike-resolution-choice': 'Spike-resolution choice recorded.',
     'spike-resolution-complete': 'Spike answers recorded; re-slicing required.',
   };

@@ -20,7 +20,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Automatically attempt cost estimation after feedback and transcript collection, with a ten-second limit and nonblocking failure warnings; reuse saved results and retain existing locks and delivery cutoffs.
 - Reject unfinished refresh commands in saved test strategies before pointer registration; retain report links and resolved commands.
 
-## [5.19.7] — 2026-12-04
+## [5.20.0] — 2026-12-04
+
+### Added
+
+- Add `design-the-details` to produce a shared detailed design and linked supporting documents from an HLD, with explicit decision provenance and scoped uncertainty.
+- Integrate optional detailed design into `drive-the-epic` before slicing, including resumable review, upstream invalidation, section-scoped blockers and links carried into slice planning. New Autopilot Epic runs include it by default; saved routes remain unchanged.
+
+### Changed
+
+- Record the latest session review, recurring workflow findings and three new findings in the maintainer ledger.
 
 ### Fixed
 

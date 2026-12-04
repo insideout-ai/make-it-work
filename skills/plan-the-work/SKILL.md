@@ -139,6 +139,8 @@ Extract from the spec and hold onto these — they become sections of the plan. 
 
 When a refined ticket or slice explicitly links an Epic architecture document, read it before choosing the implementation approach. Carry forward applicable phase IDs, accepted responsibilities, key contracts, compatibility constraints and unresolved decisions. Keep architecture phases separate from implementation steps. Verify consequential assumptions against actual code and authoritative contracts; accepted direction is not proof of a technical guarantee. Surface material contradictions for architecture revision rather than silently choosing a conflicting design. If the link is inaccessible, state the evidence limit and block only work whose correctness depends on it. Do not require an architecture document when none was supplied.
 
+When a slice links a detailed design, read it and its applicable `lld_sections` alongside the HLD. Carry shared domain rules, schemas, interface contracts, failure behavior and open `LD-n` decisions into planning. Verify consequential assumptions against actual code and authoritative contracts. A proposal or accepted document with open items does not settle those decisions. Return contradictions to detailed-design or architecture revision as appropriate, and block only dependent work if evidence is inaccessible. Do not require an LLD when none was supplied.
+
 ## Step 3 — Load the project's skills
 
 **Progress:** narrate discovery before loading guidance and investigating the affected code; checkpoint it for participating implement runs.

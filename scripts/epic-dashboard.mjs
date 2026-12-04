@@ -14,7 +14,7 @@ const PHASES = [
   ['intake', 'Intake', ''], ['shape', 'Shape', 'shape-the-epic'], ['epic-review', 'Epic review', ''],
   ['architecture-choice', 'Design choice', ''], ['architecture-repos', 'Repositories', 'find-the-repos'],
   ['architecture', 'Architecture', 'architect-the-epic'], ['architecture-review', 'Design review', ''],
-  ['architecture-publication', 'Save / publish', ''], ['slice', 'Slice', 'slice-the-epic'], ['spike-review', 'Resolve spikes?', ''], ['spike-resolution', 'Spike Q&A', 'architect-the-epic'], ['complete', 'Prepared', ''],
+  ['architecture-publication', 'Save / publish', ''], ['lld-choice', 'Detail choice', ''], ['lld', 'Detailed design', 'design-the-details'], ['lld-review', 'Detail review', ''], ['slice', 'Slice', 'slice-the-epic'], ['spike-review', 'Resolve spikes?', ''], ['spike-resolution', 'Spike Q&A', 'architect-the-epic'], ['complete', 'Prepared', ''],
 ];
 const phaseLabel = (phase) => PHASES.find(([id]) => id === phase)?.[1] ?? phase;
 const NEXT = {
@@ -25,6 +25,9 @@ const NEXT = {
   architecture: 'Describe current architecture and continue the design interview.',
   'architecture-review': 'Review the complete architecture document.',
   'architecture-publication': 'Choose a save destination or optional Confluence publication.',
+  'lld-choice': 'Choose shared detailed design or continue to slicing.',
+  lld: 'Resolve shared design details and save the complete LLD.',
+  'lld-review': 'Review the complete detailed design and its open items.',
   'spike-review': 'Choose spike Q&A or keep the saved backlog.',
   'spike-resolution': 'Resolve answerable spike questions, then re-slice.',
   complete: 'Review the slices and start a separate implement run when ready.',
@@ -64,17 +67,20 @@ const EPIC_STYLES = `
 `;
 
 function renderTimeline(state) {
-  const timeline = PHASES.filter(([id]) => !(state.workflow === 'architecture' && ['shape', 'epic-review', 'architecture-choice', 'slice'].includes(id)) && !(id.startsWith('spike-') && !state.spike_resolution) && !(!state.architecture_mode && id.startsWith('architecture')));
+  const timeline = PHASES.filter(([id]) => !(id.startsWith('lld') && (!state.lld_mode || state.workflow === 'architecture')) && !(state.workflow === 'architecture' && ['shape', 'epic-review', 'architecture-choice', 'slice'].includes(id)) && !(id.startsWith('spike-') && !state.spike_resolution) && !(!state.architecture_mode && id.startsWith('architecture')));
   const current = timeline.findIndex(([phase]) => phase === state.phase);
   return timeline.map(([phase, label, skill], i) => {
     const active = i === current && state.status !== 'Complete';
     const passed = i < current || state.status === 'Complete'
+      || (phase === 'lld-review' && !state.lld_stale && state.lld?.hash && state.lld_accepted_hash === state.lld.hash)
       || (phase === 'spike-review' && state.spike_resolution?.status !== 'offered')
+      || (phase.startsWith('lld') && (state.lld_mode === 'skip' || state.architecture_mode === 'skip'))
       || (phase === 'spike-resolution' && ['reslicing', 'complete'].includes(state.spike_resolution?.status));
     const skipped = (phase.startsWith('architecture') && state.architecture_mode === 'skip')
+      || (phase.startsWith('lld') && (state.lld_mode === 'skip' || state.architecture_mode === 'skip'))
       || (phase === 'spike-resolution' && state.spike_resolution?.status === 'declined');
-    const automatic = ['epic-review', 'architecture-review'].includes(phase) && state.autonomy === 'autopilot';
-    const status = skipped ? 'Skipped' : automatic ? passed ? 'Automatic continuation' : phase === 'architecture-review' ? 'Automatic after design' : 'Automatic after shaping'
+    const automatic = ['epic-review', 'architecture-review', 'lld-review'].includes(phase) && state.autonomy === 'autopilot';
+    const status = skipped ? 'Skipped' : automatic ? passed ? 'Automatic continuation' : ['architecture-review', 'lld-review'].includes(phase) ? 'Automatic after design' : 'Automatic after shaping'
       : active ? state.status : passed ? 'Complete' : 'Pending';
     const dotClass = passed ? 'passed' : active ? state.status === 'Stopped' ? 'failed'
       : state.status === 'Paused' ? 'current paused' : 'current spinning' : '';
@@ -140,9 +146,10 @@ export function renderEpicDashboard(state, { usageSnapshot = null } = {}) {
   const artifacts = [
     ['Requirement', localLink(state.epic, state.epic_stale ? 'Requirement (needs revision)' : 'Requirement')],
     ...(state.architecture_mode && state.architecture_mode !== 'skip' ? [['Architecture', localLink(state.architecture, state.architecture_stale ? 'Architecture (needs revision)' : 'Architecture')]] : []),
+    ...(state.lld_mode === 'include' && state.architecture_mode !== 'skip' ? [['Detailed design', localLink(state.lld, state.lld_stale ? 'Detailed design (needs revision)' : 'Detailed design')], ...(state.lld_documents ?? []).map(doc => ['Supporting design document', localLink(doc, doc.path)])] : []),
     ['Slicing summary', localLink(state.overview, state.phase === 'complete' ? 'Slicing summary' : state.overview ? 'Earlier slicing summary' : 'Slicing summary')],
   ].filter(([label]) => state.workflow !== 'architecture' || label === 'Architecture').map(([label, content]) => `<div class="artifact-tile"><div class="label">${label}</div>${content}</div>`).join('\n');
-  const blockers = [...state.open_items, ...(state.slice_open_items ?? []), ...(state.architecture_input?.open_items ?? []).map(q => q.question), ...state.slices.flatMap((s) => [
+  const blockers = [...state.open_items, ...(state.slice_open_items ?? []), ...(state.architecture_input?.open_items ?? []).map(q => q.question), ...(state.lld_mode === 'include' ? (state.lld_input?.open_items ?? []).map(q => q.question) : []), ...state.slices.flatMap((s) => [
     ...(s.open_items ?? []).map((x) => `${s.id}: ${x}`), ...(s.external ?? []).map((x) => `${s.id} prerequisite: ${x}`),
   ]), ...(state.stop_reason ? [state.stop_reason] : [])];
   const audit = renderAudit(state);
@@ -158,7 +165,7 @@ ${renderBanner(state, next)}
 <h2>Artifacts</h2><div class="artifact-grid">${artifacts}</div>
 <h2>Audit log</h2>${audit}
 <p class="session-timing">Started ${timestamp(state.created_at)}. Last saved ${timestamp(state.updated_at)}.</p>
-<section><h2>Open items and blockers</h2>${blockers.length ? `<p>${new Set(blockers).size} open items or prerequisites. ${state.workflow === 'architecture' ? 'See the architecture document for details.' : 'See the requirement, architecture, and slicing summary for details.'}</p>` : '<p class="muted">None recorded.</p>'}</section>
+<section><h2>Open items and blockers</h2>${blockers.length ? `<p>${new Set(blockers).size} open items or prerequisites. ${state.workflow === 'architecture' ? 'See the architecture document for details.' : 'See the requirement, architecture, detailed design, and slicing summary for details.'}</p>` : '<p class="muted">None recorded.</p>'}</section>
 <h2>Publication</h2>${bullets(state.publication.map((p) => p.text), state.autonomy === 'autopilot' ? 'Skipped: autopilot stays local.' : 'No publication recorded. Local deliverables remain available.')}
 <p class="future-phase"><strong>Future phase:</strong> ${state.workflow === 'architecture' ? 'Use slice-the-epic with this architecture and the shaped Epic before planning individual stories.' : 'Coordinate separate implement runs for each slice. This preparation workflow has not started implementation.'}</p>
 </main><footer>Saved locally in ${escape(state.run)}. ${refresh ? 'Refreshes every 15 seconds while active or waiting.' : 'Automatic refresh is off.'} Decisions remain in the orchestration conversation.</footer>

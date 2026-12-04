@@ -102,3 +102,23 @@ Slice input optionally adds `kind: story|task|spike` (new outputs supply it; leg
 `spike-resolution-complete` requires active Q&A, outcome `text` and actual answer/evidence `reference`; it stores the summary, marks slices for revision and returns to `slice`. The next `slices` event must save the re-sliced set and completes without repeating the offer. Retire removed spikes using `retire` in phase `slice`, never reuse IDs, and fix dependent graph references. The saved `spike_resolution` retains targeted `spike_ids`, `revision`, `status` (offered/active/reslicing/complete/declined) and completion `summary`. Prior answers and round transitions remain in the one journal. No extra files or nested runs.
 
 Architecture/product revisions preserve an active round. After normal architecture review and `architecture-ready`, return to `spike-resolution`; only its completion permits re-slicing. A later explicit revision after a completed/declined round resets the offer eligibility. Autopilot and standalone skills do not enter this checkpoint. Publication requires final Complete status, so pending choice, Q&A and re-slicing cannot publish a backlog. Existing completed runs acquire no new wait merely by inspecting or refreshing them.
+
+## Detailed design extension
+
+New Epic runs accept init `lld: include|skip`; omission asks after architecture interactively and includes automatically in Autopilot. Explicit inclusion implies architecture inclusion when no architecture option was supplied. Reject inclusion with skipped architecture or standalone `workflow: architecture`. Skipped architecture bypasses detailed design. Saved runs without `lld_mode` retain direct slicing; refresh/resume never backfills a new default. Explicit revision scope `lld` enables it after current architecture acceptance.
+
+After `architecture-ready`, an Epic run may enter `lld-choice` → `lld` → `lld-review` → `lld` → `slice`, returning to an active spike round instead of slicing when necessary. Accepted unchanged details may be reused. Standalone architecture still completes directly. Existing HLD publication precedes the choice; no LLD remote-publication stage is added.
+
+| Event | Contract |
+|---|---|
+| `lld-choice` | Matching pending ID, boolean `include`, actual answer `reference`; skip advances, include enters drafting. |
+| `lld` | `input`: version-1 [detailed-design input](../../design-the-details/references/output.md); `complete: false` saves a working draft, `true` submits all sections for review. Repository names and phase IDs must match accepted scope. |
+| `accept-lld` | Matching full-review pending ID and actual answer reference. A generic answer cannot accept the document. |
+| `lld-ready` | Requires a complete accepted/current set, or recorded Autopilot continuation; routes to slicing or the active spike round. |
+| `revise` scope `lld` | Requires accepted current architecture, reopens drafting and invalidates slices while retaining HLD acceptance. |
+
+Use the same state and reusable `.event.json`; retain no duplicate journal or input files. Semantic `lld_input` stores sections, decisions, open-item scope, supporting documents and stable question mappings. The controller owns `lld`, `lld_documents`, acceptance/upstream hashes, stale status, safe versioned writes and integrity inspection. Ordinary draft checkpoints can save new supporting content without a review. Final review requires every output section be covered or explicitly inapplicable. Autopilot continuations are proposals, never user approval.
+
+Epic/repository/architecture revisions invalidate LLD acceptance. Slice-only revisions retain it. Missing or changed current LLD/supporting files block continuation until reconciled through revision. Earlier artifact versions remain available. Active spike rounds survive design revisions and require current design acceptance before re-slicing.
+
+When included, each slice supplies `lld_sections`: nonempty known section IDs. The controller applies LLD blockers where both phase and section overlap, including to hard dependents. Deferrable uncertainty remains visible in the design and is copied by slicing when it affects a slice; an accepted open proposal is still not a firm acceptance criterion. The writer adds the current design reference to the overview and every complete slice. Detailed-design artifacts add the LLD plus applicable glossary/context/ADR/diagram files to the existing retained-file count; no per-question artifacts are required.

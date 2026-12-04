@@ -17,13 +17,15 @@
     "slice-the-epic-well-specified-epic-autopilot",
     "assessment-sensitive",
     "write-the-tests-standalone",
-    "architect-the-epic-autopilot"
+    "architect-the-epic-autopilot",
+    "design-the-details-frontend-autopilot"
   ],
   "fixturePlugins": {
     "plan-integrated-neutral-review": ["fixture-plugins/feature-dev"]
   },
   "headless": [
     "implement-spec-approval-tdd-review",
+    "design-the-details-frontend-autopilot",
     "architect-the-epic-document-answer-reuse",
     "drive-the-epic-spike-answer-reslice",
     "slice-the-epic-standalone-spikes-no-offer",
@@ -452,6 +454,10 @@
       "Bash"
     ],
     "assess-change": [
+      "Read",
+      "Bash"
+    ],
+    "design-the-details": [
       "Read",
       "Bash"
     ],
