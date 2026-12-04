@@ -42,6 +42,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Offer risk-assessed post-package recovery for an unchanged single-repository checkout: revalidate in the same conversation or explicitly accept a separately approved Limited-assurance package without rerunning checks or independent review. Preserve the original evidence, reject stale consent and keep separate delivery approval.
 
+### Fixed
+
+- Give Execute workers concrete verification-evidence examples, retain coordinator ownership of controller-enabled completion, and handle completion failures before dependent dispatch without changing runtime validation.
+
 ## [5.20.0] — 2026-12-04
 
 ### Added

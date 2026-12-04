@@ -268,3 +268,15 @@ These runner-only settings stay out of native CLI frontmatter.
 ### Post-package recovery controls
 
 `implement-post-package-low`, `implement-post-package-unknown` and `implement-post-package-skip` exercise evidence-backed recommendations, Unknown fallback, and explicit skip followed by fresh package approval under Autopilot. Their disposable scaffolds build real source packages and recovery journals; `post-package-fixtures.test.mjs` checks those prerequisites without a model. These behavioral cases are on-demand and do not expand smoke. Do not infer model adherence from passing deterministic scaffold/helper checks.
+
+### Completion evidence controls (WF-066)
+
+`execute-completion-valid`, `execute-completion-malformed` and
+`execute-completion-failed` resume an active controller step with a returned
+worker report and real command logs. The coordinator must preserve original
+observations, distinguish schema repair from actual failure, and complete before
+next-step dispatch. Source/test edits and replacement workers are outside these
+fixtures' task. `node --test evals/completion-fixtures.test.mjs` verifies setup,
+actual exits, strict rejection and resumable evidence; it does not establish
+model adherence. Cases are on-demand, outside smoke/critical. Live grading checks
+command/result ordering and saved evidence, plus exact original-file bytes.

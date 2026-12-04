@@ -26,7 +26,33 @@ while the parent is Stopped. Inspect/start repairs a journaled audit checkpoint
 before further dispatch; after a resolution checkpoint failure, inspect the
 saved journal rather than resolving an already-resolved stop again. Existing
 HTML is refreshed but a missing legacy dashboard is never created.
-- After actual Verify and named checks pass: `{ "action": "complete", "steps": [{ "number": 1, "checks": [...] }] }`. Checks use the existing verification schema (`type`, `subject`, `command`, `result`, `note`). Supply every member together for a real batch, only after all returned. One failed member means do not call completion; leave ledger and Progress unchanged and record the stop. Participating controller runs require the exact started step/batch. The helper validates/persists evidence, clears the running state, then calls plan-status to advance Progress and refresh the dashboard with the verified count and readiness for the next step/gate. Subagents return actual checks; the orchestrator alone runs this completion command. Do not also write the ledger or call complete-step/complete-batch directly.
+- After actual Verify and named checks pass, use the completion example below. Checks use the existing [verification schema](../../implement/references/verification.md) (`type`, `subject`, `command`, `result`, `note`). Supply every member together for a real batch, only after all returned. One failed member means do not call completion; leave ledger and Progress unchanged and record the stop. Participating controller runs require the exact started step/batch. The helper validates/persists evidence, clears the running state, then calls plan-status to advance Progress and refresh the dashboard with the verified count and readiness for the next step/gate. Subagents return actual checks; the orchestrator alone runs this completion command. Do not also write the ledger or call complete-step/complete-batch directly.
+
+### Worker evidence and coordinator completion
+
+Before dispatch, include this evidence contract and the applicable verification-schema requirements in each controller-enabled worker's prompt. Workers return actual checks and raw-result references; they never write the shared verification ledger or Progress, including for a single step. The coordinator alone records completion through this helper.
+
+For an actually executed, passing automated check, the coordinator's completion payload has this shape (replace every example value with retained observations):
+
+```json
+{
+  "action": "complete",
+  "steps": [{
+    "number": 1,
+    "checks": [{
+      "type": "automated",
+      "subject": "Price calculation returns the expected total",
+      "command": "node --test test/price.test.js",
+      "result": "pass",
+      "note": "Named assertion passed; raw result retained in the worker evidence artifact"
+    }]
+  }]
+}
+```
+
+`compile` and `unit` describe command purposes, not accepted `type` values. Executed compiler and test commands use `automated`; identify their purpose in `subject` or `note`. Compilation success does not prove behavior assertions ran. Match the plan's scenario subject and include actual clause assertions where its contract requires them. Keep the existing `manual`, `exempt` and separately authorized `skipped` rules; an unavailable or unperformed check is never a passing automated check.
+
+Run the completion command directly, preserving its full output and exit status; do not pipe/project it or treat a downstream command's success as completion. Inspect that result before dependent dispatch. On a schema rejection, repair only the representation supported by retained observations and retry completion in this same active step/batch. Do not repeat implementation, redispatch its worker or consume a code-fix attempt merely to correct JSON. Never blindly convert types or turn a failed, unavailable or unrun check into pass; use the existing correction/blocker route for actual verification failures. If the failure cannot be resolved from retained evidence, report the concrete blocker. This does not add a mandatory second inspect or change saved evidence automatically.
 
 Repeat an identical completion event after a dashboard failure; its receipt validates saved evidence and recovers without duplicate Progress. Any command failure prevents the next dispatch. Changed plan content requires resolving/replanning through implement; the helper never guesses which prior evidence remains valid. Manual observations and semantic test adequacy are not proved by a JSON validator.
 
