@@ -24,6 +24,9 @@
     "plan-integrated-neutral-review": ["fixture-plugins/feature-dev"]
   },
   "headless": [
+    "close-the-gaps-refund-eligibility-unresolved",
+    "review-known-spec-conflict",
+    "review-approved-spec-amendment",
     "plan-compiled-verification",
     "plan-isolated-verification",
     "write-the-tests-compilation-conflict",

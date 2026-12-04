@@ -1,5 +1,20 @@
 # Running this plugin's eval suites
 
+## PR #131 release stabilization
+
+The refund happy-path smoke ticket explicitly supplies shipped-only eligibility;
+its existing no-TBD grader is unchanged. On-demand controls retain a genuinely
+unresolved owner decision (`close-the-gaps-refund-eligibility-unresolved`) and
+compare the same presenter change against an unchanged accepted contract
+(`review-known-spec-conflict`) and an explicit accepted amendment
+(`review-approved-spec-amendment`). New cases stay outside smoke/critical.
+
+`node --test evals/release-stabilization-fixtures.test.mjs` verifies the disposable
+fixtures and demonstrates that candidate tests pass even when the unchanged
+accepted tooltip contract is violated. Fixture success does not establish model
+adherence; live results must be recorded separately. The original failed smoke
+reports/rubrics remain evidence and must not be rewritten to claim a pass.
+
 ## Compiled verification regression (WF-033)
 
 `node --test evals/compilation-feasibility-fixtures.test.mjs` checks disposable

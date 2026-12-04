@@ -325,6 +325,21 @@ With no plan (Lightweight mode), the review cycle number above 1 alone marks a r
 
 **Finding routes** — tag every numbered finding with exactly one route:
 
+Before returning a verdict, reconcile any requirement exceptions acknowledged
+in your coverage, qualifications, solid observations or prior review handback
+against the current accepted spec and inspected diff. "Unchanged except ...",
+"follows one scenario but conflicts with another", or a disclosed behavioral
+change is a comparison to resolve, not permission to waive the affected clause.
+For an actual violation, emit a cited finding using the existing requirement
+fields and routes below. Restore behavior through `fix` when the accepted
+requirement settles the correction; use `human` when the clauses or intended
+behavior need a requirements decision. Do not bury that conflict in notes and
+return CLEAN, including during Lightweight work or a later review cycle.
+An explicitly accepted spec amendment can resolve the discrepancy; verify its
+source and review against the amended authority rather than reopening a
+superseded clause. Compatible implementation choices and ordinary caveats are
+not automatically requirement violations. No keyword-based gate is implied.
+
 - `Route: fix` — a correction required in this run within the current approach (includes an unresolved `plan-the-work` stub). This is actionable even when severity is Minor; it produces Request changes and enters the existing fix loop.
 - `Route: replan` — the approach itself, or an assumption the plan relies on, is wrong. With no plan, it means the change needs the planned, test-first workflow; `implement` escalates to it.
 - `Route: human` — needs a product, business, or architectural decision no document settles (the "question to the author" cases above).

@@ -47,6 +47,16 @@ Autopilot follows the same reasoning without questions: inspect available facts,
 
 Save the complete Markdown through the required architecture writer and controller; use returned paths and preserve prior revisions. Reopen the saved document and check that it reflects the Epic, repository scope, decisions, phase transitions, evidence limits and unresolved items. Keep the HLD reference's twelve-section organization at proportionate depth, explaining inapplicable sections. Present the full artifact link with a substantive summary of the proposed architecture, phases, tradeoffs and uncertainties.
 
+During that saved-document check, reconcile diagrams with the inspected source
+and prose, including node labels, edges, parameters and output annotations.
+Calling a diagram "current" does not establish that its contents are observed.
+Keep proposed capabilities out of the observed state; label genuinely unknown
+boundaries as unknown rather than filling them with the target design. A combined
+current/target diagram is valid when the distinction is explicit throughout.
+Correct contradictions before `architecture-ready`; do not merely describe the
+right current behavior in prose beside a conflicting diagram. This is part of
+the existing review, not another approval or controller checkpoint.
+
 Interactive: one complete-document review—accept with recorded open items, request revisions, or pause. Wait for `accept-architecture`; interview answers do not replace this review. Revisions reopen design and require another review. Repository changes return through scope confirmation; product changes return through shaping. Do not publish or slice before acceptance.
 
 Autopilot: continue automatically with explicitly proposed design, not human approval. Use `architecture-ready` after local saving; no remote operations.

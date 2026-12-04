@@ -16,6 +16,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Reconcile architecture diagrams with observed source and review acknowledged
+  spec exceptions before a clean verdict. Clarify refund smoke eligibility and
+  add unresolved-decision and accepted-amendment controls without weakening graders.
+
 - Check verification feasibility with all prepared tests present: use evidenced
   compilation isolation or combine dependent implementation work, preserve
   independent checkpoints, and return missed sequencing conflicts before Execute.
