@@ -3,6 +3,7 @@ import { autonomyLabel } from '../../../scripts/lib/autonomy-labels.mjs';
 import { feedbackArchiveName } from '../../../scripts/lib/feedback-archive-name.mjs';
 import { readUsage } from '../../../scripts/usage.mjs';
 import { readImplementationCost } from './implementation-cost-core.mjs';
+import { readPhaseBreakdown } from '../../../scripts/lib/cost-phases.mjs';
 import { artifactReference } from '../../../scripts/lib/artifact-path.mjs';
 import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 import { assessmentPhase, checkpointAssessment } from './assessment-audit.mjs';
@@ -26,6 +27,7 @@ import { WORKFLOW_STYLES, WORKFLOW_TIMESTAMPS, renderWorkflowHeader } from '../.
 import { generateArtifactPreviews } from '../../../scripts/lib/artifact-preview.mjs';
 import { coverageSummary } from '../../../scripts/lib/test-coverage.mjs';
 import { parseSteps, nextBatch, planHash } from '../../../scripts/lib/plan.mjs';
+import { validateScopeDecision, regressionOmission } from '../../../scripts/lib/testing-scope.mjs';
 import { parseTestingSummary } from './testing-summary.mjs';
 import { finalScenarioResults, outcomeSentence, recordedWaiting } from './completion-summary.mjs';
 import { summarizeAcceptance, acceptanceMarkdown } from './acceptance-summary.mjs';
@@ -64,7 +66,7 @@ const EXECUTION_VALUES = new Set([
 ]);
 const REVIEW_VALUES = new Set(['not-started', 'clean', 'fix-required', 'replan-required', 'human-decision']);
 const FIX_DISPATCH_VALUES = new Set(['none', 'sequential', 'parallel']);
-const GATE_VALUES = new Set(['none', 'full-suite', 'scoped', 'scoped+full']);
+const GATE_VALUES = new Set(['none', 'full-suite', 'scoped', 'scoped+full', 'progression-only']);
 const CANONICAL_PHASES = new Set([
   'context-check', 'close-the-gaps', 'plan', 'write-tests', 'execute', 'review', 'fix-plan',
   'final-sync', 'final-approval', 'complete',
@@ -312,6 +314,11 @@ export function parseState(markdown, statePath = '') {
     if (typeof fields.compaction_recovery !== 'string' || !fields.compaction_recovery.trim()
         || ['offered', 'awaiting-continuation'].includes(fields.compaction_checkpoint) && fields.compaction_recovery === 'none') fail('Compaction checkpoint needs its recovery artifact.');
   }
+  if (fields.testing_scope_version !== undefined) {
+    if (fields.testing_scope_version !== '1') fail('Unsupported testing_scope_version.');
+    if (fields.testing_scope !== 'none') validateScopeDecision({ mode: fields.testing_scope, source: fields.testing_scope_source, via: fields.testing_scope_via, reason: 'Saved decision' });
+    else if (fields.testing_scope_source !== 'none' || fields.testing_scope_via !== 'none') fail('Unset testing scope cannot have a decision source.');
+  }
   if (fields.test_coverage_version !== undefined && fields.test_coverage_version !== '1') fail('Unsupported test_coverage_version.');
   if (fields.test_writing_version !== undefined && fields.test_writing_version !== '1') fail('Unsupported test_writing_version.');
   if (fields.phase === 'write-tests' && fields.test_writing_version !== '1') fail('Write Tests requires test_writing_version: 1.');
@@ -495,6 +502,23 @@ export function groupFinalization(timeline) {
     if (slot === timeline.activeSlot) activeSlot = group;
   }
   return { slots, activeSlot };
+}
+
+// Use the same projection as the visible timeline, including hidden approval
+// boundaries and legacy fix execution. Only real timestamps grant attribution.
+export function costPhaseIntervals(state) {
+  const { slots } = groupFinalization(buildTimeline(state));
+  const activations = new Map(slots.filter(slot => slot.activationRow).map(slot => [slot.activationRow.number, slot]));
+  const intervals = [];
+  let active = null;
+  for (const row of state.audit) {
+    active = activations.get(row.number) ?? active;
+    if (!active || row.number < state.realRowsFrom || !Number.isFinite(row.epoch)) continue;
+    const phase = active.finalizing ? 'finalizing' : active.lightweightFix ? 'lightweight-fix' : active.phase;
+    if (intervals.at(-1)?.phase !== phase) intervals.push({ at: row.epoch, phase,
+      label: active.finalizing ? 'Finalizing' : slotInfo(active, state).label });
+  }
+  return intervals;
 }
 
 export function formatDuration(milliseconds) {
@@ -1007,7 +1031,8 @@ function renderCompletion({ state, timing, invalidTimestampFrom, delivery, feedb
     ...(state.knownRegressions.length ? [`${state.knownRegressions.length} known unrelated test failure(s), documented, not fixed`] : []),
     ...(ac?.pending ? [`${ac.pending} acceptance criteria pending`] : []),
     ...(verification?.gate && ['fail', 'no-result'].includes(verification.gate.result) ? [`Regression gate: ${verification.gate.result}`] : []),
-    ...(verification?.gate?.result === 'manual-accepted' ? ['Manual verification completed; automated regression unavailable'] : []),
+    ...(verification?.gate?.result === 'manual-accepted' ? [state.fields.testing_scope === 'progression-only' ? 'Manual progression verification completed' : 'Manual verification completed; automated regression unavailable'] : []),
+    ...(state.fields.testing_scope === 'progression-only' ? [regressionOmission] : []),
     ...(state.fields.mode === 'lightweight' ? ['Lightweight — no regression gate; verified by independent review'] : []),
     ...(parseTestingSummary(state.fields.testing_summary).length ? ['Test strategy missing'] : []),
     ...(delivery?.error ? [delivery.error] : []),
@@ -1042,7 +1067,9 @@ function renderCostDetails(cost) {
     cost.pricing ? `Pricing: ${cost.pricing.origin}; verified ${cost.pricing.verifiedAt}; ${cost.pricing.source}` : null,
     cost.pricing?.fallbackReason, ...(cost.limitations ?? [])].filter(Boolean);
   const models = Object.entries(cost.models ?? {}).map(([model, row]) => `<li>${escapeHtml(model)}: ~$${row.usd.toFixed(4)}; ${row.requests} request(s); ${Object.entries(row.tokens).map(([kind, n]) => `${escapeHtml(kind)}: ${escapeHtml(n)}`).join(', ')} tokens. Rates per million: ${Object.entries(row.rates).map(([kind, rate]) => `${escapeHtml(kind)} $${escapeHtml(rate)}`).join(', ')}.</li>`).join('');
-  return `<details id="cost-details" class="cost-details"><summary>Cost details</summary><p>Pricing and coverage for the estimated API-equivalent cost.</p><ul>${details.map(value => `<li>${escapeHtml(value)}</li>`).join('')}${models}</ul><p><a href="implementation-cost.json">Saved cost record</a></p></details>`;
+  const breakdown = readPhaseBreakdown(cost);
+  const phases = breakdown ? `<table><caption>Estimated cost by workflow phase</caption><thead><tr><th scope="col">Phase</th><th scope="col">Estimated cost</th><th scope="col">% of total</th></tr></thead><tbody>${breakdown.rows.map(row => `<tr><th scope="row">${escapeHtml(row.label)}</th><td>~$${row.usd.toFixed(4)}</td><td>${cost.usd > 0 ? `${(row.usd / cost.usd * 100).toFixed(1)}%` : '—'}</td></tr>`).join('')}</tbody></table><p>Requests use recorded phase timestamps; child agents and nested agents use their launching phase. Repeated phases are combined. Ambiguous usage is Unattributed. Omitted phases have no priced requests in this snapshot, which does not imply free usage. Values are rounded and may not add up exactly; coverage remains partial.</p>` : '';
+  return `<details id="cost-details" class="cost-details"><summary>Cost details</summary><p>Pricing and coverage for the estimated API-equivalent cost.</p>${phases}<ul>${details.map(value => `<li>${escapeHtml(value)}</li>`).join('')}${models}</ul><p><a href="implementation-cost.json">Saved cost record</a></p></details>`;
 }
 
 function renderRepositoryLocations(state, scope) {
@@ -1175,7 +1202,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     WORKFLOW_HEADER: renderWorkflowHeader({
       workflow: 'Implementation Workflow', title: state.fields.ticket, logoBase64, pluginVersion: state.fields.plugin_version, usageSnapshot: usageSnapshot ? { ...usageSnapshot, estimated_cost_usd: null } : null,
       badges: renderAutonomyBadge(state) +
-        renderPublicationBadge(publication ?? { status: state.fields.ticket_publication && state.fields.ticket_publication !== 'none' ? 'unknown' : 'off' }) + renderModePill(state),
+        renderPublicationBadge(publication ?? { status: state.fields.ticket_publication && state.fields.ticket_publication !== 'none' ? 'unknown' : 'off' }) + renderModePill(state) + (state.fields.testing_scope === 'progression-only' ? `<span class="pill" title="${regressionOmission}">Testing: progression only</span>` : state.fields.testing_scope === 'progression-and-regression' ? '<span class="pill">Testing: progression + regression</span>' : ''),
       assessmentBadges: renderAssessmentBadges(state, assessment),
       ticketLinkHtml: renderTicketReference(publication),
     }),

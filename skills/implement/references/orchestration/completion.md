@@ -1,9 +1,13 @@
+> **Testing scope:** Follow [the shared contract](../../../../docs/testing-scope.md) before the instructions below. Pass the saved choice and exact command inventory to workers. Regression selection, baselines and suite requirements apply only after explicit opt-in; progression-only completion uses its validated checks and discloses omitted regression.
+
 ## Completion
 
-After feedback finalization, run the optional cost helper described in
+After feedback finalization, use the automatic cost outcome described in
 [Feedback retrospective](feedback.md) before reading the final dashboard or
 offering delivery. Estimation is enabled by default; set `MIW_ESTIMATE_COST=0`
-to disable it. If enabled,
+to disable it. The runtime waits at most ten seconds; do not launch a second
+calculation. If no result could be saved, disclose the returned cost warning
+without claiming the dashboard shows it. If enabled,
 mirror the green box's **Estimated Cost** and partial/unavailable
 qualification in the summary. For a partial estimate, briefly explain that it uses
 saved session data and excludes some usage and later steps. Link Cost details in
@@ -31,6 +35,11 @@ Before the terminal summary and optional delivery offer, attach the completed HT
 Finally, for every completed run with `final_package_version: 1`, run `node "<base>/scripts/deliver.mjs" offer --root <artifact-root> --state <state-path>`, then call `AskUserQuestion` (`multiSelect: false`): “Prepare delivery for this completed run?” with **Prepare delivery** / **Not now**. Ask even in Autopilot. Record each explicit answer through the workflow-decision checkpoint with `resume: transparent` before acting on it. This is an offer after Completion: `status: Complete` and `phase: complete` stay unchanged. **Not now** records `decline` with the same helper/root/state and refreshes only the delivery display; an unanswered question remains pending, never auto-declined. Do not select an answer on the user's behalf or ask again for this completed invocation. Older runs without a final package cannot use `deliver`, so omit this question for them.
 
 **Continue after Prepare delivery:** this selection explicitly opts in to delivery preparation. Read [../deliver/SKILL.md](../../../deliver/SKILL.md) and follow it inline in this same session: run its `deliver.mjs prepare` step, honor an already stated Draft/Ready choice, show the entire delivery preview (including PR readiness) and plan hash, then use its `AskUserQuestion` choices **Deliver this exact plan** / **Adjust PR readiness** / **Adjust delivery scope** / **Stop**. **Adjust PR readiness** opens its **Draft** / **Ready for review** question and regenerates the preview for fresh approval. Do not ask a routine readiness question before preparation. Do not ask for preparation permission again or end by telling the user to invoke `/make-it-work:deliver` manually. The skill's `disable-model-invocation: true` setting does not prevent reading and following its instructions inline; do not rely on the Skill tool to invoke it. If preparation fails, report the actual command error and blocker without rebuilding the package or starting delivery execution. Opt-in never approves the exact delivery plan: no commit, push, or PR action may occur until that separate approval. The shared dashboard observes delivery through its journal and keeps refreshing while the choice, approval or delivery is pending.
+
+If the user requests revalidation after separately completed base alignment of a
+completed single-repository run, follow [guided revalidation](../revalidation.md)
+in this conversation. It preserves this completed run, uses separate new storage
+and the same checkout, and retains all fresh validation and delivery gates.
 
 ---
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Durable test-preparation evidence. It never executes commands or edits a plan.
+import { planTestingScope, assertScopedCommand, regressionOmission } from '../../../scripts/lib/testing-scope.mjs';
 import path from 'node:path';
 import { scenarios as plannedScenarios, coverageSummary, coverageMarkdown, validateCoverage } from '../../../scripts/lib/test-coverage.mjs';
 export { plannedScenarios };
@@ -8,7 +9,7 @@ import { readdir, realpath } from 'node:fs/promises';
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import { args, atomicWrite, cli, digest, fail, jsonInput, section, table, within, withLock } from '../../../scripts/lib/artifacts.mjs';
 import { planImpact } from '../../implement/scripts/repo-impact.mjs';
-import { planHash, parseSteps } from '../../../scripts/lib/plan.mjs';
+import { planHash, parseSteps, declaresTestFile } from '../../../scripts/lib/plan.mjs';
 import { reportOpening } from '../../../scripts/lib/report-opening.mjs';
 
 function preparationOpening(data) {
@@ -41,6 +42,7 @@ export function validatePreparation(data, plan) {
   if (data?.version !== 1 || data.plan_hash !== planHash(plan)) fail('Test preparation belongs to a different plan revision. Run write-the-tests.');
   if (!['ready', 'not-applicable', 'blocked'].includes(data.status) || !Array.isArray(data.entries)) fail('Invalid preparation status/entries.');
   validateCoverage(plan);
+  const scope = planTestingScope(plan);
   const impact = planImpact(plan);
   const steps = parseSteps(plan), scenarios = plannedScenarios(plan), seen = new Set();
   for (const entry of data.entries) {
@@ -64,13 +66,14 @@ export function validatePreparation(data, plan) {
       if (!/^Manual$/i.test(scenario.Type) || entry.result !== 'exempt') fail('Manual preparation is exempt, never a verification pass.');
     } else {
       if (/^Manual$/i.test(scenario.Type) || entry.result === 'exempt') fail('Automated coverage cannot silently become manual/exempt.');
+      assertScopedCommand(scope, entry.command, entry.scenario);
       for (const field of ['repo', 'file', 'cwd', 'command', 'evidence']) text(entry[field], `Preparation ${field}`);
       if (!path.isAbsolute(entry.cwd) || path.isAbsolute(entry.file)) fail('Use an absolute working directory and a repo-relative test file.');
       const step = steps[entry.step - 1];
       if (!Array.isArray(entry.additional_files ?? [])) fail('additional_files must be an array.');
       for (const file of [entry.file, ...(entry.additional_files ?? [])]) {
         text(file, 'Prepared file');
-        if (path.isAbsolute(file) || !step.tests?.includes(`\`${file}\``)) fail('Prepared test file is not declared by its plan step.');
+        if (path.isAbsolute(file) || !declaresTestFile(step, file)) fail('Prepared test file is not declared by its plan step.');
       }
     }
     if (entry.result === 'fail' && data.status !== 'blocked') fail('A failing preparation cannot be ready.');
@@ -126,7 +129,7 @@ export async function recordPreparation(planPath, input) {
     const file = path.join(path.dirname(planPath), base + '.json'), report = base + '.md';
     const saved = { ...data, files: await images(data.entries), report };
     const lines = data.entries.map(entry => `- ${entry.scenario} (${entry.repo ?? 'manual'}, step ${entry.step}): ${entry.result} — ${entry.reason}${entry.decision ? `\n  Decision: ${entry.decision}` : ''}${entry.command ? `\n  Command: ${entry.command}\n  Run from: ${entry.cwd}\n  Test: ${entry.file}\n  Evidence: ${entry.evidence}` : ''}`);
-    await atomicWrite(path.join(path.dirname(planPath), report), `# Test Preparation\n\n${preparationOpening(data)}\n## Preparation details\n\nPlan: ${path.basename(planPath)}\n\nPlan revision: ${data.plan_hash}\n\nPreparation outcome: ${data.status}\n\nEarlier numbered preparation reports are historical.\n\n${coverageMarkdown(coverageSummary(plan, data))}\n${lines.join('\n\n')}\n`);
+    await atomicWrite(path.join(path.dirname(planPath), report), `# Test Preparation\n\n${preparationOpening(data)}\n${planTestingScope(plan)?.mode === 'progression-only' ? regressionOmission + '\n' : ''}\n## Preparation details\n\nPlan: ${path.basename(planPath)}\n\nPlan revision: ${data.plan_hash}\n\nPreparation outcome: ${data.status}\n\nEarlier numbered preparation reports are historical.\n\n${coverageMarkdown(coverageSummary(plan, data))}\n${lines.join('\n\n')}\n`);
     await atomicWrite(file, JSON.stringify(saved, null, 2) + '\n');
     return { file, report: path.join(path.dirname(planPath), report), status: data.status };
   });
@@ -134,6 +137,7 @@ export async function recordPreparation(planPath, input) {
 cli(import.meta.url, async argv => {
   const o = args(argv, ['--plan', '--input', '--file', '--required', '--check-files']);
   if (!o.plan) fail('Usage: preparation.mjs check|record --plan PLAN [--input JSON] [--required 1]');
+  planTestingScope(await readFile(path.resolve(o.plan), 'utf8'), { required: true });
   if (o.command === 'record') return recordPreparation(path.resolve(o.plan), await jsonInput(o.input));
   if (o.command === 'check') return checkPreparation(path.resolve(o.plan), { file: o.file, required: o.required === '1', checkFiles: o['check-files'] !== '0' });
   fail('Unknown preparation command.');

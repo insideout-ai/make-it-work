@@ -26,6 +26,16 @@ test('rejects impossible dependency graphs, missing reasons and invalid implemen
   const reason = data(); delete reason.slices[1].reasons; assert.throws(() => sliceGraph(reason), /Reason/);
   assert.throws(() => sliceGraph({ ...data(), stages: [['S-2', 'S-3'], ['S-1']] }), /earlier stage/);
 });
+test('recommended flow cannot schedule a preferred predecessor later, without changing hard feasibility', () => {
+  const input = data();
+  input.slices[2].recommended = ['S-2'];
+  input.slices[2].reasons = { 'S-2': 'Align feedback with the resume experience.' };
+  assert.throws(() => sliceGraph(input), /preferred predecessor/);
+  const graph = sliceGraph({ ...input, stages: [['S-1'], ['S-2', 'S-3']] });
+  assert.deepEqual(graph.feasible, [['S-1', 'S-3'], ['S-2']]);
+  assert.deepEqual(graph.stages, [['S-1'], ['S-2', 'S-3']]);
+  assert.deepEqual(graph.mvp_closure, ['S-1', 'S-2']);
+});
 test('summary, diagram, dependency table and per-slice links derive from the same edges', () => {
   const output = renderSlices(data(), 'slices-demo');
   assert.match(output.files['slices-demo.md'], /S1 --> S2/); assert.match(output.files['slices-demo.md'], /\| S-1 \| S-2 \| Hard prerequisite/);
@@ -111,4 +121,25 @@ test('optional classification validates explicit kinds while legacy sets stay va
   const input = data(); assert.doesNotThrow(() => sliceGraph(input));
   input.slices[0].kind = 'spike'; assert.doesNotThrow(() => sliceGraph(input));
   input.slices[0].kind = 'research-ish'; assert.throws(() => sliceGraph(input), /kind/);
+});
+
+test('overview explicitly reports absent parallel work and recommended sequencing for a linear chain', () => {
+  const input = data();
+  input.slices[2].hard = ['S-2']; input.slices[2].reasons = { 'S-2': 'Feedback uses resumed content.' };
+  const overview = renderSlices(input, 'linear').files['linear.md'];
+  assert.match(overview, /No parallel implementation wave is available under the declared hard prerequisites/);
+  assert.match(overview, /No recommended sequencing relationships identified/);
+  assert.match(overview, /Proposed MVP prerequisite closure:.*S-1.*S-2/);
+});
+
+test('parallel candidates retain their safety qualification and a full-epic MVP requires a rendered rationale', () => {
+  const input = data(); input.mvp = ['S-2', 'S-3'];
+  assert.throws(() => sliceGraph(input), /full-epic MVP needs a rationale/);
+  input.mvp_rationale = 'The first usable review workflow needs draft creation, resume and feedback together; a partial workflow cannot complete a review.';
+  const overview = renderSlices(input, 'parallel').files['parallel.md'];
+  assert.match(overview, /Dependency-feasible parallel candidates:.*S-1.*S-3/);
+  assert.match(overview, /dependency independence alone does not establish safety/);
+  assert.ok(overview.includes(`MVP rationale: ${input.mvp_rationale}`));
+  const recommendation = data(); recommendation.slices[2].recommended = ['S-1']; recommendation.slices[2].reasons = { 'S-1': 'Prefer creation feedback first.' };
+  assert.doesNotMatch(renderSlices(recommendation, 'preferred').files['preferred.md'], /No recommended sequencing relationships identified/);
 });

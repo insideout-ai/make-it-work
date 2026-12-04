@@ -7,7 +7,7 @@ const blocks = event => Array.isArray(content(event)) ? content(event) : [];
 const command = event => event.type === 'user' && !event.isSynthetic && !event.isMeta
   ? text(event).match(/^(?:<command-name>)?\/(?:make-it-work:)?(implement|[\w:-]+)(?:<\/command-name>|\s|$)/m)?.[1] : null;
 
-export function estimateArchive({ files, manifest }, { runId, pricing, ticket = null }) {
+export function estimateArchive({ files, manifest }, { runId, pricing, ticket = null, phaseIntervals = [] }) {
   const gaps = new Set([
     'Snapshot ends at transcript collection; later feedback readback, finalization and delivery are excluded.',
     'Transcript token records do not certify complete output usage or unseen requests; this is a partial API-equivalent token estimate, excluding external service fees.',
@@ -42,8 +42,23 @@ export function estimateArchive({ files, manifest }, { runId, pricing, ticket = 
       !main.some(e => Date.parse(e.timestamp) <= start)) gaps.add('Earlier session history is missing; resumed work may be excluded.');
   gaps.add('Only this archived session is available. Earlier resumed sessions and unmarked interleaved conversation cannot be fully reconciled.');
 
-  const requests = new Map(), wanted = new Map(), visited = new Set();
-  function scan(events, lower, parent = true) {
+  // Reject invalid boundaries as a whole rather than guess at phase ownership.
+  const intervals = Array.isArray(phaseIntervals) && phaseIntervals.every((row, index) => row &&
+    Number.isFinite(row.at) && typeof row.phase === 'string' && row.phase.trim() && row.phase !== 'unattributed' &&
+    typeof row.label === 'string' && row.label.trim() && (!index || row.at >= phaseIntervals[index - 1].at)) ? phaseIntervals : [];
+  const labels = new Map(intervals.map(row => [row.phase, row.label]));
+  labels.set('unattributed', 'Unattributed');
+  function phaseAt(at) {
+    let lower = 0, upper = intervals.length;
+    while (lower < upper) {
+      const middle = Math.floor((lower + upper) / 2);
+      if (intervals[middle].at <= at) lower = middle + 1;
+      else upper = middle;
+    }
+    return intervals[lower - 1]?.phase ?? 'unattributed';
+  }
+  const requests = new Map(), wanted = new Map(), visited = new Set(), parents = new Map();
+  function scan(events, lower, parent = true, owner = null) {
     let active = true;
     const calls = new Map();
     for (const event of events) {
@@ -52,16 +67,21 @@ export function estimateArchive({ files, manifest }, { runId, pricing, ticket = 
       if (parent && command(event)) active = belongsToRun(event);
       if (!active || event.isMeta || event.isSynthetic) continue;
       if (parent && (event.isSidechain || event.parent_tool_use_id || event.parentToolUseId)) continue;
+      const source = parent ? `p:${phaseAt(at)}` : `a:${owner}`;
       if (event.type === 'assistant') {
-        for (const block of blocks(event)) if (block.type === 'tool_use' && ['Agent', 'Task'].includes(block.name)) calls.set(block.id, at);
+        for (const block of blocks(event)) if (block.type === 'tool_use' && ['Agent', 'Task'].includes(block.name)) {
+          const call = calls.get(block.id) ?? { at, sources: new Set() };
+          call.at = Math.min(call.at, at); call.sources.add(source); calls.set(block.id, call);
+        }
         const message = event.message;
         if (!message?.usage) { if (message?.id) gaps.add('Some assistant requests have no token usage.'); continue; }
         if (typeof message.id !== 'string' || !message.id) { gaps.add('Requests without a stable message ID were skipped.'); continue; }
-        const candidate = { model: message.model, usage: message.usage };
+        const candidate = { model: message.model, usage: message.usage, sources: new Set([source]) };
         const previous = requests.get(message.id);
         // Multiple content blocks share one response ID. Keep the largest output
         // observation for streamed revisions; incompatible input records are unsafe.
         if (previous) {
+          previous.sources.add(source);
           const a = { ...previous.usage, output_tokens: 0 }, b = { ...candidate.usage, output_tokens: 0 };
           if (previous.model !== candidate.model || JSON.stringify(a) !== JSON.stringify(b)) {
             previous.conflict = true; gaps.add('Conflicting duplicate usage records were excluded.');
@@ -71,8 +91,12 @@ export function estimateArchive({ files, manifest }, { runId, pricing, ticket = 
       if (event.type === 'user' && blocks(event).some(b => b.type === 'tool_result' && !b.is_error && calls.has(b.tool_use_id))) {
         const id = event.toolUseResult?.agentId;
         if (typeof id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(id)) {
-          const launched = Math.min(...blocks(event).filter(b => calls.has(b.tool_use_id)).map(b => calls.get(b.tool_use_id)));
+          const launches = blocks(event).filter(b => b.type === 'tool_result' && !b.is_error && calls.has(b.tool_use_id)).map(b => calls.get(b.tool_use_id));
+          const launched = Math.min(...launches.map(call => call.at));
           wanted.set(id, Math.min(wanted.get(id) ?? Infinity, launched));
+          const sources = parents.get(id) ?? new Set();
+          for (const call of launches) for (const source of call.sources) sources.add(source);
+          parents.set(id, sources);
         } else gaps.add('A child-agent result has no verifiable transcript identity.');
       }
     }
@@ -84,10 +108,36 @@ export function estimateArchive({ files, manifest }, { runId, pricing, ticket = 
       visited.add(id);
       const entry = manifest.entries.find(e => e.role === 'agent' && e.agentId === id);
       if (!entry) { gaps.add('A referenced child-agent transcript is missing.'); continue; }
-      scan(parse(entry).filter(e => !e.agentId || e.agentId === id), launched, false);
+      scan(parse(entry).filter(e => !e.agentId || e.agentId === id), launched, false, id);
     }
   }
-  const models = {}, skipped = [];
+  // Resolve only after discovery: a later verified reference can disagree with
+  // an earlier launch. Cycles and their dependants stay Unattributed. Iterative
+  // resolution also bounds stack use for deeply nested transcripts.
+  const owners = new Map(), dependants = new Map(), pending = new Map(), ready = [];
+  for (const [id, sources] of parents) {
+    let count = 0;
+    for (const source of sources) if (source.startsWith('a:')) {
+      const dependency = source.slice(2), children = dependants.get(dependency) ?? [];
+      children.push(id); dependants.set(dependency, children); count++;
+    }
+    pending.set(id, count);
+    if (!count) ready.push(id);
+  }
+  const resolveSource = source => source.startsWith('p:') ? source.slice(2) : owners.get(source.slice(2)) ?? 'unattributed';
+  const resolveSources = sources => {
+    const phases = new Set([...sources].map(resolveSource));
+    return phases.size === 1 ? [...phases][0] : 'unattributed';
+  };
+  for (let index = 0; index < ready.length; index++) {
+    const id = ready[index];
+    owners.set(id, resolveSources(parents.get(id)));
+    for (const child of dependants.get(id) ?? []) {
+      pending.set(child, pending.get(child) - 1);
+      if (!pending.get(child)) ready.push(child);
+    }
+  }
+  const models = {}, skipped = [], phases = new Map();
   for (const [id, request] of requests) {
     const { usage: u } = request, key = modelKey(request.model), rates = Object.hasOwn(pricing.models, key) ? pricing.models[key] : null;
     let reason;
@@ -109,10 +159,15 @@ export function estimateArchive({ files, manifest }, { runId, pricing, ticket = 
     const row = models[key] ??= { requests: 0, usd: 0, tokens: { input: 0, output: 0, write5m: 0, write1h: 0, read: 0 }, rates };
     row.requests++; row.usd += usd;
     for (const category of Object.keys(tokens)) row.tokens[category] += tokens[category];
+    const phase = resolveSources(request.sources);
+    const phaseRow = phases.get(phase) ?? { phase, label: labels.get(phase), usd: 0, requests: 0 };
+    phaseRow.usd += usd; phaseRow.requests++; phases.set(phase, phaseRow);
   }
   const priced = Object.values(models).reduce((sum, m) => sum + m.requests, 0);
+  const order = [...new Set(intervals.map(row => row.phase)), 'unattributed'];
   return { status: priced ? 'partial' : 'unavailable', usd: priced ? Object.values(models).reduce((sum, m) => sum + m.usd, 0) : null,
     reason: priced ? null : 'No attributable requests with supported token usage and pricing.',
     capturedAt: manifest.capturedAt, pricing, models, pricedRequests: priced, skippedRequests: skipped.length,
+    ...(priced ? { phaseBreakdown: { version: 1, rows: order.filter(phase => phases.has(phase)).map(phase => phases.get(phase)) } } : {}),
     limitations: [...gaps], excludedModels: [...new Set(skipped.map(s => s.model))] };
 }

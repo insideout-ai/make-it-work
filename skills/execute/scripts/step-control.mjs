@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { checkPreparation } from '../../write-the-tests/scripts/preparation.mjs';
 import { logicalArtifactName } from '../../../scripts/lib/artifact-path.mjs';
+import { planTestingScope } from '../../../scripts/lib/testing-scope.mjs';
 import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import { lstat } from 'node:fs/promises';
@@ -293,6 +294,7 @@ cli(import.meta.url, async (argv) => {
   if (!o.plan) fail('--plan is required.');
   if (!['inspect', 'apply'].includes(o.command)) fail('Use inspect or apply.');
   if (o['require-clauses'] !== undefined && o['require-clauses'] !== '1') fail('--require-clauses must be 1.');
+  planTestingScope(await readFile(o.plan, 'utf8'), { required: true });
   const event = o.command === 'inspect' ? { action: 'inspect' } : await jsonInput(o.input);
   return executionControl(o.plan, event, { ledgerPath: o.ledger, ticket: o.ticket, planVersion: Number(o['plan-version'] ?? 1), dashboardState: o['dashboard-state'], requireClauses: o['require-clauses'] === '1' });
 });

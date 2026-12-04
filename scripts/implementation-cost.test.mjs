@@ -5,6 +5,7 @@ import { zip } from './lib/zip.mjs';
 import { readCostArchive } from './lib/cost-archive.mjs';
 import { estimateArchive } from './lib/cost-estimate.mjs';
 import { BUNDLED_PRICING, parsePricing, loadPricing } from './lib/cost-pricing.mjs';
+import { readPhaseBreakdown } from './lib/cost-phases.mjs';
 
 const at = seconds => `2026-11-28T10:00:${String(seconds).padStart(2, '0')}Z`;
 const assistant = (id, seconds, usage = {}, extra = {}) => ({ type: 'assistant', timestamp: at(seconds), message: {
@@ -23,6 +24,87 @@ function archive(main, children = []) {
   return { files, manifest: { version: 1, capturedAt: at(50), entries } };
 }
 const estimate = a => estimateArchive(a, { runId: at(5), pricing: BUNDLED_PRICING });
+
+const phaseIntervals = [
+  { at: Date.parse(at(5)), phase: 'plan', label: 'Plan' },
+  { at: Date.parse(at(20)), phase: 'execute', label: 'Execute' },
+  { at: Date.parse(at(30)), phase: 'review', label: 'Review' },
+  { at: Date.parse(at(40)), phase: 'finalizing', label: 'Finalizing' },
+];
+const withPhases = (a, intervals = phaseIntervals) => estimateArchive(a, { runId: at(5), pricing: BUNDLED_PRICING, phaseIntervals: intervals });
+const launch = (id, seconds, child) => [assistant(id, seconds, {}, { content: [{ type: 'tool_use', name: 'Agent', id: `call-${id}` }] }),
+  user(seconds + 1, [{ type: 'tool_result', tool_use_id: `call-${id}` }], { agentId: child })];
+
+test('phase costs use exact boundaries, combine repeated visits, and reconcile across priced models', () => {
+  const a = archive([user(1, '/implement DEMO'), assistant('startup', 2), assistant('plan', 6),
+    assistant('execute', 20), assistant('review', 30, {}, { model: 'claude-haiku-4-5-20251001' }),
+    assistant('finalize', 40), assistant('second-review', 45),
+    assistant('unknown', 46, {}, { model: 'unknown' }), assistant('after-capture', 51)]);
+  const result = withPhases(a, [...phaseIntervals, { at: Date.parse(at(45)), phase: 'review', label: 'Review' }]);
+  assert.equal(result.usd, estimate(a).usd);
+  assert.deepEqual(result.phaseBreakdown.rows.map(row => [row.phase, row.requests]), [
+    ['plan', 1], ['execute', 1], ['review', 2], ['finalizing', 1], ['unattributed', 1],
+  ]);
+  assert.equal(result.skippedRequests, 1);
+  assert.ok(readPhaseBreakdown(result));
+  assert.ok(Math.abs(result.phaseBreakdown.rows.reduce((sum, row) => sum + row.usd, 0) - result.usd) < 1e-12);
+});
+
+test('parallel and nested agents keep their launching phase after phase transitions', () => {
+  const result = withPhases(archive([...launch('parent', 6, 'child'), assistant('execute', 20)], [
+    ['child', [...launch('nested-parent', 25, 'nested'), assistant('child-work', 35), assistant('parent', 6)]],
+    ['nested', [assistant('nested-work', 42)]],
+    ['unrelated', [assistant('unrelated', 45)]],
+  ]));
+  assert.deepEqual(result.phaseBreakdown.rows.map(row => [row.phase, row.requests]), [['plan', 4], ['execute', 1]]);
+  assert.ok(readPhaseBreakdown(result));
+});
+
+test('conflicting duplicate timestamps and agent launch ownership preserve priced requests as Unattributed', () => {
+  const result = withPhases(archive([...launch('first-launch', 6, 'child'), ...launch('second-launch', 21, 'child'),
+    assistant('stream', 19), assistant('stream', 22, { output_tokens: 200 })], [
+    ['child', [...launch('nested-launch', 25, 'nested')]], ['nested', [assistant('nested-work', 42)]],
+  ]));
+  assert.deepEqual(result.phaseBreakdown.rows.map(row => [row.phase, row.requests]), [['plan', 1], ['execute', 1], ['unattributed', 3]]);
+  assert.equal(result.pricedRequests, 5);
+  assert.ok(readPhaseBreakdown(result));
+});
+
+test('missing or invalid phase boundaries preserve the estimate, and equal timestamps use the last boundary', () => {
+  const a = archive([assistant('request', 20)]);
+  for (const intervals of [[], null, [{ at: NaN }], [...phaseIntervals].reverse()]) {
+    const result = withPhases(a, intervals);
+    assert.equal(result.usd, estimate(a).usd);
+    assert.equal(result.phaseBreakdown.rows[0].phase, 'unattributed');
+  }
+  assert.equal(withPhases(a, [...phaseIntervals.slice(0, 2), { at: Date.parse(at(20)), phase: 'review', label: 'Review' }])
+    .phaseBreakdown.rows[0].phase, 'review');
+  assert.equal(withPhases(archive([])).phaseBreakdown, undefined);
+});
+
+test('cyclic verified agent references cannot recurse or claim a known phase', () => {
+  const result = withPhases(archive(launch('root', 6, 'a'), [
+    ['a', launch('a-launch', 10, 'b')], ['b', launch('b-launch', 15, 'a')],
+  ]));
+  assert.deepEqual(result.phaseBreakdown.rows.map(row => [row.phase, row.requests]), [['plan', 1], ['unattributed', 2]]);
+  assert.ok(readPhaseBreakdown(result));
+});
+
+test('breakdown validation rejects inconsistent optional details and accepts zero-cost priced requests', () => {
+  const result = withPhases(archive([assistant('request', 20)]));
+  for (const mutate of [
+    r => { r.phaseBreakdown.version = 2; },
+    r => { r.phaseBreakdown.rows[0].usd += 1; },
+    r => { r.phaseBreakdown.rows[0].requests++; },
+    r => { r.phaseBreakdown.rows[0].label = ''; },
+    r => { r.phaseBreakdown.rows.push({ ...r.phaseBreakdown.rows[0] }); },
+    r => { r.models['claude-sonnet-4-6'].usd += 1; },
+  ]) {
+    const bad = structuredClone(result); mutate(bad); assert.equal(readPhaseBreakdown(bad), null);
+  }
+  const zero = withPhases(archive([assistant('zero', 20, { input_tokens: 0, output_tokens: 0 })]));
+  assert.equal(zero.usd, 0); assert.ok(readPhaseBreakdown(zero));
+});
 
 test('prices cached tokens independently and deduplicates streamed output and copied messages', () => {
   const usage = { cache_creation_input_tokens: 500, cache_read_input_tokens: 10000,

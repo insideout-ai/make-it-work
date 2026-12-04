@@ -1,3 +1,4 @@
+import { regressionPlan, regressionState } from '../../../evals/fixtures/testing-scope.mjs';
 import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -25,8 +26,10 @@ async function fixture(t, split = false) {
   const statePath = initialized.state, dir = path.dirname(statePath), spec = 'make-it-work/DEMO/DEMO-spec.md';
   await writeFile(artifactJoin(root, spec), '# Accepted spec\n');
   await writeFile(statePath, (await readFile(statePath, 'utf8')).replace(split ? /DO_NOT_MATCH/ : /^test_writing_version: 1\n/m, '').replace('phase: context-check', 'phase: plan').replace('mode: none', 'mode: tdd').replace('mode_source: none', 'mode_source: assessed').replace('risk: none', 'risk: medium').replace('risk_rationale: none', 'risk_rationale: Changed behavior').replace('spec: none', `spec: ${spec}`).replace('spec_hash: none', `spec_hash: ${digest('# Accepted spec\n')}`));
+  await writeFile(statePath, regressionState(await readFile(statePath, 'utf8')));
   const planPath = artifactJoin(dir, 'DEMO-plan.md');
   await writeFile(planPath, `# Plan\n\n**Test coverage contract:** 1\n\n## Regression Impact\n\n| Changed code | Domain | UC / behavior | Decision | Reason / evidence | Test scenarios |\n| --- | --- | --- | --- | --- | --- |\n| app:app.js | app | New behavior | Excluded | Independent fixture behavior | None |\n\n## Execution Status\n\n**Mode:** Inline — execute here.\n\n**Progress:** Step 0 of 1 complete.\n\n## Verification Policy\n\n${policy}\n\n## Steps\n\n### Step 1 — Feature\n\n**Tests:** app: \`test/progression.test.js\`, node --test, progression pending\n\n## Test Plan\n\n| Scenario | Repo | Purpose | Type | File / command |\n| --- | --- | --- | --- | --- |\n| Progression | app | Progression | Unit | test/progression.test.js; step 1 |\n\n**AC traceability:**\n\n| Acceptance criterion | Requirement clause | Test scenario |\n| --- | --- | --- |\n| AC1 | New behavior | Progression |\n`);
+  await writeFile(planPath, regressionPlan(await readFile(planPath, 'utf8')));
   const state = async () => parseState(await readFile(statePath, 'utf8'), statePath);
   const paths = readinessPaths((await state()).fields);
   const save = (text = report()) => writeFile(artifactJoin(root, paths.report), text);
@@ -211,4 +214,15 @@ test('restarting readiness cannot silently turn a configured failing automated b
   await testingReadiness(f.statePath, 'begin', { restart: true });
   await f.save(manualDefaultReport());
   await assert.rejects(testingReadiness(f.statePath, 'complete'), /automated policy cannot become manual/);
+});
+
+test('progression-only readiness permits a deliberately deferred baseline and still rejects failed new setup', async t => {
+  const f = await fixture(t);
+  await writeFile(f.statePath, (await readFile(f.statePath, 'utf8')).replace('testing_scope: progression-and-regression', 'testing_scope: progression-only'));
+  await testingReadiness(f.statePath, 'begin');
+  await f.save(report({ setup: 'established', baseline: 'fail', evidence: 'Runner setup check failed' }));
+  await assert.rejects(testingReadiness(f.statePath, 'complete'), /actually passing behavior baseline/);
+  await f.save(report({ setup: 'established', baseline: 'not-run', evidence: 'Non-test runner configuration check passed; regression baseline intentionally not requested' }));
+  await testingReadiness(f.statePath, 'complete');
+  assert.equal((await f.check()).ready, true);
 });

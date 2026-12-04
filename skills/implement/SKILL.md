@@ -8,19 +8,22 @@ hooks:
       hooks:
         - type: command
           command: 'node "${CLAUDE_PLUGIN_ROOT}/skills/implement/scripts/startup-presentation.mjs"'
-          timeout: 10
+          timeout: 20
   PreToolUse:
     - matcher: '*'
       hooks:
         - type: command
           command: 'node "${CLAUDE_PLUGIN_ROOT}/skills/implement/scripts/startup-presentation.mjs"'
-          timeout: 10
+          timeout: 20
   Stop:
     - hooks:
         - type: command
           command: 'node "${CLAUDE_PLUGIN_ROOT}/skills/implement/scripts/startup-presentation.mjs"'
-          timeout: 10
+          timeout: 20
 ---
+
+**TDD testing scope:** Before any testing-related work, read and follow [the shared testing-scope contract](../../docs/testing-scope.md). It overrides unconditional regression planning, baselines, suite runs and completion gates below. Propagate the saved choice to workers. New TDD plans/runs require this contract; do not resume artifacts from an older plugin version. For standalone review/strategy work without a TDD plan, retain the skill’s ordinary scope; a TDD caller supplies its saved testing scope.
+
 
 # Implement
 
@@ -39,6 +42,11 @@ references. Resolve sibling skills from `<base>/..`; do not substitute a cached
 or similarly named plugin. Missing required resources are concrete blockers.
 
 ## Start and resume
+
+For a fresh validation run of a completed single-repository implementation after
+separately completed alignment with main, use the [guided revalidation route](references/revalidation.md).
+Keep the same conversation and checkout, with a new artifact directory; do not
+ask for another slash command or archive/overwrite the previous run.
 
 Before any startup action, read and follow the complete
 [startup/resume contract](references/orchestration/startup.md),
@@ -111,8 +119,10 @@ The main session owns workflow decisions, pending human input, activity,
 dashboard updates and ticket publication. Inline stages retain their current
 contract. Existing implementation/fix/review delegates return their actual work
 and evidence; their summaries do not supply consent or complete a workflow.
-Checkpoint the delegated activity before dispatch. Reconcile actual live-agent
-and returned-result evidence before resuming or redispatching interrupted work.
+Checkpoint the delegated assignment and last observed state before dispatch,
+following [delegated activity](references/activity.md#delegated-work). Reconcile
+actual live-agent and returned-result evidence before resuming or redispatching
+interrupted work.
 
 ## Finalization
 

@@ -15,7 +15,8 @@ export function summarizeAssurance(pkg) {
   for (const note of pkg.validation_notes ?? []) limitations.push(`validation qualification — ${note}`);
   for (const record of pkg.test_map_maintenance ?? []) if (record.status === 'blocked') limitations.push(`test-map maintenance blocked — ${record.reason}`);
   if (ui.status === 'pending') limitations.push('browser verification pending');
-  if (pkg.validation.mode === 'lightweight') limitations.push('no regression gate (Lightweight)');
+  if (pkg.validation.testing_scope === 'progression-only' || pkg.validation.mode === 'progression-only') limitations.push('regression testing not requested; not run');
+  else if (pkg.validation.mode === 'lightweight') limitations.push('no regression gate (Lightweight)');
   else if (pkg.validation.result === 'manual-accepted') limitations.push('automated regression unavailable; manual gate accepted');
   else if (pkg.validation.mode === 'none') limitations.push('no automated regression gate');
   else if (!['pass', 'PASS'].includes(pkg.validation.result)) limitations.push(`validation ${pkg.validation.result}`);

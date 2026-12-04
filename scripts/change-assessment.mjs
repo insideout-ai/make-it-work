@@ -179,6 +179,26 @@ export async function saveAssessment(root, ticket, report) {
   }
   return result;
 }
+// Keep exact revision evidence intact. Only an assessment-enabled Implement
+// state permits a HEAD-only difference when reading that run's assessment.
+async function implementContentMatches(files, ticket, saved, current) {
+  const withoutHeads = ({ snapshot_id, repos, ...scope }) => ({
+    ...scope, repos: repos.map(({ head, ...repo }) => repo),
+  });
+  if (![saved, current].every(scope => scope.repos.length && scope.repos.every(repo =>
+    !repo.error && typeof repo.head === 'string' && repo.head.length > 0))) return false;
+  if (hash(withoutHeads(saved)) !== hash(withoutHeads(current))) return false;
+  try {
+    const statePath = artifactOutputJoin(files.dir, `${ticket}-state.md`);
+    const markdown = await readFile(statePath, 'utf8');
+    const { parseState } = await import('../skills/implement/scripts/render-status.mjs');
+    const { fields } = parseState(markdown, statePath);
+    return fields.ticket === ticket && fields.change_assessment_version === '1';
+  } catch {
+    // Missing, unreadable and malformed state all retain exact matching.
+    return false;
+  }
+}
 export async function readAssessment(root, ticket, snapshots = null) {
   try {
     const files = await assessmentPaths(root, ticket);
@@ -186,7 +206,7 @@ export async function readAssessment(root, ticket, snapshots = null) {
     if (report.version !== 1 || report.rubric_version !== RUBRIC) fail('Unsupported assessment report.');
     const current = snapshots ? { ...report.scope, repos: snapshots.map(({ diff, diff_file, ...r }) => r).sort((a,b) => a.path.localeCompare(b.path)) } : await captureScope(report.scope);
     const id = snapshots ? hash({ label: current.label, reference: current.reference, repos: current.repos }) : current.snapshot_id;
-    if (id !== report.scope.snapshot_id) return { completeness: 'unavailable', complexity: null, risk: null, stale: true, reason: 'Delivery snapshot changed; reassessment required.', stale_history: path.basename(files.md) };
+    if (id !== report.scope.snapshot_id && !await implementContentMatches(files, ticket, report.scope, current)) return { completeness: 'unavailable', complexity: null, risk: null, stale: true, reason: 'Delivery snapshot changed; reassessment required.', stale_history: path.basename(files.md) };
     if (await readFile(files.md, 'utf8') !== assessmentMarkdown(report)) fail('Markdown and JSON reports disagree.');
     return { ...report, reports: { json: path.relative(root, files.json), markdown: path.relative(root, files.md) } };
   } catch (error) {

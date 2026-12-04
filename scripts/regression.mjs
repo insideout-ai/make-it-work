@@ -144,6 +144,7 @@ export async function runRegression(input, { env = process.env, statePath, audit
   if (statePath || auditId) {
     if (!statePath || !/^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(auditId ?? '')) fail('Audited regression requires a state path and stable audit id.');
     const state = parseState(await readFile(statePath, 'utf8'), statePath);
+    if (state.fields.testing_scope_version === '1' && state.fields.mode === 'tdd' && state.fields.testing_scope !== 'progression-and-regression') fail('Regression testing requires explicit user opt-in for this run.');
     workflowState = state;
     if (!(state.fields.phase === 'execute' || ['lightweight', 'review'].includes(state.fields.phase) && state.fields.mode === 'lightweight' && state.fields.repo_impact_version === '1') || state.fields.status !== 'In Progress') fail('Audited regression requires active execution.');
     if (state.fields.workspace_version === '1') workspaceContract = JSON.parse(state.fields.workspace_contract);

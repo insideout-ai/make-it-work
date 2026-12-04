@@ -1,3 +1,4 @@
+import { regressionPlan, regressionState } from '../../../evals/fixtures/testing-scope.mjs';
 import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile, rm, writeFile, realpath } from 'node:fs/promises';
@@ -14,7 +15,7 @@ import { prepareScope, approveScope, runScope } from './workspace-scope.mjs';
 import { generateDashboard, parseState } from './render-status.mjs';
 import { manualWaiver } from './manual-waiver.mjs';
 
-const plan = `# Plan
+const plan = regressionPlan(`# Plan
 
 ## Execution Status
 
@@ -59,7 +60,7 @@ const plan = `# Plan
 | --- | --- |
 | AC1 | U1 |
 | AC2 | M1 |
-`;
+`);
 const decision = { id: 'waive-1', scenarios: ['M1'], source: 'user', via: 'chat', reason: 'Continue without deployment checks' };
 
 test('waiver requires explicit authorization, completed implementation, exact scenarios and an automated policy', () => {
@@ -90,6 +91,7 @@ for (const workspace of [false, true]) test(`authorized manual skip survives ${w
   const ledgerPath = artifactJoin(directory, 'DEMO-verification-v1.json');
   await writeFile(planPath, plan);
   await writeFile(statePath, (await readFile(statePath, 'utf8')).replace('phase: context-check', 'phase: execute').replace('plan: none', 'plan: make-it-work/DEMO/DEMO-plan.md').replace('plan_hash: none', `plan_hash: ${planHash(plan)}`).replace(/^acceptance_evidence_version: 1\n/m, ''));
+  await writeFile(statePath, regressionState(await readFile(statePath, 'utf8')));
   const options = { ledgerPath, ticket: 'DEMO', planVersion: 1, dashboardState: statePath };
   await executionControl(planPath, { action: 'start', id: 'code', steps: [1] }, options);
   await executionControl(planPath, { action: 'complete', steps: [{ number: 1, checks: [{ type: 'automated', subject: 'U1', command: 'node --test', result: 'pass', note: 'Unit check passed' }] }] }, options);

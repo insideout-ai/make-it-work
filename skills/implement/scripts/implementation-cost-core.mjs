@@ -7,6 +7,7 @@ import { readFile, writeFile } from '../../../scripts/lib/artifact-io.mjs';
 import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 import { feedbackEligible, feedbackStateHash } from './feedback-handoff.mjs';
 import { readFeedbackFinalization } from './feedback-finalization.mjs';
+import { readPhaseBreakdown } from '../../../scripts/lib/cost-phases.mjs';
 
 const snapshotPath = statePath => artifactJoin(path.dirname(statePath), 'implementation-cost.json');
 export const costEnabled = () => process.env.MIW_ESTIMATE_COST !== '0';
@@ -25,6 +26,7 @@ export async function readImplementationCost(statePath, state) {
         Object.values(result.models).some(row => !row || !Number.isFinite(row.usd) || row.usd < 0 || !Number.isSafeInteger(row.requests) || row.requests < 0 ||
           !row.tokens || !row.rates || ['input', 'output', 'write5m', 'write1h', 'read'].some(key =>
             !Number.isSafeInteger(row.tokens[key]) || row.tokens[key] < 0 || !Number.isFinite(row.rates[key]) || row.rates[key] < 0)))) return null;
+    if (result.phaseBreakdown !== undefined && !readPhaseBreakdown(result)) delete result.phaseBreakdown;
     // A killed command must not leave a permanent Finalizing spinner.
     if (result.status === 'calculating' && (Date.now() < Date.parse(result.startedAt) || Date.now() - Date.parse(result.startedAt) >= 10000)) return { ...result, status: 'unavailable', reason: 'Cost calculation was interrupted or timed out.' };
     return result;
@@ -51,15 +53,15 @@ export function computeCost(input, timeout = 8000) {
   });
 }
 
-// Called explicitly after feedback finalization, never from a workflow gate,
-// feedback hook, renderer, or archive writer. No transcript discovery or rewrite.
+// Called by the bounded finalization adapter or the explicit CLI after feedback
+// settles. Rendering never calculates; no transcript discovery or rewrite.
 export async function calculateImplementationCost(statePath, { enabled = costEnabled(), compute = computeCost } = {}) {
   if (!enabled) return { status: 'disabled' };
   statePath = artifactResolve(statePath);
   let lock;
   const lockPath = `${snapshotPath(statePath)}.lock`;
   try {
-    const { parseState } = await import('./render-status.mjs');
+    const { parseState, costPhaseIntervals } = await import('./render-status.mjs');
     const { checkpointAuditNote } = await import('./dashboard-checkpoint.mjs');
     const { refreshFeedbackDashboard } = await import('./feedback-progress.mjs');
     const state = parseState(await readFile(statePath, 'utf8'), statePath);
@@ -88,10 +90,13 @@ export async function calculateImplementationCost(statePath, { enabled = costEna
     await refreshFeedbackDashboard(statePath);
     const archiveNote = state.audit.findLast(row => row.note?.id.startsWith('feedback-archive-'));
     const archiveName = feedbackArchiveName(archiveNote?.outcome);
+    let phaseIntervals = [];
+    try { phaseIntervals = costPhaseIntervals(state); }
+    catch { /* Missing phase evidence affects attribution, never the total. */ }
     let estimate;
     try {
       estimate = archiveName && archiveNote.note.id.startsWith('feedback-archive-saved:')
-        ? await compute({ ...binding, ticket: state.fields.ticket, archivePath: path.join(path.dirname(statePath), archiveName) }, Math.max(1, 8500 - (Date.now() - Date.parse(initial.startedAt))))
+        ? await compute({ ...binding, ticket: state.fields.ticket, phaseIntervals, archivePath: path.join(path.dirname(statePath), archiveName) }, Math.max(1, 8500 - (Date.now() - Date.parse(initial.startedAt))))
         : { status: 'unavailable', usd: null, reason: 'No current saved transcript archive is available.' };
     } catch { estimate = { status: 'unavailable', usd: null, reason: 'Cost calculator failed.' }; }
     const result = { ...estimate, ...binding, version: 1, startedAt: initial.startedAt, finishedAt: new Date().toISOString() };

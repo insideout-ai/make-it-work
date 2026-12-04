@@ -3,10 +3,10 @@ import { args, cli, fail, jsonInput } from './lib/artifacts.mjs';
 import { normalizeEntry } from './decision-log.mjs';
 
 export const POLICIES = {
-  implement: { 'branch-guard': 'create-branch', 'testing-readiness': 'automated', 'fix-dispatch': 'sequential', 'delivery-offer': 'ask', 'ticket-publication': 'ask', 'manual-verification': 'ask' },
-  execute: { 'mode-choice': 'subagent-driven', 'inline-pause-mode-backfill': 'straight-through', 'inline-step-pause-override': 'continue', 'repo-ambiguity': 'stop', 'no-root': 'stop', 'no-ticket': 'stop', 'no-plan': 'stop', 'invalid-dependencies': 'stop' },
+  implement: { 'testing-scope': 'progression-only', 'progression-isolation': 'stop', 'branch-guard': 'create-branch', 'testing-readiness': 'automated', 'fix-dispatch': 'sequential', 'delivery-offer': 'ask', 'ticket-publication': 'ask', 'manual-verification': 'ask' },
+  execute: { 'progression-isolation': 'stop', 'mode-choice': 'subagent-driven', 'inline-pause-mode-backfill': 'straight-through', 'inline-step-pause-override': 'continue', 'repo-ambiguity': 'stop', 'no-root': 'stop', 'no-ticket': 'stop', 'no-plan': 'stop', 'invalid-dependencies': 'stop' },
   'run-regression': { 'mode-choice': 'full', 'repo-ambiguity': 'stop', 'no-command': 'stop' },
-  'plan-the-work': { 'existing-plan-collision': 'suffix', 'scope-check': 'continue', 'mid-refinement': 'stop', 'baseline-failure': 'document-and-proceed', 'optional-review': 'decline', 'repo-ambiguity': 'stop', 'no-root': 'stop', 'no-ticket': 'stop', 'no-spec': 'stop' },
+  'plan-the-work': { 'testing-scope': 'progression-only', 'progression-isolation': 'stop', 'existing-plan-collision': 'suffix', 'scope-check': 'continue', 'mid-refinement': 'stop', 'baseline-failure': 'document-and-proceed', 'optional-review': 'decline', 'repo-ambiguity': 'stop', 'no-root': 'stop', 'no-ticket': 'stop', 'no-spec': 'stop' },
   'close-the-gaps': { 'mode-choice': 'here', 'ticket-fetch-failed': 'stop', 'pending-export': 'stop', 'conflicting-answers': 'stop', 'slack-no-reply': 'answer-live' },
   'go-deep': { 'workflow-choice': 'repair', 'fresh-impact': 'stop', 'repair-actions': 'all', 'staleness-window': '30-days', 'repair-confirm': 'continue', 'confirm-scope': 'continue', 'project-review': 'continue', 'sample-review': 'continue', 'final-review': 'continue' },
   'define-test-strategy': { 'no-repo': 'stop', 'go-deep-offer': 'continue-without', 'prior-output': 'refresh', 'location-confirm': 'all', 'strategy-review': 'review', 'strategy-confirm': 'continue', 'map-confirm': 'continue', 'refresh-conflict': 'keep-user', 'missing-pointer': 'skip' },

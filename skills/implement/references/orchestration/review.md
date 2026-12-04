@@ -1,3 +1,5 @@
+> **Testing scope:** Follow [the shared contract](../../../../docs/testing-scope.md) before the instructions below. Pass the saved choice and exact command inventory to workers. Regression selection, baselines and suite requirements apply only after explicit opt-in; progression-only completion uses its validated checks and discloses omitted regression.
+
 ### Review
 
 For `repo_impact_version: 1`, first check [repository impact](../repository-impact.md). Preserve all approved review scope and cross-repo contract checks, while allowing impact-bound no-maintenance assessments for unchanged repos. Never launch unrelated suites, setup or map repair just to populate review evidence.
@@ -86,7 +88,7 @@ Keep its original artifact-relative string in the JSON field; substituting the
 absolute read path fails run/cycle binding. Use the actual helper-returned name
 and hash, including any prefix/version, rather than constructing either value.
 
-Before dispatching, narrate and checkpoint that an independent background agent is reviewing the change. Keep that activity visible while awaiting the review, per [references/activity.md](../activity.md); include in the prompt that the subagent must not write workflow activity or the dashboard. After it returns, checkpoint the next activity or apply the resulting phase/stop transition.
+Before dispatching, narrate and checkpoint the independent background reviewer's concrete assignment, meaningful scope and expected findings, per [references/activity.md](../activity.md#delegated-work). For example: "An independent background reviewer will check payment authorization and regression coverage across the approved changes; awaiting findings." Use the actual dispatch scope, not this example verbatim. For re-review, name the corrected concern while retaining the full approved scope: "An independent background reviewer will recheck the authorization fix and the full approved changes; awaiting findings." These descriptions summarize the assignment; they must not narrow the review target or imply completed checks. Keep the assignment and last observed state visible while awaiting the review; include in the prompt that the subagent must not write workflow activity or the dashboard. After it returns, checkpoint the next activity or apply the resulting phase/stop transition.
 
 Dispatch one fresh subagent (Agent tool, `general-purpose`). Its prompt must:
 

@@ -1,7 +1,10 @@
 ---
 name: write-the-tests
-description: "Prepares the automated coverage specified by an implementation plan: reuses or writes tests, verifies regression baselines and expected progression failures, and saves revision-bound preparation evidence. Use after plan-the-work and before execute, including preparation for replans and fix amendments. Does not decide requirements or implement production behavior."
+description: "Prepares the automated coverage specified by an implementation plan: reuses or writes tests, verifies expected progression failures and explicitly authorized regression baselines, and saves revision-bound preparation evidence. Use after plan-the-work and before execute, including preparation for replans and fix amendments. Does not decide requirements or implement production behavior."
 ---
+
+**TDD testing scope:** Before any testing-related work, read and follow [the shared testing-scope contract](../../docs/testing-scope.md). It overrides unconditional regression planning, baselines, suite runs and completion gates below. Propagate the saved choice to workers. New TDD plans/runs require this contract; do not resume artifacts from an older plugin version. For standalone review/strategy work without a TDD plan, retain the skill’s ordinary scope; a TDD caller supplies its saved testing scope.
+
 
 # Test Preparation
 
@@ -9,8 +12,10 @@ description: "Prepares the automated coverage specified by an implementation pla
 saved candidate and perform [bounded artifact quality review](../../docs/artifact-quality-review.md),
 then save and link its review record in the final response. This applies in
 Autopilot too; structural validation, writing the artifact and remembering its
-contents do not substitute for review. For Implement-owned refinement only, the
-parent defers spec review until TDD mode selection; Lightweight skips it. Existing
+contents do not substitute for review. Under Implement TDD, the coordinator owns
+this review after the author returns candidate evidence, as defined in the
+[integration guide](references/implement-integration.md#integrated-quality-review-ownership).
+An author handback is not stage completion. Lightweight skips this stage. Existing
 incomplete-draft/question waits remain waits rather than completed artifacts.
 
 For impact-enabled Implement runs, read [repository impact](../implement/references/repository-impact.md). Check the saved assessment before preparation. Reuse required tests in verify repos without editing them, skip context repos, and return undeclared test edits for reassessment/replanning. Do not establish missing tooling in a verify repo.
@@ -43,21 +48,37 @@ Preserve the existing baseline-failure policy: interactive standalone runs ask w
 
 ## Integrated test review
 
-After recording candidate preparation evidence and checking it, but before a
-successful handback, follow [bounded artifact quality review](../../docs/artifact-quality-review.md)
-for tests. After saving the test files, reopen their actual contents and compare
-assertions, fixtures and mocks with the spec and plan before recording review.
+After saving the test files, reopen their actual contents and compare
+assertions, fixtures and mocks with the spec and plan as the author's own check.
 Writing a heredoc, hashing a file or remembering its draft is not inspection;
-do not claim a file was reopened without actually reading it. If no reviewer tool
-or supported discovery path is exposed, disclose that tool limitation for author
-self-review; budget or convenience is not tool unavailability. Refresh affected
-preparation evidence after local
-corrections. The worker returns the review-record path and disposition to its
-coordinator; it does not emit TESTS_PREPARED or write workflow activity itself.
-For manual-only plans, the coordinator reviews planned observations using this
-procedure without dispatching an authoring worker. Preserve exempt/unverified
-status. Unresolved blockers prevent a successful handback even if preparation's
-structural check passes.
+do not claim a file was reopened without actually reading it.
+
+**Implement TDD worker:** record/check candidate preparation and return its paths,
+changed files, actual checks and limitations to the coordinator. Do not dispatch a
+reviewer or create a fallback quality-review record, even if nested agents are
+available. The coordinator follows the integration guide for independent review,
+corrections and the stage handoff; the worker never emits TESTS_PREPARED. Refresh
+affected preparation evidence after authorized corrections before returning.
+
+**Standalone:** after candidate preparation is checked and before successful
+completion, follow [bounded artifact quality review](../../docs/artifact-quality-review.md)
+for tests, including its fresh-reviewer discovery and disclosed author self-review
+fallback. Save/link the record and refresh affected preparation after corrections.
+Tool unavailability, not budget or convenience, permits that fallback.
+
+In standalone mode, this session coordinates its own fresh reviewer after authoring.
+Check the actual exposed tools and supported discovery: native `Task` and
+`ListAgents` count alongside `Agent`. A missing alias does not establish that
+reviewers are unavailable. Use the supported tool's actual schema to dispatch a
+neutral reviewer or discover agent types; preserve any actual denial and honor it
+under the shared fallback rules. A preparation `ready` result proves technical preparation
+only; it does not complete this review. If budget or turns prevent the required
+review, return a blocked handback with the candidate paths and remaining review,
+rather than substituting author self-review or claiming successful completion.
+
+For Implement manual-only plans, the coordinator reviews planned observations
+through the integration guide without an authoring worker. Preserve exempt/unverified
+status. Structural preparation success alone never resolves quality blockers.
 
 ## Save evidence and return
 

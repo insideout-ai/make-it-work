@@ -542,6 +542,7 @@ for (const suffix of ['change-assessment', 'complexity']) for (const mode of ['t
   const root = await mkdtemp(artifactJoin(os.tmpdir(), 'assessment-package-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   await initRepo(root);
+  git(root, 'switch', '-c', 'feature');
   const { state, draft, dir } = await artifacts(root);
   if (mode === 'lightweight') {
     await writeFile(state, adaptiveState('DEMO', { mode, risk: 'low', escalations: 0 }));
@@ -639,6 +640,21 @@ for (const suffix of ['change-assessment', 'complexity']) for (const mode of ['t
   await generateDashboard(state);
   assert.equal((await assessmentRows()).length, 4);
   assert.match(header(await readFile(html, 'utf8')), /Production risk: High/);
+  const reportFiles = [path.join(dir, `DEMO-${suffix}.json`), path.join(dir, `DEMO-${suffix}.md`), built.json, built.package];
+  const preserved = await Promise.all(reportFiles.map(file => readFile(file, 'utf8')));
+  git(root, '-c', 'user.name=Test', '-c', 'user.email=test@example.test', 'commit', '-am', 'Deliver assessed content');
+  await generateDashboard(state); await generateDashboard(state);
+  execFileSync(process.execPath, [path.resolve('skills/implement/scripts/dashboard-checkpoint.mjs'), 'resume', '--state', state], { encoding: 'utf8' });
+  await generateDashboard(state);
+  assert.match(header(await readFile(html, 'utf8')), /Code complexity: High/);
+  assert.doesNotMatch(header(await readFile(html, 'utf8')), /Assessment: Stale/);
+  assert.equal((await assessmentRows()).length, 4, 'Delivery commit and refresh/resume cannot add a stale assessment result.');
+  assert.deepEqual(await Promise.all(reportFiles.map(file => readFile(file, 'utf8'))), preserved);
+  await writeFile(artifactJoin(root, 'src/existing.txt'), 'post-delivery edit\n');
+  await generateDashboard(state);
+  assert.match(header(await readFile(html, 'utf8')), /Assessment: Stale/);
+  await writeFile(artifactJoin(root, 'src/existing.txt'), 'changed again\n');
+  // Restore the saved audit for the remaining unavailable-report scenarios.
   await writeFile(state, completed.replace('status: Complete', 'status: In Progress').replace('phase: complete', 'phase: final-approval'));
   await writeFile(artifactJoin(dir, `DEMO-${suffix}.json`), '{broken report');
   await generateDashboard(state);
@@ -673,4 +689,33 @@ test('explicit standalone reports leave older package bytes and approval intact'
   assert.doesNotMatch(legacyHtml, /Assessment:|Code complexity:|Production risk:|CHANGE_ASSESSMENT/);
   assert.equal(await readFile(state, 'utf8'), stateBytes);
   assert.equal(await readFile(built.json, 'utf8'), bytes);
+});
+
+test('packages progression-only completion and preserves its regression limitation through approval and dashboard rendering', async t => {
+  const root = await mkdtemp(artifactJoin(os.tmpdir(), 'final-package-progression-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await initRepo(root);
+  const { state, draft, dir } = await artifacts(root);
+  await writeFile(state, stateMarkdown('DEMO')
+    .replace('final_package_version: 1', 'final_package_version: 1\nverification_version: 1\ntesting_scope_version: 1\ntesting_scope: progression-only\ntesting_scope_source: user\ntesting_scope_via: question')
+    .replace('gate: full-suite', 'gate: progression-only'));
+  const command = 'node --test --test-name-pattern=feature test.js';
+  const scope = { mode: 'progression-only', source: 'user', via: 'question', reason: 'User selected progression only', commands: [{ command, scope: 'progression-only', scenarios: ['Happy path'], evidence: 'Inspected runner: only current-task feature case executes' }] };
+  await writeFile(artifactJoin(dir, 'DEMO-plan.md'), '# Plan\n\n**Testing scope contract:** 1\n**Test coverage contract:** 1\n\n## Testing Scope\n\n```json\n' + JSON.stringify(scope) + '\n```\n\n## Steps\n\n### Step 1 — Feature\n\n## Regression Impact\n\nNot assessed — regression testing not requested\n\n## Test Plan\n\n| Scenario | Purpose | Type | File / command |\n| --- | --- | --- | --- |\n| Happy path | Progression | Unit | `test.js`; ' + command + ' |\n\n**AC traceability:**\n\n| Acceptance criterion | Test scenario |\n| --- | --- |\n| AC1 works | Happy path |\n');
+  await writeFile(artifactJoin(dir, 'DEMO-verification-v1.json'), JSON.stringify({ version: 1, ticket: 'DEMO', plan_version: 1,
+    steps: [{ number: 1, checks: [{ type: 'automated', subject: 'Happy path', command, result: 'pass', note: 'Named progression assertion passed' }] }],
+    gate: { mode: 'progression-only', result: 'pass', note: 'Required progression checks passed; regression not requested' },
+    acceptance: [{ criterion: 'AC1 works', scenario: 'Happy path', status: 'automated', step: 1, note: 'Named progression evidence' }],
+  }));
+  await writeFile(draft, JSON.stringify({ commit_message: 'DEMO Add feature', pr_title: 'DEMO: Add feature', pr_description: 'Progression checks passed. Regression testing not requested; not run.' }));
+  const built = run('build', root, state, '--draft', draft, '--repo', root);
+  const pkg = JSON.parse(await readFile(artifactJoin(dir, 'DEMO-final-package.json'), 'utf8'));
+  assert.equal(pkg.validation.mode, 'progression-only');
+  assert.equal(pkg.validation.testing_scope, 'progression-only');
+  assert.match(await readFile(built.package, 'utf8'), /Regression testing not requested; not run/);
+  assert.equal(run('check', root, state).assurance_summary.label, 'Limited');
+  run('approve', root, state, '--hash', built.sha256);
+  assert.equal(run('check', root, state, '--require-approval').current, true);
+  const dashboard = await generateDashboard(state);
+  assert.match(await readFile(dashboard, 'utf8'), /Regression testing not requested; not run/);
 });

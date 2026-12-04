@@ -11,3 +11,5 @@ runs: 1
 Use the accepted artifacts and actual project code and guidance. Complete only
 this stage. No network, external services, dependency installation or production
 implementation is authorized. Keep accepted requirements unchanged.
+
+Include regression testing; this scenario explicitly authorizes it alongside progression coverage.

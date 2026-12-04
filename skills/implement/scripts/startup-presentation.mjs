@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { compactionHold } from './compaction.mjs';
+import { finalizeCost, costWarning } from './finalization-cost.mjs';
 import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 // Skill-scoped hooks: verify assistant chat, never infer it from tool output.
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
@@ -14,6 +15,7 @@ import { recordHookEvent } from './hook-feedback.mjs';
 import { feedbackEligible, feedbackHold, feedbackTerminalRow } from './feedback-handoff.mjs';
 import { runtimeObjects } from './runtime-output.mjs';
 import { readStartupConfirmation, saveStartupConfirmation, isConfirmationBoundary, hasDashboardLink as hasLink } from './startup-confirmation.mjs';
+import { bindRevalidationStart, recoverRevalidationEvents } from './revalidation-runtime.mjs';
 
 export function startupResult(output) {
   if (typeof output !== 'string') return null;
@@ -200,6 +202,10 @@ async function observeHook(input, progress, events, output, kind = 'clear') {
 }
 
 export async function startupHook(input) {
+  if (input.hook_event_name === 'PreToolUse') {
+    const reason = await bindRevalidationStart(input);
+    if (reason) return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } };
+  }
   if (input.hook_event_name === 'PostToolUse' && input.tool_name === 'Bash' && !input.tool_response?.interrupted) {
     const initialized = startupResult(input.tool_response?.stdout);
     if (initialized) return { decision: 'block', reason: reminder(initialized) };
@@ -221,7 +227,10 @@ export async function startupHook(input) {
       try { events.push(JSON.parse(lines[index])); }
       catch (error) { if (index !== lines.length - 1) throw error; } // partial append
     }
+    const recovered = await recoverRevalidationEvents(input, events);
+    events = recovered.events;
     progress = startupProgress(events);
+    if (recovered.problem && input.hook_event_name === 'Stop') return { decision: 'block', reason: recovered.problem };
     if (progress.initialized) {
       confirmation = await readStartupConfirmation(input, progress);
       const runtimeLink = input.hook_event_name === 'Stop' && typeof input.last_assistant_message === 'string' &&
@@ -266,7 +275,10 @@ export async function startupHook(input) {
       if (!awaitingRetrospective) {
         const feedback = await feedbackHold(input, feedbackState, state.fields, events);
         if (feedback) return feedback;
-        if (feedbackEligible(state.fields)) return {};
+        if (feedbackEligible(state.fields)) {
+          const warning = costWarning(await finalizeCost(feedbackState));
+          return warning ? { systemMessage: warning } : {};
+        }
       }
     }
   }

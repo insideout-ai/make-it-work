@@ -28,7 +28,7 @@ async function fixture(t) {
   return { statePath, fields, report, markdown };
 }
 function withoutFeedbackNotes(markdown) {
-  return markdown.replace(/^\| \d+ \| [^\n]*\[audit-note: (?:activity|result); id: feedback-(?:start|saved|unavailable|archive-saved|archive-unavailable):[a-f0-9]{64}\] \|\n/gm, '');
+  return markdown.replace(/^\| \d+ \| [^\n]*\[audit-note: (?:activity|result); id: (?:feedback-(?:start|saved|unavailable|archive-saved|archive-unavailable)|cost-(?:start|result|finalization-unavailable)):[a-f0-9]{64}\] \|\n/gm, '');
 }
 
 const review = { status: 'pending', context: ['Conversation visible turns 1 through 4 reviewed; earlier context unavailable'], findings: [], userInput: [], limitations: ['Client version unknown'] };

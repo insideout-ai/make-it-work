@@ -1,3 +1,4 @@
+import { regressionPlan, regressionState } from '../../../evals/fixtures/testing-scope.mjs';
 import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
 import assert from 'node:assert/strict';
 import { appendFile, mkdtemp, mkdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
@@ -19,7 +20,7 @@ import { generateDashboard } from './render-status.mjs';
 import { acceptDelegateReport } from './delegate-report.mjs';
 
 function withoutFeedbackNotes(markdown) {
-  return markdown.replace(/^\| \d+ \| [^\n]*\[audit-note: (?:activity|result); id: feedback-(?:start|saved|unavailable|archive-saved|archive-unavailable):[a-f0-9]{64}\] \|\n/gm, '');
+  return markdown.replace(/^\| \d+ \| [^\n]*\[audit-note: (?:activity|result); id: (?:feedback-(?:start|saved|unavailable|archive-saved|archive-unavailable)|cost-(?:start|result|finalization-unavailable)):[a-f0-9]{64}\] \|\n/gm, '');
 }
 
 const dashboard = '/tmp/project space/#run/DEMO-status.html';
@@ -260,6 +261,8 @@ test('explicit finalization recovers missing hook context, preserves approvals a
   const args = [path.resolve('skills/implement/scripts/write-feedback.mjs'), 'finalize', '--state', run.result.state, '--transcript', run.transcript];
   const first = execFileSync(process.execPath, args, { encoding: 'utf8' });
   assert.equal(JSON.parse(first).status, 'saved');
+  assert.equal(JSON.parse(first).cost.status, 'unavailable');
+  assert.ok(JSON.parse(first).cost.resultPath, 'explicit recovery also settles cost');
   const receiptPath = artifactJoin(path.dirname(run.result.state), 'feedback-finalized.json');
   const receipt = await readFile(receiptPath, 'utf8');
   execFileSync(process.execPath, args, { encoding: 'utf8' });
@@ -326,10 +329,12 @@ test('Complete cannot skip feedback by proceeding directly to delivery or the te
     evidence_review: await sourceReview(run),
   } });
   assert.match((await run.check()).reason, /current body has not been read back/);
+  await assert.rejects(readFile(artifactJoin(path.dirname(run.result.state), 'implementation-cost.json')), { code: 'ENOENT' });
   await readSavedFeedback(run, 'partial-readback', '# Implement workflow feedback');
   assert.equal((await run.check()).decision, 'block');
   await readSavedFeedback(run);
   await startupHook({ hook_event_name: 'PostToolUse', tool_name: 'Read', transcript_path: run.transcript });
+  assert.equal(JSON.parse(await readFile(artifactJoin(path.dirname(run.result.state), 'implementation-cost.json'), 'utf8')).status, 'unavailable', 'normal finalization automatically records cost');
   const dashboardMtime = (await stat(run.result.dashboard)).mtimeMs;
   assert.deepEqual(await run.check(), {});
   assert.equal((await stat(run.result.dashboard)).mtimeMs, dashboardMtime);
@@ -871,6 +876,9 @@ test('authorized Plan test edits remove only the premature-edit hold; active-sta
   await writeFile(run.result.state, (await readFile(run.result.state, 'utf8')).replace(/^test_writing_version: 1\n/m, '').replace('phase: context-check', 'phase: plan').replace('mode: none', 'mode: tdd').replace('mode_source: none', 'mode_source: assessed').replace('risk: none', 'risk: medium').replace('risk_rationale: none', 'risk_rationale: caller change').replace('spec: none', `spec: ${spec}`).replace('spec_hash: none', `spec_hash: ${digest('# accepted spec\n')}`));
   await mkdir(artifactJoin(run.root, 'test'));
   await writeFile(artifactJoin(run.root, 'make-it-work/DEMO/DEMO-plan.md'), '# Plan\n\n## Steps\n\n### Step 1 — Feature\n\n**Tests:** app: `test/policy.test.js`, node --test, progression pending\n');
+  await writeFile(run.result.state, regressionState(await readFile(run.result.state, 'utf8')));
+  const planPath = artifactJoin(run.root, 'make-it-work/DEMO/DEMO-plan.md');
+  await writeFile(planPath, regressionPlan(await readFile(planPath, 'utf8')));
   const readiness = await testingReadiness(run.result.state, 'begin');
   await writeFile(artifactJoin(run.root, readiness.report), '# Readiness\n\n## Verification Policy\n\n| Repo | Mode | Decision | Reason |\n| --- | --- | --- | --- |\n| app | automated | configured | Existing Node runner |\n\n## Readiness results\n\n| Repo | Status | Setup | Baseline | Evidence |\n| --- | --- | --- | --- | --- |\n| app | ready | existing | not-run | Hook-only fixture; baseline not requested |\n');
   await testingReadiness(run.result.state, 'complete');

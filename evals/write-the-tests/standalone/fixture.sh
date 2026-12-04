@@ -21,6 +21,15 @@ MD
 cat > make-it-work/TEST-1/TEST-1-plan.md <<'MD'
 # Plan for TEST-1
 
+**Testing scope contract:** 1
+
+## Testing Scope
+
+```json
+{"mode": "progression-and-regression", "source": "user", "via": "chat", "reason": "Explicit regression opt-in in this evaluation scenario", "commands": []}
+```
+
+
 **Test preparation contract:** 1
 
 > Spec: make-it-work/TEST-1/TEST-1-spec.md

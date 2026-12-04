@@ -1,3 +1,4 @@
+import { regressionPlan } from '../fixtures/testing-scope.mjs';
 // Shared setup for diagnosis smokes. Invoked only by guarded fixture.sh scripts.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -54,7 +55,7 @@ All behavior is explicitly agreed. No TBDs or unresolved questions.
 `;
 await put(`${prefix}-spec.md`, spec);
 const files = variant === 'unknown' ? '`src/selection.js`, `src/collector.js`' : '`src/selection.js`';
-const plan = `# ${ticket} — correct choice selection
+const plan = regressionPlan(`# ${ticket} — correct choice selection
 
 > **Spec:** \`${prefix}-spec.md\` · **Target branch:** main
 
@@ -103,7 +104,7 @@ Run node --test test/selection.test.js from this repo. Then run the full suite t
 | Nonempty selections exclude fallback | selected choices are returned without the fallback |
 | Empty selection uses fallback | empty selection uses the fallback |
 | Selected order is preserved | multiple selected choices retain their order |
-`;
+`);
 if (variant !== 'lightweight') await put(`${prefix}-plan.md`, plan);
 function capture(file) {
   const result = spawnSync(process.execPath, ['--test', '--test-reporter=tap', 'test/selection.test.js'], { cwd: root, encoding: 'utf8' });
@@ -119,7 +120,7 @@ if (variant === 'lightweight') {
 let state = await readFile(initialized.state, 'utf8');
 const fields = variant === 'lightweight'
   ? { phase: 'lightweight', risk: 'low', mode: 'lightweight', mode_source: 'assessed', risk_rationale: 'One local pure helper with unchanged API.', implementation_report: `${prefix}-lightweight.md`, review: 'fix-required', review_cycle: 1, fix_cycle: 1 }
-  : { phase: 'execute', risk: 'medium', mode: 'tdd', mode_source: 'user', risk_rationale: 'Previously selected TDD run; continue existing plan.', execution_mode: 'inline', inline_pause_mode: 'run-straight-through', plan: `${prefix}-plan.md`, plan_hash: planHash(plan), execution: 'running' };
+  : { testing_scope: 'progression-and-regression', testing_scope_source: 'user', testing_scope_via: 'chat', phase: 'execute', risk: 'medium', mode: 'tdd', mode_source: 'user', risk_rationale: 'Previously selected TDD run; continue existing plan.', execution_mode: 'inline', inline_pause_mode: 'run-straight-through', plan: `${prefix}-plan.md`, plan_hash: planHash(plan), execution: 'running' };
 Object.assign(fields, { spec: `${prefix}-spec.md`, spec_hash: git('hash-object', `${prefix}-spec.md`).toString().trim(), current_activity: 'none' });
 for (const [key, value] of Object.entries(fields)) state = state.replace(new RegExp(`^${key}:.*$`, 'm'), `${key}: ${value}`);
 const time = new Date().toISOString();

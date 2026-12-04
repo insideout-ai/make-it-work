@@ -74,6 +74,7 @@ export function sliceGraph(input) {
   if (staged.length !== ids.length || new Set(staged).size !== ids.length || ids.some((id) => !staged.includes(id))) fail('Implementation stages must include each slice exactly once.');
   const stage = Object.fromEntries(stages.flatMap((members, i) => members.map((id) => [id, i + 1])));
   if (edges.some((edge) => edge.kind === 'hard' && stage[edge.from] >= stage[edge.to])) fail('A hard prerequisite must be in an earlier stage.');
+  if (edges.some((edge) => edge.kind === 'recommended' && stage[edge.from] > stage[edge.to])) fail('Recommended stages contradict a preferred predecessor; supply consistent stages or revise the recommendation. Feasible parallel waves remain based on hard prerequisites only.');
   const closure = new Set();
   function add(id) {
     if (!ids.includes(id)) fail(`Unknown MVP slice: ${id}`);
@@ -81,6 +82,8 @@ export function sliceGraph(input) {
     closure.add(id); (input.slices.find((slice) => slice.id === id).hard ?? []).forEach(add);
   }
   (input.mvp ?? []).forEach(add);
+  if (input.mvp_rationale !== undefined) requireText(input.mvp_rationale, 'MVP rationale');
+  if (ids.length > 1 && closure.size === ids.length) requireText(input.mvp_rationale, 'A full-epic MVP needs a rationale explaining why no earlier useful boundary exists');
   return { edges, feasible, stages, stage, mvp_closure: ids.filter((id) => closure.has(id)) };
 }
 const mermaid = (text) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('`', '&#96;');
@@ -118,6 +121,10 @@ export function renderSlices(input, prefix, { compact = false } = {}) {
   for (const edge of graph.edges) diagram.push(`  S${edge.from.slice(2)} ${edge.kind === 'hard' ? '-->' : '-. recommended .->'} S${edge.to.slice(2)}`);
   diagram.push('```', '', 'Solid arrows: hard prerequisites. Dashed arrows: recommended sequence.');
   const dependencies = ['| Predecessor | Successor | Relationship | Reason |', '|---|---|---|---|', ...graph.edges.map((edge) => `| ${edge.from} | ${edge.to} | ${edge.kind === 'hard' ? 'Hard prerequisite' : 'Recommended sequence'} | ${cell(edge.reason)} |`)];
+  const parallelCandidates = graph.feasible.filter(wave => wave.length > 1);
+  const parallelAssessment = parallelCandidates.length
+    ? `Dependency-feasible parallel candidates: ${parallelCandidates.map(wave => wave.map(reference).join(', ')).join('; ')}. Check shared code and contracts before concurrent implementation; dependency independence alone does not establish safety.`
+    : 'No parallel implementation wave is available under the declared hard prerequisites.';
   const flow = graph.stages.map((stage, i) => `${i + 1}. ${stage.map(reference).join(', ')} — ${stage.length > 1 ? 'May proceed together after their hard prerequisites.' : 'Proceed after its hard prerequisites.'}`);
   const preparation = input.slices.some((s) => s.preparation || s.parallel) ? [
     '## Preparation and parallel suitability', '',
@@ -127,7 +134,7 @@ export function renderSlices(input, prefix, { compact = false } = {}) {
     ...(input.parallel_groups?.length ? input.parallel_groups.map((group) => `- ${group.map(reference).join(', ')}`) : ['No parallel groups proposed.']), '',
     'Dependency independence alone does not establish safe concurrent implementation. Implementation has not started in this preparation workflow.', '',
   ] : [];
-  files[overview] = [`# ${input.title}`, '', input.goal ?? '', '', input.source ? `Source: ${input.source}` : '', '', ...(input.architecture ? ['## Architecture', '', `Architecture: ${input.architecture.reference}`, '', 'Architecture delivery phases describe intended system states; implementation stages below are sequencing decisions. Preserve their evidence limits and blockers.', ''] : []), ...phaseCoverage, '## Approach', '', input.approach ?? '', '', input.rationale ?? '', '', '## Assumptions', '', ...(input.assumptions?.length ? input.assumptions.map((s) => `- ${s}`) : ['None']), '', '## Slice summary', '', ...summary, '', '## Dependency map', '', ...diagram, '', ...dependencies, '', ...(graph.edges.length ? [] : ['No inter-slice dependencies identified', '']), '## Recommended implementation flow', '', ...flow, '', ...(graph.mvp_closure.length ? [`Proposed MVP prerequisite closure: ${graph.mvp_closure.map(reference).join(', ')}`, ''] : []), ...preparation, ...(input.open_items?.length ? ['## Open questions', '', ...input.open_items.map((item) => `- ${item}`), ''] : [])].join('\n');
+  files[overview] = [`# ${input.title}`, '', input.goal ?? '', '', input.source ? `Source: ${input.source}` : '', '', ...(input.architecture ? ['## Architecture', '', `Architecture: ${input.architecture.reference}`, '', 'Architecture delivery phases describe intended system states; implementation stages below are sequencing decisions. Preserve their evidence limits and blockers.', ''] : []), ...phaseCoverage, '## Approach', '', input.approach ?? '', '', input.rationale ?? '', '', '## Assumptions', '', ...(input.assumptions?.length ? input.assumptions.map((s) => `- ${s}`) : ['None']), '', '## Slice summary', '', ...summary, '', '## Dependency map', '', ...diagram, '', ...dependencies, '', ...(graph.edges.some(edge => edge.kind === 'recommended') ? [] : ['No recommended sequencing relationships identified.', '']), ...(graph.edges.length ? [] : ['No inter-slice dependencies identified', '']), '## Recommended implementation flow', '', ...flow, '', parallelAssessment, '', ...(graph.mvp_closure.length ? [`Proposed MVP prerequisite closure: ${graph.mvp_closure.map(reference).join(', ')}`, ''] : []), ...(input.mvp_rationale ? [`MVP rationale: ${input.mvp_rationale}`, ''] : []), ...preparation, ...(input.open_items?.length ? ['## Open questions', '', ...input.open_items.map((item) => `- ${item}`), ''] : [])].join('\n');
   for (const slice of input.slices) files[names[slice.id]] = [`# ${slice.id} — ${slice.title}`, '', `Epic: ${input.title}`, input.source ? `Source: ${input.source}` : '', `Overview: [${input.title}](${overview})`, '', slice.content.trim(), '', ...(input.architecture ? ['## Architecture context', '', `Architecture: ${input.architecture.reference}`, `Delivery phases: ${slice.architecture_phases.join(', ')}`, '', ...(input.architecture.phases ?? []).filter(p => slice.architecture_phases.includes(p.id)).flatMap(p => [phaseContext(p), ''])] : []), '## Hard prerequisites', '', ...((slice.hard?.length || slice.external?.length) ? [...(slice.hard ?? []).map((id) => `- ${reference(id)}`), ...(slice.external ?? []).map((item) => `- ${item}`)] : ['None']), ''].join('\n');
   return { files, summary: summary.join('\n'), graph, overview, slice_files: names };
 }

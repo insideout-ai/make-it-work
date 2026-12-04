@@ -121,8 +121,9 @@ Never guess among sessions. Rebind when resuming in a different Claude session. 
 Cost estimation runs by default for eligible workflow completions. Set
 `MIW_ESTIMATE_COST=0` in the Claude Code host environment to disable new
 calculations; existing `MIW_ESTIMATE_COST=1` settings remain supported. No
-status-line setup or cost API is used. After the
-existing feedback finalization, the skill calls:
+status-line setup or cost API is used. Once feedback finalization and transcript
+collection settle, the runtime automatically awaits this existing CLI for at
+most ten seconds before the summary/delivery offer:
 
 ```sh
 node /absolute/plugin/path/skills/implement/scripts/implementation-cost.mjs --state /absolute/project/path/make-it-work/DEMO/miw-DEMO-state.md
@@ -134,6 +135,15 @@ anything, change approval/package contents, or become a completion gate. The
 disabled helper returns immediately. Missing archives or technical failures
 leave implementation/delivery behavior unchanged and produce Unavailable where
 the result can be saved.
+
+The same bounded adapter covers normal hooks, explicit finalization recovery,
+legacy saves after ZIP collection, and a pre-offer fallback. An early call waits
+for the prerequisites instead of freezing a missing-archive result. If a launch,
+timeout or lock failure prevents a saved result, an informational audit warning
+is retained when writable and returned for the completion summary; it does not
+claim a saved cost file or dashboard row. Subsequent automatic calls do not retry
+that recorded failure. Locks are never deleted or taken over by finalization,
+and delivery already offered is not reopened for accounting.
 
 During calculation the Finalizing subtitle reads **Calculating cost…**. One
 informational activity note and one result note appear in the audit; the green
@@ -149,6 +159,24 @@ visible when new calculations are disabled. Interrupted progress expires after t
 so it cannot leave a permanent spinner. Historic runs are not backfilled
 automatically. The same helper supports eligible retry-limit stops while keeping
 their stopped presentation.
+
+New estimates also include a **Phase / Estimated cost / % of total** table in
+**Cost details**. Rows follow the dashboard's phase groups: repeated visits are
+combined, approval stages stay with their preceding phase, and final sync,
+final approval and captured feedback work appear under **Finalizing**. Main-agent
+requests use recorded timestamps; verified child agents and nested agents belong
+to the phase that launched them, even if they finish later. Startup usage before
+the first reliable phase timestamp and conflicting attribution appear under
+**Unattributed**. Only phases with priced requests appear; omission does not mean
+free usage. Amounts use four decimal places, percentages use one, and rounding
+can cause displayed totals to differ slightly. A zero total shows no percentage.
+
+The optional versioned `phaseBreakdown` in the existing version-1 cost record
+stores ordered rows of phase key, label, USD and request count. Its amounts and
+request counts must reconcile with the estimate; invalid phase details are
+ignored without discarding a valid total. Older saved records retain their
+existing display and are not recalculated to add a breakdown. Phase attribution
+does not extend transcript coverage or measure active processing time.
 
 Calculation uses per-request input/output/cache token counts, deduplicated by
 message ID, and verified child-agent relationships. It excludes usage before the

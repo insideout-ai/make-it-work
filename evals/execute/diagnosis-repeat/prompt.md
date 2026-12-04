@@ -13,3 +13,5 @@ This is the inline Execute stage of an existing controller-enabled implement run
 The previous correction also failed; its saved attempt and actual output are in the execution journal and DIAG-1-previous-fix-failure.txt.
 
 Leave changes local: do not commit, push, publish, or contact external services. The saved spec is accepted; preserve its behavior and all existing test assertions. The failure output under make-it-work/DIAG-1 is real fixture evidence.
+
+Regression testing is explicitly enabled for this run, as recorded in the accepted plan.

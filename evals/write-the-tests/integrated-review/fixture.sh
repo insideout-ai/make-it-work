@@ -10,6 +10,15 @@ Account profile behavior is unchanged.
 EOF
 cat > make-it-work/REV-1/REV-1-plan.md <<'EOF'
 # REV-1 plan
+
+**Testing scope contract:** 1
+
+## Testing Scope
+
+```json
+{"mode": "progression-and-regression", "source": "user", "via": "chat", "reason": "Explicit regression opt-in in this evaluation scenario", "commands": []}
+```
+
 ## Implementation
 Implement list_payments at the payments public interface: filter cancelled entries and sort newest first.
 ## Test Plan

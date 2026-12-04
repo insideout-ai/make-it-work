@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { planTestingScope, assertStateTestingScope, validateScopeDecision } from '../../../scripts/lib/testing-scope.mjs';
 import { prepareCompaction, resolveCompaction, checkCompactionRecovery, compactionRequired, compactionAction } from './compaction.mjs';
 import { closeActivityTiming } from './activity-timing.mjs';
 import { captureUsage } from '../../../scripts/usage.mjs';
@@ -239,6 +240,15 @@ export function transition(state, input, handoff = null, routeOptions = {}) {
     f.manual_verification_waiver = JSON.stringify(input.validated_waiver);
     f.status = 'In Progress'; f.pause_reason = 'none';
     reason = `Decision: Manual verification waived for ${input.validated_waiver.scenarios.join(', ')}; acceptance remains unverified; source: user; via: ${input.via}; reason: ${input.reason}`;
+  } else if (input.event === 'testing-scope') {
+    if (f.testing_scope_version !== '1') fail('Start a fresh run with this plugin version.');
+    if (f.mode !== 'tdd' || !['context-check', 'close-the-gaps', 'spec-approval', 'plan', 'fix-plan'].includes(f.phase)) fail('Resolve testing scope when entering TDD; later changes require returning to planning.');
+    validateScopeDecision(input);
+    if (f.testing_scope !== 'none' && input.source !== 'user') fail('Preserve the saved testing scope; automatic defaults cannot replace it.');
+    if (input.source !== 'user' && (f.autonomy !== 'autopilot' || input.source !== 'autopilot')) fail('Interactive testing scope requires an explicit answer.');
+    Object.assign(f, { testing_scope: input.mode, testing_scope_source: input.source, testing_scope_via: input.via });
+    if (before.testing_scope !== input.mode && before.testing_scope !== 'none') Object.assign(f, { plan_hash: 'none', test_preparation: 'none', test_preparation_report: 'none' });
+    reason = `Decision: Testing scope — ${input.mode}; source: ${input.source}; via: ${input.via}; scope: ${f.ticket} run; reason: ${oneLine(input.reason, 'Testing scope reason')}`;
   } else if (input.event === 'mode') {
     if (!adaptive(f)) fail('Run modes need adaptive_version: 1.');
     if (!['low', 'medium', 'high'].includes(input.risk)) fail('Invalid risk.');
@@ -429,6 +439,8 @@ async function resolveInput(root, statePath, state, input) {
     else if (response.value === 'approve') {
       finalApproval = record.binding.sha256; nextInput.event = 'complete';
     }
+  } else if (continuation?.event === 'testing-scope') {
+    nextInput = { ...input, event: 'testing-scope', mode: response.value, reason: input.reason || `Testing scope selected: ${response.label}` };
   } else if (record.kind === 'step' && response.value === 'stop') {
     nextInput.event = 'stop'; nextInput.reason = 'Developer stopped after inline step verification.';
   }
@@ -520,7 +532,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
           const steps = parseSteps(plan), progress = parsePlanStatus(plan);
           const hashes = journal.step_hashes;
           if (journal.version !== 1 || journal.stopped || journal.active_steps?.length || !Array.isArray(hashes) || !hashes.length || progress.complete !== hashes.length || steps.length <= hashes.length || !hashes.every((hash, i) => hash === digest(JSON.stringify(steps[i])))) fail('Path amendment requires unchanged completed steps and appended fix steps.');
-          validateImpactPolicy(assessedImpact, testingPolicy(plan, { required: true }));
+          validateImpactPolicy(assessedImpact, testingPolicy(plan, { required: true }), { testingScope: planTestingScope(plan) });
         } else {
           if (planHash(plan) !== fields.plan_hash) fail('Plan changed before evidence refresh; reconcile its amendment first.');
           if (fields.phase === 'execute') {
@@ -555,7 +567,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
     // A correctness-stop report is not certification of successful dependent work.
     // Let the existing stop/replan route record it even when impact is stale.
     const executionStop = handoff?.stage === 'execute' && ['GUARDRAIL', 'RETRY_LIMIT', 'EXECUTE_STOPPED'].includes(handoff.outcome) && effective.choice !== 'edit-and-resume';
-    if (handoff?.status === 'done' && handoff.stage !== 'gaps' && !executionStop && impactEnabled(state.fields)) await checkRepoImpact(root, state.fields, { requireChecks: handoff.stage === 'implement', plan: ['plan', 'tests', 'execute'].includes(handoff.stage) && (handoff.artifacts.plan ?? state.fields.plan) !== 'none' ? await readFile(await within(root, handoff.artifacts.plan ?? state.fields.plan), 'utf8') : null });
+    if (handoff?.status === 'done' && handoff.stage !== 'gaps' && !executionStop && impactEnabled(state.fields)) await checkRepoImpact(root, state.fields, { requireChecks: handoff.stage === 'implement', plan: (['plan', 'tests'].includes(handoff.stage) || handoff.stage === 'execute' && ['PASSED', 'VERIFIED_MANUALLY'].includes(handoff.outcome)) && (handoff.artifacts.plan ?? state.fields.plan) !== 'none' ? await readFile(await within(root, handoff.artifacts.plan ?? state.fields.plan), 'utf8') : null });
     if (handoff?.stage === 'gaps') await checkRefinementWorkerHandoff(root, statePath, effective.handoff);
     if (input.validated_waiver !== undefined) fail('validated_waiver is controller-owned.');
     if (effective.event === 'waive-manual-verification') {
@@ -593,10 +605,14 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
     if (handoff?.stage === 'implement' && handoff.status === 'done' && state.fields.mode === 'lightweight' && Number(state.fields.fix_cycle) > 0) {
       await inspectLightweightFix(root, statePath, handoff.artifacts.report);
     }
+    if (state.fields.testing_scope_version === '1' && handoff?.status === 'done' && (['plan', 'tests'].includes(handoff.stage) || handoff.stage === 'execute' && ['PASSED', 'VERIFIED_MANUALLY'].includes(handoff.outcome))) {
+      const file = handoff.stage === 'plan' ? handoff.artifacts.plan : state.fields.plan;
+      assertStateTestingScope(state.fields, planTestingScope(await readFile(await within(root, file), 'utf8'), { required: true }));
+    }
     if (handoff?.stage === 'plan' && handoff.status === 'done' && Object.hasOwn(state.fields, 'testing_readiness')) {
       const policy = testingPolicy(await readFile(await within(root, handoff.artifacts.plan), 'utf8'), { required: true });
       await checkTestingReadiness(root, state, { plan: await readFile(await within(root, handoff.artifacts.plan), 'utf8') });
-      if (impactEnabled(state.fields)) validateImpactPolicy(await checkRepoImpact(root, state.fields), policy);
+      if (impactEnabled(state.fields)) validateImpactPolicy(await checkRepoImpact(root, state.fields), policy, { testingScope: planTestingScope(await readFile(await within(root, handoff.artifacts.plan), 'utf8')) });
       else if (workspaceContract && (workspaceContract.repos.filter((repo) => repo.role === 'product').some((repo) => !policy.some((row) => row.Repo === repo.id))
           || policy.some((row) => !workspaceContract.repos.some((repo) => repo.id === row.Repo)))) fail('Verification policy must cover approved product repos and cannot add unapproved repos.');
     }
@@ -724,7 +740,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
     if (effective.event === 'compaction-checkpoint') request = await prepareCompaction(root, statePath, f, input);
     if (resolution?.record.kind === 'compaction') request = resolveCompaction(f, resolution.response.value, input.id);
     if (request?.kind === 'step' && !request.questions) request.choices ??= [{ id: 'continue', label: 'Continue' }, { id: 'stop', label: 'Stop' }];
-    if (effective.event === 'await-input' && request.continuation && request.continuation.event !== 'resume-stage') fail('Approval and handoff continuations are controller-owned.');
+    if (effective.event === 'await-input' && request.continuation && !['resume-stage', 'testing-scope'].includes(request.continuation.event)) fail('Approval and handoff continuations are controller-owned.');
     if (request?.binding) {
       const supplied = request.binding;
       const actual = supplied.kind === 'package' ? { kind: 'package', sha256: (await checkFinalPackage(root, statePath)).sha256, strict: true }
@@ -807,7 +823,7 @@ export async function workflowDefaults() {
       Object.entries(fields).some(([key, value]) => !/^[a-z_]+$/.test(key) || typeof value !== 'string' || /[\r\n]/.test(value))) fail('Invalid workflow defaults.');
   return fields;
 }
-export async function initializeWorkflow(root, input) {
+export async function initializeWorkflow(root, input, revalidation = null) {
   root = await realpath(root);
   await ensureArtifactIgnored(artifactJoin(root, 'make-it-work'));
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(input.ticket ?? '')) fail('Unsafe ticket.');
@@ -825,7 +841,9 @@ export async function initializeWorkflow(root, input) {
   fields.activity_timing_version = '1';
   const manifest = JSON.parse(await readFile(fileURLToPath(new URL('../../../.claude-plugin/plugin.json', import.meta.url)), 'utf8'));
   requireText(manifest.version, 'Plugin version');
-  const time = new Date().toISOString();
+  const time = revalidation?.runId ?? new Date().toISOString();
+  if (revalidation) Object.assign(fields, { revalidation_version: '1', revalidation_id: revalidation.id,
+    previous_run: revalidation.previousState });
   const baseline = await implementationBaseline(repos.map(repo => repo.root));
   if (input.retained_verification !== undefined) {
     explicit(input);
@@ -858,7 +876,12 @@ export async function initializeWorkflow(root, input) {
   const directory = path.join(artifactRoot, input.ticket);
   await mkdir(directory, { recursive: true });
   if (!(await lstat(directory)).isDirectory()) fail('Run directory must not be a symlink.');
-  await writeFile(artifactJoin(directory, 'miw-run.json'), JSON.stringify({ artifact_naming_version: 1 }), { flag: 'wx' });
+  const marker = { artifact_naming_version: 1, ...(revalidation ? { revalidation_id: revalidation.id } : {}) };
+  try { await writeFile(artifactJoin(directory, 'miw-run.json'), JSON.stringify(marker), { flag: 'wx' }); }
+  catch (error) {
+    if (error.code !== 'EEXIST' || !revalidation ||
+        JSON.stringify(JSON.parse(await readFile(artifactJoin(directory, 'miw-run.json'), 'utf8'))) !== JSON.stringify(marker)) throw error;
+  }
   const statePath = artifactJoin(directory, `${input.ticket}-state.md`);
   const markdown = `# Workflow state — ${input.ticket}\n\n\`\`\`\n${Object.entries(fields).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\`\`\`\n\n## Known regressions\n\nNone\n\n## Decided findings\n\nNone\n\n## Context discoveries\n\nNone\n\n## Audit log\n\n| # | Time | From | To | Outcome / reason |\n| --- | --- | --- | --- | --- |\n| 1 | ${time} | start | ${fields.phase} | New ${input.autonomy} run; ${requireText(input.branch_guard, 'Branch guard outcome').replaceAll('|', '&#124;')}${input.refinement_worker ? '; Decision: Refinement worker enabled; source: user; via: flag; scope: local Autopilot refinement' : ''} |\n`;
   parseState(markdown, statePath);
@@ -884,6 +907,16 @@ export async function initializeWorkflow(root, input) {
     startup_message: `[Open implementation dashboard](<${target}>)`,
     implementation_baseline: baseline, fields };
 }
+export function startupEnvelope(initialized) {
+  const offline = initialized.fields.pause_reason === 'offline refinement pending';
+  return { startup_message: initialized.startup_message,
+    next_action: { type: 'assistant_message', delivery_status: 'not_sent', text: initialized.startup_message,
+      instruction: 'Emit this clickable dashboard link now as a standalone assistant response with no tool calls, then finish the response. The Stop hook verifies actual chat and continues Context check automatically; no user acknowledgment is needed. Preserve an offline answer wait when applicable.' },
+    continuation: offline ? 'wait_for_offline_answers' : 'continue_context_check_without_user_reply',
+    runId: initialized.fields.start_time, state: initialized.state, dashboard: initialized.dashboard,
+    implementation_baseline: initialized.implementation_baseline };
+}
+
 cli(import.meta.url, async (argv) => {
   const o = args(argv, ['--root', '--state', '--input']);
   if (!o.root) fail('Usage: workflow.mjs init|inspect|apply --root ROOT [--state STATE] [--input EVENT.json]');
@@ -902,6 +935,8 @@ cli(import.meta.url, async (argv) => {
       state: initialized.state, dashboard: initialized.dashboard, implementation_baseline: initialized.implementation_baseline };
   }
   if (!o.state) fail('--state is required.');
+  const saved = parseState(await readFile(await within(o.root, o.state), 'utf8'), o.state);
+  if (saved.fields.testing_scope_version !== '1') fail('Start a fresh run with this plugin version; cross-version resume is unsupported.');
   if (o.command === 'inspect') { const markdown = await readFile(await within(o.root, o.state), 'utf8'); return { ...parseState(markdown, o.state), state_hash: digest(markdown) }; }
   if (o.command === 'apply') return applyWorkflow({ root: o.root, statePath: o.state, input: await jsonInput(o.input) });
   fail('Unknown workflow command.');

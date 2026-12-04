@@ -1,8 +1,11 @@
 ---
 name: execute
-description: "Implements a plan step by step, verifies named tests or explicit manual scenarios, enforces the product-behavior guardrail and five-attempt retry limit, and completes with the plan's automated regression gate or validated manual evidence. Use when executing a plan that plan-the-work already wrote."
+description: "Implements a plan step by step, verifies named tests or explicit manual scenarios, enforces the product-behavior guardrail and five-attempt retry limit, and completes with authorized progression checks, an explicitly enabled regression gate, or validated manual evidence. Use when executing a plan that plan-the-work already wrote."
 disable-model-invocation: true
 ---
+
+**TDD testing scope:** Before any testing-related work, read and follow [the shared testing-scope contract](../../docs/testing-scope.md). It overrides unconditional regression planning, baselines, suite runs and completion gates below. Propagate the saved choice to workers. New TDD plans/runs require this contract; do not resume artifacts from an older plugin version. For standalone review/strategy work without a TDD plan, retain the skill’s ordinary scope; a TDD caller supplies its saved testing scope.
+
 
 # Execute
 
@@ -42,7 +45,7 @@ When invoked with `--autopilot`, still **construct** every question/options payl
 
 Separately, the Execution Mode question's "review the plan first" alternative (Phase 0 point 3) is never auto-selected under `--autopilot` — autopilot always resolves Mode via the `(Recommended)`-label rule below instead, so in practice this path is structurally unreachable under autopilot, the same way `go-deep`'s destructive "Run fresh onboarding" path becomes unreachable once its own Recommended option is always chosen. If some caller nonetheless forces a pause here under `--autopilot`, do not resolve it by treating silence as "review the plan first" — stop and require a human. The fresh-Inline-choice follow-up question (Phase 0 point 3) is similarly unreachable under `--autopilot` — Mode never freshly resolves to Inline there, so that specific follow-up never fires from a fresh choice. It is reachable, and resolved, only via the two sites the table below names separately: the Phase 0 legacy backfill (`inline-pause-mode-backfill`, for a plan already recording `Inline` from an earlier interactive run) and the Phase 2 per-step override (`inline-step-pause-override`, for a plan that also already recorded "Stop after each step").
 
-**Not autopilot-governed at all:** the guardrail and the 5-attempt retry limit (Phase 1) are correctness halts built into this skill, not interactive points — they fire identically with or without `--autopilot`, and when either fires the run ends with Phase 3's fixed report exactly as documented; autopilot never retries further, guesses an answer, or suppresses the report. Likewise, `run-regression`'s own stop-and-ask (e.g. "Could not find a full-suite test command for `<repo>`...") is not resolved here either — Phase 4 treats it as a non-interactive FAIL-equivalent stop. When this skill itself runs with `--autopilot`, it forwards that flag to `run-regression` as well so the nested run is auditable. `execute` makes one `run-regression` call whose explicit argument — `full`, or the mixed token string Phase 4 builds — plus the forwarded `--autopilot` means no mode-selection prompt is reached.
+**Not autopilot-governed at all:** the guardrail and the 5-attempt retry limit (Phase 1) are correctness halts built into this skill, not interactive points — they fire identically with or without `--autopilot`, and when either fires the run ends with Phase 3's fixed report exactly as documented; autopilot never retries further, guesses an answer, or suppresses the report. Likewise, `run-regression`'s own stop-and-ask (e.g. "Could not find a full-suite test command for `<repo>`...") is not resolved here either — Phase 4 treats it as a non-interactive FAIL-equivalent stop. When this skill itself runs with `--autopilot`, it forwards that flag to `run-regression` as well so the nested run is auditable. When regression is explicitly enabled, `execute` makes one `run-regression` call whose explicit argument — `full`, or the mixed token string Phase 4 builds — plus the forwarded `--autopilot` means no mode-selection prompt is reached.
 
 **Decision log:** write `make-it-work/<TICKET>/execute-autopilot-log.jsonl` at repo root. Initialize it fresh (truncate/overwrite) the first time this run resolves any site — it describes this run only, never a prior one — then **append one line each time a further site is resolved later in the same run**: do not write it once near the start and leave it there unchanged. Subagent-Driven mode's per-step continuation (Phase 2) is no longer a distinct autopilot resolution — it behaves identically with or without `--autopilot` (see Phase 2's own Dispatch mechanics) — so it produces no log line of its own. Two newer sites can still produce lines over the course of a run: a resumed `Inline`-mode plan missing the `**Inline pause mode:**` line produces exactly one `inline-pause-mode-backfill` line (Phase 0, once); and an `Inline` + `Stop after each step` plan run under `--autopilot` produces one `inline-step-pause-override` line *per step* (Phase 2, since the override fires every time it actually overrides a recorded pause) — both described in the table below. If a run ends up resolving zero sites at all (e.g. Mode was already recorded with its `**Inline pause mode:**` line intact and reading 'Run straight through,' or Mode was already recorded as Subagent-Driven and every step completed normally), the file is still written, with zero lines. Field shape follows the shared schema in `docs/autopilot-log-schema.md` — this skill uses only `"askUserQuestion"` and `"checkpoint"` (it has no non-enumerable `open_text` sites), `multiSelect` is always `false` (every question this skill asks is single-select), so `chosen` is only ever a label or `null` — never an array or free text. Every line also still includes `rationale` (one sentence), per the shared schema's core fields. `phase` examples: `"Phase 0"`, `"Phase 2"`. `site` examples: `"mode-choice"`, `"inline-pause-mode-backfill"`, `"inline-step-pause-override"`.
 
@@ -252,6 +255,14 @@ Use the **scoped+full** gate only when **both** of the following hold; otherwise
 - **Otherwise:** the argument is `full`, and the gate value is `full-suite`.
 
 The full suite of every product repo the plan changes always runs, so this gate never drops below a full-suite safety net; current test-map relationships add tests in other repos (such as a QA repo) that the full suite alone would miss. Test-scope repos run only their mapped scoped tests. The maintained map does not broaden the existing full-suite policy.
+
+### Progression-only completion
+
+Before selecting or invoking any regression gate, read the plan's Testing Scope.
+For progression only, follow docs/testing-scope.md: verify the named progression
+checks, record mode `progression-only` / result `pass` without full suites, validate
+the ledger, and return `PASSED`. All-manual plans retain their manual completion.
+The regression invocation and gate rules below apply only after explicit opt-in.
 
 ### Invoking `run-regression`
 

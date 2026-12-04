@@ -18,6 +18,7 @@ import { reviewDisclosure } from '../../../scripts/lib/review-evidence.mjs';
 import { SENSITIVE_PATH } from '../../../scripts/lib/delivery-scope.mjs';
 import { readFeedbackProgress } from './feedback-progress.mjs';
 import { feedbackCommands } from './feedback-handoff.mjs';
+import { finalizeCost } from './finalization-cost.mjs';
 import { candidateScope, omittedLocalPaths, parseSelection, selectionDisclosure, selectionPreview } from './delivery-selection.mjs';
 import { assertFullDeliveryTree, fullDeliveryScope } from './delivery-full-tree.mjs';
 
@@ -626,11 +627,19 @@ async function inspectBases(context) {
   const progress = await loadProgress(context);
   const locked = await stat(context.files.lock).then(() => true, error => { if (error.code === 'ENOENT') return false; throw error; });
   const canRestart = !locked && !Object.keys(progress?.repos ?? {}).length;
+  const canRevalidate = !locked && pkg.repos.length === 1 && (canRestart || progress?.status === 'delivered');
   return { repos: pkg.repos.map(repo => ({ name: repo.name, path: repo.path, branch: repo.branch, ...inspectBase(repo) })),
+    revalidation: { available: canRevalidate, previous_state: context.statePath, same_session: true, delivery_status: progress?.status ?? 'not-started',
+      guide: fileURLToPath(new URL('../references/revalidation.md', import.meta.url)),
+      guidance: canRevalidate
+        ? 'After separately authorized alignment, follow guided revalidation in this same conversation: retain the same checkout, preserve the previous artifact root, and create separate new run storage. Use the saved question and exact standalone revalidate.mjs start command; do not ask for another slash command.'
+        : 'Guided revalidation requires one repository and no running or partially executed delivery. Preserve existing recovery rules.' },
     restart: { available: canRestart, ticket: context.state.fields.ticket, artifact_root: context.root, state: context.statePath,
       invocation: `/make-it-work:implement ${context.state.fields.ticket}`,
       guidance: canRestart
-        ? 'Stop delivery. Request alignment of the existing worktree with its configured remote base, then re-invoke implement. Select a fresh run using the same checkout, preserve the previous artifact root, and reassess spec/plan/tests for reuse. Fresh validation, independent review and a new package are required. Alignment is a separately requested operation.'
+        ? canRevalidate
+          ? 'Stop delivery. After separately requested alignment, follow guided revalidation in this same conversation using the same checkout; preserve the previous artifact root in place and create separate new storage. Reassess spec/plan/tests for reuse; fresh validation, independent review and a new package are required. Do not ask for another slash command.'
+          : 'Stop delivery. Request alignment of the existing worktree with its configured remote base, then re-invoke implement. Select a fresh run using the same checkout, preserve the previous artifact root, and reassess spec/plan/tests for reuse. Fresh validation, independent review and a new package are required. Alignment is a separately requested operation.'
         : 'Delivery is running or actions already exist. Preserve this exact plan and use its partial-delivery recovery; do not restart or change scope.' } };
 }
 
@@ -648,7 +657,14 @@ async function main(args) {
   if (options.selection && action !== 'prepare') fail('--selection is only supported by prepare.');
   if (options['pr-status'] !== undefined && (action !== 'prepare' || !['draft', 'ready'].includes(options['pr-status']))) fail('--pr-status requires prepare and draft|ready.');
   const context = await readContext(options.root, options.state);
-  if (action === 'offer' || action === 'decline') return withDeliveryLock(context, () => lifecycle(context, action));
+  if (action === 'offer' || action === 'decline') {
+    // Do this before acquiring the delivery lock: that lock itself correctly
+    // makes the cost CLI regard delivery as already running.
+    const feedback = action === 'offer' ? await readFeedbackProgress(context.statePath, context.state) : null;
+    const cost = action === 'offer' && feedback?.status !== 'collecting' ? await finalizeCost(context.statePath) : undefined;
+    const progress = await withDeliveryLock(context, () => lifecycle(context, action));
+    return { ...progress, ...(cost ? { cost } : {}) };
+  }
   if (action === 'inspect-base') return inspectBases(context);
   if (action === 'prepare') return prepare(context, options.selection, options['pr-status']);
   if (action === 'status') {

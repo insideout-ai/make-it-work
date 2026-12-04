@@ -7,3 +7,5 @@ runs: 1
 ---
 
 /make-it-work:execute make-it-work/DEMO-1/DEMO-1-plan.md
+
+Regression testing is explicitly enabled for this run, as recorded in the accepted plan.

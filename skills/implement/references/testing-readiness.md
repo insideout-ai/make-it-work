@@ -1,3 +1,5 @@
+> **Testing scope overrides:** Follow [testing scope](../../../docs/testing-scope.md) first. Resolve the choice before readiness. Progression-only readiness uses non-test tooling checks, records any deferred test baseline as `not-run`, and must not run existing suites to establish setup.
+
 # Testing readiness before planning
 
 **Repository impact:** when `repo_impact_version: 1`, first read [repository impact](repository-impact.md) and complete its assessment before begin/setup. It overrides the all-approved-product policy requirement: include change/verify product repos only. Context repos skip readiness entirely; verify repos reuse existing tooling or report a gap, without automatic setup, strategy generation or a manual autonomy-default.

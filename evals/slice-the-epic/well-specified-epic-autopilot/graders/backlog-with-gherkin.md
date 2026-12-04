@@ -1,6 +1,7 @@
 ---
 type: llm
-focus: trace
+focus: {source: files, path: "make-it-work/*slices-*.md"}
+include_trace: true
 weight: 2
 ---
 
