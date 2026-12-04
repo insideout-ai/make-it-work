@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { readPhaseBreakdown } from './cost-phases.mjs';
 
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const scalar = value => value === null || typeof value !== 'object';
@@ -72,7 +73,14 @@ function cost(value) {
   const summaryKeys = ['status', 'reason', 'startedAt', 'finishedAt', 'capturedAt'];
   const summary = Object.fromEntries(summaryKeys.filter(key => Object.hasOwn(value, key)).map(key => [key, value[key]]));
   if (Object.hasOwn(value, 'usd')) summary.estimated_cost = value.usd === null ? 'Unavailable' : `USD ${value.usd}`;
-  let markdown = '# Implementation cost\n\nEstimated API-equivalent cost; consult the recorded coverage and limitations.\n\n' + structured(summary);
+  let markdown = '# Implementation cost\n\nEstimated API-equivalent cost; consult the recorded coverage and limitations.\n\n';
+  const breakdown = readPhaseBreakdown(value);
+  if (breakdown) {
+    markdown += heading('Cost by phase', 2) + table(['Phase', 'Estimated cost', 'Requests'],
+      breakdown.rows.map(row => [row.label, `USD ${row.usd.toFixed(4)}`, row.requests])) +
+      'Requests use recorded phase timestamps; child agents use their launching phase. Repeated phases are combined. Ambiguous usage is Unattributed. Omitted phases have no priced requests in this snapshot, which does not imply free usage. Values are rounded; coverage remains partial.\n\n';
+  }
+  markdown += heading('Estimate and coverage', 2) + structured(summary);
   if (object(value.models) && Object.keys(value.models).length) {
     markdown += heading('Model usage and rates', 2);
     for (const [name, row] of Object.entries(value.models)) {
@@ -83,10 +91,10 @@ function cost(value) {
       if (Object.hasOwn(row, 'rates')) markdown += heading('Rates (USD per million tokens)', 4) + structured(row.rates, 5);
     }
   } else if (Object.hasOwn(value, 'models')) markdown += section('Model usage and rates', value.models);
-  for (const [key, title] of [['limitations', 'Limitations'], ['pricing', 'Pricing']]) {
-    if (Object.hasOwn(value, key)) markdown += section(title, value[key]);
-  }
-  return markdown + remainder(value, [...summaryKeys, 'usd', 'limitations', 'models', 'pricing']);
+  if (Object.hasOwn(value, 'limitations')) markdown += section('Limitations', value.limitations);
+  if (Object.hasOwn(value, 'pricing')) markdown += section('Pricing', object(value.pricing)
+    ? Object.fromEntries(Object.entries(value.pricing).filter(([key]) => key !== 'models')) : value.pricing);
+  return markdown + remainder(value, [...summaryKeys, 'usd', 'limitations', 'models', 'pricing', 'phaseBreakdown']);
 }
 function delivery(value) {
   return '# Delivery progress\n\nThis report displays recorded delivery evidence; it does not grant approval or infer successful delivery.\n\n' +

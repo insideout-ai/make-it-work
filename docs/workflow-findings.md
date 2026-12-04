@@ -863,6 +863,26 @@ Subsequent to D081, the maintainer selected the concrete-assignment wording fix 
 
 [Evidence and qualifications](workflow-findings/findings/WF-117.md).
 
+## Recent findings — R041
+
+### WF-118 — Unmet Verify condition advanced before an explicit exception
+
+- Minor adherence/assurance gap; one session C01, first/last R041. Step completion preceded resolution of three additional type errors; later disclosure and package approval preserved informed acceptance. Investigate completion adherence; no fix selected or release blocker established.
+
+[Evidence, occurrences and qualifications](workflow-findings/findings/WF-118.md).
+
+### WF-119 — Generated map maintenance produced broad report churn
+
+- Minor review friction; one session C01, first/last R041. Thirteen new tests accompanied broad generated-report changes; cause remains unknown and incorrect output is not established. Investigate generator stability versus stale output; no fix or experiment performed.
+
+[Evidence, occurrences and qualifications](workflow-findings/findings/WF-119.md).
+
+### WF-120 — Intentional omitted baseline received failure-oriented advice
+
+- Minor presentation defect; one session C01, first/last R041. Progression-only baseline omission received generic failure-oriented advice. Source mechanism corroborated; visual effect and user confusion untested. Bounded wording fix is a candidate, with no fix selected or performed.
+
+[Evidence, occurrences and qualifications](workflow-findings/findings/WF-120.md).
+
 ## Selected fix plans
 
 [Open index](workflow-findings/decisions/index.md). [D071 plans](workflow-findings/decisions/D071.md) executed; [D072](workflow-findings/decisions/D072.md), [D073](workflow-findings/decisions/D073.md), [D074](workflow-findings/decisions/D074.md) record completion and limits.

@@ -1058,7 +1058,7 @@ function renderCost(cost) {
   if (cost.status === 'pending') return 'Cost available after completion';
   const amount = cost.status === 'partial' ? `Estimated ~$${cost.usd.toFixed(2)} (partial)` : 'Unavailable';
   const explanation = cost.status === 'partial' ? ' — based on saved session data; some usage and later steps are excluded.' : '';
-  return `${escapeHtml(amount)}${explanation} <a href="#cost-details">Cost details</a>`;
+  return `${escapeHtml(amount)}${explanation} <a href="implementation-cost.json">Cost details</a>`;
 }
 
 function renderCostDetails(cost) {

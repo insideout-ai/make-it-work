@@ -49,6 +49,47 @@ test('cost preserves zero estimates, unavailable status, pricing and coverage li
   assert.ok(visible(render({ version: 1, status: 'unavailable', usd: null, reason: 'No archive' }, 'implementation-cost.json')).includes('No archive'));
 });
 
+test('cost leads with readable phase costs and omits the generic pricing catalog only from presentation', () => {
+  const value = { version: 1, status: 'partial', usd: 1.25, pricedRequests: 3,
+    phaseBreakdown: { version: 1, rows: [
+      { phase: 'close-the-gaps', label: 'Refinement', usd: 1, requests: 2 },
+      { phase: 'execute', label: 'Execute', usd: 0.25, requests: 1 },
+    ] },
+    models: { 'session-model': { requests: 3, usd: 1.25, tokens: { input: 100 }, rates: { input: 1 } } },
+    pricing: { source: 'https://example.com/pricing', origin: 'bundled', verifiedAt: '2026-12-01',
+      fallbackReason: 'Offline pricing', models: { 'unused-catalog-model': { input: 99 } } },
+    limitations: ['Later steps excluded'] };
+  const source = JSON.stringify(value);
+  for (const filename of ['implementation-cost.json', 'miw-implementation-cost.json']) {
+    const html = render(value, filename);
+    const text = visible(html);
+    assert.ok(text.indexOf('Cost by phase') < text.indexOf('Estimate and coverage'));
+    assert.ok(text.indexOf('Estimate and coverage') < text.indexOf('Model usage and rates'));
+    for (const expected of ['Phase', 'Estimated cost', 'Requests', 'Refinement', 'USD 1.0000', 'Execute',
+      'USD 0.2500', 'session-model', 'Later steps excluded', 'https://example.com/pricing', 'bundled', '2026-12-01', 'Offline pricing']) {
+      assert.ok(text.includes(expected), expected);
+    }
+    assert.doesNotMatch(text, /close-the-gaps|unused-catalog-model|Rows|Phase Breakdown/);
+    assert.match(html, /unused-catalog-model/); // Retained in the collapsed original source.
+    assert.equal(JSON.stringify(value), source);
+  }
+});
+
+test('cost keeps usable totals when phase details are absent or invalid and escapes phase labels', () => {
+  const value = { version: 1, status: 'partial', usd: 0, pricedRequests: 1,
+    phaseBreakdown: { version: 1, rows: [{ phase: 'close-the-gaps', label: '<script>Refinement</script> | **text**', usd: 0, requests: 1 }] } };
+  const html = render(value, 'implementation-cost.json');
+  assert.ok(visible(html).includes('<script>Refinement</script> | **text**'));
+  assert.doesNotMatch(body(html), /<script>|<strong>/);
+  assert.ok(visible(html).includes('USD 0.0000'));
+  for (const phaseBreakdown of [undefined, { version: 1, rows: [] },
+    { version: 1, rows: [{ phase: 'execute', label: 'Execute', usd: 10, requests: 1 }] }]) {
+    const text = visible(render({ ...value, phaseBreakdown }, 'implementation-cost.json'));
+    assert.ok(text.includes('USD 0'));
+    assert.doesNotMatch(text, /Cost by phase|Phase Breakdown/);
+  }
+});
+
 test('delivery displays only recorded status and repository evidence', () => {
   const text = visible(render({ version: 1, ticket: 'DEMO', status: 'partial', error: 'Push rejected', expected_repos: ['api', 'web'],
     repos: { api: { commit: 'abc123', pushed: 'abc123', pr: { url: 'https://example.com/pull/1' } }, web: {} } }, 'DEMO-delivery-progress.json'));

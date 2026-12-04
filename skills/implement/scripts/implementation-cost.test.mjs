@@ -157,6 +157,11 @@ test('real ZIP/worker path saves once, records audit, and preserves workflow fie
   assert.deepEqual(reused, result); assert.equal(await readFile(f.statePath, 'utf8'), saved);
   const html = await readFile(await generateDashboard(f.statePath), 'utf8');
   assert.match(html, /<dt>Cost<\/dt>/); assert.match(html, /\(partial\)/);
+  assert.match(html, /href="implementation-cost.json.preview.html" target="_blank" rel="noopener noreferrer">Cost details<\/a>/);
+  assert.match(html, /href="implementation-cost.json.preview.html"[^>]*>View cost details<\/a>/);
+  const preview = await readFile(path.join(f.dir, 'implementation-cost.json.preview.html'), 'utf8');
+  assert.match(preview, /Cost by phase/);
+  assert.match(preview, /<td>Refinement<\/td>/);
   const artifacts = html.match(/<section data-dashboard-section="artifacts"[\s\S]*?<\/section>/)?.[0];
   assert.ok(artifacts);
   assert.match(artifacts, /id="cost-details"/);
@@ -276,7 +281,7 @@ test('new prefixed runs save the cost artifact using their established naming co
   assert.equal(JSON.parse(await readFile(path.join(f.dir, 'miw-implementation-cost.json'), 'utf8')).status, 'unavailable');
   const html = await readFile(await generateDashboard(prefixed), 'utf8');
   assert.match(html, /Cost<\/dt><dd>Unavailable/);
-  assert.match(html, /href="miw-implementation-cost.json.preview.html"/);
+  assert.match(html, /href="miw-implementation-cost.json.preview.html" target="_blank" rel="noopener noreferrer">Cost details<\/a>/);
   assert.match(await readFile(path.join(f.dir, 'miw-implementation-cost.json.preview.html'), 'utf8'), /href="miw-implementation-cost.json">Open original JSON/);
   assert.match(html, /No current saved transcript archive is available/);
   assert.doesNotMatch(html, /based on saved session data/);
@@ -308,7 +313,7 @@ test('rendering shows cost progress below Finalizing, retains feedback and settl
   assert.match(settled, /Cost<\/dt><dd>Estimated ~\$1.23 \(partial\)/);
   const summary = settled.slice(0, settled.indexOf('<details id="cost-details"'));
   assert.match(summary, /based on saved session data; some usage and later steps are excluded/);
-  assert.match(summary, /href="#cost-details"/);
+  assert.match(summary, /href="implementation-cost.json">Cost details/);
   assert.doesNotMatch(summary, /Missing child|Pricing and coverage|Saved cost record/);
   assert.match(settled, /href="implementation-cost.json"/);
   assert.match(settled, /Missing child &lt;data&gt;/); assert.doesNotMatch(settled, /current spinning|Calculating cost/);

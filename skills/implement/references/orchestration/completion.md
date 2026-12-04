@@ -11,8 +11,9 @@ without claiming the dashboard shows it. If enabled,
 mirror the green box's **Estimated Cost** and partial/unavailable
 qualification in the summary. For a partial estimate, briefly explain that it uses
 saved session data and excludes some usage and later steps. Link Cost details in
-the dashboard’s Artifacts area for pricing, token counts, coverage notes and the
-saved cost record; keep that breakdown out of the completion box and chat summary.
+the completion box directly to the saved cost report for phase costs, session model
+usage, pricing and coverage notes; keep that breakdown out of the completion box
+and chat summary. The report also provides the original JSON record.
 Never infer cost from session-cost telemetry or
 reopen feedback because optional accounting failed. When cost accounting runs,
 elapsed timing ends at its saved outcome rather than feedback finalization.
