@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Preserve unchanged, frozen test preparation across one explicitly approved spec revision without resetting original authorization evidence; retain normal plan approval, readiness and test edit boundaries.
+
 - Pause review corrections that change user requirements until explicitly resolved,
   including Autopilot; confirmation review checks authorization, not only landed edits.
 

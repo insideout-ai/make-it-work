@@ -74,9 +74,10 @@ async function originalImage(repo, file) {
 export async function authorizedPlanningPaths(initialized, state, baseline) {
   const f = state.fields;
   const recovering = f.test_recovery && f.test_recovery !== 'none';
-  if (!initialized.state || (f.adaptive_version === '1' && f.mode !== 'tdd') || !(f.test_writing_version === '1' ? (recovering ? ['plan', 'plan-approval', 'write-tests'] : ['write-tests']) : ['plan', 'plan-approval']).includes(f.phase) || baseline.some((repo) => !Array.isArray(repo.changes))) return null;
+  if (!initialized.state || (f.adaptive_version === '1' && f.mode !== 'tdd') || !(f.test_writing_version === '1' ? (recovering ? ['close-the-gaps', 'spec-approval', 'plan', 'plan-approval', 'write-tests'] : ['write-tests']) : ['plan', 'plan-approval']).includes(f.phase) || baseline.some((repo) => !Array.isArray(repo.changes))) return null;
   try {
     const recovery = await readTestRecovery(initialized.state, f);
+    if (['close-the-gaps', 'spec-approval'].includes(f.phase) && !recovery?.revision_pending) return null;
     let receipt, frozen = false;
     try {
       const target = planningReceiptPath(initialized.state, f);
@@ -85,10 +86,10 @@ export async function authorizedPlanningPaths(initialized, state, baseline) {
       receipt = JSON.parse(await readFile(target, 'utf8'));
     } catch (error) { if (!recovery || error.code !== 'ENOENT') throw error; }
     if (recovery && (f.phase !== 'write-tests' || !receipt)) { receipt = recovery.receipt; frozen = true; }
-    if (!receipt || receipt.version !== 1 || receipt.ticket !== f.ticket || receipt.start_time !== f.start_time || receipt.plan_version !== (frozen ? recovery.prior_version : f.plan_version) || receipt.spec_hash !== f.spec_hash || !Array.isArray(receipt.entries)) return null;
+    if (!receipt || receipt.version !== 1 || receipt.ticket !== f.ticket || receipt.start_time !== f.start_time || receipt.plan_version !== (frozen ? recovery.prior_version : f.plan_version) || receipt.spec_hash !== (frozen ? recovery.authorization_spec_hash ?? f.spec_hash : f.spec_hash) || !Array.isArray(receipt.entries)) return null;
     const artifactRoot = path.dirname(path.dirname(path.dirname(initialized.state)));
     const plan = frozen ? recovery.plan : await readFile(await within(artifactRoot, path.relative(artifactRoot, draftPlanPath(initialized.state, f))), 'utf8');
-    if (digest(await readFile(await within(artifactRoot, f.spec))) !== f.spec_hash) return null;
+    if (!recovery?.revision_pending && digest(await readFile(await within(artifactRoot, f.spec))) !== f.spec_hash) return null;
     const steps = parseSteps(plan);
     if (recovery && f.phase === 'write-tests') inheritedTestEntries(recovery, parseSteps(await readFile(await within(artifactRoot, f.plan), 'utf8')));
     if (frozen) for (const saved of recovery.files) {
@@ -196,4 +197,28 @@ export async function freezeTestRecovery(root, statePath, state, eventId) {
   return { version: 1, ticket: f.ticket, start_time: f.start_time, spec_hash: f.spec_hash, event_id: eventId,
     prior_version: f.plan_version, plan_version: String(Number(f.plan_version) + 1), prior_plan_hash: f.plan_hash,
     plan, receipt, files, ...(receiptBytes ? { receipt_path: path.relative(root, receiptPath), receipt_hash: digest(receiptBytes) } : {}) };
+}
+
+// Deliberately narrower than general replanning: no renewed permissions or
+// changed frozen bytes, no stale bindings, and only one spec revision.
+export async function reviseTestRecovery(root, statePath, state, nextFields, eventId) {
+  const f = state.fields;
+  const recovery = await readTestRecovery(statePath, f);
+  if (f.test_writing_version !== '1' || f.mode !== 'tdd' || recovery.version !== 1) fail('Test recovery supports only one bounded spec revision; preserve artifacts and start a new run.');
+  try {
+    await readFile(planningReceiptPath(statePath, f));
+    fail('Test preparation was reauthorized after the freeze; preserve artifacts and start a new run for the spec revision.');
+  } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  const baseline = JSON.parse(f.implementation_baseline);
+  if (baseline.version !== 1 || baseline.runId !== f.start_time) fail('Spec revision requires the original startup baseline.');
+  const violation = await prematureImplementation({ state: statePath, implementation_baseline: baseline.repos }, state);
+  if (violation) fail(violation);
+  for (const saved of recovery.files) {
+    if (JSON.stringify((await fileImage(saved.repo, saved.file)).image) !== JSON.stringify(saved.image)) fail('Retained test bytes changed before spec revision.');
+  }
+  const sourceSpec = await readFile(await within(root, f.spec), 'utf8');
+  if (digest(sourceSpec) !== recovery.spec_hash) fail('Accepted spec changed before spec revision recovery.');
+  return { version: 2, ticket: f.ticket, start_time: f.start_time, event_id: eventId,
+    plan_version: nextFields.plan_version, spec_hash: null, source: JSON.parse(f.test_recovery),
+    source_spec: sourceSpec };
 }

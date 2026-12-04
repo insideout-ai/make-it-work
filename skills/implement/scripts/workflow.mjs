@@ -30,7 +30,7 @@ export { planHash } from '../../../scripts/lib/plan.mjs';
 
 import { snapshot } from '../../../scripts/lib/repo-state.mjs';
 import { checkReviewScope } from './review-scope.mjs';
-import { implementationBaseline, acceptBranchBaseline, freezeTestRecovery } from './implementation-guard.mjs';
+import { implementationBaseline, acceptBranchBaseline, freezeTestRecovery, reviseTestRecovery } from './implementation-guard.mjs';
 import { captureReviewRepos, reviewBaselineEvidence } from './review-baseline.mjs';
 import { checkRefinementWorkerHandoff } from './refinement-worker.mjs';
 import { feedbackAction } from './feedback-handoff.mjs';
@@ -38,7 +38,7 @@ import { assessContextMaintenance, checkContextMaintenance } from './context-mai
 import { reviewRequirements } from './review-checks.mjs';
 import { assessRepoImpact, checkRepoImpact, checkImpactUpdate, impactEnabled, impactDefinition, impactSummary, validateImpactPolicy, validateImpactGate, planImpact } from './repo-impact.mjs';
 import { manualWaiver } from './manual-waiver.mjs';
-import { inheritedTestEntries, readTestRecovery } from './planning-tests.mjs';
+import { inheritedTestEntries, readTestRecovery, fileImage } from './planning-tests.mjs';
 import { updatePlan } from '../../execute/scripts/plan-status.mjs';
 export { snapshot } from '../../../scripts/lib/repo-state.mjs';
 function setFields(markdown, fields) {
@@ -690,13 +690,19 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
     if (next.pending && !next.fields) return next; // Internal regression triage is work, not a question to the user.
     if (next.unchanged) return { ...compactionAction(state.fields, statePath), fields: state.fields, pending: pendingInputs(state.fields), dashboard: await render(statePath) };
     const f = next.fields;
-    if (f.phase === 'plan' && state.audit.some(row => ['execute', 'lightweight'].includes(row.to))) f.test_recovery = 'none';
-    if (handoff?.code === 'PREPARATION_PLAN_CONFLICT' && next.action?.operation === 'replan') {
-      const recovery = await freezeTestRecovery(root, statePath, workingState, input.id);
+    const saveRecovery = async recovery => {
       const bytes = JSON.stringify(recovery, null, 2) + '\n';
       const file = path.join(path.dirname(statePath), `${f.ticket}-test-recovery-v${f.plan_version}-${digest(bytes).slice(0, 16)}.json`);
       await atomicWrite(file, bytes);
       f.test_recovery = JSON.stringify({ path: path.relative(root, file), sha256: digest(bytes) });
+    };
+    if (f.phase === 'plan' && state.audit.some(row => ['execute', 'lightweight'].includes(row.to))) f.test_recovery = 'none';
+    if (effective.event === 'spec-conflict' && f.test_recovery && f.test_recovery !== 'none' && !state.audit.some(row => ['execute', 'lightweight'].includes(row.to))) {
+      await saveRecovery(await reviseTestRecovery(root, statePath, workingState, f, input.id));
+    }
+    if (handoff?.code === 'PREPARATION_PLAN_CONFLICT' && next.action?.operation === 'replan') {
+      const recovery = await freezeTestRecovery(root, statePath, workingState, input.id);
+      await saveRecovery(recovery);
       f.plan = 'none'; f.plan_hash = 'none'; f.testing_readiness = 'none';
     }
     if (f.test_recovery && f.test_recovery !== 'none' && f.phase === 'write-tests' && state.fields.phase !== 'write-tests') {
@@ -773,6 +779,15 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
       const hash = name === 'plan' ? planHash(content) : digest(content);
       if (['resume', 'waive-manual-verification'].includes(input.event) && f[`${name}_hash`] !== hash) fail(`${name} changed since checkpoint.`);
       f[`${name}_hash`] = hash;
+    }
+    if (state.fields.spec_revision_pending === 'true' && f.spec_revision_pending === 'false' && f.test_recovery && f.test_recovery !== 'none' && !state.audit.some(row => ['execute', 'lightweight'].includes(row.to))) {
+      const recovery = await readTestRecovery(statePath, state.fields);
+      if (recovery?.version === 2 && recovery.revision_pending) {
+        for (const saved of recovery.files) {
+          if (JSON.stringify((await fileImage(saved.repo, saved.file)).image) !== JSON.stringify(saved.image)) fail('Retained test bytes changed before spec approval.');
+        }
+        await saveRecovery({ ...recovery.revision, spec_hash: f.spec_hash, approval_event_id: input.id });
+      }
     }
     let request = effective.event === 'await-input' ? { ...effective.pending } : null;
     if (effective.event === 'compaction-checkpoint') request = await prepareCompaction(root, statePath, f, input);
