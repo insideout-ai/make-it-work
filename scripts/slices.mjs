@@ -122,15 +122,23 @@ export function renderSlices(input, prefix, { compact = false } = {}) {
   const summary = ['| Slice | Summary / outcome | Hard prerequisites | Recommended after | Stage |', '|---|---|---|---|---|'];
   for (const slice of input.slices) summary.push(`| ${reference(slice.id)} | ${cell(slice.summary)} | ${[...(slice.hard ?? []).map(reference), ...(slice.external ?? []).map(cell)].join(', ') || 'None'} | ${(slice.recommended ?? []).map(reference).join(', ') || 'None'} | ${graph.stage[slice.id]} |`);
   const diagram = ['```mermaid', 'flowchart LR'];
-  for (const slice of input.slices) diagram.push(`  S${slice.id.slice(2)}["${slice.id}: ${mermaid(slice.title)}"]`);
+  for (const slice of input.slices) diagram.push(`  S${slice.id.slice(2)}["${slice.id}: ${mermaid(slice.title)}${input.architecture ? ` — phases: ${mermaid(slice.architecture_phases.join(', '))}` : ''}"]`);
   for (const edge of graph.edges) diagram.push(`  S${edge.from.slice(2)} ${edge.kind === 'hard' ? '-->' : '-. recommended .->'} S${edge.to.slice(2)}`);
   diagram.push('```', '', 'Solid arrows: hard prerequisites. Dashed arrows: recommended sequence.');
+  if (input.architecture) diagram.push('Phase labels identify delivery scope, not additional hard dependencies.');
   const dependencies = ['| Predecessor | Successor | Relationship | Reason |', '|---|---|---|---|', ...graph.edges.map((edge) => `| ${edge.from} | ${edge.to} | ${edge.kind === 'hard' ? 'Hard prerequisite' : 'Recommended sequence'} | ${cell(edge.reason)} |`)];
   const parallelCandidates = graph.feasible.filter(wave => wave.length > 1);
   const parallelAssessment = parallelCandidates.length
     ? `Dependency-feasible parallel candidates: ${parallelCandidates.map(wave => wave.map(reference).join(', ')).join('; ')}. Check shared code and contracts before concurrent implementation; dependency independence alone does not establish safety.`
     : 'No parallel implementation wave is available under the declared hard prerequisites.';
-  const flow = graph.stages.map((stage, i) => `${i + 1}. ${stage.map(reference).join(', ')} — ${stage.length > 1 ? 'May proceed together after their hard prerequisites.' : 'Proceed after its hard prerequisites.'}`);
+  const flow = graph.stages.map((stage, i) => {
+    const phaseIds = input.architecture ? input.architecture.phase_ids.filter(id => input.slices.some(slice => stage.includes(slice.id) && slice.architecture_phases.includes(id))) : [];
+    const phaseLabels = phaseIds.map(id => {
+      const phase = input.architecture.phases?.find(phase => phase.id === id);
+      return cell(phase ? `${id}: ${phase.title}` : id);
+    });
+    return `${i + 1}. ${phaseLabels.length ? `Delivery phases: ${phaseLabels.join('; ')} — ` : ''}${stage.map(reference).join(', ')} — ${stage.length > 1 ? 'May proceed together after their hard prerequisites.' : 'Proceed after its hard prerequisites.'}`;
+  });
   const preparation = input.slices.some((s) => s.preparation || s.parallel) ? [
     '## Preparation and parallel suitability', '',
     '| Slice | Preparation | Parallel suitability | Reason |', '|---|---|---|---|',

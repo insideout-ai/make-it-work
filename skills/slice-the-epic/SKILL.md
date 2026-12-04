@@ -23,7 +23,7 @@ Turn an oversized requirement into a small, ordered backlog of independently dem
 
 When invoked with `--autopilot`, resolve necessary clarification without calling `AskUserQuestion` or waiting for an answer. Deliver the work in this order:
 
-1. Start your reply with 2–3 approaches, each with its fit, tradeoff and 2–3 example slice titles. End that message with “I'll use [recommended approach] automatically.” If the user already chose an approach, state that choice instead. Send this message before running any artifact helper or writing backlog input.
+1. Review architecture and design as described below, then present 2–3 approaches, each with its fit, tradeoff and 2–3 example slice titles. End that message with “I'll use [recommended approach] automatically.” If the user already chose an approach, state that choice instead. Send this message before running any artifact helper or writing backlog input.
 2. Generate and save the overview and slice files, then write the decision log.
 3. Send the completion response with the writer's unchanged `chat_summary` and a link to the overview.
 
@@ -39,7 +39,7 @@ When Bash is permitted, use the shared writer in `docs/autopilot-log-schema.md` 
 
 | Site | `kind` | Autopilot resolution |
 |---|---|---|
-| Missing-fact clarification (fires only when there is no identifiable outcome, or the material combines unrelated initiatives) | `open_text` | State the best-guess assumption inline, prefixed `[autopilot best-guess]`, and proceed with slicing on that assumption rather than waiting for an answer. |
+| Missing-fact clarification (no identifiable outcome, unrelated initiatives, or missing architecture/design context that would trigger the review question below) | `open_text` | State the best-guess assumption inline, prefixed `[autopilot best-guess]`, and proceed with slicing on that assumption rather than waiting for an answer. Do not guess an approved phase deviation or a resolution to a critical design unknown. |
 | Slicing-approach selection (unless the user already chose an approach) | `askUserQuestion` | Present the 2–3 candidate approaches and previews, construct the single-select payload, and pick the option labeled `(Recommended)`. Record that the approach was selected automatically, without implying human approval. |
 
 At the end, summarize the selected approach, any auto-resolved assumption, the overview and slice file paths, and whether the log write succeeded. State that Jira creation was skipped in autopilot. Preserve any best-guess prefix in the saved overview's assumptions, and mark its approach selection `_(autopilot)_`.
@@ -56,15 +56,33 @@ On the interactive path, request exactly one fact and then stop. A brief explana
 
 Existing acceptance criteria may already reveal natural boundaries. Reuse those boundaries when they produce independently valuable slices.
 
-## Architecture context when supplied
+## Review architecture and design before choosing an approach
 
-Read the supplied or explicitly linked Epic architecture document before choosing slices. Preserve its accepted key contracts, viable delivery phases, transition constraints, assumptions and unresolved items. Do not equate processing steps or architectural phases with implementation waves, or infer all-to-all dependencies across phases. Surface contradictions for architecture revision; do not silently override design decisions or promote open proposals to firm acceptance criteria.
+Before proposing candidate approaches or drafting slices, even when the user already chose an approach, read the supplied architecture/HLD and detailed design/LLD, including relevant supporting references. Look for these in the supplied requirement, linked sources, the parent's current artifacts, and relevant project documentation using available repository access or connectors. Inspect existing design; do not create or redesign architecture as part of slicing.
 
-For standalone helper input, supply optional `architecture: {reference: <readable Markdown link>, phase_ids: [AP-1, ...]}` and each slice's applicable `architecture_phases` array. Under drive-the-epic, pass per-slice IDs to the controller, which supplies the current architecture reference and applies phase-scoped blockers. Put relevant uncertainties in affected slices' `open_items`; do not make unrelated work blocked by a global architectural TBD. Preserve the link and applicable constraints in every slice for later story planning. Supply optional `architecture.phases` from the read design: each phase includes `id`, `title`, `state`, `transition`, `evidence` and optional `depends_on` and `contracts`. The writer derives delivery-phase coverage and per-slice constraints. Check that contributing slices jointly achieve each intended state and respect actual transition prerequisites; resolve uncovered phases or design conflicts before handoff. The helper checks structure, not semantic sufficiency.
+If relevant architecture or design material cannot be found or accessed, ask one focused question requesting the missing material, then wait. This review question is an exception to the outcome-only clarification rule above. If the user has already said it is unavailable, do not ask again: proceed with explicit limits and assumptions unless a critical unknown prevents meaningful slicing; in that case ask about that unknown rather than inventing the answer. In autopilot, do not ask: record an automatically resolved missing-context assumption through the existing clarification site, preserve critical unknowns in affected slices, and deliver a provisional backlog without claiming those slices are ready for implementation. A user-supplied availability limit is context, not an auto-resolved decision. When run by drive-the-epic, retain the parent's blocker/checkpoint policy.
+
+Identify only findings that affect slicing: reusable capabilities, contracts and integration boundaries, migration or rollout constraints, technical risks, and unresolved decisions. Explain how these change candidate boundaries, size, dependencies or sequencing. Preserve accepted decisions and visibly qualify proposals; do not turn open design questions into firm acceptance criteria.
+
+### Follow documented phases
+
+Extract recommended delivery phases from either architecture or detailed design, retaining their names/IDs, stated scope, order, prerequisites and completion conditions. If both sources define phases, reconcile them using explicit relationships in the sources; surface conflicting guidance instead of silently choosing one. Do not mistake runtime processing steps for delivery phases or invent phases when none are documented.
+
+Use the documented phase structure as the starting point for all candidate approaches. Slice into small, demonstrable outcomes within each phase; a phase may contain several independent stories. Preserve phase scope and order by default. If a conflict or improvement warrants moving scope between phases, changing their order or otherwise deviating, explain the specific change, reason and impact, then ask one focused question and wait before using it. Reuse explicit prior approval for that specific deviation. Combine this choice with approach selection when practical; a generic approach choice does not authorize an unstated deviation. No phase approval question is needed when following the design or when no phases exist.
+
+In autopilot, retain documented phases and record any proposed deviation or conflict as unresolved; never treat automatic approach selection as approval to change the design. Deliver affected work with its limits visible rather than silently repairing the phase structure. In interactive mode, resolve material phase conflicts before presenting the backlog as implementation-ready.
+
+Keep architectural delivery states separate from implementation waves: follow explicit implementation-order guidance, but do not infer all-to-all hard dependencies or blanket implementation barriers from phase membership. A later delivery state can involve early preparation when the design permits it. Base hard prerequisites on the actual capability, contract or decision required; show preferred phase sequencing separately.
+
+### Carry the review into the backlog
+
+Save a concise architecture/design basis, with readable source links, material constraints, assumptions and their effect on slicing, in the overview's approach `rationale`. Carry applicable constraints and unresolved items into each affected slice's `content` (and `open_items` under drive-the-epic). If no phases exist, cite the reviewed sources here without fabricating phase metadata. For standalone detailed-design context, use optional `details: {reference, section_ids}` and each slice's applicable `lld_sections` when the source provides section IDs; otherwise preserve source/section references in the rationale and slice content.
+
+When phases are documented, supply standalone helper input `architecture: {reference: <readable Markdown link to the phase source>, phase_ids: [AP-1, ...]}` and each slice's applicable `architecture_phases` array. Retain source phase IDs, or assign stable mapping IDs when absent and identify the original phase names. Under drive-the-epic, pass per-slice IDs to the controller, which supplies the current architecture reference and applies phase-scoped blockers; do not replace controller-owned IDs with a competing phase scheme. Do not make unrelated work blocked by a global architectural TBD. Preserve the link and applicable constraints in every slice for later story planning. Supply optional `architecture.phases` from the read design: each phase includes `id`, `title`, `state`, `transition`, `evidence` and optional `depends_on` and `contracts`. Explicitly mark undocumented fields as not specified rather than inventing completion conditions. The writer derives delivery-phase coverage and per-slice constraints. Check that contributing slices jointly achieve each intended state and respect actual transition prerequisites; resolve uncovered phases or visibly mark affected work unresolved before handoff. The helper checks structure, not semantic sufficiency.
 
 ## Choose an approach
 
-Build 2–3 tailored candidate approaches from the techniques below. An option may combine techniques when that produces a useful delivery strategy:
+After the architecture/design review, build 2–3 tailored candidate approaches within the documented phase guidelines (or a user-approved deviation). An option may combine techniques when that produces a useful delivery strategy:
 
 - **Functional:** deliver the simplest useful version, then add capability.
 - **Workflow:** deliver a multi-step journey in meaningful stages.
@@ -126,6 +144,8 @@ If default hard-dependency waves put a recommended predecessor later than its
 successor, supply explicit consistent `stages` or revise that recommendation.
 Recommended order does not change hard prerequisites or feasible parallel work.
 
+When phases are documented, supply explicit `stages` consistent with their implementation-order guidance rather than relying on default dependency waves. Group stages by phase where the design calls for sequential implementation; retain permitted cross-phase preparation and explain it in the rationale. Check phase membership in the rendered map and flow against the coverage table and each slice. Several stages can contribute to one phase; phases and stages need not correspond one-to-one.
+
 Describe the **Recommended implementation flow** as ordered stages or waves. For each, name the slice IDs, why they belong there, what prior work must be complete, and what can run in parallel. Distinguish technical feasibility from preferred risk order; do not assume team staffing or promise calendar dates. Identify a proposed MVP boundary when meaningful (or the first useful technical outcome for remediation work), including the prerequisite closure needed to deliver it. Choose the first useful deliverable, with safeguards needed to avoid misleading or unsafe partial behavior. Do not default MVP to the whole epic: when all slices are needed, supply `mvp_rationale` explaining why no earlier useful boundary exists. The helper always reports dependency-feasible parallel candidates, or explicitly says that none exist; assess shared-code/contract safety separately. It also states when no recommended sequencing relationships were selected.
 
 Before saving, check that every referenced ID exists, story fields and map/table agree, all hard prerequisites precede dependents, and the hard-dependency graph has no cycles. If a cycle appears, revisit the slice boundaries or identify the unresolved contract instead of publishing an impossible sequence. The diagram, dependency table, and implementation flow must describe the same plan.
@@ -155,7 +175,7 @@ Use the current working directory when no repository root is explicitly known; n
 The shared overview includes:
 
 1. Epic title, goal, and source reference when available.
-2. Selected slicing approach and rationale.
+2. Selected slicing approach and rationale, including the architecture/design basis, phase guidance when present, and any explicitly approved deviation.
 3. Assumptions or open questions, if any.
 4. The **Slice summary** table, linking every stable slice ID to its complete file and showing its summary/outcome, hard prerequisites, recommended predecessors, and implementation stage.
 5. Dependency map (Mermaid plus the relationship table).
