@@ -198,3 +198,8 @@ B01 outer JSON export SHA-256 `9c5325d4f6702d3860ab57f9bdb1c7a3fbcf41a74ea956651
 - B04 archive SHA-256 `61f60d7fdd070f3101605ebfec85e5969f751eacc619580310bbf411d5d8111e`; exact duplicate of R039 Z01.
 - B05 archive SHA-256 `ea624bcf6762c74ff6a285cbb5b539eb596dd14222db102df462bce11fbb6930`; exact duplicate of R039 Z02.
 - B06 archive SHA-256 `2b253d5d1706ee35c1595f9ffe40f4d57499a679ab44421bc9f86e6590f696ce`; main `3e6ba890e29732bfef18824abb51cb299369954167fa846b2bba9c218ec58f0d`; report `4bb07d24149e0a85973f21e5c5e3a3d108bffb1e6e09894e2fd1bc9ba54e2f20`; manifest `f2cc9fc9b2957d73d458006c5a5fc05a7b2e6f6b742f9ea51afd10a4df2cbbd2`.
+
+
+## [R041](R041.md)
+
+Anonymous C01, new captured December 4 session, plugin 5.19.6; no exact archive/main match in prior index. Archive SHA-256 `b0e280bb1d16f19fbc64fd5b04e67424da87fb8b1836ba9e229b8b058146959c`; main `a4e5756fc09e23b557a36cc6039cf6b9a620ac47759650e85756f43ef9473325` (2,378 records); feedback `ff57f10462508781ca2b1e9ed37b0905f63e3df3bcd2b4345dac29b369f179df`. All 72 manifest content-entry hashes/lengths verified; 11 children and artifacts count as the same episode. Selective semantic coverage and capture-before-finalization limitations in [review](R041.md). Human overall-positive perspective supplied in the review request, not another session. Release assessment Yes; no release action or fix selection.

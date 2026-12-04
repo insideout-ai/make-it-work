@@ -1,5 +1,35 @@
 # Running this plugin's eval suites
 
+## PR #131 release stabilization
+
+The refund happy-path smoke ticket explicitly supplies shipped-only eligibility;
+its existing no-TBD grader is unchanged. On-demand controls retain a genuinely
+unresolved owner decision (`close-the-gaps-refund-eligibility-unresolved`) and
+compare the same presenter change against an unchanged accepted contract
+(`review-known-spec-conflict`) and an explicit accepted amendment
+(`review-approved-spec-amendment`). New cases stay outside smoke/critical.
+
+`node --test evals/release-stabilization-fixtures.test.mjs` verifies the disposable
+fixtures and demonstrates that candidate tests pass even when the unchanged
+accepted tooltip contract is violated. Fixture success does not establish model
+adherence; live results must be recorded separately. The original failed smoke
+reports/rubrics remain evidence and must not be rewritten to claim a pass.
+
+## Compiled verification regression (WF-033)
+
+`node --test evals/compilation-feasibility-fixtures.test.mjs` checks disposable
+planning/preparation fixtures and a Node isolation control. Set `WF033_MAVEN`
+to Maven 3.9.9 with JDK 21 to also run the real module-wide compilation regression;
+without it that test is explicitly skipped. CI provisions both tools and requires
+the compiled check in a separate job. See the
+[fixture and evidence instructions](fixtures/compiled-verification/README.md).
+No tools/dependencies are installed by the test harness itself.
+
+On-demand behavioral cases are `plan-compiled-verification`,
+`plan-isolated-verification` and `write-the-tests-compilation-conflict`.
+Their scaffold/guard checks run deterministically; passing those checks does not
+establish passing live-model behavior. They are not added to smoke.
+
 ## Maintainer runs for pull requests and releases
 
 Use an installed, signed-in Claude Code. CI runs deterministic checks only; no
@@ -195,6 +225,21 @@ Script-backed skills receive declared Read/Bash capabilities from `suites.json`.
 `workingDirectories` selects a safe directory inside a headless fixture; native
 prompt frontmatter must not contain runner-only settings. New fixtures must
 carry a plugin-checkout guard. See the conventions below.
+
+## Requirement sources and owner-decision conflicts (WF-107)
+
+The `implement-sources-*`, `close-the-gaps-sources-*`, and
+`close-the-gaps-review-owner-*` cases, plus `close-the-gaps-review-compatible-default`,
+are on-demand component scenarios, not smoke or critical additions. They cover
+unified source ingestion, explicit precedence, required-source failure, real
+conflicts, the opted-in worker's external local context, saved-source restoration,
+unauthorized review corrections/confirmation and permitted default corrections.
+Fixtures use synthetic content in a nested `app` invocation directory; the owner
+brief is outside its Git/code root but inside the disposable fixture. Saved cases
+deliberately lack the original brief. Exact unchanged-source checks complement
+semantic graders of authored decisions. Deterministic fixture tests validate setup,
+isolation and registration, not agent adherence. No passing behavior is implied
+until an explicitly authorized model run is recorded.
 
 ## Case naming must be prefixed per skill
 

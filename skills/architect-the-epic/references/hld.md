@@ -23,3 +23,10 @@ The HLD sections guide coverage, not boilerplate volume. Keep relevant sections 
 Use Markdown tables for contracts, risks and alternatives where useful. Use Mermaid context, component and sequence diagrams when they clarify the system. Scope design depth to decisions spanning stories; link existing detailed schemas rather than manufacturing code-level specifications. State known targets and evidence limits. Do not copy illustrative compliance or numerical claims from the source template.
 
 The architecture renderer owns the Involved repositories and Delivery Phases subsections. Put their data in `repositories` and `phases`; do not repeat those headings in `sections.overview.content`. Overview prose holds the current/target architecture, diagrams, use cases, and important flows. A proposed system state is not a verified feasibility claim; preserve its blockers and progression evidence.
+
+Diagram evidence follows the same current/proposed distinction as prose. Check
+nodes, edges and annotations against the supplied source: future filters,
+outputs or integrations do not become current facts because they appear under
+a current-state heading. Use explicit proposed labels or a target-state view,
+and retain unknowns when current implementation is unavailable. Reconcile the
+saved diagrams and prose before completing the existing architecture review.

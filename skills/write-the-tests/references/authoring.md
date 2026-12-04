@@ -48,4 +48,13 @@ After actually writing all planned automated assertions, an Implement-owned new 
 
 This narrow case can produce test files ready for execution with explicit not-run limitations; it does not complete assertion verification. Keep their scoped commands runnable in the plan at the first coherent step where all prerequisites exist, combining dependent work if necessary. Do not label these commands permanently not runnable locally. Execute must run the named assertions through its existing scoped checks; the preparation result alone cannot verify acceptance or supply a final pass. Preserve later failures/unavailable checks under existing execution rules.
 
+Before returning ready, reconcile this limitation with each affected step's own
+checkpoint using [verification feasibility](../../plan-the-work/references/verification-feasibility.md#preparation-backstop).
+An unselected later test or shared helper can block an early selector. If its
+planned prerequisites lie after that checkpoint, return the concrete sequence
+conflict before Execute rather than accepting an impossible step. Include the
+command/run root, boundary, missing prerequisites and introducing steps; preserve
+partial preparation and actual diagnostics. Static inspection alone is not a
+recorded compiler failure. Do not remove tests or substitute scratch-tree runs.
+
 Unknown compile/type/import causes, syntax errors, missing tooling, failed existing regressions, missing test files/scenarios or undeclared paths do not qualify. Preserve the blocker or existing baseline triage. Under Implement, return a concrete plan/coverage correction to the parent using the same-run preparation-plan-conflict route; product/requirements questions retain refinement. Do not rewrite baselines/receipts, silently drop automation or restart merely to evade a blocker.

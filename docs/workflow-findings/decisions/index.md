@@ -173,3 +173,7 @@ D081 focused cost-trigger review (2026-12-03): trigger sequencing/coverage and o
 ## [D082](D082.md)
 
 WF-115 bounded automatic finalization — locally implemented and validated: 1,050 helper/workflow and 143 harness checks passed, plus focused failure cases. Code commit `5a871cd` prepared for PR 130 with maintainer records; 277 targeted checks passed on the isolated PR source. Draft publication authorized; no merge/release selected.
+
+## [D083](D083.md)
+
+WF-108 — bounded same-run recovery across one explicit spec revision; locally verified: 1,121 helper/controller and 162 harness checks passed, plus the final 3-case focused rerun. Selected for PR #131; prevention only, no already-stale run migration or release.

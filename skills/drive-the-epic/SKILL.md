@@ -1,6 +1,6 @@
 ---
 name: drive-the-epic
-description: "Orchestrate an idea, documents, or Jira ticket into a shaped epic, optional phased architecture, and ordered slices, with resumable progress and an HTML dashboard. Use for the full shaping-to-slicing workflow and its revisions; individual slice implementation remains a separate implement run."
+description: "Orchestrate an idea, documents, or Jira ticket into a shaped epic, optional phased architecture and detailed design, and ordered slices, with resumable progress and an HTML dashboard. Use for the full shaping-to-slicing workflow and its revisions; individual slice implementation remains a separate implement run."
 ---
 
 # Drive the Epic
@@ -9,16 +9,18 @@ Use the shared [audit-log writing standard](../../docs/audit-log-writing.md) for
 
 For generated files under `make-it-work/`, follow the [artifact naming, Git protection, usage and timing contract](../../docs/artifact-observability.md). Use helper-returned paths; new runs use `miw-` filenames and existing runs retain their saved convention. Before manually writing a new Markdown/JSON artifact, resolve its actual output with `node "<base>/../../scripts/artifact-output.mjs" resolve --root <project-root> --directory <artifact-directory-relative-to-project> --name <logical-filename>` and write/link the returned `file`/`relative`. Literal filenames below identify logical roles; do not bypass this resolver by writing those examples directly.
 
-Act as a thin orchestrator: source intake → `shape-the-epic` → full-epic review → optional `architect-the-epic` with repository confirmation and full-design review → `slice-the-epic` → prepared handoff. The existing skills own their stage reasoning. This phase prepares work; it does not dispatch `implement`, edit implementation code, or claim delivery. The saved handoff anticipates a later phase coordinating sequential and parallel `implement` runs.
+Act as a thin orchestrator: source intake → `shape-the-epic` → full-epic review → optional `architect-the-epic` with repository confirmation and full-design review → optional `design-the-details` → `slice-the-epic` → prepared handoff. The existing skills own their stage reasoning. This phase prepares work; it does not dispatch `implement`, edit implementation code, or claim delivery. The saved handoff anticipates a later phase coordinating sequential and parallel `implement` runs.
 
 ## Usage
 
 ```text
-/make-it-work:drive-the-epic <idea | document paths | Jira key or URL> [--autopilot] [--architecture | --skip-architecture]
+/make-it-work:drive-the-epic <idea | document paths | Jira key or URL> [--autopilot] [--architecture | --skip-architecture] [--lld | --skip-lld]
 /make-it-work:drive-the-epic --resume <run-folder> [additional context]
 ```
 
 Reject simultaneous `--architecture` and `--skip-architecture`. Map these to init `architecture: include|skip`. Without either, interactive runs offer the stage after Epic acceptance, while new Autopilot runs include it by default. Resume retains the saved choice; an explicit request to add design to an older run uses `revise` with `scope: architecture` after Epic acceptance. Do not restart completed or older runs automatically.
+
+Reject simultaneous `--lld` and `--skip-lld`, and `--lld` with `--skip-architecture`. Map them to init `lld: include|skip`. Explicit `--lld` without an architecture flag includes architecture. Otherwise, after architecture finishes, interactive new runs offer detailed design and Autopilot includes it by default. Skipping architecture bypasses detailed design. Resume preserves saved choices, including older runs without LLD configuration; explicitly adding it uses `revise` scope `lld` with accepted current architecture.
 
 Inputs may be combined. Strip flags before resolving source paths or Jira references. Interactive is the default; `--autopilot` selects unattended stage behavior and always stays local, even if the source is a Jira ticket. Resume retains the saved mode; do not infer a change from a missing flag.
 
@@ -38,6 +40,7 @@ Resolve and read the sibling skill file **when its stage begins**:
 
 - `<plugin-root>/skills/shape-the-epic/SKILL.md`
 - `<plugin-root>/skills/architect-the-epic/SKILL.md` when architecture is included
+- `<plugin-root>/skills/design-the-details/SKILL.md` when detailed design is included
 - `<plugin-root>/skills/slice-the-epic/SKILL.md`
 
 Run them inline with their `When run by drive-the-epic` contracts. Pass the current mode, full source evidence and source references, saved decisions and stage progress, run name and absolute directory, controller path, and latest accepted epic for slicing. Missing stage files stop the workflow with their exact paths; do not substitute the orchestrator's own product reasoning.
@@ -48,7 +51,7 @@ Follow `shape-the-epic`'s mode/category selection and discovery interview, reusi
 
 Interactive: present the **complete epic** or its readable saved artifact with a substantive review summary, then ask the persisted full-epic review question. Wait for explicit acceptance before slicing. A revision request returns to shaping; the revised epic gets its own review. No category-by-category approval round is added.
 
-Autopilot: forward `--autopilot` to shaping, architecture when included, and slicing. The controller records automatic continuation through preparation, never user approval. Preserve stage assumptions and real TBDs. A preparation run can finish with unresolved requirements, but affected slices are marked **Needs refinement** rather than ready for implementation.
+Autopilot: forward `--autopilot` to shaping, architecture and detailed design when included, and slicing. The controller records automatic continuation through preparation, never user approval. Preserve stage assumptions and real TBDs. A preparation run can finish with unresolved requirements, but affected slices are marked **Needs refinement** rather than ready for implementation.
 
 ### Architecture and repository review
 
@@ -58,11 +61,19 @@ Read and run `architect-the-epic` inline using [its workflow integration](../arc
 
 Only after the complete design is accepted (or automatically continued with recorded proposals in Autopilot), let the architecture stage offer its save destination and optional Confluence page plus Epic-description link. This scoped offer precedes slicing; later combined Jira backlog publication remains a separate offer after local preparation. Suppress duplicate offers. Autopilot stays local throughout.
 
-Submit `architecture-ready` to hand the accepted local artifact, phase definitions, assumptions, decisions, and scoped unresolved items to slicing. Material repository changes use `revise` scope `repositories`; design changes use `architecture`; product conflicts return to `epic`. Resume from pending checkpoints rather than replaying earlier questions.
+Submit `architecture-ready` after the existing save/publication offer. Follow the returned phase: it may enter the detailed-design choice/stage before slicing. Carry the accepted local HLD, phase definitions, assumptions, decisions, and scoped unresolved items onward. Material repository changes use `revise` scope `repositories`; design changes use `architecture`; product conflicts return to `epic`. Resume from pending checkpoints rather than replaying earlier questions.
+
+### Design the details
+
+At `lld-choice`, present the saved include-or-skip question and record `lld-choice` with matching `pending_id`, `include` boolean and actual answer `reference`. Do not ask again if a flag or saved choice already resolved it. Skipping goes to slicing; Autopilot includes without a user wait unless explicitly skipped.
+
+Read and run `design-the-details` inline using [its workflow contract](../design-the-details/references/workflow.md). Pass the accepted Epic and HLD, confirmed repositories, mode, sources, phase IDs, saved questions/decisions, existing draft, run directory and controller path. It owns the shared design interview and supporting docs. Reuse repository scope and settled architecture; do not start a nested run, repeat confirmation, or edit target-repository documentation.
+
+Persist drafts and complete sets through `lld`. Interactive complete submissions enter the full-document `lld-review` checkpoint; present the artifact with a substantive summary and wait for `accept-lld`. Acceptance may preserve scoped open items. Autopilot records proposed local continuation. Use `lld-ready` after acceptance; it returns to an active spike round when applicable, otherwise slicing. There is no additional publication offer. LLD revisions use scope `lld`; conflicts with architecture or product return to their upstream scopes.
 
 ### Slice and hand off
 
-Follow `slice-the-epic`'s approach preview and choice, complete story/evidence requirements, graph validation, and visible summary table. Save the semantic slice set through the controller. When architecture exists, supply each slice's applicable `architecture_phases` IDs and preserve its key contracts, transition constraints and unresolved decisions. Architectural phases are viable system states, not implementation waves. The controller applies phase-scoped blockers without promoting them to global Epic blockers. Supply each slice's explicit parallel suitability (`candidate`, `sequential`, or `unassessed`) and reason. Identify proposed parallel groups only where justified; hard-dependency independence alone does not prove concurrent implementation is safe. Do not invent a staffing plan or start workers.
+Follow `slice-the-epic`'s approach preview and choice, complete story/evidence requirements, graph validation, and visible summary table. Save the semantic slice set through the controller. When architecture exists, supply each slice's applicable `architecture_phases` IDs and preserve its key contracts, transition constraints and unresolved decisions. Architectural phases are viable system states, not implementation waves. The controller applies phase-scoped blockers without promoting them to global Epic blockers. When detailed design is included, supply each slice's nonempty `lld_sections` with applicable section IDs, and carry shared constraints, proposal qualifications and scoped open decisions into slicing. The controller scopes blockers by architecture phase and LLD section and propagates them through hard prerequisites. Include the detailed-design reference in the final handoff. Supply each slice's explicit parallel suitability (`candidate`, `sequential`, or `unassessed`) and reason. Identify proposed parallel groups only where justified; hard-dependency independence alone does not prove concurrent implementation is safe. Do not invent a staffing plan or start workers.
 
 Classify each slice with `kind: story|task|spike`; do not hide research work under a story label. When architecture exists, check that slices jointly cover every intended delivery state, honor real phase prerequisites and transition conditions, and carry applicable constraints onward. Missing phase coverage or conflicts require refinement or architecture revision before handoff; phase labels alone do not prove alignment.
 

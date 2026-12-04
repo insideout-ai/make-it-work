@@ -37,6 +37,7 @@ After implementation, [deliver](skills/deliver/SKILL.md) can commit, push, and o
 | Take a ticket through implementation | [implement](skills/implement/SKILL.md) | A refined spec, reviewed changes, synced documentation, and a final package |
 | Define or improve an epic | [shape-the-epic](skills/shape-the-epic/SKILL.md) | Product or technical-debt requirements with explicit open questions |
 | Design an Epic architecture | [architect-the-epic](skills/architect-the-epic/SKILL.md) | Confirmed repository scope and phased HLD with key contracts |
+| Specify shared design details | [design-the-details](skills/design-the-details/SKILL.md) | An LLD with domain rules, schemas, contracts, supporting decisions and explicit uncertainty |
 | Break a requirement into smaller work | [slice-the-epic](skills/slice-the-epic/SKILL.md) | Independently valuable stories, dependencies, and a starting slice |
 | Locate the affected repositories | [find-the-repos](skills/find-the-repos/SKILL.md) | An evidence-backed repository and ownership assessment |
 | Resolve gaps before development | [close-the-gaps](skills/close-the-gaps/SKILL.md) | Clarified requirements and Gherkin acceptance criteria |
@@ -75,6 +76,14 @@ Then start with an epic or a ticket:
 /make-it-work:drive-the-epic path/to/brief.md
 /make-it-work:implement APP-123
 ```
+
+Implement also accepts a natural-language list of requirement sources for one
+scope: a ticket plus local document paths, supported URLs, and pasted instructions.
+For example, follow the invocation with `Requirements: APP-123, docs/brief.md` and
+any additional requirements. It combines them into one spec, retains source and
+decision provenance, and pauses for unresolved material conflicts even in
+Autopilot. Source order does not establish priority; state any intended
+supersession explicitly. See [requirement sources](docs/requirement-sources.md).
 
 If you know the repository, start `implement` there. Unsure which repository owns the ticket? From your multi-repo workspace, run `/make-it-work:find-the-repos APP-123` first and review its evidence-backed shortlist before starting refinement or implementation. Use an identified workspace boundary; sibling repositories alone do not establish ownership. See [workspace usage](#implement-across-repositories) for running `implement` across repositories.
 
@@ -147,7 +156,7 @@ Use it directly during day-to-day development to check a change against the regr
 
 ### `/make-it-work:drive-the-epic`
 
-Orchestrates **source intake → shape-the-epic → full-epic review → optional architect-the-epic → slice-the-epic**, with saved, resumable progress and an offline HTML dashboard. Accepts ideas, document paths, or a Jira ticket key/URL, including combined inputs. Interactive mode waits for your acceptance of the full epic before slicing; `--autopilot` runs unattended and stays local. Optional Jira publication is offered only after interactive local preparation completes.
+Orchestrates **source intake → shape-the-epic → full-epic review → optional architect-the-epic → optional design-the-details → slice-the-epic**, with saved, resumable progress and an offline HTML dashboard. Accepts ideas, document paths, or a Jira ticket key/URL, including combined inputs. Interactive mode waits for your acceptance of the full epic before slicing; `--autopilot` runs unattended and stays local. Optional Jira publication is offered only after interactive local preparation completes.
 
 ```text
 /make-it-work:drive-the-epic APP-123
@@ -184,6 +193,12 @@ Product mode covers value proposition, users and permissions, KPIs, use cases, r
 When explicitly instructed to update a Jira ticket, it publishes the entire saved epic, including the complete Decision log, open items, and readiness checklist, and verifies the updated description. The separate autopilot JSONL audit file is included only if specifically requested.
 
 ---
+
+### `/make-it-work:design-the-details`
+
+Turns an HLD into shared implementation-level design before slicing: domain rules, data models, interfaces, security and failure handling, proportionate to the actual application. It reuses project evidence and settled architecture decisions, supports iterative answers, and records proposed decisions explicitly. It does not prescribe a backend stack or write story implementation steps.
+
+Invoke with an HLD path, URL or pasted content and optional `--autopilot`. Standalone saves a versioned design set under the project's `make-it-work/`. In drive-the-epic it uses the same resumable run, keeps all supporting documents there, and asks for one full-document review. New interactive runs offer it after architecture; Autopilot includes it by default. Use `--lld` or `--skip-lld` to choose upfront; `--lld` implies architecture unless conflicting `--skip-architecture` is supplied. Skipping architecture skips detailed design, and existing runs retain their saved route.
 
 ### `/make-it-work:architect-the-epic`
 

@@ -8,10 +8,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Accept natural-language lists of requirement sources in Implement, retaining
+  source requirements and decision provenance through refinement and resume.
+
 - Break down new implementation cost estimates by dashboard phase, including repeated rounds, launching-phase agent costs and an Unattributed bucket; preserve existing totals and older saved records.
 - Support Draft / Ready for review choices in optional delivery, including an Adjust PR readiness question, approval-bound previews and verified GitHub/Bitbucket creation. Preserve existing PR readiness and historical delivery plans.
 
 ### Fixed
+
+- Reconcile architecture diagrams with observed source and review acknowledged
+  spec exceptions before a clean verdict. Clarify refund smoke eligibility and
+  add unresolved-decision and accepted-amendment controls without weakening graders.
+
+- Check verification feasibility with all prepared tests present: use evidenced
+  compilation isolation or combine dependent implementation work, preserve
+  independent checkpoints, and return missed sequencing conflicts before Execute.
+
+- Preserve unchanged, frozen test preparation across one explicitly approved spec revision without resetting original authorization evidence; retain normal plan approval, readiness and test edit boundaries.
+
+- Pause review corrections that change user requirements until explicitly resolved,
+  including Autopilot; confirmation review checks authorization, not only landed edits.
 
 - Have the Implement coordinator dispatch independent test review after candidate authoring, preserving review limits and resume history; fingerprint current review inputs with a portable Node command before acceptance.
 
@@ -19,6 +35,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Preserve final spec-review coverage and require actual reviewer discovery before test self-review; reject slice stages that reverse their own recommended sequence.
 - Automatically attempt cost estimation after feedback and transcript collection, with a ten-second limit and nonblocking failure warnings; reuse saved results and retain existing locks and delivery cutoffs.
 - Reject unfinished refresh commands in saved test strategies before pointer registration; retain report links and resolved commands.
+
+## [5.20.0] — 2026-12-04
+
+### Added
+
+- Add `design-the-details` to produce a shared detailed design and linked supporting documents from an HLD, with explicit decision provenance and scoped uncertainty.
+- Integrate optional detailed design into `drive-the-epic` before slicing, including resumable review, upstream invalidation, section-scoped blockers and links carried into slice planning. New Autopilot Epic runs include it by default; saved routes remain unchanged.
+
+### Changed
+
+- Record the latest session review, recurring workflow findings and three new findings in the maintainer ledger.
+
+### Fixed
+
+- Switching from Lightweight to TDD at specification approval now clears the old approval wait, shows active refinement review and requires a fresh approval afterward. Refinement dispatch waits for a successful activity checkpoint.
+- Require the native compaction choice before Write Tests; catch missing prompts on Stop, preserve resumed offers, and allow a complete chat fallback only after a question-tool failure. Show the manual compaction command only after Compact first is selected.
 
 ## [5.19.5] — 2026-12-02
 

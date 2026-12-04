@@ -10,12 +10,14 @@ export const POLICIES = {
   'close-the-gaps': { 'mode-choice': 'here', 'ticket-fetch-failed': 'stop', 'pending-export': 'stop', 'conflicting-answers': 'stop', 'slack-no-reply': 'answer-live' },
   'go-deep': { 'workflow-choice': 'repair', 'fresh-impact': 'stop', 'repair-actions': 'all', 'staleness-window': '30-days', 'repair-confirm': 'continue', 'confirm-scope': 'continue', 'project-review': 'continue', 'sample-review': 'continue', 'final-review': 'continue' },
   'define-test-strategy': { 'no-repo': 'stop', 'go-deep-offer': 'continue-without', 'prior-output': 'refresh', 'location-confirm': 'all', 'strategy-review': 'review', 'strategy-confirm': 'continue', 'map-confirm': 'continue', 'refresh-conflict': 'keep-user', 'missing-pointer': 'skip' },
+  'design-the-details': { 'no-hld': 'stop', 'design-review': 'continue', publication: 'skip' },
   'slice-the-epic': { 'slicing-approach': 'recommended', 'jira-creation': 'skip' },
 };
 function policy(skill, site) {
   if (POLICIES[skill]?.[site]) return POLICIES[skill][site];
   if (skill === 'close-the-gaps' && /^(wave-\d+-q\d+|blank-q\d+|drift-q\d+)$/.test(site)) return 'recommended';
   if (skill === 'plan-the-work' && /^(approach|scope|migration|compatibility|assumption|prerequisite|rollout)-gap$/.test(site)) return 'recommended';
+  if (skill === 'design-the-details' && /^question-\d+$/.test(site)) return 'recommended';
   if (skill === 'go-deep' && /^question-\d+$/.test(site)) return 'recommended';
   if (skill === 'define-test-strategy' && /^strategy-question-\d+$/.test(site)) return 'recommended';
   fail(`No deterministic policy for ${skill}/${site}; use the skill's semantic contract and do not invent a default.`);

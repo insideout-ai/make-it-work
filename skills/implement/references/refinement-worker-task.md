@@ -21,6 +21,12 @@ to standalone or ordinary inline refinement:
   local repository. Use `assignment.baseline[0].root` as the explicit working directory, including after resumption, and keep scratch files under the ticket run directory. An explicit request requiring Slack, another repository,
   external permissions or an unsupported workflow choice returns a blocked gaps
   handoff so the parent can apply its existing policy; never silently drop it.
+  For explicitly supplied requirement sources, read
+  [the source contract](../../../docs/requirement-sources.md). The narrow exception
+  to repository-only research is reading the supplied local requirement documents
+  at their invocation-resolved paths as context, including outside the code root.
+  Never edit them or explore additional application roots. Unsupported remote
+  source retrieval returns to the parent's existing reconcile/inline route.
 - Before substantial investigation/drafting, request the ordinary activity
   checkpoint. Before an automatic local context-documentation update, request
   the workflow decision audit. Write a request under the ticket directory:

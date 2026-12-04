@@ -18,6 +18,7 @@ import { parseState } from './render-status.mjs';
 import { evidenceText } from './feedback-evidence.mjs';
 import { generateDashboard } from './render-status.mjs';
 import { acceptDelegateReport } from './delegate-report.mjs';
+import { checkpointDashboard } from './dashboard-checkpoint.mjs';
 
 function withoutFeedbackNotes(markdown) {
   return markdown.replace(/^\| \d+ \| [^\n]*\[audit-note: (?:activity|result); id: (?:feedback-(?:start|saved|unavailable|archive-saved|archive-unavailable)|cost-(?:start|result|finalization-unavailable)):[a-f0-9]{64}\] \|\n/gm, '');
@@ -608,6 +609,37 @@ async function activeAgentRun(t, phase = 'execute') {
   };
   return { ...run, launch, epoch };
 }
+
+test('refinement dispatch waits for resolved inputs and a successful saved activity', async t => {
+  for (const phase of ['close-the-gaps', 'spec-approval']) {
+    const run = await freshRun(t, 'autonomous');
+    await writeFile(run.result.state, (await readFile(run.result.state, 'utf8')).replace('phase: context-check', `phase: ${phase}`));
+    const check = (tool_name) => startupHook({ hook_event_name: 'PreToolUse', transcript_path: run.transcript, cwd: run.root, tool_name, tool_input: {} });
+    for (const tool of ['Agent', 'Task']) {
+      const held = await check(tool);
+      assert.equal(held.hookSpecificOutput.permissionDecision, 'deny');
+      assert.match(held.hookSpecificOutput.permissionDecisionReason, /await a successful.*checkpoint/);
+    }
+    await checkpointDashboard(run.result.state, { activity: 'A fresh reviewer will check the candidate specification.' });
+    assert.deepEqual(await check('Agent'), {});
+    // Non-dispatch tools remain usable while the coordinator resolves a real question.
+    const input = { id: 'ask-review-question', event: 'await-input', expected_hash: digest(await readFile(run.result.state, 'utf8')),
+      repos: [run.root], pending: { id: 'review-question', kind: 'question', question: 'Which label should be used?', choices: [] } };
+    await applyWorkflow({ root: run.root, statePath: run.result.state, input });
+    const before = await readFile(run.result.state, 'utf8');
+    await assert.rejects(checkpointDashboard(run.result.state, { activity: 'Dispatching before the answer.' }), /Blocking input requires/);
+    assert.equal(await readFile(run.result.state, 'utf8'), before);
+    for (const tool of ['Agent', 'Task']) assert.match((await check(tool)).hookSpecificOutput.permissionDecisionReason, /Resolve the saved question or approval/);
+    for (const tool of ['Read', 'Bash', 'AskUserQuestion']) assert.deepEqual(await check(tool), {});
+    await applyWorkflow({ root: run.root, statePath: run.result.state, input: { id: 'answer-review-question', event: 'resolve-input',
+      expected_hash: digest(await readFile(run.result.state, 'utf8')), repos: [run.root], pending_id: 'review-question', answer: 'Use the current label', source: 'user', via: 'question' } });
+    assert.match((await check('Task')).hookSpecificOutput.permissionDecisionReason, /successful.*checkpoint/);
+    await checkpointDashboard(run.result.state, { activity: 'A fresh reviewer will check the answered specification.' });
+    assert.deepEqual(await check('Task'), {});
+    await run.apply('stop');
+    assert.match((await check('Agent')).hookSpecificOutput.permissionDecisionReason, /active run/);
+  }
+});
 
 test('native task-completion envelopes close a terminal wait without clearing feedback tracking', async t => {
   const run = await activeAgentRun(t, 'review');

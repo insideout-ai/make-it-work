@@ -41,10 +41,30 @@ export const planningReceiptPath = (statePath, fields = {}) => statePath.replace
 export async function readTestRecovery(statePath, fields) {
   if (!fields.test_recovery || fields.test_recovery === 'none') return null;
   const root = path.dirname(path.dirname(path.dirname(statePath)));
-  const ref = JSON.parse(fields.test_recovery);
-  const bytes = await readFile(await within(root, ref.path), 'utf8');
-  if (digest(bytes) !== ref.sha256) fail('Test recovery evidence changed.');
-  const data = JSON.parse(bytes);
+  const read = async ref => {
+    const bytes = await readFile(await within(root, ref.path), 'utf8');
+    if (digest(bytes) !== ref.sha256) fail('Test recovery evidence changed.');
+    return JSON.parse(bytes);
+  };
+  const data = await read(JSON.parse(fields.test_recovery));
+  if (data.version === 2) {
+    // One spec revision may carry an unchanged v1 freeze. The source receipt
+    // still belongs to the original spec; only the destination binding changes.
+    const revision = data, source = await read(revision.source);
+    if (revision.ticket !== fields.ticket || revision.start_time !== fields.start_time || revision.plan_version !== fields.plan_version ||
+        source.version !== 1 || source.ticket !== fields.ticket || source.start_time !== fields.start_time ||
+        ![Number(source.plan_version), Number(source.plan_version) + 1].includes(Number(revision.plan_version)) ||
+        Number(source.prior_version) + 1 !== Number(source.plan_version) || digest(revision.source_spec) !== source.spec_hash) fail('Test recovery belongs to another run/spec/plan.');
+    const pending = revision.spec_hash === null;
+    if (pending) {
+      if (fields.spec_revision_pending !== 'true' || !['close-the-gaps', 'spec-approval'].includes(fields.phase)) fail('Test recovery spec revision is pending or changed.');
+    } else if (fields.spec_revision_pending === 'true' || revision.spec_hash !== fields.spec_hash || digest(await readFile(await within(root, fields.spec))) !== revision.spec_hash) fail('Test recovery spec revision is pending or changed.');
+    if (planHash(source.plan) !== source.prior_plan_hash) fail('Invalid recovery plan.');
+    if (source.receipt_path && digest(await readFile(await within(root, source.receipt_path))) !== source.receipt_hash) fail('Prior test authorization changed.');
+    if (source.receipt.ticket !== source.ticket || source.receipt.start_time !== source.start_time || source.receipt.plan_version !== source.prior_version || source.receipt.spec_hash !== source.spec_hash) fail('Invalid recovery authorization.');
+    return { ...source, version: 2, plan_version: revision.plan_version, spec_hash: revision.spec_hash,
+      authorization_spec_hash: source.spec_hash, revision_pending: pending, revision };
+  }
   if (data.version !== 1 || data.ticket !== fields.ticket || data.start_time !== fields.start_time || data.spec_hash !== fields.spec_hash || data.plan_version !== fields.plan_version || Number(data.prior_version) + 1 !== Number(data.plan_version)) fail('Test recovery belongs to another run/spec/plan.');
   if (digest(await readFile(await within(root, fields.spec))) !== data.spec_hash) fail('Test recovery spec changed.');
   if (planHash(data.plan) !== data.prior_plan_hash) fail('Invalid recovery plan.');

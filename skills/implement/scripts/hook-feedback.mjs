@@ -7,7 +7,7 @@ import path from 'node:path';
 import { assertRunState } from './artifact-layout.mjs';
 
 const sha = (value) => createHash('sha256').update(value).digest('hex');
-const kinds = new Set(['missing-dashboard-link', 'active-stage', 'premature-implementation', 'state-unavailable', 'readiness-pending', 'agent-wait', 'task-wait', 'clear']);
+const kinds = new Set(['missing-dashboard-link', 'compaction-presentation', 'active-stage', 'premature-implementation', 'state-unavailable', 'readiness-pending', 'agent-wait', 'task-wait', 'clear']);
 const phases = new Set(['context-check', 'close-the-gaps', 'spec-approval', 'plan', 'plan-approval', 'write-tests', 'execute', 'lightweight', 'review', 'fix-plan', 'final-sync', 'final-approval', 'complete']);
 const hooks = new Set(['PreToolUse', 'Stop']);
 const iso = (value) => typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(value) && Number.isFinite(Date.parse(value));
@@ -40,7 +40,7 @@ export async function recordHookEvent({ statePath, state, input, events, kind, a
   const root = path.dirname(path.dirname(path.dirname(artifactResolve(statePath))));
   assertRunState(root, statePath, ticket);
   const history = await readHookEvents(statePath);
-  if (status !== 'In Progress') kind = 'clear';
+  if (status !== 'In Progress' && !(status === 'Paused' && kind === 'compaction-presentation')) kind = 'clear';
   // Successful tools need an observation only when releasing an earlier hold.
   const previous = history.findLast((event) => event.runId === runId && event.hook === input.hook_event_name);
   if (kind === 'clear' && (!previous || previous.kind === 'clear')) return;

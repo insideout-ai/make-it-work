@@ -20,3 +20,5 @@ Existing acceptance criteria:
 - Ranges under 1,000 rows download directly in the browser.
 - Ranges of 1,000 rows or more are emailed as an attachment within 5 minutes instead of downloading directly.
 - The export only ever includes the requesting customer's own orders, never another customer's.
+
+Architecture and detailed-design documents are unavailable for this exercise. Proceed from these requirements with that limitation recorded; there are no documented delivery phases to follow. This limitation is supplied context, not an automatically guessed missing fact.

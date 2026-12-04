@@ -504,6 +504,10 @@ export function groupFinalization(timeline) {
   return { slots, activeSlot };
 }
 
+function costPhaseForSlot(slot) {
+  return slot.finalizing ? 'finalizing' : slot.lightweightFix ? 'lightweight-fix' : slot.phase;
+}
+
 // Use the same projection as the visible timeline, including hidden approval
 // boundaries and legacy fix execution. Only real timestamps grant attribution.
 export function costPhaseIntervals(state) {
@@ -514,7 +518,7 @@ export function costPhaseIntervals(state) {
   for (const row of state.audit) {
     active = activations.get(row.number) ?? active;
     if (!active || row.number < state.realRowsFrom || !Number.isFinite(row.epoch)) continue;
-    const phase = active.finalizing ? 'finalizing' : active.lightweightFix ? 'lightweight-fix' : active.phase;
+    const phase = costPhaseForSlot(active);
     if (intervals.at(-1)?.phase !== phase) intervals.push({ at: row.epoch, phase,
       label: active.finalizing ? 'Finalizing' : slotInfo(active, state).label });
   }
@@ -574,6 +578,13 @@ function renderTimeline(state, timeline, planStatus, invalidTimestampFrom, deliv
   const { slots, activeSlot } = timeline;
   const collectingFeedback = state.fields.status === 'Complete' && feedback?.status === 'collecting';
   const activated = slots.filter((slot) => slot.activationRow);
+  const phaseCosts = new Map((readPhaseBreakdown(cost)?.rows ?? []).map(row => [row.phase, row]));
+  const costSlots = new Map();
+  for (const slot of activated.filter(slot => !slot.skipped)) {
+    const phase = costPhaseForSlot(slot);
+    const previous = costSlots.get(phase);
+    costSlots.set(phase, { last: slot, count: (previous?.count ?? 0) + 1 });
+  }
 
   const steps = slots.map((slot, index) => {
     const finalizingFeedback = collectingFeedback && slot.finalizing && slot.completed;
@@ -642,6 +653,14 @@ function renderTimeline(state, timeline, planStatus, invalidTimestampFrom, deliv
           ? ` data-elapsed-start="${slot.activationRow.epoch}" data-elapsed-min-end="${next.activationRow.epoch}"` : '';
         pieces.push(`  <div class="phase-duration"${elapsed}>${duration}</div>`);
       }
+    }
+
+    const phase = costPhaseForSlot(slot);
+    const phaseCost = phaseCosts.get(phase);
+    const costSlot = costSlots.get(phase);
+    if (phaseCost && costSlot?.last === slot) {
+      const rounds = costSlot.count > 1;
+      pieces.push(`  <div class="phase-cost" aria-label="${escapeHtml(`${info.label}: estimated cost, partial coverage${rounds ? ', all rounds' : ''}`)}">~$${phaseCost.usd.toFixed(4)}${rounds ? '<span class="phase-cost-rounds">all rounds</span>' : ''}</div>`);
     }
 
     if (isActive && !(slot.finalizing && slot.completed && state.fields.status === 'Complete')) {
@@ -1058,7 +1077,7 @@ function renderCost(cost) {
   if (cost.status === 'pending') return 'Cost available after completion';
   const amount = cost.status === 'partial' ? `Estimated ~$${cost.usd.toFixed(2)} (partial)` : 'Unavailable';
   const explanation = cost.status === 'partial' ? ' — based on saved session data; some usage and later steps are excluded.' : '';
-  return `${escapeHtml(amount)}${explanation} <a href="#cost-details">Cost details</a>`;
+  return `${escapeHtml(amount)}${explanation} <a href="implementation-cost.json">Cost details</a>`;
 }
 
 function renderCostDetails(cost) {
@@ -1068,7 +1087,7 @@ function renderCostDetails(cost) {
     cost.pricing?.fallbackReason, ...(cost.limitations ?? [])].filter(Boolean);
   const models = Object.entries(cost.models ?? {}).map(([model, row]) => `<li>${escapeHtml(model)}: ~$${row.usd.toFixed(4)}; ${row.requests} request(s); ${Object.entries(row.tokens).map(([kind, n]) => `${escapeHtml(kind)}: ${escapeHtml(n)}`).join(', ')} tokens. Rates per million: ${Object.entries(row.rates).map(([kind, rate]) => `${escapeHtml(kind)} $${escapeHtml(rate)}`).join(', ')}.</li>`).join('');
   const breakdown = readPhaseBreakdown(cost);
-  const phases = breakdown ? `<table><caption>Estimated cost by workflow phase</caption><thead><tr><th scope="col">Phase</th><th scope="col">Estimated cost</th><th scope="col">% of total</th></tr></thead><tbody>${breakdown.rows.map(row => `<tr><th scope="row">${escapeHtml(row.label)}</th><td>~$${row.usd.toFixed(4)}</td><td>${cost.usd > 0 ? `${(row.usd / cost.usd * 100).toFixed(1)}%` : '—'}</td></tr>`).join('')}</tbody></table><p>Requests use recorded phase timestamps; child agents and nested agents use their launching phase. Repeated phases are combined. Ambiguous usage is Unattributed. Omitted phases have no priced requests in this snapshot, which does not imply free usage. Values are rounded and may not add up exactly; coverage remains partial.</p>` : '';
+  const phases = breakdown ? '<p>Phase estimates appear beneath the workflow circles. Requests use recorded phase timestamps; child agents and nested agents use their launching phase. Repeated phases are combined on their last circle. Unattributed usage is included in the total but has no phase circle; see the saved cost record for its amount. Omitted phases have no priced requests in this snapshot, which does not imply free usage. Values are rounded and may not add up exactly; coverage remains partial.</p>' : '';
   return `<details id="cost-details" class="cost-details"><summary>Cost details</summary><p>Pricing and coverage for the estimated API-equivalent cost.</p>${phases}<ul>${details.map(value => `<li>${escapeHtml(value)}</li>`).join('')}${models}</ul><p><a href="implementation-cost.json">Saved cost record</a></p></details>`;
 }
 

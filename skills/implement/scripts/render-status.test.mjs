@@ -190,6 +190,67 @@ Details.
 `;
 }
 
+function phaseCostFixture(phases, entries, fields = {}) {
+  const state = parseState(stateMarkdown({
+    fields: { status: 'Complete', phase: 'complete', final_package_version: '1', ...fields },
+    rows: phases.map((to, index) => [`2026-01-01T10:${String(index).padStart(2, '0')}:00Z`, phases[index - 1] ?? 'start', to, 'Transition']),
+  }));
+  const rows = entries.map(([phase, usd]) => ({ phase, label: phase, usd, requests: 1 }));
+  const cost = { status: 'partial', usd: rows.reduce((sum, row) => sum + row.usd, 0), pricedRequests: rows.length,
+    phaseBreakdown: { version: 1, rows } };
+  return { state, cost };
+}
+
+test('phase costs match circles, appear only on the last repeated phase, and preserve the separate total', () => {
+  const fixture = phaseCostFixture(['context-check', 'close-the-gaps', 'plan', 'write-tests', 'execute', 'review',
+    'fix-plan', 'write-tests', 'execute', 'review', 'final-sync', 'final-approval', 'complete'],
+  [['context-check', 0.01], ['close-the-gaps', 0.02], ['plan', 0.03], ['write-tests', 0.04],
+    ['execute', 0.05], ['review', 0.06], ['fix-plan', 0.07], ['finalizing', 0.08], ['unattributed', 0.09]],
+  { test_writing_version: '1', test_preparation: 'none', test_preparation_report: 'none' });
+  const original = JSON.stringify(fixture);
+  const html = renderStatus({ ...fixture, template: '{{PHASE_TIMELINE}}<aside>{{STATUS_PANEL}} {{COST_DETAILS}}</aside>', logoBase64: '' });
+  const steps = html.split('<aside>')[0].split('<div class="phase-step">').slice(1);
+  const phaseSteps = phase => steps.filter(step => step.includes(`title="${phase}:`));
+  for (const phase of ['write-tests', 'execute', 'review']) {
+    const rounds = phaseSteps(phase);
+    assert.equal(rounds.length, 2);
+    assert.doesNotMatch(rounds[0], /class="phase-cost"/);
+    assert.match(rounds[1], /class="phase-cost".*all rounds/);
+  }
+  for (const [phase, amount] of [['context-check', '0.0100'], ['close-the-gaps', '0.0200'], ['plan', '0.0300'], ['fix-plan', '0.0700']]) {
+    assert.ok(phaseSteps(phase)[0].includes(`~$${amount}`));
+    assert.doesNotMatch(phaseSteps(phase)[0], /all rounds/);
+  }
+  assert.match(phaseSteps('complete')[0], /class="phase-cost"[^>]*>~\$0.0800<\/div>/);
+  assert.equal((html.match(/class="phase-cost"/g) ?? []).length, 8);
+  assert.doesNotMatch(html, /~\$0.0900|<table>|Estimated cost by workflow phase/);
+  assert.match(html, /Estimated ~\$0.45 \(partial\)/);
+  assert.match(html, /Unattributed usage is included in the total/);
+  assert.equal(JSON.stringify(fixture), original);
+});
+
+test('lightweight implementation and fix costs map separately while skipped circles have no costs', () => {
+  const fixture = phaseCostFixture(['context-check', 'close-the-gaps', 'lightweight', 'review', 'lightweight', 'review', 'final-sync', 'complete'],
+    [['lightweight', 0.11], ['lightweight-fix', 0.22], ['review', 0.33], ['finalizing', 0.44], ['plan', 0.55]], ADAPTIVE_FIELDS);
+  const html = renderStatus({ ...fixture, template: '{{PHASE_TIMELINE}}', logoBase64: '' });
+  const steps = html.split('<div class="phase-step">').slice(1);
+  assert.match(steps.find(step => step.includes('Implement (Lightweight)')), /~\$0.1100/);
+  assert.match(steps.find(step => step.includes('Fix (Lightweight)')), /~\$0.2200/);
+  for (const step of steps.filter(step => step.includes('phase-dot skipped'))) assert.doesNotMatch(step, /class="phase-cost"/);
+  assert.doesNotMatch(html, /~\$0.5500/);
+});
+
+test('missing, pending, calculating, unavailable, invalid and unmatched breakdowns omit circle costs', () => {
+  const fixture = phaseCostFixture(['context-check', 'final-sync', 'complete'], [['context-check', 1]]);
+  for (const cost of [null, { status: 'pending' }, { status: 'calculating' }, { status: 'unavailable' },
+    { ...fixture.cost, phaseBreakdown: undefined },
+    { ...fixture.cost, usd: 99 },
+    { ...fixture.cost, phaseBreakdown: { version: 1, rows: [{ phase: 'unattributed', label: 'Unattributed', usd: 1, requests: 1 }] } }]) {
+    const html = renderStatus({ state: fixture.state, cost, template: '{{PHASE_TIMELINE}}', logoBase64: '' });
+    assert.doesNotMatch(html, /class="phase-cost"/);
+  }
+});
+
 async function workspace(t) {
   const root = await mkdtemp(artifactJoin(os.tmpdir(), 'render-status-test-'));
   t.after(() => rm(root, { recursive: true, force: true }));

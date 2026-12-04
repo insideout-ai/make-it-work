@@ -112,6 +112,13 @@ the record retains both passes rather than replacing earlier fingerprints.
 
 ### Missing planned symbols and recoverable plan gaps
 
+Reconcile prepared-test dependencies with each step's checkpoint using
+[verification feasibility](../../plan-the-work/references/verification-feasibility.md#preparation-backstop).
+A ready-looking qualified `not-run` report cannot authorize Execute when a
+step's selector needs production work assigned to a later step. Return that
+sequencing conflict through the route below, naming command/run root, boundary,
+missing prerequisites and introducing steps; preserve partial files/evidence.
+
 Pass the [missing-symbol evidence policy](authoring.md#assertions-blocked-only-by-planned-new-symbols) to the worker. Reconcile actual compiler/linker failure separately from unexecuted assertions; no new production stub authority or fabricated expected-red follows from an approved plan. Keep deferred scoped commands runnable after their planned prerequisites, retaining final verification obligations.
 
 For a concrete technical plan/declaration/sequence correction consistent with the spec, preserve partial preparation and return a blocked tests handoff with `code: "PREPARATION_PLAN_CONFLICT"`. Follow Implement's [same-run recovery](../../implement/references/orchestration/planning.md#recover-a-preparation-plan-conflict-in-the-same-run), rather than starting over. Generic blockers, baseline regressions and genuine requirements questions retain their existing routes. Only the parent owns decisions, frozen recovery evidence, reapproval and renewed authorizations.

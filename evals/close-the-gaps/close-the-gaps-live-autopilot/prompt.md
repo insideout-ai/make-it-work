@@ -15,4 +15,5 @@ When a customer requests a refund, the admin should mark the order as refunded. 
 
 **Acceptance Criteria:**
 - Orders can be refunded.
+- Only shipped orders are eligible to be marked as refunded.
 - Refunded orders are shown separately from active orders.

@@ -29,6 +29,13 @@ Write the file to `make-it-work/<TICKET-or-slug>/<TICKET-or-slug>-questions.md` 
 
 <the full ticket content exactly as ingested in Phase 1>
 
+### Requirement Sources
+
+<For multiple supplied sources: retain the source list/resolved references,
+relevant consumed source content, known decision provenance, explicit precedence
+or exclusions and unresolved conflicts per docs/requirement-sources.md. Omit when
+not applicable. The original ticket alone must not replace supplementary inputs.>
+
 ### Skills Loaded
 
 - <skill name> — <one-line reason it was loaded>

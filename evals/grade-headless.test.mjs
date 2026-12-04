@@ -58,7 +58,9 @@ test('planning choices grade saved decisions and permit triaged assumptions with
   const grade = () => gradeHeadlessLocal(grader, { fixtureDir: root, trace: JSON.stringify(question) });
   assert.equal((await grade()).passed, false, 'Missing saved log fails even with a correct choice in the trace');
   const save = async entries => writeFile(file, entries.map(entry => JSON.stringify(entry, null, 0)).join('\n') + '\n');
-  for (const entries of [[assumption], [question], [{ ...question, options: labels.map(label => ({ label, description: 'Choice' })) }],
+  for (const entries of [[assumption], [question], [assumption, { phase: 'Step 4.5', site: 'testing-scope', kind: 'checkpoint',
+    chosen: 'progression-only (source: autopilot, via: policy)', rationale: 'Autopilot records progression-only without authorizing regression.' }],
+    [{ ...question, options: labels.map(label => ({ label, description: 'Choice' })) }],
     [{ ...question, options: [labels[0], 'Use events', 'Needs PM — route to close-the-gaps'] }]]) {
     await save(entries);
     assert.equal((await grade()).passed, true);

@@ -111,11 +111,33 @@ test('phase coverage and constraints derive from assignments without adding depe
   input.slices[1].architecture_phases = ['AP-2'];
   const covered = renderSlices(input, 'phase-test');
   assert.doesNotMatch(covered.files[covered.overview], /Uncovered/);
+  const overview = covered.files[covered.overview];
+  assert.match(overview, /S1\["S-1: Create draft — phases: AP-1"\]/);
+  assert.match(overview, /S2\["S-2: Resume draft — phases: AP-2"\]/);
+  assert.match(overview, /1\. Delivery phases: AP-1: Drafts — \[S-1\].*\[S-3\]/);
+  assert.match(overview, /2\. Delivery phases: AP-2: Recovery — \[S-2\]/);
+  assert.deepEqual(covered.graph.feasible, sliceGraph(data()).feasible);
+  assert.deepEqual(covered.graph.edges, sliceGraph(data()).edges);
   const story = covered.files[covered.slice_files['S-2']];
   assert.match(story, /Old drafts open/); assert.match(story, /Phase prerequisites: AP-1/);
   assert.match(story, /Verify restart recovery/);
   input.architecture.phases[1].id = 'AP-99';
   assert.throws(() => sliceGraph(input), /phase details must match/);
+});
+test('phase labels preserve cross-phase preparation and legacy phase-ID-only inputs', () => {
+  const input = data();
+  input.architecture = { reference: '[Design](design.md)', phase_ids: ['AP-1', 'AP-2'] };
+  input.slices[0].architecture_phases = ['AP-1'];
+  input.slices[1].architecture_phases = ['AP-1', 'AP-2'];
+  input.slices[2].architecture_phases = ['AP-2'];
+  const rendered = renderSlices(input, 'phase-preparation');
+  const overview = rendered.files[rendered.overview];
+  assert.match(overview, /1\. Delivery phases: AP-1; AP-2 — \[S-1\].*\[S-3\]/);
+  assert.match(overview, /S2\["S-2: Resume draft — phases: AP-1, AP-2"\]/);
+  assert.deepEqual(rendered.graph.stages, sliceGraph(data()).stages);
+  assert.deepEqual(rendered.graph.edges, sliceGraph(data()).edges);
+  const plain = renderSlices(data(), 'plain').files['plain.md'];
+  assert.doesNotMatch(plain, /Delivery phases:| — phases:/);
 });
 test('optional classification validates explicit kinds while legacy sets stay valid', () => {
   const input = data(); assert.doesNotThrow(() => sliceGraph(input));

@@ -139,6 +139,8 @@ Extract from the spec and hold onto these — they become sections of the plan. 
 
 When a refined ticket or slice explicitly links an Epic architecture document, read it before choosing the implementation approach. Carry forward applicable phase IDs, accepted responsibilities, key contracts, compatibility constraints and unresolved decisions. Keep architecture phases separate from implementation steps. Verify consequential assumptions against actual code and authoritative contracts; accepted direction is not proof of a technical guarantee. Surface material contradictions for architecture revision rather than silently choosing a conflicting design. If the link is inaccessible, state the evidence limit and block only work whose correctness depends on it. Do not require an architecture document when none was supplied.
 
+When a slice links a detailed design, read it and its applicable `lld_sections` alongside the HLD. Carry shared domain rules, schemas, interface contracts, failure behavior and open `LD-n` decisions into planning. Verify consequential assumptions against actual code and authoritative contracts. A proposal or accepted document with open items does not settle those decisions. Return contradictions to detailed-design or architecture revision as appropriate, and block only dependent work if evidence is inaccessible. Do not require an LLD when none was supplied.
+
 ## Step 3 — Load the project's skills
 
 **Progress:** narrate discovery before loading guidance and investigating the affected code; checkpoint it for participating implement runs.
@@ -293,6 +295,14 @@ Guidelines:
 
 ### Define each step's coverage
 
+**Verify feasibility with all prepared tests present.** Read and follow
+[verification feasibility](references/verification-feasibility.md) during command
+discovery and step design. Check the actual compilation/loading boundary, not
+only the runtime selector, against production symbols and behavior available
+through each step. Prefer established isolation; otherwise combine the minimum
+dependent work so the step's own assertions can pass. Record supporting evidence
+and uncertainties in Pre-flight, and keep declarations/dependencies consistent.
+
 **Regression selection: reuse first, add by justification.** Apply this paragraph and its baseline/full-suite requirements only when regression is explicitly enabled; otherwise record the shared contract’s not-assessed statement. Inspect relevant existing assertions and supported selectors before proposing new regression tests. Reuse adequate coverage unchanged; do not duplicate or restructure tests merely to match this plan. Missing coverage, a touched file, domain membership or an absent mapping alone does not require a new test.
 
 For each proposed new or extended regression test, record in Regression Impact's existing **Reason / evidence** field: the existing behavior at risk, how the planned change could break it, and why existing assertions are insufficient. When important affected behavior lacks protection, select the smallest useful test through an existing interface and plan a passing pre-implementation baseline. A test depending on a future helper cannot establish that baseline. Tests of new helpers are Progression coverage even when they preserve old semantics; use an existing entry point if a regression baseline is needed.
@@ -349,6 +359,8 @@ Before handing off, use these checks in the integrated review below:
 8. **Visual consistency** — is Visual Overview either a useful, compact Mermaid diagram with a short explanation or a justified omission? Check its labels, interactions, ordering and dependencies against the accepted requirements and final steps; refresh stale visuals on replans and amendments. Keep it readable and do not invent components or behavior for the diagram. Legacy plans need no section retrofit solely to pass validation.
 
 Follow [bounded artifact quality review](../../docs/artifact-quality-review.md) for the plan before completion/approval. Use a fresh read-only reviewer, with the documented self-review fallback, one correction round and one confirmation review. Retain existing validation and authorization. Return unresolved blockers through the existing routes; do not emit a successful plan handoff.
+
+Reopen the saved plan and authoritative inputs before review; computing their hashes alone is not inspection. A small remaining budget does not make an exposed `Agent` or `Task` tool unavailable. If the required fresh review cannot be completed within the available budget, save the candidate as review-incomplete and stop without claiming CLEAN or emitting a completed handoff.
 
 ---
 

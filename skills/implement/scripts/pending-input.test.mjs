@@ -10,6 +10,7 @@ import { createPendingInput, pendingInputs } from './pending-input.mjs';
 import { applyWorkflow, initializeWorkflow } from './workflow.mjs';
 import { parseState } from './render-status.mjs';
 import { changePlan, inspectPlan } from '../../execute/scripts/plan-status.mjs';
+import { checkpointDashboard } from './dashboard-checkpoint.mjs';
 
 async function fixture(t, autonomy = 'autonomous') {
   const root = await mkdtemp(artifactJoin(os.tmpdir(), 'pending-input-'));
@@ -33,6 +34,98 @@ async function fixture(t, autonomy = 'autonomous') {
 }
 const choices = [{ id: 'continue', label: 'Continue' }, { id: 'stop', label: 'Stop' }];
 const question = (extra = {}) => ({ id: 'question-1', kind: 'question', question: 'Which behavior should apply?', choices, ...extra });
+
+async function specApprovalFixture(t, mode = 'lightweight') {
+  const f = await fixture(t, 'guided');
+  await f.seed({ phase: 'close-the-gaps' });
+  await f.apply('mode', { risk: mode === 'lightweight' ? 'low' : 'medium', mode, source: 'assessed', rationale: 'Fixture risk assessment.' });
+  const spec = 'make-it-work/DEMO/DEMO-spec.md';
+  await writeFile(artifactJoin(f.root, spec), '# Specification\n\nReturn the requested greeting.\n');
+  await mkdir(artifactJoin(f.root, 'make-it-work/DEMO/DEMO-handoffs'));
+  const handoff = async (number) => {
+    const file = `make-it-work/DEMO/DEMO-handoffs/gaps-${number}.json`;
+    await writeFile(artifactJoin(f.root, file), JSON.stringify({ version: 1, ticket: 'DEMO', plan_version: 1, stage: 'gaps', status: 'done', outcome: 'SPEC_SAVED', artifacts: { spec }, data: { tbd_items: 0, context_updated: [] } }));
+    return file;
+  };
+  const gate = await f.apply('handoff', { handoff: await handoff(1) });
+  return { ...f, spec, handoff, gate };
+}
+
+for (const corrected of [false, true]) test(`switching to TDD clears the old wait and requires fresh approval after review (${corrected ? 'corrected' : 'unchanged'} spec)`, async t => {
+  const f = await specApprovalFixture(t);
+  const request = f.gate.pending[0];
+  assert.deepEqual(request.choices.map(c => c.id), ['approve', 'switch-to-tdd', 'redo', 'stop']);
+  assert.equal(request.choices[1].label, 'Switch to TDD and review');
+  assert.match(await f.html(), /Implementation is waiting for your input/);
+  const before = await readFile(f.statePath, 'utf8');
+  await assert.rejects(f.apply('mode', { risk: 'low', mode: 'tdd', source: 'user', via: 'question', rationale: 'Switch requested.' }), /resolve-input/);
+  await assert.rejects(f.apply('resolve-input', { pending_id: request.id, answer: 'approve-with-tdd', source: 'user', via: 'question' }), /offered/);
+  await assert.rejects(f.apply('spec-review'), /resolve-input/);
+  await assert.rejects(f.apply('refresh-input', { pending_id: request.id, source: 'user', via: 'chat',
+    pending: { id: 'mismatched-approval', kind: 'approval', question: request.question,
+      choices: request.choices.map(c => c.id === 'switch-to-tdd' ? { ...c, label: 'Approve with TDD' } : c) } }), /match the controller choices/);
+  assert.equal(await readFile(f.statePath, 'utf8'), before);
+  await assert.rejects(checkpointDashboard(f.statePath, { activity: 'Reviewing the specification.' }), /Blocking input requires/);
+  const input = await f.input('resolve-input', { pending_id: request.id, answer: 'switch-to-tdd', source: 'user', via: 'question' });
+  const switched = await applyWorkflow({ root: f.root, statePath: f.statePath, input });
+  assert.equal(switched.fields.mode, 'tdd'); assert.equal(switched.fields.mode_source, 'user'); assert.equal(switched.fields.risk, 'low');
+  assert.equal(switched.fields.phase, 'close-the-gaps'); assert.equal(switched.fields.status, 'In Progress');
+  assert.equal(switched.fields.spec_revision_pending, 'true'); assert.equal(switched.fields.pause_reason, 'none');
+  assert.deepEqual(switched.pending, []); assert.equal(switched.next_action.operation, 'spec-quality-review');
+  assert.doesNotMatch(await f.html(), /Implementation is waiting for your input/);
+  const saved = await readFile(f.statePath, 'utf8');
+  const replay = await applyWorkflow({ root: f.root, statePath: f.statePath, input });
+  assert.equal(replay.replayed, true); assert.equal(replay.next_action.operation, 'spec-quality-review');
+  assert.equal(await readFile(f.statePath, 'utf8'), saved);
+  await checkpointDashboard(f.statePath, { activity: 'Reviewing the specification.' });
+  assert.match(await f.html(), /Reviewing the specification/);
+  if (corrected) await writeFile(artifactJoin(f.root, f.spec), '# Reviewed specification\n\nReturn the requested greeting without padding.\n');
+  const reviewed = await f.apply('handoff', { handoff: await f.handoff(2) });
+  assert.equal(reviewed.fields.phase, 'spec-approval'); assert.equal(reviewed.fields.status, 'Paused');
+  assert.notEqual(reviewed.pending[0].id, request.id);
+  assert.equal(reviewed.pending[0].binding.sha256, digest(await readFile(artifactJoin(f.root, f.spec))));
+  assert.deepEqual(reviewed.pending[0].choices.map(c => c.id), ['approve', 'approve-with-lightweight', 'redo', 'stop']);
+  await assert.rejects(f.apply('resolve-input', { pending_id: request.id, answer: 'approve', source: 'user', via: 'question' }), /no longer pending/);
+  const approved = await f.apply('resolve-input', { pending_id: reviewed.pending[0].id, answer: 'approve', source: 'user', via: 'question' });
+  assert.equal(approved.fields.phase, 'plan'); assert.equal(approved.fields.spec_revision_pending, 'false');
+  assert.deepEqual(approved.pending, []);
+});
+
+test('TDD review questions, stop/resume and an autonomy change preserve mandatory final approval', async t => {
+  const f = await specApprovalFixture(t);
+  const input = await f.input('resolve-input', { pending_id: f.gate.pending[0].id, answer: 'switch-to-tdd', source: 'user', via: 'chat' });
+  await applyWorkflow({ root: f.root, statePath: f.statePath, input });
+  await f.apply('await-input', { pending: question({ id: 'review-product-question' }) });
+  const replay = await applyWorkflow({ root: f.root, statePath: f.statePath, input });
+  assert.equal(replay.fields.status, 'Paused'); assert.equal(replay.pending[0].id, 'review-product-question');
+  assert.equal(replay.next_action, undefined);
+  await f.apply('resolve-input', { pending_id: 'review-product-question', answer: 'continue', source: 'user', via: 'question' });
+  await f.apply('stop', { reason: 'Reviewer interrupted.' });
+  await assert.rejects(f.apply('resume', { blocker_resolved: true }), /explicit user/);
+  await f.apply('resume', { blocker_resolved: true, source: 'user', via: 'chat' });
+  await f.apply('autonomy', { mode: 'autopilot', source: 'user', via: 'chat' });
+  const reviewed = await f.apply('handoff', { handoff: await f.handoff(2) });
+  assert.equal(reviewed.fields.autonomy, 'autopilot'); assert.equal(reviewed.fields.phase, 'spec-approval');
+  assert.equal(reviewed.fields.status, 'Paused'); assert.equal(reviewed.pending.length, 1);
+  await assert.rejects(f.apply('skip-approval'), /cannot be skipped|pending|Resume/);
+  await f.apply('resolve-input', { pending_id: reviewed.pending[0].id, answer: 'approve', source: 'user', via: 'chat' });
+});
+
+test('Approve with Lightweight changes mode and accepts the specification atomically', async t => {
+  const f = await specApprovalFixture(t, 'tdd');
+  const approved = await f.apply('resolve-input', { pending_id: f.gate.pending[0].id, answer: 'approve-with-lightweight', source: 'user', via: 'question' });
+  assert.equal(approved.fields.mode, 'lightweight'); assert.equal(approved.fields.mode_source, 'user');
+  assert.equal(approved.fields.risk, 'medium'); assert.equal(approved.fields.phase, 'lightweight');
+  assert.equal(approved.fields.status, 'In Progress'); assert.deepEqual(approved.pending, []);
+});
+
+for (const answer of ['approve', 'redo', 'stop']) test(`adaptive specification approval preserves ${answer}`, async t => {
+  const f = await specApprovalFixture(t);
+  const next = await f.apply('resolve-input', { pending_id: f.gate.pending[0].id, answer, source: 'user', via: 'question' });
+  assert.equal(next.fields.mode, 'lightweight'); assert.deepEqual(next.pending, []);
+  assert.equal(next.fields.phase, answer === 'approve' ? 'lightweight' : answer === 'redo' ? 'close-the-gaps' : 'spec-approval');
+  assert.equal(next.fields.status, answer === 'stop' ? 'Stopped' : 'In Progress');
+});
 
 test('a blocking question is persisted and rendered before returning, and only an explicit offered answer resumes it', async (t) => {
   const { apply, state, html, seed } = await fixture(t);

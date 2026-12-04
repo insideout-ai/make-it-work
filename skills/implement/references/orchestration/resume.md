@@ -12,6 +12,13 @@ If `ticket_publication` names a journal, read it using the publication reference
 
 Compare the current `branch`, `head`, `worktree_fingerprint`, `spec_hash`, and `plan_hash` against the state file.
 
+When saved artifacts include `Requirement Sources`, restore those inputs and
+their decisions under [the source contract](../../../../docs/requirement-sources.md).
+Do not silently replace accepted requirements with newly supplied/changed source
+content. Material changes use existing refinement/reapproval routes; compatible
+background and unchanged saved inputs require no new approval. Do not retrofit
+source sections or refetch all sources for historical runs.
+
 An explicit mode-change request queues the selection before the saved-mode rules below; the old invocation flag cannot overwrite it or cause a mode-mismatch stop. Effective autonomy remains unchanged until the next phase transition. Without such a request, retain the existing flag-mismatch behavior. For Resume's last-row classification, run `dashboard-checkpoint.mjs resume --state <state-path>` and use `last_work_row`, per the workflow-decision contract. When its output includes `lost_delegate`, a review agent was dispatched for the current cycle but never returned a report or handoff; the helper has already recorded an `Interrupted:` audit row. Tell the user plainly that the review agent dispatched at `dispatched_at` ended without reporting and that review will run again, then follow the mid-`review` bucket below. Never present that review as still running. It ignores explicitly transparent same-phase decisions and legacy autonomy/publication rows; other decisions still preserve interruption evidence. Keep all other interruption checks. Once a clean resume is established, do not offer another mode choice when this message already selected it. If there is no new selection, retain the saved mode, including any mode applied at an earlier phase boundary; retain its queued selection separately.
 
 - **Paused on `Slack refinement pending`, with nothing else changed** → this takes precedence over the buckets below. Show one line saying the run is waiting on the Product Manager's Slack replies, then resume as Close the gaps → Resuming a Slack pause describes. Changes inside `make-it-work/` (such as the user answering the questions file by hand) don't count as changes. Anything else changed → the last bucket below.

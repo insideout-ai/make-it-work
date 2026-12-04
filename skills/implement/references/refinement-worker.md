@@ -22,7 +22,10 @@ passed to this helper are absolute or relative to the ticket directory.
    `{"task":"<original ticket/pasted requirements and already-resolved inputs>"}`
    and call `prepare --root ROOT --state STATE --input JSON`. Keep the original
    requirements complete, including explicit restrictions and required skills;
-   do not substitute an invented spec. If an assignment exists, `inspect` and
+   include every explicit requirement source, invocation-resolved local path and
+   retained decision under [the source contract](../../../docs/requirement-sources.md).
+   Keep these in the existing `task` string; do not reduce the task to a ticket ID.
+   Do not substitute an invented spec. If an assignment exists, `inspect` and
    reconcile actual runtime history before doing anything. A journal is not
    proof of a live/completed/cancelled agent.
 2. Dispatch a **general-purpose Agent**, with fresh stage context, to read only
