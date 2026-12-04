@@ -1,0 +1,27 @@
+evals/design-the-details/frontend-autopilot/graders/design.md
+  s_3112cd705a9cba::t_27137784ce07cf 3
+skills/plan-the-work/SKILL.md
+  s_3112cd705a9cba::t_27137784ce07cf 355-356
+skills/slice-the-epic/SKILL.md
+  s_3112cd705a9cba::t_27137784ce07cf 27
+evals/design-the-details.test.mjs
+  s_3112cd705a9cba::t_27137784ce07cf 3,7,18-30,32-41
+  s_3112cd705a9cba::t_990711d6493fab 31
+  s_3112cd705a9cba::t_7e2a14501bdfe1 42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cc982fc091bbc299772e7062ce49601ac001fa28",
+  "prompts": {},
+  "sessions": {
+    "s_3112cd705a9cba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2405e-a400-7b70-85cd-da50d7cc18eb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
