@@ -72,12 +72,13 @@ export function compactionAction(f, statePath) {
   if (!compactionRequired(f) || pendingInputs(f).some(record => record.blocking && record.kind !== 'compaction')) return {};
   const recovery = f.compaction_recovery && f.compaction_recovery !== 'none'
     ? path.resolve(path.dirname(statePath), path.basename(f.compaction_recovery)) : null;
-  return { next_action: { type: 'compaction', checkpoint: f.compaction_checkpoint,
-    ...(recovery ? { recovery, compact_command: `/compact Preserve the current Implement run: state ${JSON.stringify(statePath)}; recovery ${JSON.stringify(recovery)}. Next phase: Write Tests. Preserve decisions, permissions and accepted artifact references; reload their authoritative files on continuation.`,
+  return { next_action: { type: 'compaction', checkpoint: f.compaction_checkpoint, state: path.resolve(statePath), runId: f.start_time,
+    ...(recovery ? { recovery } : {}),
+    ...(recovery && f.compaction_checkpoint === 'awaiting-continuation' ? { compact_command: `/compact Preserve the current Implement run: state ${JSON.stringify(statePath)}; recovery ${JSON.stringify(recovery)}. Next phase: Write Tests. Preserve decisions, permissions and accepted artifact references; reload their authoritative files on continuation.`,
       resume_invocation: `/make-it-work:implement ${f.ticket}` } : {}),
     instruction: f.compaction_checkpoint === 'pending'
       ? 'Finish applicable accepted-plan publication, then apply compaction-checkpoint with concise notes for decisions not already saved. Do not authorize or dispatch Write Tests yet.'
-      : f.compaction_checkpoint === 'offered' ? 'Present the saved compaction question and wait for the user.'
+      : f.compaction_checkpoint === 'offered' ? 'Call AskUserQuestion with the full saved pending question and both choices (single-select), then resolve-input with the actual answer. Do not display the manual compaction command before Compact first is selected. Only after an actual question-tool failure, explain the failure and show the full saved question and both choices in chat; keep that request pending.'
         : 'Display compact_command and the resume invocation. Wait for the user to say continue; do not infer that compaction occurred.' } };
 }
 

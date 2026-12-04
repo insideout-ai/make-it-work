@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { compactionHold } from './compaction.mjs';
+import { compactionPresentationHold } from './compaction-presentation.mjs';
 import { finalizeCost, costWarning } from './finalization-cost.mjs';
 import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 // Skill-scoped hooks: verify assistant chat, never infer it from tool output.
@@ -43,6 +44,7 @@ export function startupProgress(events) {
   let initialized = null;
   let terminalFeedback = null;
   let feedbackRun = null;
+  let compactionRun = null;
   let initializationId = null;
   let announced = false;
   const bashCalls = new Set();
@@ -145,10 +147,14 @@ export function startupProgress(events) {
         const result = startupResult(output);
         if (result) {
           initialized = result; feedbackRun = { state: result.state, runId: result.runId ?? result.fields?.start_time };
+          compactionRun = null;
           terminalFeedback = null; initializationId = part.tool_use_id; announced = false; agentCalls.clear(); agents.clear(); knownAgents.clear(); resumeCalls.clear(); seenResumes.clear(); tasks.clear(); taskCalls.clear();
         }
         for (const value of runtimeObjects(output)) {
           const action = value.next_action;
+          const compaction = action ?? (value.type === 'compaction' ? value : null);
+          if (parentRuntime && compaction?.type === 'compaction' && typeof compaction.state === 'string' && path.isAbsolute(compaction.state) &&
+              (!value.fields || compaction.runId === value.fields.start_time) && Number.isFinite(Date.parse(compaction.runId))) compactionRun = compaction;
           if (action?.type === 'feedback' && typeof action.state === 'string' && path.isAbsolute(action.state) &&
               action.runId === value.fields?.start_time) { terminalFeedback = action; feedbackRun = action; }
           const context = value.feedbackContext;
@@ -158,7 +164,7 @@ export function startupProgress(events) {
       if (initialized && role === 'assistant' && part.type === 'text' && hasLink(part.text ?? '', initialized.dashboard)) announced = true;
     }
   }
-  return { initialized, initializationId, terminalFeedback, feedbackRun, announced, agents: [...agents.values()], tasks: [...tasks.values()].filter(task => !task.expiresAt || task.expiresAt > Date.now()) };
+  return { initialized, initializationId, terminalFeedback, feedbackRun, compactionRun, announced, agents: [...agents.values()], tasks: [...tasks.values()].filter(task => !task.expiresAt || task.expiresAt > Date.now()) };
 }
 
 export function pendingStartup(events) {
@@ -198,13 +204,15 @@ function advisory(event, reason) {
 }
 
 async function observeHook(input, progress, events, output, kind = 'clear') {
-  if (!progress.initialized?.continuation) return output;
+  const context = progress.initialized?.continuation ? progress.initialized : progress.compactionRun;
+  if (!context) return output;
   try {
-    const state = parseState(await readFile(progress.initialized.state, 'utf8'), progress.initialized.state);
+    const state = parseState(await readFile(context.state, 'utf8'), context.state);
+    if (context.runId && context.runId !== state.fields.start_time) return output;
     if (feedbackEligible(state.fields)) return output;
     if (input.hook_event_name === 'Stop' && kind === 'clear' && state.fields.status === 'In Progress' && progress.agents.length) kind = 'agent-wait';
     if (input.hook_event_name === 'Stop' && kind === 'clear' && state.fields.status === 'In Progress' && progress.tasks.length) kind = 'task-wait';
-    await recordHookEvent({ statePath: progress.initialized.state, state, input, events, kind, agents: kind === 'task-wait' ? progress.tasks : progress.agents });
+    await recordHookEvent({ statePath: context.state, state, input, events, kind, agents: kind === 'task-wait' ? progress.tasks : progress.agents });
     return output;
   } catch {
     // Observability must not change the hook's enforcement or workflow status.
@@ -229,7 +237,7 @@ export async function startupHook(input) {
   // Chat may precede its buffered JSONL record. Allow a longer bounded flush
   // before enforcing a missing announcement, without accepting tool-only links.
   const attempts = input.hook_event_name === 'PostToolUse' ? 0 : 40;
-  let startupRetries = 0, planningDeadline = null;
+  let startupRetries = 0, planningDeadline = null, compactionDeadline = null, compactionReason = null;
   while (true) {
     const lines = (await readFile(input.transcript_path, 'utf8')).split('\n');
     events = [];
@@ -242,6 +250,22 @@ export async function startupHook(input) {
     events = recovered.events;
     progress = startupProgress(events);
     if (recovered.problem && input.hook_event_name === 'Stop') return { decision: 'block', reason: recovered.problem };
+    if (input.hook_event_name === 'Stop') {
+      const context = progress.compactionRun ?? progress.initialized;
+      compactionReason = null;
+      if (context) {
+        try {
+          const state = parseState(await readFile(context.state, 'utf8'), context.state);
+          if (!context.runId || context.runId === state.fields.start_time) compactionReason = compactionPresentationHold(input, state, events);
+        } catch { /* Existing state-repair handling remains available below. */ }
+      }
+      if (compactionReason) {
+        compactionDeadline ??= performance.now() + 1000;
+        const remaining = compactionDeadline - performance.now();
+        if (remaining > 0) { await delay(Math.min(100, remaining)); continue; }
+        break;
+      }
+    }
     if (progress.initialized) {
       confirmation = await readStartupConfirmation(input, progress);
       const runtimeLink = input.hook_event_name === 'Stop' && typeof input.last_assistant_message === 'string' &&
@@ -272,6 +296,7 @@ export async function startupHook(input) {
     }
     break;
   }
+  if (compactionReason) return observeHook(input, progress, events, { decision: 'block', reason: compactionReason }, 'compaction-presentation');
   const feedbackState = progress.feedbackRun?.state;
   const deliveryOffer = input.tool_name === 'Bash' && /\bdeliver\.mjs["']?\s+offer\b/.test(input.tool_input?.command ?? '');
   const collectOutcome = input.hook_event_name === 'PostToolUse' && ['Bash', 'Read'].includes(input.tool_name);
@@ -293,7 +318,7 @@ export async function startupHook(input) {
       }
     }
   }
-  if (!progress.initialized) return {};
+  if (!progress.initialized) return observeHook(input, progress, events, {});
   if (!progress.announced) return observeHook(input, progress, events, input.hook_event_name === 'Stop'
     ? { decision: 'block', reason: reminder(progress.initialized) }
     : input.hook_event_name === 'PreToolUse'

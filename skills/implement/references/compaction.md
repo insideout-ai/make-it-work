@@ -18,10 +18,17 @@ context not already saved). The controller resolves and saves the recovery file.
 This event belongs before test-edit authorization or a Write Tests worker dispatch.
 Do not manually write checkpoint fields or answer its questions through a policy.
 
-Step-by-step and Interactive present the returned pending question: **Compact first
-(Recommended)** / **Continue**. Use the existing input lifecycle to resolve the
-actual answer. Continue proceeds immediately. Compact first creates a second
-durable wait. Display `next_action.compact_command` as a copyable slash command,
+**Initial offer (checkpoint `offered`):** In Step-by-step and Interactive, call
+`AskUserQuestion` with `multiSelect: false`, the complete saved question (including
+context usage), and **Compact first (Recommended)** / **Continue**. A text list
+does not substitute for the native prompt. Resolve the actual answer through
+`resolve-input`; never recreate the saved request. **Continue** proceeds immediately.
+Only if an actual matching question-tool attempt fails, explain that the question
+tool failed and show the full saved question and both choices in chat. Keep the
+same pending wait and accept the user's answer through the normal input lifecycle.
+
+**After Compact first is selected (checkpoint `awaiting-continuation`):** This
+creates a second durable wait. Only now display `next_action.compact_command` as a copyable slash command,
 the recovery-file link and `next_action.resume_invocation`, then say:
 
 > Planning is complete and your progress is saved. Run the compaction command
@@ -35,7 +42,8 @@ live measurement. Missing, invalid or unbound telemetry shows **Context usage
 unavailable** without blocking the offer. Do not infer usage, select a session or
 change status-line settings. Redisplay the saved reading with the saved question.
 
-End the turn at this legitimate saved wait. Do not try to invoke `/compact`
+End the turn at the native question wait, evidenced failure fallback, or subsequent
+manual-compaction wait. The Stop hook checks initial-offer presentation. Do not try to invoke `/compact`
 through Skill, Bash or a nested CLI. The user can continue without compacting;
 record continuation without claiming compaction occurred. No test worker may be
 running during this wait. An unanswered offer is redisplayed, never recreated.

@@ -34,6 +34,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - Switching from Lightweight to TDD at specification approval now clears the old approval wait, shows active refinement review and requires a fresh approval afterward. Refinement dispatch waits for a successful activity checkpoint.
+- Require the native compaction choice before Write Tests; catch missing prompts on Stop, preserve resumed offers, and allow a complete chat fallback only after a question-tool failure. Show the manual compaction command only after Compact first is selected.
 
 ## [5.19.5] — 2026-12-02
 

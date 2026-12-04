@@ -24,6 +24,7 @@
     "plan-integrated-neutral-review": ["fixture-plugins/feature-dev"]
   },
   "headless": [
+    "implement-compaction-question",
     "implement-spec-approval-tdd-review",
     "design-the-details-frontend-autopilot",
     "architect-the-epic-document-answer-reuse",

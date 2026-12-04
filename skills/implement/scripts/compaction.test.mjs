@@ -12,6 +12,8 @@ import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
 import { compactionRequired, compactionHold } from './compaction.mjs';
 import { authorizePlanningTests } from './planning-tests.mjs';
 import { collectUsage, bindUsage, captureUsage } from '../../../scripts/usage.mjs';
+import { startupHook } from './startup-presentation.mjs';
+import { readHookEvents } from './hook-feedback.mjs';
 
 async function fixture(t, autonomy = 'autonomous', phase = 'write-tests') {
   const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'miw compact ')));
@@ -101,6 +103,12 @@ for (const mode of ['guided', 'autonomous']) test(`${mode}: saves offer and cont
   assert.equal(offered.fields.phase, 'write-tests'); assert.equal(offered.fields.status, 'Paused');
   assert.equal(offered.pending[0].kind, 'compaction');
   assert.equal(offered.fields.compaction_checkpoint, 'offered');
+  assert.equal(offered.next_action.state, f.statePath);
+  assert.equal(offered.next_action.runId, before.fields.start_time);
+  assert.match(offered.next_action.instruction, /AskUserQuestion/);
+  assert.equal(offered.next_action.compact_command, undefined);
+  assert.equal(offered.next_action.resume_invocation, undefined);
+  assert.ok(offered.next_action.recovery);
   assert.match(await readFile(f.initialized.dashboard, 'utf8'), /Compact before implementation/);
   const recoveryPath = path.join(f.root, offered.fields.compaction_recovery);
   const recovery = JSON.parse(await readFile(recoveryPath, 'utf8'));
@@ -185,4 +193,53 @@ test('native hook evidence blocks dispatch and unsafe compaction while leaving q
   assert.equal(compactionHold({ tool_name: 'AskUserQuestion' }, fields), null);
   assert.equal(compactionHold({ tool_name: 'Agent' }, { phase: 'write-tests' }), null);
   assert.equal(compactionHold({ tool_name: 'Agent' }, { ...fields, compaction_checkpoint: 'continued' }), null);
+});
+
+for (const mode of ['guided', 'autonomous']) test(`${mode}: Stop requires the saved compaction question, including after Resume`, async t => {
+  const f = await fixture(t, mode);
+  const offered = await f.apply('compaction-checkpoint');
+  const transcript = path.join(f.root, 'make-it-work', 'transcript.jsonl');
+  const events = [];
+  const assistant = (...content) => ({ type: 'assistant', timestamp: new Date().toISOString(), message: { role: 'assistant', content } });
+  const output = value => [assistant({ type: 'tool_use', name: 'Bash', id: 'checkpoint', input: { command: 'node workflow.mjs apply' } }),
+    { type: 'user', timestamp: new Date().toISOString(), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'checkpoint', content: JSON.stringify(value) }] } }];
+  // No initializer: both complete results and a projected action bind the resumed run.
+  events.push(...output(mode === 'guided' ? offered : offered.next_action), assistant({ type: 'text', text: 'Compact first (Recommended) or Continue.' }));
+  const save = () => writeFile(transcript, events.map(JSON.stringify).join('\n') + '\n');
+  const stop = extra => startupHook({ hook_event_name: 'Stop', transcript_path: transcript, cwd: f.root, ...extra });
+  const before = await readFile(f.statePath, 'utf8');
+  await save();
+  assert.equal((await stop()).decision, 'block');
+  assert.equal((await stop()).decision, 'block');
+  assert.equal(await readFile(f.statePath, 'utf8'), before);
+  assert.equal((await readHookEvents(f.statePath)).filter(e => e.kind === 'compaction-presentation').length, 1);
+  events.push(assistant({ type: 'tool_use', id: 'offer-question', name: 'AskUserQuestion', input: { questions: [{
+    question: offered.pending[0].question, multiSelect: false,
+    options: offered.pending[0].choices.map(({ label }) => ({ label, description: 'Consequence' })) }] } }));
+  // Let a late JSONL flush release an already-running Stop check.
+  const checking = stop();
+  const flushed = new Promise((resolve, reject) => setTimeout(() => save().then(resolve, reject), 150));
+  assert.deepEqual(await checking, {}); await flushed;
+  const observed = await readHookEvents(f.statePath);
+  assert.equal(observed.at(-1).kind, 'clear');
+  assert.equal((await f.current()).pendingInputs[0].id, offered.pending[0].id);
+  // A real error invalidates native presentation; only then can full chat substitute.
+  events.push({ type: 'user', timestamp: new Date().toISOString(), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'offer-question', is_error: true, content: 'Tool unavailable' }] } });
+  await save(); assert.equal((await stop()).decision, 'block');
+  const fallback = `The question tool failed. ${offered.pending[0].question}\n${offered.pending[0].choices.map(c => c.label).join('\n')}`;
+  assert.deepEqual(await stop({ last_assistant_message: fallback }), {});
+  if (mode === 'autonomous') {
+    // A chat answer needs no new prompt, even when no successful native prompt exists.
+    const continued = await f.answer(offered, 'continue');
+    events.push(...output(continued)); await save();
+    assert.equal(continued.fields.compaction_checkpoint, 'declined');
+    assert.deepEqual(await stop(), {});
+    return;
+  }
+  const waiting = await f.answer(offered, 'compact');
+  events.push(...output(waiting)); await save(); assert.deepEqual(await stop(), {});
+  assert.ok(waiting.next_action.compact_command);
+  const continued = await f.answer(waiting, 'continue');
+  assert.equal(continued.fields.compaction_checkpoint, 'continued');
+  assert.equal(continued.fields.status, 'In Progress');
 });
