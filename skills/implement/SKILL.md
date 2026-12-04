@@ -108,6 +108,7 @@ procedures; this relocation does not change inline/delegated execution placement
 | Final package and exact approval | [Final package](references/orchestration/final-package.md) |
 | Terminal feedback, including eligible stops | [Feedback](references/orchestration/feedback.md) |
 | Terminal summary and optional delivery offer/continuation | [Completion](references/orchestration/completion.md) |
+| Requested repackaging/delivery after completed-run edits | [Post-package recovery](references/post-package.md) |
 
 For `handoff_version: 1`, read [handoffs](references/handoffs.md) before the first
 stage and route validated results through the controller. Never derive completion

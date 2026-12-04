@@ -1293,6 +1293,10 @@ export async function generateDashboard(statePath) {
     readFile(LOGO_PATH, 'utf8'),
   ]);
   let state = parseState(stateMarkdown, absoluteStatePath);
+  if (state.fields.post_package_exception_version === '1') {
+    await (await import('./post-package.mjs')).generateExceptionDashboard(absoluteStatePath);
+    return { state: absoluteStatePath, dashboard: absoluteStatePath.replace(/-state\.md$/, '-status.html') };
+  }
   assertRunState(path.dirname(path.dirname(path.dirname(absoluteStatePath))), absoluteStatePath, state.fields.ticket);
   const assessment = await checkpointAssessment(absoluteStatePath, state);
   let stateInfo = initialStateInfo;

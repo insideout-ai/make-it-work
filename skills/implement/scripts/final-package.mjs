@@ -56,7 +56,7 @@ async function artifact(root, relative) {
 
 function textFileName(ticket, name) { return `${ticket}-final-${name}`; }
 
-function markdown(pkg) {
+export function packageMarkdown(pkg) {
   const acceptance = summarizeAcceptance(pkg.acceptance);
   const cell = (value) => String(value).replaceAll('|', '\\|').replaceAll('\n', ' ');
   const lines = [
@@ -287,7 +287,7 @@ async function assemble(root, state, repoInputs, baseInputs, draftArtifact, draf
     known_regressions: state.knownRegressions, decided_findings: state.decidedFindings,
     repos: repos.map(({ diff, ...data }) => data),
   };
-  const md = markdown(pkg);
+  const md = packageMarkdown(pkg);
   return { pkg, md, repos };
 }
 
@@ -308,6 +308,7 @@ export async function checkFinalPackage(root, statePath, requireApproval = false
   const state = parseState(await readFile(statePath, 'utf8'), statePath);
   const target = names(root, state.fields.ticket);
   const saved = JSON.parse(await readFile(target.json, 'utf8'));
+  if (saved.version === 2 || state.fields.post_package_exception_version !== undefined) return (await import('./post-package.mjs')).checkException(root, statePath, true);
   if (saved.version !== 1 || saved.ticket !== state.fields.ticket) fail('Final package version or ticket does not match state.');
   if (saved.assurance_version !== undefined && saved.assurance_version !== 1) fail('Unsupported package assurance version.');
   const result = await packageFromState(root, statePath, saved.repos.map((r) => r.path), saved.repos.map((r) => r.base), artifactResolve(root, saved.draft_path), { assuranceVersion: saved.assurance_version ?? null });
@@ -331,6 +332,7 @@ export async function checkFinalPackage(root, statePath, requireApproval = false
 
 export async function approve(root, statePath, expectedHash) {
   const state = parseState(await readFile(statePath, 'utf8'), statePath);
+  if (state.fields.post_package_exception_version === '1') return (await import('./post-package.mjs')).approveException(root, statePath, expectedHash);
   if (state.fields.phase !== 'final-approval') fail('Approve is only allowed at final approval.');
   const result = await checkFinalPackage(root, statePath);
   if (result.sha256 !== expectedHash) fail('Approval hash does not match the current package.');
@@ -340,6 +342,10 @@ export async function approve(root, statePath, expectedHash) {
 
 async function main(args) {
   const command = args.shift();
+  if (command === 'exception') {
+    if (args.length !== 4 || args[0] !== '--journal' || args[2] !== '--draft') fail('Usage: final-package.mjs exception --journal JOURNAL --draft LOCAL_JSON');
+    return (await import('./post-package.mjs')).buildException(artifactResolve(args[1]), artifactResolve(args[3]));
+  }
   const options = { repo: [], base: [] };
   while (args.length) {
     const flag = args.shift();

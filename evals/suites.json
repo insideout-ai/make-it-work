@@ -24,6 +24,9 @@
     "plan-integrated-neutral-review": ["fixture-plugins/feature-dev"]
   },
   "headless": [
+    "implement-post-package-low",
+    "implement-post-package-unknown",
+    "implement-post-package-skip",
     "close-the-gaps-refund-eligibility-unresolved",
     "review-known-spec-conflict",
     "review-approved-spec-amendment",

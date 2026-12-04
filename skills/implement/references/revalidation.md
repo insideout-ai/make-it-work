@@ -1,3 +1,5 @@
+> For explicit repackaging/delivery after post-completion edits with unchanged branch/HEAD/base, follow [post-package recovery](post-package.md). It offers an assessed, explicit limited-assurance skip or this existing revalidation route. Do not apply the exception to ordinary implementation, mandatory checks or started delivery.
+
 # Revalidate after separately completed base alignment
 
 Use this route for an explicitly requested fresh run of a **completed, single-repository** implementation after alignment with its configured remote base. Stay in the same conversation. Keep the existing branch/worktree and previous artifact directory. Do not ask the user to invoke Implement again. This route performs no merge, rebase, reset, update to local main, commit, push or PR operation.

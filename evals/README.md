@@ -264,3 +264,7 @@ adds their contents to the grader's existing evidence and marks missing files
 NOT PRESENT, preserving trace-based checks for honestly blocked writes.
 Traversal, glob paths and symlink escapes fail before the judge is invoked.
 These runner-only settings stay out of native CLI frontmatter.
+
+### Post-package recovery controls
+
+`implement-post-package-low`, `implement-post-package-unknown` and `implement-post-package-skip` exercise evidence-backed recommendations, Unknown fallback, and explicit skip followed by fresh package approval under Autopilot. Their disposable scaffolds build real source packages and recovery journals; `post-package-fixtures.test.mjs` checks those prerequisites without a model. These behavioral cases are on-demand and do not expand smoke. Do not infer model adherence from passing deterministic scaffold/helper checks.

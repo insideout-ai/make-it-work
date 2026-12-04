@@ -31,7 +31,7 @@ const question = hash => ({ id: `revalidate-${hash}`, header: 'Revalidate',
     { id: 'inspect', label: 'Inspect changes', description: 'Inspect the changes since the previous run, then return to this choice.' },
     { id: 'stop', label: 'Stop here', description: 'Keep the previous result and do not start validation.' } ] });
 
-async function previous(file) {
+export async function previous(file) {
   file = await realpath(artifactResolve(file));
   const state = parseState(await readFile(file, 'utf8'), file), f = state.fields;
   const root = path.dirname(path.dirname(path.dirname(file)));
@@ -57,7 +57,7 @@ async function previous(file) {
   return { file, root, f, repo: { id: repo.id ?? path.basename(checkout), root: checkout, source_root: source, git_common_dir: common }, source };
 }
 
-async function checkoutEvidence(p) {
+export async function checkoutEvidence(p) {
   const [current] = await snapshot([p.repo.root]);
   if (current.branch !== p.f.branch || current.branch === p.f.base) fail('Keep the previous feature branch for revalidation.');
   for (const operation of ['MERGE_HEAD', 'REBASE_HEAD', 'rebase-merge', 'rebase-apply', 'CHERRY_PICK_HEAD']) {
@@ -72,18 +72,26 @@ async function checkoutEvidence(p) {
     local_base_sha: git(current.root, 'rev-parse', `${p.f.base}^{commit}`), git_common_dir: p.repo.git_common_dir };
 }
 
-async function noOtherRun(p, root) {
+export async function noOtherRun(p, root) {
   for (const entry of await listSessions(p.source)) {
     if (entry.artifact_root === root || entry.artifact_root === p.root || !entry.repositories?.some(repo => repo.root === p.repo.root)) continue;
     if (entry.unavailable) fail('Another session is unavailable; inspect the explicit run roots before proceeding.');
     if (entry.state) {
       const { fields } = parseState(await readFile(entry.state, 'utf8'), entry.state);
       if (!['Complete', 'Stopped'].includes(fields.status)) fail(`Another run uses this checkout: ${entry.state}. Resume or stop it first.`);
+      if (fields.post_package_exception_version === '1') {
+        const other = await (await import('./post-package.mjs')).readPostPackage(artifactResolve(entry.artifact_root, fields.post_package_journal));
+        let progress = null;
+        try { progress = JSON.parse(await readFile(artifactOutputJoin(path.dirname(entry.state), `${fields.ticket}-delivery-progress.json`), 'utf8')); }
+        catch (error) { if (error.code !== 'ENOENT') throw error; }
+        if (other.status !== 'stopped' && !['declined', 'delivered'].includes(progress?.status)) fail('Another post-package exception is awaiting a decision or delivery; resume or stop it first.');
+      }
       continue;
     }
     const file = journalFile(entry.artifact_root, p.f.ticket);
     try {
       const other = JSON.parse(await readFile(file, 'utf8'));
+      if (other.version === 2 && other.intent === 'post-package' && other.preview?.delta?.paths?.length === 0 && !other.approval) continue;
       if (other.status !== 'stopped') fail(`Another revalidation is pending: ${file}. Inspect that run instead.`);
     } catch (error) { if (error.code !== 'ENOENT') throw error; }
   }
@@ -92,6 +100,7 @@ async function noOtherRun(p, root) {
 export async function readRevalidation(file) {
   file = await realpath(artifactResolve(file));
   const j = JSON.parse(await readFile(file, 'utf8'));
+  if (j.version === 2) return (await import('./post-package.mjs')).readPostPackage(file);
   if (j.version !== 1 || !j.id || !['awaiting-answer', 'approved', 'starting', 'started', 'stopped'].includes(j.status) ||
       !path.isAbsolute(j.root ?? '') || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(j.ticket ?? '') ||
       file !== journalFile(j.root, j.ticket) || !Array.isArray(j.decisions) || !j.preview ||
@@ -142,6 +151,7 @@ export async function prepareRevalidation(root, previousState) {
   return withLock(file, async () => {
     let j;
     try { j = await readRevalidation(file); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    if (j?.version === 2) fail('Use prepare --intent post-package to refresh this recovery journal.');
     if (j?.status === 'started' || j?.status === 'starting') return presentation(j);
     if (j?.status === 'stopped') fail('This revalidation was stopped; choose a new explicit root to start another attempt.');
     const preview = { previous_run_id: p.f.start_time, previous_state: p.file, artifact_root: root, repo: p.repo, ...evidence };
@@ -160,6 +170,7 @@ export async function prepareRevalidation(root, previousState) {
 export async function answerRevalidation(file, input) {
   return withLock(file, async () => {
     const j = await readRevalidation(file);
+    if (j.version === 2) fail('Use the post-package answer command for this journal.');
     if (input.source !== 'user' || !['question', 'chat'].includes(input.via) || input.preview_hash !== j.preview_hash ||
         !['start', 'inspect', 'stop'].includes(input.answer)) fail('Record an explicit user answer for the exact preview hash.');
     if (j.decisions.at(-1)?.answer === input.answer && j.decisions.at(-1)?.preview_hash === input.preview_hash) return presentation(j);
@@ -181,6 +192,7 @@ export async function answerRevalidation(file, input) {
 
 export async function inspectRevalidation(file) {
   const j = await readRevalidation(file);
+  if (j.version === 2) return (await import('./post-package.mjs')).inspectPostPackage(file);
   return { ...presentation(j), changes_since_previous_run: git(j.repo.root, 'diff', '--stat', j.preview.previous_head ??
     parseState(await readFile(j.previous_state, 'utf8')).fields.head, '--', '.', ':!make-it-work'),
     instruction: j.status === 'awaiting-answer' ? 'Show these differences, then ask the saved pending question. Inspection does not approve startup.' : 'Use the saved status; do not initialize again.' };
@@ -211,6 +223,7 @@ export async function startRevalidation(file) {
       } catch (error) { if (error.code !== 'ENOENT') throw error; }
       if (j.status === 'started') fail('The saved new state is missing; inspect this run instead of initializing again.');
     }
+    if (j.version === 2) await (await import('./post-package.mjs')).inspectPostPackage(file);
     const p = await previous(j.previous_state);
     await noOtherRun(p, j.root);
     const evidence = await checkoutEvidence(p);
@@ -238,12 +251,18 @@ export async function startRevalidation(file) {
 }
 
 cli(import.meta.url, async argv => {
-  const o = args(argv, ['--root', '--previous-state', '--journal', '--input']);
+  const o = args(argv, ['--root', '--previous-state', '--journal', '--input', '--intent']);
+  if (o.intent !== undefined && (o.command !== 'prepare' || o.intent !== 'post-package')) fail('Only prepare supports --intent post-package.');
+  if (o.command === 'prepare' && o.intent === 'post-package' && o.root && o['previous-state']) return (await import('./post-package.mjs')).preparePostPackage(o.root, o['previous-state']);
   if (o.command === 'prepare' && o.root && o['previous-state']) return prepareRevalidation(o.root, o['previous-state']);
   if (o.journal) {
-    if (o.command === 'answer') return answerRevalidation(o.journal, await jsonInput(o.input));
+    if (o.command === 'assess') return (await import('./post-package.mjs')).assessPostPackage(o.journal, await jsonInput(o.input));
+    if (o.command === 'answer') {
+      const j = await readRevalidation(o.journal);
+      return j.version === 2 ? (await import('./post-package.mjs')).answerPostPackage(o.journal, await jsonInput(o.input)) : answerRevalidation(o.journal, await jsonInput(o.input));
+    }
     if (o.command === 'start') return startRevalidation(o.journal);
     if (o.command === 'inspect') return inspectRevalidation(o.journal);
   }
-  fail('Usage: revalidate.mjs prepare --root NEW_ROOT --previous-state STATE | answer|start|inspect --journal JOURNAL [--input ANSWER.json]');
+  fail('Usage: revalidate.mjs prepare --root NEW_ROOT --previous-state STATE [--intent post-package] | assess|answer|start|inspect --journal JOURNAL [--input ANSWER.json]');
 });
