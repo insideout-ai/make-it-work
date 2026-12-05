@@ -657,6 +657,12 @@ Workspace artifacts stay together under `<workspace>/make-it-work/<TICKET>/`. Ea
 
 Use `/make-it-work:assess-change <explicit delivery scope or PR reference>` for revision-bound code complexity and production change risk reports. New Implement runs assess after final context sync in both Lightweight and TDD, within Finalizing and its elapsed total. Only at final approval or completion, the dashboard header shows Code complexity and Production risk badges on a second row below the workflow settings, with completeness and rationale tooltips, or an amber Assessment: Unavailable/Stale caution badge. The audit log shows a concise summary of ratings, assessment completeness and a report link without repeating the result on refresh or resume; reassessments get a new entry. Detailed evidence remains in the reports and final package. Older runs require an explicit request. Missing evidence is disclosed; assessment never changes gates or approvals. The old `/make-it-work:assess-complexity` command remains a deprecated alias. See [evidence contract](docs/change-assessment.md).
 
+### Repackage edits after completion
+
+When you request repackaging or delivery after editing a completed package, the workflow can compare the exact reviewed result with your current files and assess the additional risk without running tests. It recommends revalidation, or skipping for a supported Low-risk change with unchanged behavior. You can explicitly skip new checks and independent review at any known assessed risk; Unknown impact, mandatory checks and unresolved new failures cannot skip.
+
+Skipping produces a separate **Limited-assurance** package: the new edits are unverified, and earlier test/review results remain historical. You approve that exact package and then the separate delivery plan, including in Autopilot. The original completed run stays unchanged. The first version supports one repository, unchanged branch/HEAD/base and delivery not yet started; choosing revalidation keeps the existing same-conversation workflow. See [post-package recovery](skills/implement/references/post-package.md).
+
 ### Integrated artifact quality reviews
 
 Refinement, planning and test writing review their artifacts before handoff, using

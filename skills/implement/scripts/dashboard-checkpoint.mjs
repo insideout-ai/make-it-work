@@ -13,10 +13,12 @@ import { generateDashboard, parseState } from './render-status.mjs';
 import { decisionCell, decisionText, lastWorkRow, validateDecision } from './workflow-decisions.mjs';
 import { appendAuditCell, noteCell, parseNoteCell } from './audit-notes.mjs';
 import { planningActivities } from './planning-activity.mjs';
+import { assertNoPendingRename } from './branch-rename-guard.mjs';
 
 function fail(message) { throw new Error(message); }
 
 async function replaceAtomically(target, contents) {
+  await assertNoPendingRename(target);
   const temporary = `${target}.${process.pid}.${randomUUID()}.tmp`;
   try {
     await writeFile(temporary, contents, { encoding: 'utf8', flag: 'wx' });

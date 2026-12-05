@@ -153,7 +153,7 @@ function preview(plan) {
       lines.push(`PR readiness: ${readiness.status === 'draft' ? 'Draft' : 'Ready for review'}`,
         readiness.existing_id === null ? 'Action: Create a new pull request.' : `Action: Update existing PR ${readiness.existing_id}; preserve readiness.`, '');
     }
-    if (plan.observation_version === 1) lines.push(`Base freshness: ${baseLabel(repo.base_observation)}`,
+    if ([1, 2].includes(plan.observation_version)) lines.push(`Base freshness: ${baseLabel(repo.base_observation)}`,
       `Observed base commit: ${repo.base_observation.base_sha ?? 'unknown'}`,
       'Freshness is advisory. Publication does not establish CI success or merge readiness.', '');
     lines.push(`Commit message: ${plan.draft.commit_message}`, `PR title: ${plan.draft.pr_title}`, '',
@@ -212,8 +212,11 @@ async function prepareLocked(context, selectionInput, prStatus) {
   }
   prStatus ??= null;
   if (![null, 'draft', 'ready'].includes(prStatus)) fail('Invalid saved PR readiness choice.');
-  const check = await checkFinalPackage(root, statePath, state.fields.autonomy === 'guided');
+  const check = state.fields.post_package_exception_version === '1'
+    ? await (await import('./post-package.mjs')).checkException(root, statePath, true, { allowOwnLock: true })
+    : await checkFinalPackage(root, statePath, state.fields.autonomy === 'guided');
   const pkg = JSON.parse(await readFile(artifactJoin(runDirectory(root, state.fields.ticket), `${state.fields.ticket}-final-package.json`), 'utf8'));
+  if (pkg.exception_version === 1 && selectionInput !== undefined) fail('Post-package exceptions deliver the full approved candidate; selected delivery requires ordinary revalidation.');
   const selection = selectionInput === undefined ? null : parseSelection(selectionInput, pkg);
   const repos = [];
   const candidateDiffs = [];
@@ -266,7 +269,7 @@ async function prepareLocked(context, selectionInput, prStatus) {
   const sourceDraft = selection?.draft ?? pkg.draft;
   const candidateDisclosure = selection ? selectionDisclosure(repos, selection.omitted_repos) : '## Review and browser verification\n\n';
   const draft = { ...sourceDraft, pr_description: `${sourceDraft.pr_description}\n\n${candidateDisclosure}${disclosure}` };
-  const plan = { version: 1, observation_version: 1, readiness_version: 1, pr_status: prStatus, ticket: pkg.ticket, package_sha256: check.sha256, draft, repos,
+  const plan = { version: pkg.exception_version === 1 ? 2 : 1, observation_version: pkg.exception_version === 1 ? 2 : 1, readiness_version: 1, pr_status: prStatus, ticket: pkg.ticket, package_sha256: check.sha256, draft, repos,
     ...(selection ? { selection_version: 1, selection: { omitted_repos: selection.omitted_repos } } : { full_delivery_version: 1 }) };
   const hash = sha(JSON.stringify(plan));
   for (const item of candidateDiffs) await writeFile(item.file, item.bytes);
@@ -280,7 +283,10 @@ async function prepareLocked(context, selectionInput, prStatus) {
 }
 
 async function verifyEvidence(context, plan) {
-  if (plan.observation_version !== undefined && (plan.observation_version !== 1 || plan.repos.some(repo => !repo.base_observation || !['current', 'behind', 'unknown'].includes(repo.base_observation.status)))) fail('Invalid delivery observation contract.');
+  const exception = context.state.fields.post_package_exception_version === '1';
+  if (exception ? plan.version !== 2 || plan.observation_version !== 2 : plan.version !== 1) fail('Unsupported delivery plan contract.');
+  if (exception) await (await import('./post-package.mjs')).checkException(context.root, context.statePath, true, { currentSource: false });
+  if (plan.observation_version !== undefined && (![1, ...(exception ? [2] : [])].includes(plan.observation_version) || plan.repos.some(repo => !repo.base_observation || !['current', 'behind', 'unknown'].includes(repo.base_observation.status)))) fail('Invalid delivery observation contract.');
   if (plan.readiness_version !== undefined) {
     if (plan.readiness_version !== 1 || ![null, 'draft', 'ready'].includes(plan.pr_status)) fail('Invalid PR readiness contract.');
     for (const repo of plan.repos) {
@@ -299,7 +305,7 @@ async function verifyEvidence(context, plan) {
     const actual = await realpath(file);
     if (!actual.startsWith(`${evidenceDirectory}${path.sep}`) || sha(await readFile(actual)) !== item.sha256) fail(`Approved evidence changed: ${item.path}`);
   }
-  if (context.state.fields.autonomy === 'guided') {
+  if (context.state.fields.autonomy === 'guided' || context.state.fields.post_package_exception_version === '1') {
     const stamp = JSON.parse(await readFile(artifactJoin(runDirectory(context.root, plan.ticket), `${plan.ticket}-final-approval.json`), 'utf8'));
     if (stamp.package_sha256 !== plan.package_sha256) fail('Final package approval changed.');
   }
@@ -503,13 +509,14 @@ async function runLocked(context, expectedHash) {
   try {
     let progress = await loadProgress(context);
     if (progress?.plan_sha256 && progress.plan_sha256 !== expectedHash) fail('Delivery progress belongs to a different plan.');
-    if (progress?.status === 'delivered' && plan.observation_version === 1
+    if (progress?.status === 'delivered' && [1, 2].includes(plan.observation_version)
         && plan.repos.every(repo => progress.repos[repo.name]?.commit && progress.repos[repo.name]?.pushed === progress.repos[repo.name]?.commit && progress.repos[repo.name]?.pr && progress.observations?.[repo.name]?.post_pr)) {
       return { delivered: true, progress: files.journal, repos: progress.repos, observations: progress.observations };
     }
     const hadActions = progress && Object.keys(progress.repos).length > 0;
     if (!hadActions) {
-      await checkFinalPackage(context.root, context.statePath, context.state.fields.autonomy === 'guided');
+      if (context.state.fields.post_package_exception_version === '1') await (await import('./post-package.mjs')).checkException(context.root, context.statePath, true, { allowOwnLock: true });
+      else await checkFinalPackage(context.root, context.statePath, context.state.fields.autonomy === 'guided');
     }
     progress ??= { version: 1, repos: {} };
     progress.plan_sha256 = expectedHash;
@@ -538,7 +545,7 @@ async function runLocked(context, expectedHash) {
       if (utf8(git(repo.path, ['config', '--get', 'remote.origin.url']).stdout) !== repo.remote) fail(`Origin changed in ${repo.name}.`);
       if (utf8(git(repo.path, ['remote', 'get-url', '--push', '--all', 'origin']).stdout) !== repo.push_url) fail(`Origin push transport changed in ${repo.name}.`);
       if (plan.readiness_version === 1 && !item.pr) await checkPullReadiness(repo, { allowRecovery: Boolean(item.pr_attempted) });
-      if (plan.observation_version === 1 && !item.pr) {
+      if ([1, 2].includes(plan.observation_version) && !item.pr) {
         progress.observations ??= {};
         progress.observations[repo.name] ??= {};
         progress.observations[repo.name].before_publication = inspectBase(repo);
@@ -599,7 +606,7 @@ async function runLocked(context, expectedHash) {
         });
         await saveProgress(context, progress);
       }
-      if (plan.observation_version === 1 && !progress.observations?.[repo.name]?.post_pr) {
+      if ([1, 2].includes(plan.observation_version) && !progress.observations?.[repo.name]?.post_pr) {
         progress.activity = `Observing base freshness, CI and mergeability for ${repo.name}.`;
         await saveProgress(context, progress);
         const observationStarted = Date.now();
@@ -615,7 +622,7 @@ async function runLocked(context, expectedHash) {
     progress.activity = null;
     progress.completed_at = new Date().toISOString();
     await saveProgress(context, progress);
-    return { delivered: true, progress: files.journal, repos: progress.repos, ...(plan.observation_version === 1 ? { observations: progress.observations } : {}) };
+    return { delivered: true, progress: files.journal, repos: progress.repos, ...([1, 2].includes(plan.observation_version) ? { observations: progress.observations } : {}) };
   } catch (error) {
     await recordFailure(context, error).catch((checkpointError) => { error.message += `; could not refresh delivery status: ${checkpointError.message}`; });
     throw error;

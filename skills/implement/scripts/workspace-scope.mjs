@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { artifactOutputJoin } from '../../../scripts/lib/artifact-path.mjs';
+import { artifactJoin, artifactOutputJoin } from '../../../scripts/lib/artifact-path.mjs';
 import { execFileSync } from 'node:child_process';
 import { mkdir, readFile } from '../../../scripts/lib/artifact-io.mjs';
 import { lstat, realpath } from 'node:fs/promises';
@@ -9,6 +9,7 @@ import { snapshot } from '../../../scripts/lib/repo-state.mjs';
 import { resolveWorkspace } from '../../../scripts/workspace.mjs';
 import { runArtifact, runDirectory } from './artifact-layout.mjs';
 import { renderScopePreview } from './workspace-view.mjs';
+import { assertNoPendingRename } from './branch-rename-guard.mjs';
 import { readSessionWorkspace, checkSessionRepositories, sessionRepositoryRoot, prepareSessionRepository, SESSION_MARKER } from '../../../scripts/lib/session-workspace.mjs';
 
 const git = (root, argv) => execFileSync('git', ['-C', root, ...argv], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -73,6 +74,7 @@ export async function prepareScope(root, input) {
     let activeContract = null;
     try {
       const state = (await import('./render-status.mjs')).parseState(await readFile(artifactOutputJoin(directory, `${ticket}-state.md`), 'utf8'));
+      await assertNoPendingRename(artifactOutputJoin(directory, `${ticket}-state.md`));
       if (state.fields.workspace_version !== '1' || state.fields.status !== 'Paused' || state.pendingInputs.some((record) => record.blocking)) fail('Pause the active workspace run and resolve pending inputs before revising repository scope.');
       activeContract = JSON.parse(state.fields.workspace_contract);
     } catch (error) { if (error.code !== 'ENOENT') throw error; }
@@ -214,6 +216,7 @@ function recoverableBranch(repo) {
 export async function approveScope(root, ticket, hash, input) {
   user(input);
   return withLock(filename(root, ticket), async () => {
+    await assertNoPendingRename(artifactJoin(runDirectory(root, ticket), `${ticket}-state.md`));
     const journal = await readScope(root, ticket);
     if (hash !== journal.hash || journal.status !== 'awaiting-approval') fail('Approve the exact pending repository and branch plan.');
     await validatePlan(root, journal);
@@ -223,6 +226,7 @@ export async function approveScope(root, ticket, hash, input) {
 }
 export async function runScope(root, ticket, hash) {
   return withLock(filename(root, ticket), async () => {
+    await assertNoPendingRename(artifactJoin(runDirectory(root, ticket), `${ticket}-state.md`));
     const journal = await readScope(root, ticket);
     if (hash !== journal.hash || journal.approval?.hash !== hash || !['approved', 'partial', 'applied'].includes(journal.status)) fail('Explicit approval of this exact repository and branch selection is required.');
     await validatePlan(root, journal); // Inspect all repositories before the first mutation.

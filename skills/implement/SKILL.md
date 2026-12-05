@@ -64,7 +64,10 @@ branch naming in the existing selection/preview. Fresh Autopilot runs default to
 isolated worktrees unless `--continue-here` or an explicit current-checkout choice
 overrides it; do not ask a separate checkout-choice question. Worktree/branch
 creation still requires the existing exact preview approval in every mode.
-Resume keeps saved roots. Show the full creation preview in chat;
+Resume keeps saved roots. For an explicit post-creation branch rename, follow
+[pre-review branch renaming](references/branch-renaming.md); never rename Git
+alone or suggest renaming before push. Code Review permanently locks the name.
+Show the full creation preview in chat;
 keep the confirmation dialog short and plain text, without Markdown tables or
 links. Apply the existing [autonomy-change](references/autonomy-changes.md),
 [workflow-decision](references/workflow-decisions.md),
@@ -108,6 +111,7 @@ procedures; this relocation does not change inline/delegated execution placement
 | Final package and exact approval | [Final package](references/orchestration/final-package.md) |
 | Terminal feedback, including eligible stops | [Feedback](references/orchestration/feedback.md) |
 | Terminal summary and optional delivery offer/continuation | [Completion](references/orchestration/completion.md) |
+| Requested repackaging/delivery after completed-run edits | [Post-package recovery](references/post-package.md) |
 
 For `handoff_version: 1`, read [handoffs](references/handoffs.md) before the first
 stage and route validated results through the controller. Never derive completion

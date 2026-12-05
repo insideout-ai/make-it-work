@@ -25,6 +25,8 @@ import { coverageSummary } from '../../../scripts/lib/test-coverage.mjs';
 import { planHash, parseSteps } from '../../../scripts/lib/plan.mjs';
 import { approvedScope, readScope } from './workspace-scope.mjs';
 import { checkSessionRepositories } from '../../../scripts/lib/session-workspace.mjs';
+import { assertNoPendingRename } from './branch-rename-guard.mjs';
+import { validateRenameHistory } from './branch-rename.mjs';
 import { inspectLightweightFix } from './lightweight-fix.mjs';
 export { planHash } from '../../../scripts/lib/plan.mjs';
 
@@ -382,6 +384,7 @@ export function transition(state, input, handoff = null, routeOptions = {}) {
     if (Number(f.review_cycle) >= 4) fail('Review limit reached.');
     f.review_cycle = String(Number(f.review_cycle) + 1);
   }
+  if (f.branch_rename_version === '1' && (before.phase === 'review' || f.phase === 'review')) f.code_review_started = 'true';
   if (f.test_writing_version === '1' && f.phase !== before.phase && ['plan', 'fix-plan', 'write-tests'].includes(f.phase)) Object.assign(f, { test_preparation: 'none', test_preparation_report: 'none' });
   if (f.phase === 'fix-plan' && before.phase !== 'fix-plan') Object.assign(f, { fix_plan_round_steps: 'none', fix_plan_dispatch: 'none' });
   if (f.phase !== before.phase || f.status !== before.status || f.status !== 'In Progress') {
@@ -502,6 +505,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
   if (!/^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(input.id ?? '')) fail('A stable event id is required.');
   if (['input-answered', 'spec-review', 'approve-with-lightweight'].includes(input.event)) fail('Input answers and approval mode choices must use resolve-input.');
   return withLock(statePath, async () => {
+    await assertNoPendingRename(statePath);
     const original = await readFile(statePath, 'utf8');
     const state = parseState(original, statePath);
     const eventHash = digest(JSON.stringify(input));
@@ -545,13 +549,14 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
     if (workspaceContract && !['scope-update', 'stop', 'pause', 'autonomy'].includes(input.event)) {
       const scope = await readScope(root, state.fields.ticket);
       if (scope.hash !== workspaceContract.approval_hash || scope.status !== 'applied' || scope.approval?.hash !== scope.hash) fail('Repository selection is pending; approve, apply and register the scope update first.');
+      if (workspaceContract.branch_renames?.length) await validateRenameHistory({ root, statePath, f: state.fields }, workspaceContract, scope);
     }
     if (workspaceContract && reposInput) {
       if (!['stop', 'pause', 'autonomy'].includes(input.event)) await checkSessionRepositories(workspaceContract);
       const actual = (await Promise.all(reposInput.map((repo) => realpath(repo)))).sort();
       if (JSON.stringify(actual) !== JSON.stringify(workspaceContract.repos.map((repo) => repo.root).sort())) fail('Repository scope changed without explicit selection approval.');
       const current = await snapshot(actual);
-      if (!['stop', 'pause', 'autonomy'].includes(input.event) && current.some((repo) => repo.branch !== workspaceContract.repos.find((entry) => entry.root === repo.root).branch)) fail('Branch differs from the approved repository selection.');
+      if (!['stop', 'pause', 'autonomy'].includes(input.event) && current.some((repo) => repo.branch !== workspaceContract.repos.find((entry) => entry.root === repo.root).branch)) fail('Branch differs from the approved repository selection. Use the saved branch; before first code review, eligible managed runs can use branch-rename.mjs instead of a manual Git rename.');
     }
     if (input.validated_impact !== undefined || input.impact_definition_changed !== undefined || input.validated_impact_update !== undefined) fail('Impact validation flags are controller-owned.');
     let assessedImpact = null;
@@ -912,6 +917,7 @@ export async function initializeWorkflow(root, input, revalidation = null) {
     refinement_destination: input.refinement_destination ?? 'here', start_time: time, plugin_version: manifest.version,
     branch: repos[0].branch, base: workspace ? workspace.repos.find((repo) => repo.root === repos[0].root).base : requireText(input.base, 'Base branch'), head: repos[0].head,
     worktree_fingerprint: digest(JSON.stringify(repos)), workspace_snapshot: JSON.stringify(repos) });
+  if (workspace?.checkout === 'worktree') Object.assign(fields, { branch_rename_version: '1', code_review_started: 'false' });
   if (input.refinement_worker) fields.refinement_worker_version = '1';
   fields.implementation_baseline = JSON.stringify({ version: 1, runId: time, origin_hash: digest(JSON.stringify(baseline)), repos: baseline });
   fields.review_baseline_version = '1';

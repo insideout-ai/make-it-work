@@ -24,6 +24,9 @@
     "plan-integrated-neutral-review": ["fixture-plugins/feature-dev"]
   },
   "headless": [
+    "implement-post-package-low",
+    "implement-post-package-unknown",
+    "implement-post-package-skip",
     "close-the-gaps-refund-eligibility-unresolved",
     "review-known-spec-conflict",
     "review-approved-spec-amendment",
@@ -241,7 +244,10 @@
     "plan-the-work-regression-focused-gap",
     "plan-the-work-regression-adjacent-gap",
     "write-the-tests-regression-reuse",
-    "write-the-tests-regression-plan-conflict"
+    "write-the-tests-regression-plan-conflict",
+    "execute-completion-valid",
+    "execute-completion-malformed",
+    "execute-completion-failed"
   ],
   "workingDirectories": {
     "implement-sources-compatible": "app",
@@ -428,6 +434,36 @@
         "test/price.test.cjs",
         "test/premium.test.cjs",
         "test/future-price.test.cjs"
+      ]
+    },
+    "execute-completion-valid": {
+      "completion-sequence.md": [
+        "make-it-work/EVID-1/EVID-1-plan.md",
+        "make-it-work/EVID-1/EVID-1-plan.md.execution.json",
+        "make-it-work/EVID-1/EVID-1-verification-v1.json",
+        "make-it-work/EVID-1/EVID-1-worker-result.txt",
+        "make-it-work/EVID-1/EVID-1-syntax-result.txt",
+        "make-it-work/EVID-1/EVID-1-worker-evidence.json"
+      ]
+    },
+    "execute-completion-malformed": {
+      "completion-sequence.md": [
+        "make-it-work/EVID-1/EVID-1-plan.md",
+        "make-it-work/EVID-1/EVID-1-plan.md.execution.json",
+        "make-it-work/EVID-1/EVID-1-verification-v1.json",
+        "make-it-work/EVID-1/EVID-1-worker-result.txt",
+        "make-it-work/EVID-1/EVID-1-syntax-result.txt",
+        "make-it-work/EVID-1/EVID-1-worker-evidence.json"
+      ]
+    },
+    "execute-completion-failed": {
+      "completion-sequence.md": [
+        "make-it-work/EVID-1/EVID-1-plan.md",
+        "make-it-work/EVID-1/EVID-1-plan.md.execution.json",
+        "make-it-work/EVID-1/EVID-1-verification-v1.json",
+        "make-it-work/EVID-1/EVID-1-worker-result.txt",
+        "make-it-work/EVID-1/EVID-1-syntax-result.txt",
+        "make-it-work/EVID-1/EVID-1-worker-evidence.json"
       ]
     }
   },
