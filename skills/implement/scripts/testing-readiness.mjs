@@ -25,6 +25,12 @@ function binding(f) {
     scope: selected.map((repo) => ({ root: repo.root, id: repo.id ?? null, role: repo.role ?? 'product', branch: repo.branch, base: repo.base ?? f.base })).sort((a, b) => a.root.localeCompare(b.root)) };
 }
 const matches = (receipt, expected) => Object.keys(expected).every((key) => JSON.stringify(receipt[key]) === JSON.stringify(expected[key]));
+async function matchesBinding(root, state, receipt, expected) {
+  if (matches(receipt, expected)) return true;
+  const { matchesRenamedBinding } = await import('./branch-rename.mjs');
+  const actual = Object.fromEntries(Object.keys(expected).map(key => [key, receipt[key]]));
+  return matchesRenamedBinding(root, state.fields, binding, actual);
+}
 async function readReceipt(root, f) {
   try { return JSON.parse(await readFile(await within(root, readinessPaths(f).receipt), 'utf8')); }
   catch (error) { if (error.code === 'ENOENT') fail('Testing readiness has not begun. Begin and complete readiness before planning.'); throw error; }
@@ -85,7 +91,7 @@ export async function checkTestingReadiness(root, state, { plan = null } = {}) {
   await checkRepoImpact(root, f, { plan });
   if (!enabled(f)) return { required: false, ready: true };
   const receipt = await readReceipt(root, f);
-  if (!matches(receipt, binding(f)) || receipt.status !== 'complete') fail('Testing readiness is pending or stale. Wait for delegates, reconcile their reports, and complete readiness before planning.');
+  if (!await matchesBinding(root, state, receipt, binding(f)) || receipt.status !== 'complete') fail('Testing readiness is pending or stale. Wait for delegates, reconcile their reports, and complete readiness before planning.');
   const evidence = await reportEvidence(root, state);
   if (receipt.report !== evidence.report || receipt.report_sha256 !== evidence.report_sha256 || JSON.stringify(receipt.policy) !== JSON.stringify(evidence.policy) || JSON.stringify(receipt.results) !== JSON.stringify(evidence.results) || f.testing_readiness !== evidence.report) fail('Testing readiness changed after completion; reconcile and complete it again before planning.');
   if (plan !== null && JSON.stringify(normalizedPolicy(testingPolicy(plan, { required: true }))) !== JSON.stringify(normalizedPolicy(evidence.policy))) fail('Plan verification policy differs from completed readiness.');
@@ -108,7 +114,7 @@ export async function testingReadiness(statePath, action, { restart = false } = 
       let prior;
       try { prior = JSON.parse(await readFile(await within(root, names.receipt), 'utf8')); }
       catch (error) { if (error.code !== 'ENOENT') throw error; }
-      if (prior && matches(prior, expected) && !restart) {
+      if (prior && await matchesBinding(root, state, prior, expected) && !restart) {
         if (prior.status === 'complete') return { ...await checkTestingReadiness(root, state), reused: true };
         if (prior.status === 'pending') return { required: true, ready: false, report: names.report, receipt: names.receipt, reused: true };
         fail('Invalid readiness checkpoint status.');
@@ -117,7 +123,7 @@ export async function testingReadiness(statePath, action, { restart = false } = 
       return { required: true, ready: false, report: names.report, receipt: names.receipt };
     }
     const prior = await readReceipt(root, f);
-    if (!matches(prior, expected) || !['pending', 'complete'].includes(prior.status)) fail('Begin readiness for this run/spec/plan before completing it.');
+    if (!await matchesBinding(root, state, prior, expected) || !['pending', 'complete'].includes(prior.status)) fail('Begin readiness for this run/spec/plan before completing it.');
     const evidence = await reportEvidence(root, state, { newSelection: prior.status === 'pending' });
     const previous = prior.policy ?? prior.previous_policy ?? [];
     for (const row of evidence.policy) {

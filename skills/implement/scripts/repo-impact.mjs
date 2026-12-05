@@ -152,7 +152,8 @@ async function readImpact(root, fields) {
   if (digest(bytes) !== fields.repo_impact_hash) fail('Repository impact artifact changed; reassess it.');
   const value = JSON.parse(bytes);
   validateImpactDefinition(value);
-  if (JSON.stringify(value.binding) !== JSON.stringify(binding(fields))) fail('Repository impact is stale for the current spec, plan version or approved scope.');
+  if (JSON.stringify(value.binding) !== JSON.stringify(binding(fields)) &&
+      !await (await import('./branch-rename.mjs')).matchesRenamedBinding(root, fields, binding, value.binding)) fail('Repository impact is stale for the current spec, plan version or approved scope.');
   if (digest(await readFile(await within(root, fields.spec))) !== fields.spec_hash) fail('Impact accepted spec changed.');
   return value;
 }

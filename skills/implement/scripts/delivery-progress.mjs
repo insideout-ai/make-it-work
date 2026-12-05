@@ -21,7 +21,7 @@ export function publicUrl(value) {
 }
 
 export function summarizeDelivery({ ticket, plan = null, progress = null, locked = false }) {
-  if (plan && (plan.version !== 1 || plan.ticket !== ticket || !Array.isArray(plan.repos))) throw new Error('Delivery plan does not match this ticket.');
+  if (plan && (![1, 2].includes(plan.version) || plan.version === 2 && plan.observation_version !== 2 || plan.ticket !== ticket || !Array.isArray(plan.repos))) throw new Error('Delivery plan does not match this ticket.');
   if (progress && (progress.version !== 1 || (progress.ticket && progress.ticket !== ticket) || !object(progress.repos))) throw new Error('Invalid delivery progress.');
   if (progress?.plan_sha256 && plan && progress.plan_sha256 !== createHash('sha256').update(JSON.stringify(plan)).digest('hex')) throw new Error('Delivery progress belongs to another plan.');
   const names = plan ? plan.repos.map((repo) => repo.name) : progress?.expected_repos ?? [];

@@ -7,6 +7,7 @@ import { readPhaseBreakdown } from '../../../scripts/lib/cost-phases.mjs';
 import { artifactReference } from '../../../scripts/lib/artifact-path.mjs';
 import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 import { assessmentPhase, checkpointAssessment } from './assessment-audit.mjs';
+import { assertNoPendingRename } from './branch-rename-guard.mjs';
 
 import { randomUUID } from 'node:crypto';
 import { auditMessage, auditLink, qualifyAuditLinks } from '../../../scripts/lib/audit-presentation.mjs';
@@ -304,6 +305,7 @@ export function parseState(markdown, statePath = '') {
   }
   for (const field of ['artifact_naming_version', 'activity_timing_version', 'repo_impact_version']) if (fields[field] !== undefined && fields[field] !== '1') fail(`Unsupported ${field}.`);
   if (!STATUS_VALUES.has(fields.status)) fail(`Unsupported status: ${fields.status}`);
+  if (fields.branch_rename_version !== undefined && (fields.branch_rename_version !== '1' || !['true', 'false'].includes(fields.code_review_started))) fail('Invalid branch rename capability or review-start marker.');
   if (fields.handoff_version !== undefined && fields.handoff_version !== '1') fail(`Unsupported handoff_version: ${fields.handoff_version}`);
   if (fields.review_scope_version !== undefined && fields.review_scope_version !== '1') fail('Unsupported review_scope_version.');
   if (fields.final_package_version !== undefined && fields.final_package_version !== '1') fail(`Unsupported final_package_version: ${fields.final_package_version}`);
@@ -1286,6 +1288,9 @@ function resolvedPlanPath(statePath, planField, ticket) {
 
 export async function generateDashboard(statePath) {
   const absoluteStatePath = artifactResolve(statePath);
+  // Rendering may checkpoint assessment evidence into state; preserve the exact
+  // before/after state needed by an interrupted rename until it is reconciled.
+  await assertNoPendingRename(absoluteStatePath);
   const [stateMarkdown, initialStateInfo, template, logo] = await Promise.all([
     readFile(absoluteStatePath, 'utf8'),
     stat(absoluteStatePath),
@@ -1293,6 +1298,10 @@ export async function generateDashboard(statePath) {
     readFile(LOGO_PATH, 'utf8'),
   ]);
   let state = parseState(stateMarkdown, absoluteStatePath);
+  if (state.fields.post_package_exception_version === '1') {
+    await (await import('./post-package.mjs')).generateExceptionDashboard(absoluteStatePath);
+    return { state: absoluteStatePath, dashboard: absoluteStatePath.replace(/-state\.md$/, '-status.html') };
+  }
   assertRunState(path.dirname(path.dirname(path.dirname(absoluteStatePath))), absoluteStatePath, state.fields.ticket);
   const assessment = await checkpointAssessment(absoluteStatePath, state);
   let stateInfo = initialStateInfo;

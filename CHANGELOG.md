@@ -36,6 +36,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Automatically attempt cost estimation after feedback and transcript collection, with a ten-second limit and nonblocking failure warnings; reuse saved results and retain existing locks and delivery cutoffs.
 - Reject unfinished refresh commands in saved test strategies before pointer registration; retain report links and resolved commands.
 
+## [5.21.0] — 2026-12-04
+
+### Added
+
+- Offer risk-assessed post-package recovery for an unchanged single-repository checkout: revalidate in the same conversation or explicitly accept a separately approved Limited-assurance package without rerunning checks or independent review. Preserve the original evidence, reject stale consent and keep separate delivery approval.
+
+### Fixed
+
+- Give Execute workers concrete verification-evidence examples, retain coordinator ownership of controller-enabled completion, and handle completion failures before dependent dispatch without changing runtime validation.
+
 ## [5.20.0] — 2026-12-04
 
 ### Added
