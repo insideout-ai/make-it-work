@@ -181,3 +181,5 @@ WF-108 — bounded same-run recovery across one explicit spec revision; locally 
 ## [D088](D088.md)
 
 WF-066 — bounded evidence/ownership/completion-result guidance implemented, 2026-12-04; requested for PR #132. 41 existing helper and 176 harness tests have passing evidence, one harness skip. Three on-demand model cases pending explicit external-service payload approval; no paid run or runtime change.
+
+D088 focused validation update (2026-12-05): three fresh model cases passed at `7e6baba`; initial failures, corrected grading and real failed-start follow-up retained. Aggregate reported usage $3.75102343 / $6 cap. Bounded completion criteria only; peripheral adherence limits remain.
