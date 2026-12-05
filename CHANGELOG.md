@@ -35,6 +35,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Preserve final spec-review coverage and require actual reviewer discovery before test self-review; reject slice stages that reverse their own recommended sequence.
 - Automatically attempt cost estimation after feedback and transcript collection, with a ten-second limit and nonblocking failure warnings; reuse saved results and retain existing locks and delivery cutoffs.
 - Reject unfinished refresh commands in saved test strategies before pointer registration; retain report links and resolved commands.
+- Keep maintainer follow-up questions readable after pasting into chat tools: plain numbered labels and blank lines between parts instead of list numbering.
 
 ## [5.21.0] — 2026-12-04
 
