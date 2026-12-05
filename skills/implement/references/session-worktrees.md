@@ -146,6 +146,10 @@ preflight artifacts without automatic cleanup. Custom naming does not require
 renaming or reallocating the private session directory. Include the
 current-checkout alternative's actual branch action in the startup choice; that route follows its existing guard.
 
+Tell the user the branch name locks when code Review first starts. Before that,
+new managed runs support an explicit [branch rename](branch-renaming.md) at a
+paused, worker-free checkpoint; use its helper rather than renaming Git alone.
+
 After applying, initialize with the private root and exactly the selected target
 roots from the plan. This saves the normal workspace contract, even with one
 repo, and preserves startup dashboard/continuation behavior. All stages, workers,
