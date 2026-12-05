@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { executionControl } from '../skills/execute/scripts/step-control.mjs';
 import { parseState } from '../skills/implement/scripts/render-status.mjs';
+import { validateVerification } from '../skills/implement/scripts/verification.mjs';
 
 const base = path.dirname(fileURLToPath(import.meta.url));
 const env = { ...process.env };
@@ -52,6 +53,33 @@ for (const variant of ['valid', 'malformed', 'failed']) {
       assert.equal((await control({ action: 'complete', steps: [repaired] })).completed, 1);
       assert.equal((await control({ action: 'complete', steps: [repaired] })).replayed, true);
       assert.deepEqual((await control({ action: 'inspect' })).next, [2]);
+      await control({ action: 'start', id: 'second-step', steps: [2] });
+      const zero = spawnSync(process.execPath, ['--test', 'test/zero.test.cjs'], { cwd: root, encoding: 'utf8', env });
+      assert.equal(zero.status, 0);
+      await control({ action: 'complete', steps: [{ number: 2, checks: [{
+        type: 'automated', subject: 'zero price', command: 'node --test test/zero.test.cjs', result: 'pass', note: 'Actual zero-input test passed.',
+        assertions: [{ clause: 'Zero input returns zero', expected: '0', observed: '0', source: 'test/zero.test.cjs:2 — zero price' }],
+      }] }] });
+      const beforeGatePlan = await readFile(plan, 'utf8');
+      const beforeGateJournal = await readFile(`${plan}.execution.json`, 'utf8');
+      const terminal = JSON.parse(await read('verification-v1.json'));
+      const completedSteps = JSON.stringify(terminal.steps);
+      const suite = spawnSync(process.execPath, ['--test', 'test/price.test.cjs', 'test/zero.test.cjs'], { cwd: root, encoding: 'utf8', env });
+      assert.equal(suite.status, 0);
+      // Existing terminal-gate authoring is distinct from step completion.
+      terminal.gate = { mode: 'full-suite', result: 'pass', note: 'Both actual test files passed.', full_suites: [{
+        repo: 'evidence-fixture', command: 'node --test test/price.test.cjs test/zero.test.cjs', result: 'pass', note: 'Executed from the disposable repository.',
+      }] };
+      for (const row of terminal.acceptance) row.note = 'Supported by the saved matching step assertion.';
+      await writeFile(options.ledgerPath, JSON.stringify(terminal, null, 2) + '\n');
+      validateVerification(JSON.parse(await read('verification-v1.json')), { ticket: 'EVID-1', planVersion: 1, plan: beforeGatePlan, outcome: 'PASSED', requireClauses: true });
+      assert.equal(JSON.stringify(JSON.parse(await read('verification-v1.json')).steps), completedSteps);
+      assert.equal(await readFile(plan, 'utf8'), beforeGatePlan);
+      assert.equal(await readFile(`${plan}.execution.json`, 'utf8'), beforeGateJournal);
+      const unsupported = structuredClone(terminal);
+      unsupported.acceptance[0].clause = 'An unproved additional requirement';
+      assert.throws(() => validateVerification(unsupported, { ticket: 'EVID-1', planVersion: 1, plan: beforeGatePlan, outcome: 'PASSED', requireClauses: true }));
+
     }
     const again = spawnSync('bash', [script], { cwd: root, encoding: 'utf8', env });
     assert.notEqual(again.status, 0);
