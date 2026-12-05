@@ -203,3 +203,9 @@ B01 outer JSON export SHA-256 `9c5325d4f6702d3860ab57f9bdb1c7a3fbcf41a74ea956651
 ## [R041](R041.md)
 
 Anonymous C01, new captured December 4 session, plugin 5.19.6; no exact archive/main match in prior index. Archive SHA-256 `b0e280bb1d16f19fbc64fd5b04e67424da87fb8b1836ba9e229b8b058146959c`; main `a4e5756fc09e23b557a36cc6039cf6b9a620ac47759650e85756f43ef9473325` (2,378 records); feedback `ff57f10462508781ca2b1e9ed37b0905f63e3df3bcd2b4345dac29b369f179df`. All 72 manifest content-entry hashes/lengths verified; 11 children and artifacts count as the same episode. Selective semantic coverage and capture-before-finalization limitations in [review](R041.md). Human overall-positive perspective supplied in the review request, not another session. Release assessment Yes; no release action or fix selection.
+
+## [R042](R042.md)
+
+One supplied ZIP of saved run artifacts, no transcript or manifest; anonymous session AA, captured 5.11.0. No archive or member hash match with earlier records; older anonymous overlap cannot be fully excluded. Generated feedback is agent-authored and provisional; session-user feedback explicitly skipped. [Coverage and outcome](R042.md).
+
+- AA archive SHA-256 `b4be4d5961ac54df4a805768fcc30871c33ae26bcc9e487135ce4571dba29074`; generated feedback JSON `9ddb088cbedb716f1678374e860d540790f8cfa2d3a583c5446ecb0eeebb8ece`; saved state `eb80cb57deee27c393f6bcb128d265ce1bc131d530f4930fd430cc745f94fc77`; source packet `caa82590395ecf6a3116577d85377451b74c946a8851a8d5bc20937c91faa12e`; hook journal `c5bae578c72d0ec5c01f6f18a807df3f66ddf4feb5fbd1664d0f25306985bcc2`; final package Markdown `cb6e0efffa0990ffc06c4d8366d5a74698b18284253c8146c830f95058d2e68a`; dashboard HTML `17168c3db081094a9632e3e1ada18569a232b103263e0c7df1c13d7cf3fb3a34`.
