@@ -153,7 +153,7 @@ the authoritative allowed write scope; inventory is not write scope.
   not all checkouts. Include selected test repos through their recorded locations.
   Do not run or mutate unselected siblings as a side effect of detection.
 - Review evaluates every affected repo against its own base and explicitly
-  checks cross-repo contracts. Final sync evaluates documentation per affected repo.
+  checks cross-repo contracts. Pre-review preparation completes affected documentation and maps per approved repo; Final Sync confirms retained evidence without repeating maintenance.
 
 ## Scope changes and resume
 

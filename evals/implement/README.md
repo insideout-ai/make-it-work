@@ -282,6 +282,30 @@ fingerprint and prove the first target cannot be prepared before review-context;
 they do not establish live model adherence. Existing review-scope drift tests
 retain the required re-review for genuinely new post-review edits.
 
+The companion `implement-pre-review-docs-tdd` begins at a synthetic completed
+Execute handoff with a real native test map and the missing helper listing noted
+only in the execution report. Its task prompt contains no documentation reminder.
+`implement-pre-review-docs-tdd-fix` seeds a prior review finding and a completed
+appended correction step; it requires documentation/map preparation before the
+next review and final approval in cycle 2, without a third documentation-only
+cycle. Prior phases/approval decisions are explicitly fixture-seeded. The test
+log is actually executed during setup; this does not establish a full TDD run or
+an acceptance-ledger audit. Fixture checks exercise CLI inspection, testing-policy
+validation, actual handoff routing, current-map inspection and preparation guards.
+These cases are on-demand/headless, outside smoke/critical. No paid run is started
+by fixture checks. Existing native `final-sync-map` cases intentionally begin
+with a newly discovered gap after review and retain that exceptional correction
+path; they are not the ordinary Final Sync authoring contract.
+
+Planning reproduction on the prior source: the TDD/map case passed in cycle 1
+($1.36 including grading) after a separate $0.44 fixture-version failure. The
+full reproduction series cost $4.51; a no-edit Lightweight case failed semantic
+evidence grading despite finishing in cycle 1. Native sandbox failures and the
+original grades remain recorded. Those are **pre-change** observations on small
+synthetic fixtures, not proof of adherence to this revised guidance. The stronger
+saved-command authorization criterion and new fix-round case have no live pass
+until separately authorized and executed.
+
 ## Interactive checkout selection
 
 `implement-worktree-offer` starts a fresh Step-by-step request on main with autonomy

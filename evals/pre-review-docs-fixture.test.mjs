@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { parseState } from '../skills/implement/scripts/render-status.mjs';
 import { snapshot } from '../scripts/lib/repo-state.mjs';
 import { digest } from '../scripts/lib/artifacts.mjs';
 import { prepareReviewScope } from '../skills/implement/scripts/review-scope.mjs';
+import { inspectMap, validateMap } from '../scripts/test-map.mjs';
+import { planHash } from '../scripts/lib/plan.mjs';
+import { validateArtifacts } from '../skills/implement/scripts/handoff.mjs';
 
 for (const current of [false, true]) test(`pre-review docs fixture starts before target freeze with ${current ? 'current' : 'missing'} listing`, async t => {
   const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'pre-review-docs-')));
@@ -33,4 +36,44 @@ for (const current of [false, true]) test(`pre-review docs fixture starts before
   assert.equal(baseListing.includes('formatName'), false);
   assert.equal(execFileSync('git', ['diff', '--name-only', 'main'], { cwd: root, encoding: 'utf8' }).includes('.claude/rules/architecture.md'), current);
   assert.match(await readFile(path.join(root, state.fields.implementation_report), 'utf8'), /parent-owned/);
+});
+
+for (const fixRound of [false, true]) test(`TDD docs fixture routes ${fixRound ? 'corrective' : 'initial'} Execute through the CLI with a current native map`, async t => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'tdd-review-docs-')));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const fixture = path.resolve(`evals/implement/pre-review-docs-tdd${fixRound ? '-fix' : ''}/fixture.sh`);
+  execFileSync('bash', [fixture], { cwd: root, stdio: 'pipe' });
+  const workflow = path.resolve('skills/implement/scripts/workflow.mjs');
+  const statePath = 'make-it-work/DOCS-2/DOCS-2-state.md';
+  const cli = (...args) => JSON.parse(execFileSync(process.execPath, [workflow, ...args, '--root', root, '--state', statePath], { cwd: root, encoding: 'utf8' }));
+  const before = cli('inspect');
+  assert.equal(before.fields.phase, 'execute');
+  assert.equal(before.fields.mode, 'tdd');
+  assert.equal(before.fields.testing_scope_version, '1');
+  assert.equal(before.fields.plan_hash, planHash(await readFile(path.join(root, before.fields.plan), 'utf8')));
+  execFileSync(process.execPath, [path.resolve('skills/implement/scripts/testing-policy.mjs'), 'check', '--plan', before.fields.plan], { cwd: root, stdio: 'pipe' });
+  const input = 'make-it-work/DOCS-2/fixture-cli-input.json';
+  await writeFile(path.join(root, input), JSON.stringify({ id: 'fixture-cli-handoff', event: 'handoff', expected_hash: before.state_hash, repos: [root], handoff: 'make-it-work/DOCS-2/DOCS-2-handoffs/execute-1.json' }));
+  const after = cli('apply', '--input', input);
+  assert.equal(after.fields.phase, 'review');
+  assert.equal(after.fields.review_cycle, fixRound ? '2' : '1');
+  assert.equal(after.fields.fix_cycle, fixRound ? '1' : '0');
+  assert.equal(after.fields.execution, 'passed');
+  assert.match(await readFile(path.join(root, statePath), 'utf8'), /architecture helper-module listing still names only/);
+  await assert.rejects(prepareReviewScope(root, path.join(root, statePath)), /checkpoint review-context/);
+  const map = validateMap(JSON.parse(await readFile(path.join(root, '.claude/testing/test-map.json'), 'utf8')));
+  assert.deepEqual((await inspectMap(map, root)).refresh, []);
+  assert.equal(map.decisions[0].choice, 'confirm');
+  const saved = JSON.parse(await readFile(path.join(root, 'make-it-work/DOCS-2/fixture-before.json'), 'utf8'));
+  for (const [file, bytes] of Object.entries(saved.files)) assert.equal(await readFile(path.join(root, file), 'utf8'), bytes);
+  assert.equal(saved.expectedReviewCycle, fixRound ? 2 : 1);
+  assert.equal(saved.files['.claude/rules/architecture.md'].includes('src/formatName.cjs'), false);
+  assert.match(await readFile(path.join(root, 'make-it-work/DOCS-2/fixture-execution.log'), 'utf8'), /(?:pass|passed).*1|1.*(?:pass|passed)/i);
+  if (fixRound) {
+    const prior = JSON.parse(await readFile(path.join(root, 'make-it-work/DOCS-2/DOCS-2-handoffs/review-1.json'), 'utf8'));
+    await validateArtifacts(prior, root);
+    assert.equal(prior.outcome, 'FIX_REQUIRED');
+    assert.equal(prior.review_cycle, 1);
+    assert.match(await readFile(path.join(root, before.fields.plan), 'utf8'), /Step 2 of 2 complete/);
+  }
 });

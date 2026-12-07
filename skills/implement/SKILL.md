@@ -32,7 +32,7 @@ Display modes as **Step-by-step / Interactive / Autopilot**. Their saved IDs rem
 For generated files under `make-it-work/`, follow the [artifact naming, Git protection, usage and timing contract](../../docs/artifact-observability.md). Use helper-returned paths; new runs use `miw-` filenames and existing runs retain their saved convention. Before manually writing a new Markdown/JSON artifact, resolve its actual output with `node "<base>/../../scripts/artifact-output.mjs" resolve --root <project-root> --directory <artifact-directory-relative-to-project> --name <logical-filename>` and write/link the returned `file`/`relative`. Literal filenames below identify logical roles; do not bypass this resolver by writing those examples directly.
 
 Take one ticket through context check, refinement, risk assessment, the selected
-Lightweight/TDD implementation route, independent review, final context sync and
+Lightweight/TDD implementation route, documentation preparation, independent review, final context confirmation and
 completion. Act as the parent orchestrator; use the existing stage skills for
 their own reasoning. No mode waives refinement, review, final sync, evidence,
 approval or completion gates. Implementation changes remain local and uncommitted.
@@ -107,7 +107,8 @@ procedures; this relocation does not change inline/delegated execution placement
 | Execute, completion-gate triage | [Execution](references/orchestration/execution.md) |
 | Independent review and review preparation | [Review](references/orchestration/review.md) |
 | Fix planning, escalation, loop-limit handling | [Fixes](references/orchestration/fixes.md), then the relevant planning/execution guide |
-| Final context sync, review-preparation documentation maintenance | [Final sync](references/orchestration/final-sync.md) |
+| Pre-review documentation/map authoring and ownership | [Documentation maintenance](references/orchestration/documentation-maintenance.md) |
+| Final context confirmation, exceptional late corrections | [Final sync](references/orchestration/final-sync.md) |
 | Final package and exact approval | [Final package](references/orchestration/final-package.md) |
 | Terminal evidence capture, including eligible stops | [Feedback](references/orchestration/feedback.md) |
 | Terminal summary and optional delivery offer/continuation | [Completion](references/orchestration/completion.md) |
@@ -130,8 +131,10 @@ interrupted work.
 
 ## Finalization
 
-A clean review precedes final sync and packaging. Recheck coverage after final
-documentation changes; changed delivery scope follows the existing review route.
+Complete routine documentation/map maintenance before freezing each independent
+review target. A clean review precedes confirmation-only Final Sync and packaging.
+Genuinely new late corrections follow the existing scope-refresh/re-review route;
+Final Sync does not initiate a second routine authoring pass.
 Step-by-step package approval and separate delivery authorization remain mandatory.
 Run deterministic session evidence capture at eligible terminal checkpoints.
 Reuse settled outcomes, disclose technical failures, and preserve completion and

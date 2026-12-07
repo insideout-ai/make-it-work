@@ -1,6 +1,14 @@
-# Bounded test-map maintenance at Final Sync
+# Bounded test-map maintenance
 
-Read with `docs/test-map-contract.md` after the final documentation edits. This pass maintains mappings affected by the implementation; full onboarding/repair needs its own explicit scope.
+<a id="bounded-test-map-maintenance-at-final-sync"></a>
+
+Use with [documentation maintenance before review](orchestration/documentation-maintenance.md)
+and `docs/test-map-contract.md` against the finished affected documentation, before
+freezing the review target. Final Sync reuses this evidence; it invokes this
+procedure only for an explicit newly discovered correction, following its
+[recovery route](orchestration/final-sync.md#newly-discovered-corrections).
+This pass maintains mappings affected by the implementation; full onboarding or
+repair needs its own explicit scope.
 
 An advisory code-review finding does not waive this maintenance. Register affected new tests and assess their relationships within the bounded scope, preserving unresolved evidence honestly. Incomplete onboarding is a reason to retain baseline uncertainty, not to skip all affected-feature maintenance. For version-2 context preparation, persist an evidenced maintained/blocked/not-applicable assessment under the controller contract; an actual blocker belongs in the final package and assurance limits. Check the existing stop rule if the blocker invalidates test selection or prior validation.
 
