@@ -1,0 +1,139 @@
+skills/design-the-details/references/domain-docs.md
+  s_0ba1e8dc066747::t_c38979080eedc2 1-19
+.claude-plugin/plugin.json
+  s_bb3aa640db6492::t_17a42bc5a1f643 6
+skills/design-the-details/SKILL.md
+  s_0ba1e8dc066747::t_c38979080eedc2 1-48
+docs/autopilot-log-schema.md
+  s_0ba1e8dc066747::t_753314b3a1536d 99-100
+docs/workflow-findings/findings/WF-007.md
+  s_6ef09e74def995::t_b20b9343912b37 37-39
+docs/workflow-findings/reviews/R041.md
+  s_6ef09e74def995::t_1fa03ed6722ece 1-39
+docs/workflow-findings/findings/WF-005.md
+  s_6ef09e74def995::t_b20b9343912b37 17-19
+skills/architect-the-epic/references/workflow.md
+  s_0ba1e8dc066747::t_753314b3a1536d 26
+docs/workflow-findings/findings/WF-055.md
+  s_6ef09e74def995::t_b20b9343912b37 25-27
+docs/workflow-findings/findings/WF-118.md
+  s_6ef09e74def995::t_1fa03ed6722ece 1-12
+scripts/epic-workflow.mjs
+  s_0ba1e8dc066747::t_6e4e5b8382e680 11,20,40,59-66,68-88,274-307,313,318,356,373,378-379,392-393,454-455,475-477,493,520,525-526,546
+  s_0ba1e8dc066747::t_431526eb87ce3c 521-523,544
+  s_0ba1e8dc066747::t_b2c0244a81aa85 524
+docs/deterministic-artifacts.md
+  s_0ba1e8dc066747::t_753314b3a1536d 270-275
+skills/design-the-details/references/output.md
+  s_0ba1e8dc066747::t_eb6f3ef0dbe2ed 9
+  s_0ba1e8dc066747::t_431526eb87ce3c 10
+  s_0ba1e8dc066747::t_c38979080eedc2 1-8,11-18
+skills/design-the-details/references/interview.md
+  s_0ba1e8dc066747::t_c38979080eedc2 1-15
+scripts/decision-log.mjs
+  s_0ba1e8dc066747::t_6e4e5b8382e680 14
+skills/design-the-details/references/workflow.md
+  s_0ba1e8dc066747::t_c38979080eedc2 1-17
+scripts/epic-dashboard.mjs
+  s_0ba1e8dc066747::t_431526eb87ce3c 75
+  s_0ba1e8dc066747::t_d4ed4452b6e210 17,28-30,70,77,80,82-83,149,152,168
+README.md
+  s_0ba1e8dc066747::t_753314b3a1536d 40,151,189-193
+  s_0ba1e8dc066747::t_ded9c23fe8b9f7 194
+docs/workflow-findings.md
+  s_6ef09e74def995::t_b20b9343912b37 7-8,53,55,103-104,129,177-179,838
+scripts/epic-details.mjs
+  s_0ba1e8dc066747::t_431526eb87ce3c 2,52-53,83
+  s_0ba1e8dc066747::t_ff0ffb72ac9231 1,3-51,54-82,84-100
+scripts/epic-details.test.mjs
+  s_0ba1e8dc066747::t_431526eb87ce3c 187-190
+  s_0ba1e8dc066747::t_c5b17580ddc3fa 1-186,191-206
+skills/design-the-details/references/research.md
+  s_0ba1e8dc066747::t_c38979080eedc2 1-9
+docs/workflow-findings/reviews/index.md
+  s_6ef09e74def995::t_b20b9343912b37 201-205
+skills/design-the-details/references/example.md
+  s_0ba1e8dc066747::t_c38979080eedc2 1-11
+skills/slice-the-epic/SKILL.md
+  s_0ba1e8dc066747::t_753314b3a1536d 207-208
+skills/architect-the-epic/SKILL.md
+  s_0ba1e8dc066747::t_753314b3a1536d 58
+skills/design-the-details/references/coverage.md
+  s_0ba1e8dc066747::t_c38979080eedc2 1-18
+skills/design-the-details/references/diagram.md
+  s_0ba1e8dc066747::t_c38979080eedc2 1-7
+skills/drive-the-epic/SKILL.md
+  s_0ba1e8dc066747::t_753314b3a1536d 3,12,17,23-24,43,54,64-72,76
+skills/design-the-details/references/maintenance.md
+  s_0ba1e8dc066747::t_c38979080eedc2 1-9
+CHANGELOG.md
+  s_bb3aa640db6492::t_17a42bc5a1f643 23-32
+docs/workflow-findings/findings/WF-056.md
+  s_6ef09e74def995::t_b20b9343912b37 11-13
+skills/drive-the-epic/references/controller.md
+  s_0ba1e8dc066747::t_753314b3a1536d 105-124
+docs/workflow-findings/findings/WF-074.md
+  s_6ef09e74def995::t_b20b9343912b37 12-14
+docs/workflow-findings/findings/WF-120.md
+  s_6ef09e74def995::t_1fa03ed6722ece 1-12
+docs/workflow-findings/findings/WF-119.md
+  s_6ef09e74def995::t_1fa03ed6722ece 1-12
+evals/design-the-details.test.mjs
+  s_0ba1e8dc066747::t_69a886ad839a4b 1-16
+evals/design-the-details/frontend-autopilot/case.yaml
+  s_0ba1e8dc066747::t_6c2f729669a444 1-4
+evals/design-the-details/frontend-autopilot/fixture.sh
+  s_0ba1e8dc066747::t_eaa4134a3ba6f6 1-18
+evals/design-the-details/frontend-autopilot/graders/behavior.md
+  s_0ba1e8dc066747::t_88a2bad6cfbb00 1-7
+evals/design-the-details/frontend-autopilot/graders/design.md
+  s_0ba1e8dc066747::t_2d8cb8f9024ee0 1-7
+evals/design-the-details/frontend-autopilot/graders/source.md
+  s_0ba1e8dc066747::t_09797ea8164301 1-6
+evals/design-the-details/frontend-autopilot/prompt.md
+  s_0ba1e8dc066747::t_ed9d35795d0588 1-11
+evals/suites.json
+  s_bb3aa640db6492::t_93eee497505593 20-21,28,460-463
+scripts/autonomy-policy.mjs
+  s_0ba1e8dc066747::t_98f89e171e64d3 13,20
+scripts/epic-architecture.test.mjs
+  s_0ba1e8dc066747::t_5c5e0f3a015576 23
+scripts/lib/audit-presentation.mjs
+  s_0ba1e8dc066747::t_937368a2c8b866 149-151
+scripts/slices.mjs
+  s_0ba1e8dc066747::t_d163ec3c088d3d 47-51,142-143
+skills/plan-the-work/SKILL.md
+  s_0ba1e8dc066747::t_4370a8ba4d6e37 142-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "76bcb5b213292b134d3de6a470a0fdb5b7f6fdc0",
+  "prompts": {},
+  "sessions": {
+    "s_0ba1e8dc066747": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f62-74ba-7780-821f-0f1f91221bd4",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_6ef09e74def995": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f9c-d5eb-7053-8c6f-ecc8d93064d0",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_bb3aa640db6492": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23d20-42a1-7300-bc2b-280a2dcd35ce",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

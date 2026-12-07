@@ -1,0 +1,58 @@
+evals/pre-review-docs-fixture.test.mjs
+  s_032f3433d2a899::t_e35d5af5a0d069 1-36
+evals/implement/pre-review-docs/graders/order.md
+  s_032f3433d2a899::t_34efa29228286e 1-23
+evals/implement/pre-review-docs/fixture.sh
+  s_032f3433d2a899::t_34efa29228286e 1-5
+evals/implement/pre-review-docs/seed.mjs
+  s_032f3433d2a899::t_0316f1391be797 1-5,7-28,30-32,34-51
+  s_032f3433d2a899::t_34efa29228286e 6,29,33
+evals/implement/pre-review-docs/graders/state.md
+  s_032f3433d2a899::t_34efa29228286e 1-7
+evals/implement/pre-review-docs/prompt.md
+  s_032f3433d2a899::t_34efa29228286e 1-19
+evals/implement/pre-review-docs-current/graders/listing.md
+  s_032f3433d2a899::t_34efa29228286e 1-6
+evals/implement/README.md
+  s_032f3433d2a899::t_040541b50ae09c 251,264
+  s_032f3433d2a899::t_2df8f04d373fec 253-263
+  s_032f3433d2a899::t_708c24962ba6f2 252
+evals/implement/pre-review-docs-current/graders/order.md
+  s_032f3433d2a899::t_34efa29228286e 1-20
+evals/implement/pre-review-docs/case.yaml
+  s_032f3433d2a899::t_34efa29228286e 1-5
+evals/implement/pre-review-docs/graders/listing.md
+  s_032f3433d2a899::t_34efa29228286e 1-6
+evals/implement/pre-review-docs/graders/cycle.md
+  s_032f3433d2a899::t_34efa29228286e 1-7
+skills/implement/references/orchestration/lightweight.md
+  s_032f3433d2a899::t_e9d4acd9acfff2 22-28
+evals/implement/pre-review-docs-current/case.yaml
+  s_032f3433d2a899::t_34efa29228286e 1-5
+skills/implement/references/orchestration/review.md
+  s_032f3433d2a899::t_5db5da1dcf50b6 14-16
+evals/implement/pre-review-docs-current/fixture.sh
+  s_032f3433d2a899::t_34efa29228286e 1-5
+evals/implement/pre-review-docs-current/graders/state.md
+  s_032f3433d2a899::t_34efa29228286e 1-7
+evals/implement/pre-review-docs-current/prompt.md
+  s_032f3433d2a899::t_34efa29228286e 1-19
+evals/implement/pre-review-docs-current/graders/cycle.md
+  s_032f3433d2a899::t_34efa29228286e 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fb87abe541d83c8efbb703bef4074809fe94bc31",
+  "prompts": {},
+  "sessions": {
+    "s_032f3433d2a899": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22c0c-3221-7772-b51e-2a19817df4b4",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

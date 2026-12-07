@@ -1,0 +1,35 @@
+evals/slice-the-epic/well-specified-epic-autopilot/prompt.md
+  s_b0aec4c57147b3::t_5b09f8420ded4e 23-24
+scripts/slices.test.mjs
+  s_b0aec4c57147b3::t_76961f8266721c 114-120,127-140
+  s_b0aec4c57147b3::t_45675ec77cbda0 141
+scripts/slices.mjs
+  s_b0aec4c57147b3::t_76961f8266721c 125,128,134-141
+skills/slice-the-epic/SKILL.md
+  s_b0aec4c57147b3::t_5b09f8420ded4e 71
+  s_b0aec4c57147b3::t_6ccdb4d3c63094 26,42,59,65-70,72-81,85,147-148,178
+  s_b0aec4c57147b3::t_062771e8654af1 61,63
+  s_b0aec4c57147b3::t_112d0544aa424e 64
+evals/slice-the-epic/approach-selection/prompt.md
+  s_b0aec4c57147b3::t_5b09f8420ded4e 14-15
+docs/deterministic-artifacts.md
+  s_b0aec4c57147b3::t_76961f8266721c 271-272
+evals/slice-the-epic/interactive-files-only/prompt.md
+  s_b0aec4c57147b3::t_5b09f8420ded4e 19-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "afd130dfc34d1677f8e6774c65f100b37ee7bed4",
+  "prompts": {},
+  "sessions": {
+    "s_b0aec4c57147b3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2406a-dfd6-7851-a46a-f748ad2b2064",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

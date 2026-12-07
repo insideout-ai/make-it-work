@@ -1,0 +1,30 @@
+scripts/lib/json-artifact-preview.mjs
+  s_3112cd705a9cba::t_a2fb57ee9fa8f0 2,76-83,94-97
+skills/implement/scripts/implementation-cost.test.mjs
+  s_3112cd705a9cba::t_a2fb57ee9fa8f0 316
+  s_3112cd705a9cba::t_ba235c04977753 160-164,284
+scripts/json-artifact-preview.test.mjs
+  s_3112cd705a9cba::t_ba235c04977753 52-92
+skills/implement/scripts/render-status.mjs
+  s_3112cd705a9cba::t_a2fb57ee9fa8f0 1061
+skills/implement/references/orchestration/completion.md
+  s_3112cd705a9cba::t_a2fb57ee9fa8f0 14-16
+docs/workflow-findings.md
+  s_3112cd705a9cba::t_68c5f50fe14b59 866-885
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ad630c9cc2c90ba7e53a59f556995881b80129ae",
+  "prompts": {},
+  "sessions": {
+    "s_3112cd705a9cba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2405e-a400-7b70-85cd-da50d7cc18eb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,64 @@
+evals/review-the-code/autopilot-full-info/graders/review-content.md
+  s_67373642b8a6a9::t_a016b74b0c7708 26-30,32
+skills/feedback-on-session/SKILL.md
+  s_67373642b8a6a9::t_33f369b53bac96 79-85
+skills/implement/references/testing-readiness.md
+  s_67373642b8a6a9::t_33f369b53bac96 151-156
+skills/review-the-code/SKILL.md
+  s_67373642b8a6a9::t_33f369b53bac96 188-193
+skills/write-the-tests/SKILL.md
+  s_67373642b8a6a9::t_33f369b53bac96 59-63
+skills/assess-change/SKILL.md
+  s_67373642b8a6a9::t_33f369b53bac96 21-26
+skills/implement/scripts/write-feedback.mjs
+  s_67373642b8a6a9::t_f05a7b5fc0bed6 20,347-355,361-365
+  s_67373642b8a6a9::t_1e850c0191fda3 359
+  s_67373642b8a6a9::t_3b938744762356 356-358,360
+skills/execute/references/implement-integration.md
+  s_67373642b8a6a9::t_33f369b53bac96 70-77
+evals/implement/no-tooling/graders/readiness-and-completion.md
+  s_67373642b8a6a9::t_a016b74b0c7708 21-28
+README.md
+  s_67373642b8a6a9::t_c36a7eff3ae539 532-538
+scripts/change-assessment.test.mjs
+  s_67373642b8a6a9::t_3e22e35e62b732 103-128
+scripts/review-report.mjs
+  s_67373642b8a6a9::t_a87d0a47fded61 63,72
+  s_67373642b8a6a9::t_85dff6ca7ca552 12,51-53,55-62,65-70
+  s_67373642b8a6a9::t_8e02b5de6f592a 54,64
+skills/write-the-tests/scripts/preparation.mjs
+  s_67373642b8a6a9::t_85dff6ca7ca552 12-34,128-129
+scripts/lib/report-opening.mjs
+  s_67373642b8a6a9::t_85dff6ca7ca552 1-6
+skills/implement/references/orchestration/lightweight.md
+  s_67373642b8a6a9::t_33f369b53bac96 22-27
+scripts/review-report.test.mjs
+  s_67373642b8a6a9::t_3e22e35e62b732 7,102-104,113-126
+  s_67373642b8a6a9::t_07b8897ef8341e 127
+scripts/change-assessment.mjs
+  s_67373642b8a6a9::t_3b938744762356 106-109
+  s_67373642b8a6a9::t_f05a7b5fc0bed6 10,92-105,110-118
+docs/report-writing.md
+  s_67373642b8a6a9::t_33f369b53bac96 1-40
+skills/implement/scripts/write-feedback.test.mjs
+  s_67373642b8a6a9::t_3e22e35e62b732 99-117
+skills/write-the-tests/scripts/preparation.test.mjs
+  s_67373642b8a6a9::t_3e22e35e62b732 101,103-130
+  s_67373642b8a6a9::t_c36a7eff3ae539 82,84-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e6ae3bb5f2744d5e25aba3610d6bed7578be01a0",
+  "prompts": {},
+  "sessions": {
+    "s_67373642b8a6a9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2251e-1b71-7f23-a051-47619e746a88",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,39 @@
+skills/implement/assets/status-template.html
+  s_2c86d60777fa2d::t_8124bf959559e4 63
+docs/artifact-observability.md
+  s_1581a88dbb31e0::t_324a7cec36b205 98-99
+  s_1581a88dbb31e0::t_ccc6e95341d238 100-101
+skills/implement/scripts/implementation-cost.test.mjs
+  s_2c86d60777fa2d::t_957da4f81752fa 207
+  s_2c86d60777fa2d::t_8124bf959559e4 94,105,127,156,237,244-249
+  s_2c86d60777fa2d::t_cce2cfcefb6f31 157-161,214-218
+skills/implement/scripts/render-status.mjs
+  s_2c86d60777fa2d::t_8124bf959559e4 967-972
+  s_1581a88dbb31e0::t_f4556206c71f25 955,977,1122,1146
+skills/implement/references/orchestration/completion.md
+  s_2c86d60777fa2d::t_8124bf959559e4 7-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cf107c1ea6324a0bdec5aada686502b7e776c9bb",
+  "prompts": {},
+  "sessions": {
+    "s_1581a88dbb31e0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2224a-e4d7-7501-bd9b-2862d4109d6a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_2c86d60777fa2d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22243-56a8-7442-bf69-b53119c20c43",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

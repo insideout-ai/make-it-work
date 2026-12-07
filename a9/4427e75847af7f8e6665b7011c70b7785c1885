@@ -1,0 +1,48 @@
+skills/implement/scripts/deliver.mjs
+  s_c41b616e171e7e::t_f54730f6644ee2 208
+  s_c41b616e171e7e::t_f5d649fdf5a604 148,154
+  s_c41b616e171e7e::t_c43ace5adaee39 149-153,184,190,198,204-206,251-255,260,273-280,385-415,417-424,428-440,443-445,513,598,602,605,608
+  s_c41b616e171e7e::t_8a4a846aa55f95 207,209,416,425-427,441-442,446-448,514-517,525,575-578
+skills/implement/references/orchestration/completion.md
+  s_c41b616e171e7e::t_eccff4b948e4a3 33
+skills/deliver/SKILL.md
+  s_c41b616e171e7e::t_eccff4b948e4a3 17,20-22,46-47
+  s_c41b616e171e7e::t_06d08bdb182e30 29
+skills/deliver/references/selected-delivery.md
+  s_c41b616e171e7e::t_eccff4b948e4a3 63
+skills/implement/scripts/deliver.test.mjs
+  s_c41b616e171e7e::t_9f825e1d7c3c1d 122
+  s_c41b616e171e7e::t_d0b73faa5a579d 8,107-121,123-130,135,150-152,323,336,343,351,528,531,557-558,951-1086
+CHANGELOG.md
+  s_c41b616e171e7e::t_f5d649fdf5a604 9-12
+README.md
+  s_c41b616e171e7e::t_003777fd6b648e 343
+evals/delivery-handoff.test.mjs
+  s_c41b616e171e7e::t_eed1b1944a2c05 14,18,31,39,43-45
+evals/implement/delivery-prepare/graders/preview-and-approval.md
+  s_c41b616e171e7e::t_466c8406fb4f1c 6-8
+evals/implement/delivery-prepare/prompt.md
+  s_c41b616e171e7e::t_b90fe9c6cdcda2 13
+skills/implement/scripts/delivery-progress.mjs
+  s_c41b616e171e7e::t_95bcd70a9dc13d 41-42
+skills/implement/scripts/render-status.mjs
+  s_c41b616e171e7e::t_d31f20fbcab8e4 945
+skills/implement/scripts/review-scope.test.mjs
+  s_c41b616e171e7e::t_2b96658f9be878 487-496
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a94427e75847af7f8e6665b7011c70b7785c1885",
+  "prompts": {},
+  "sessions": {
+    "s_c41b616e171e7e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23299-bd03-7ac1-8197-5ff94cb2fbd1",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

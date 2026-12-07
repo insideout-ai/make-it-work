@@ -1,0 +1,31 @@
+skills/implement/scripts/render-status.mjs
+  s_1581a88dbb31e0::t_331d656f374698 918-931,967,1145-1147
+docs/artifact-observability.md
+  s_1581a88dbb31e0::t_324a7cec36b205 34,36
+scripts/lib/artifact-preview.mjs
+  s_1581a88dbb31e0::t_331d656f374698 127
+skills/implement/references/orchestration/completion.md
+  s_1581a88dbb31e0::t_324a7cec36b205 18,24
+skills/implement/scripts/render-status.test.mjs
+  s_1581a88dbb31e0::t_324a7cec36b205 219-221,234,243,246-247,269,278,280,282-283,377,410-411,1029-1030,1641-1642
+  s_1581a88dbb31e0::t_a364afc1ea1ec3 152
+  s_1581a88dbb31e0::t_6d33b2770bffa0 147-151,153-169,1644
+scripts/artifact-preview.test.mjs
+  s_1581a88dbb31e0::t_41ed8bf02c8ab7 92-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f37c9ad102a5cd06b67183583afe832ce0320bac",
+  "prompts": {},
+  "sessions": {
+    "s_1581a88dbb31e0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2224a-e4d7-7501-bd9b-2862d4109d6a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

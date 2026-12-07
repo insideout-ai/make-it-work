@@ -1,0 +1,67 @@
+skills/implement/references/controller.md
+  s_bb3aa640db6492::t_481b1b2992ee95 105,155-159
+docs/artifact-quality-review.md
+  s_bb3aa640db6492::t_481b1b2992ee95 30-35
+evals/implement/spec-approval-tdd-review/case.yaml
+  s_bb3aa640db6492::t_6018f38d3a6e54 1-5
+skills/implement/scripts/workflow.mjs
+  s_bb3aa640db6492::t_b204d4937b4f60 487,810-811
+  s_bb3aa640db6492::t_9780a61062ca98 410-417,467-469,486,488-492,503,512,798,808-809,857
+  s_bb3aa640db6492::t_c89bb1098fec7c 98-125,205-210,214-218,290
+evals/implement/spec-approval-tdd-review/seed.mjs
+  s_bb3aa640db6492::t_6018f38d3a6e54 1-5,8-22
+  s_bb3aa640db6492::t_528946efb566a3 23
+  s_bb3aa640db6492::t_b204d4937b4f60 6-7
+evals/implement/spec-approval-tdd-review/graders/review-transition.md
+  s_bb3aa640db6492::t_6018f38d3a6e54 1-7
+skills/implement/scripts/pending-input.test.mjs
+  s_bb3aa640db6492::t_398609f5b3cfec 63-66,96-97,99-101
+  s_bb3aa640db6492::t_9a439487eced8b 13,38-57,60-62,67-95,98,102-128
+  s_bb3aa640db6492::t_481b1b2992ee95 58-59
+  s_bb3aa640db6492::t_0fa6b07cdf1277 129
+evals/implement/spec-approval-tdd-review/graders/source-unchanged.md
+  s_bb3aa640db6492::t_6018f38d3a6e54 1-6
+evals/implement/spec-approval-tdd-review/graders/pending-approval.md
+  s_bb3aa640db6492::t_6018f38d3a6e54 1-7
+skills/implement/references/activity.md
+  s_bb3aa640db6492::t_481b1b2992ee95 53
+skills/implement/scripts/startup-presentation.mjs
+  s_bb3aa640db6492::t_55631c6dfaa793 20-30,305
+evals/implement/spec-approval-tdd-review/graders/tests-unchanged.md
+  s_bb3aa640db6492::t_6018f38d3a6e54 1-6
+skills/implement/scripts/startup-presentation.test.mjs
+  s_bb3aa640db6492::t_0aae7be507571d 21,613-614,617-642
+  s_bb3aa640db6492::t_6018f38d3a6e54 615-616
+  s_bb3aa640db6492::t_cc8ee56c66f80f 643
+skills/implement/references/orchestration/refinement.md
+  s_bb3aa640db6492::t_481b1b2992ee95 35-36,38-48,72-85
+CHANGELOG.md
+  s_bb3aa640db6492::t_5f954a5164422e 23-27
+  s_bb3aa640db6492::t_60ca7bbbf62cf2 28
+evals/implement/spec-approval-tdd-review/fixture.sh
+  s_bb3aa640db6492::t_6018f38d3a6e54 1-7
+evals/implement/spec-approval-tdd-review/prompt.md
+  s_bb3aa640db6492::t_6018f38d3a6e54 1-13
+.claude-plugin/plugin.json
+  s_bb3aa640db6492::t_5f954a5164422e 6
+skills/implement/references/workflow-decisions.md
+  s_bb3aa640db6492::t_b204d4937b4f60 44
+evals/suites.json
+  s_bb3aa640db6492::t_befab404098868 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1335e8c5186b418adc27e0a94be5194b9e17d063",
+  "prompts": {},
+  "sessions": {
+    "s_bb3aa640db6492": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23d20-42a1-7300-bc2b-280a2dcd35ce",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

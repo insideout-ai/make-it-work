@@ -1,0 +1,62 @@
+evals/implement/compaction-question/prompt.md
+  s_44aa3218b2c9d8::t_63aaeb7f0a6e5c 1-11
+skills/implement/scripts/compaction-presentation.test.mjs
+  s_44aa3218b2c9d8::t_d8cd1333a114ac 32-33,50-51
+  s_44aa3218b2c9d8::t_c9eef48d5afdc0 1-31,34-41,43,45-49,52-64
+  s_44aa3218b2c9d8::t_a1ff85424066ef 42,44
+skills/implement/references/compaction.md
+  s_44aa3218b2c9d8::t_881c3d2248bd7d 21-31,45-46
+skills/implement/scripts/startup-presentation.mjs
+  s_44aa3218b2c9d8::t_f68c4ee4fec874 3,47,150,167,207-208,210-211,215,240,253-268,299
+  s_44aa3218b2c9d8::t_44e6870a2ce0a2 155-157
+  s_44aa3218b2c9d8::t_a1e8419b2e4799 321
+skills/implement/scripts/hook-feedback.mjs
+  s_44aa3218b2c9d8::t_881c3d2248bd7d 10,43
+skills/implement/scripts/compaction.mjs
+  s_44aa3218b2c9d8::t_881c3d2248bd7d 75-77,81
+evals/implement/compaction-question/fixture.sh
+  s_44aa3218b2c9d8::t_63aaeb7f0a6e5c 1-7
+evals/implement/compaction-question/graders/native-question.md
+  s_44aa3218b2c9d8::t_63aaeb7f0a6e5c 1-7
+skills/implement/scripts/compaction-presentation.mjs
+  s_44aa3218b2c9d8::t_d8cd1333a114ac 8-9,29
+  s_44aa3218b2c9d8::t_881c3d2248bd7d 1-6,14-23,26-28,32-35,37-41,44
+  s_44aa3218b2c9d8::t_7953b65b7b7814 7,10-13,24-25,36,42
+  s_44aa3218b2c9d8::t_a1ff85424066ef 30-31
+  s_44aa3218b2c9d8::t_31cae5002a9477 43
+evals/implement/compaction-question/case.yaml
+  s_44aa3218b2c9d8::t_63aaeb7f0a6e5c 1-5
+evals/implement/compaction-question/seed.mjs
+  s_44aa3218b2c9d8::t_63aaeb7f0a6e5c 1-22
+evals/compaction-fixture.test.mjs
+  s_44aa3218b2c9d8::t_63aaeb7f0a6e5c 1-23
+skills/implement/scripts/compaction.test.mjs
+  s_44aa3218b2c9d8::t_c9eef48d5afdc0 15-16,106-111,197-205,208-230,239-244
+  s_44aa3218b2c9d8::t_31cae5002a9477 231-238
+  s_44aa3218b2c9d8::t_44e6870a2ce0a2 206-207
+  s_44aa3218b2c9d8::t_d87b03fa669744 245
+skills/implement/references/controller.md
+  s_44aa3218b2c9d8::t_a1e8419b2e4799 329
+CHANGELOG.md
+  s_44aa3218b2c9d8::t_043fd3e4bdf13b 37
+evals/implement/compaction-question/graders/presentation.md
+  s_44aa3218b2c9d8::t_63aaeb7f0a6e5c 1-7
+evals/suites.json
+  s_44aa3218b2c9d8::t_e1ce140103256c 27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0d1962452c865626dd52cc161cd142b2b4481b99",
+  "prompts": {},
+  "sessions": {
+    "s_44aa3218b2c9d8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f7b-e7d8-7923-b493-d99e27b5ac44",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

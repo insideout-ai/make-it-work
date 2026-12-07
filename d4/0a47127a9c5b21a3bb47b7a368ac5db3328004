@@ -1,0 +1,30 @@
+docs/artifact-observability.md
+  s_e8e3861bea0384::t_3513aba7fb3497 97
+skills/implement/scripts/compaction.mjs
+  s_e8e3861bea0384::t_3513aba7fb3497 8,18-24,29,40
+README.md
+  s_e8e3861bea0384::t_3513aba7fb3497 270-271
+skills/implement/scripts/compaction.test.mjs
+  s_e8e3861bea0384::t_4888e0f6148fe7 3,13,40,42-47,49-52,54-56,58-90
+  s_e8e3861bea0384::t_b389186f927259 41,48,53,57
+scripts/usage.mjs
+  s_e8e3861bea0384::t_b389186f927259 43
+skills/implement/references/compaction.md
+  s_e8e3861bea0384::t_3513aba7fb3497 30-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d40a47127a9c5b21a3bb47b7a368ac5db3328004",
+  "prompts": {},
+  "sessions": {
+    "s_e8e3861bea0384": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d91-0247-78e0-ad85-d59ece0e1bef",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

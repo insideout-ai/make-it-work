@@ -1,0 +1,201 @@
+README.md
+  s_bb3aa640db6492::t_033571940fc4d2 654-670
+  s_bb3aa640db6492::t_e437ec4eb7f49d 102,144,232,240,242,250,276,294,301,306,329,566
+skills/implement/scripts/repo-impact.mjs
+  s_bb3aa640db6492::t_b49ee991ef95bc 3,91-100,108,129,190,225
+skills/execute/SKILL.md
+  s_bb3aa640db6492::t_033571940fc4d2 7-9,48,259-265
+  s_bb3aa640db6492::t_8541298c0e2250 3,266
+skills/implement/references/verification.md
+  s_bb3aa640db6492::t_033571940fc4d2 5-14
+scripts/regression.mjs
+  s_bb3aa640db6492::t_dd90f9a6ea73e1 147
+skills/implement/references/testing-readiness.md
+  s_bb3aa640db6492::t_033571940fc4d2 1-2
+skills/implement/scripts/assurance-summary.mjs
+  s_bb3aa640db6492::t_dd90f9a6ea73e1 18-19
+skills/implement/scripts/render-status.mjs
+  s_bb3aa640db6492::t_4decff608ae6dc 30,1034
+  s_bb3aa640db6492::t_b49ee991ef95bc 69,317-321,1035
+  s_bb3aa640db6492::t_0468ec953e8993 1205
+skills/implement/references/orchestration/refinement.md
+  s_bb3aa640db6492::t_033571940fc4d2 54-61
+scripts/validate-plan.mjs
+  s_bb3aa640db6492::t_b89f6f572712e7 8,78
+skills/implement/scripts/pending-input.mjs
+  s_bb3aa640db6492::t_b49ee991ef95bc 45
+skills/implement/assets/workflow-defaults.json
+  s_bb3aa640db6492::t_b49ee991ef95bc 62-66
+skills/implement/SKILL.md
+  s_bb3aa640db6492::t_033571940fc4d2 25-27
+skills/implement/references/controller.md
+  s_bb3aa640db6492::t_033571940fc4d2 336-346
+scripts/lib/testing-scope.test.mjs
+  s_bb3aa640db6492::t_127a7208dded55 180-182,191
+  s_bb3aa640db6492::t_4decff608ae6dc 183-184
+  s_bb3aa640db6492::t_6b5e6a1b4c2a0d 1-16,18-179,185-190,192-253
+  s_bb3aa640db6492::t_eb80b6fe6afe65 17,254-275
+skills/implement/scripts/workflow.mjs
+  s_bb3aa640db6492::t_b49ee991ef95bc 2,243-251,442-443,535,609-611,615
+  s_bb3aa640db6492::t_4decff608ae6dc 938-939
+  s_bb3aa640db6492::t_b576fa64f3ac63 570,608,743
+skills/implement/references/repository-impact.md
+  s_bb3aa640db6492::t_033571940fc4d2 1-2
+skills/review-the-code/SKILL.md
+  s_bb3aa640db6492::t_033571940fc4d2 7-9
+skills/plan-the-work/references/plan-template.md
+  s_bb3aa640db6492::t_033571940fc4d2 9-10,84-90,148,152-153,168
+  s_bb3aa640db6492::t_45d062c91e6644 169
+skills/run-regression/SKILL.md
+  s_bb3aa640db6492::t_033571940fc4d2 6-8
+skills/write-the-tests/SKILL.md
+  s_bb3aa640db6492::t_033571940fc4d2 6-8
+  s_bb3aa640db6492::t_ebfdc05300c4cf 3
+skills/define-test-strategy/SKILL.md
+  s_bb3aa640db6492::t_033571940fc4d2 19-21
+skills/implement/scripts/testing-readiness.mjs
+  s_bb3aa640db6492::t_b49ee991ef95bc 11,64,84,103
+  s_bb3aa640db6492::t_0f594fef68209b 76
+skills/execute/scripts/step-control.mjs
+  s_bb3aa640db6492::t_dd90f9a6ea73e1 4,297
+skills/plan-the-work/SKILL.md
+  s_bb3aa640db6492::t_033571940fc4d2 7-9
+  s_bb3aa640db6492::t_3d897d809a29dd 197,296,302,414
+scripts/lib/test-coverage.mjs
+  s_bb3aa640db6492::t_b89f6f572712e7 4,43,51-54,71
+  s_bb3aa640db6492::t_1cddeb2e3a891d 44
+skills/implement/scripts/testing-policy.mjs
+  s_bb3aa640db6492::t_4439a1ec86c077 4,99-105,109-116
+  s_bb3aa640db6492::t_b89f6f572712e7 30,34,49,106-108
+skills/implement/scripts/verification.mjs
+  s_bb3aa640db6492::t_dd90f9a6ea73e1 1-2,58-59,75-76,78-79,103,105-108,176,184-188,234,236
+  s_bb3aa640db6492::t_c744e54aec2f8b 77,183
+docs/testing-scope.md
+  s_bb3aa640db6492::t_1dc94d6f48ddf7 50-52,62-64
+  s_bb3aa640db6492::t_033571940fc4d2 1-49,65-159
+  s_bb3aa640db6492::t_4439a1ec86c077 53-61
+skills/execute/references/verification-policy.md
+  s_bb3aa640db6492::t_033571940fc4d2 1-2
+scripts/lib/testing-scope.mjs
+  s_bb3aa640db6492::t_b89f6f572712e7 1-20,23-39,42-62
+  s_bb3aa640db6492::t_4decff608ae6dc 41
+  s_bb3aa640db6492::t_a37328abbc7a2b 21-22,40
+skills/implement/scripts/planning-tests.mjs
+  s_bb3aa640db6492::t_dd90f9a6ea73e1 13-14,112-113
+  s_bb3aa640db6492::t_1dc94d6f48ddf7 97-103,111
+skills/implement/references/orchestration/state-and-progress.md
+  s_bb3aa640db6492::t_b49ee991ef95bc 18-22
+skills/implement/scripts/handoff.mjs
+  s_bb3aa640db6492::t_b49ee991ef95bc 26
+skills/implement/scripts/final-package.mjs
+  s_bb3aa640db6492::t_c8ea1f7b9a9a5d 2
+  s_bb3aa640db6492::t_dd90f9a6ea73e1 69,195-197
+skills/write-the-tests/scripts/preparation.mjs
+  s_bb3aa640db6492::t_dd90f9a6ea73e1 3,45,69,132,140
+evals/execute/diagnosis-first/prompt.md
+  s_bb3aa640db6492::t_738be37114d747 14-15
+evals/execute/diagnosis-fixture.mjs
+  s_bb3aa640db6492::t_ab52e81d5842d5 1,58,107,123
+evals/execute/diagnosis-repeat/prompt.md
+  s_bb3aa640db6492::t_1484bf6605a47a 16-17
+evals/execute/diagnosis-unknown/prompt.md
+  s_bb3aa640db6492::t_44a2ea1122db3b 16-17
+evals/execute/execute-full-pass/fixture/make-it-work/DEMO-2/DEMO-2-plan.md
+  s_bb3aa640db6492::t_ea908471f89e83 3-11
+evals/execute/execute-full-pass/prompt.md
+  s_bb3aa640db6492::t_86e4dc31408125 10-11
+evals/execute/execute-manual-policy/fixture/make-it-work/MANUAL-1/MANUAL-1-plan.md
+  s_bb3aa640db6492::t_1ce5dc743c49d0 3-11
+evals/execute/execute-manual-policy/prompt.md
+  s_bb3aa640db6492::t_1772cf4e79357b 14-15
+evals/execute/execute-negative-control/fixture/make-it-work/DEMO-1/DEMO-1-plan.md
+  s_bb3aa640db6492::t_b1721c8b35ab03 3-11
+evals/execute/execute-negative-control/prompt.md
+  s_bb3aa640db6492::t_bc90ee1430764d 10-11
+evals/execute/execute-resume-inline/fixture/make-it-work/DEMO-1/DEMO-1-plan.md
+  s_bb3aa640db6492::t_7892468cf98ab8 3-11
+evals/execute/execute-resume-inline/prompt.md
+  s_bb3aa640db6492::t_f9ea11869ae72c 10-11
+evals/execute/execute-stop-at-gate/fixture/make-it-work/DEMO-1/DEMO-1-plan.md
+  s_bb3aa640db6492::t_94f4d141bc97b9 3-11
+evals/execute/execute-stop-at-gate/prompt.md
+  s_bb3aa640db6492::t_30af0d39bf7b21 10-11
+evals/fixtures/testing-scope.mjs
+  s_bb3aa640db6492::t_de70a42b48e547 1-12
+evals/plan-the-work/regression-adjacent-gap/prompt.md
+  s_bb3aa640db6492::t_764d61227e21d9 14-15
+evals/plan-the-work/regression-focused-gap/prompt.md
+  s_bb3aa640db6492::t_6667f2b55c5503 14-15
+evals/plan-the-work/regression-reuse/prompt.md
+  s_bb3aa640db6492::t_95d8b00d315782 14-15
+evals/plan-the-work/regression-selection-fixture.mjs
+  s_bb3aa640db6492::t_f197522c2ebf50 1,13
+evals/write-the-tests/integrated-review/fixture.sh
+  s_bb3aa640db6492::t_f8e0066f7af02a 13-21
+evals/write-the-tests/integrated-review/prompt.md
+  s_bb3aa640db6492::t_389b363b93feca 10-11
+evals/write-the-tests/regression-plan-conflict/prompt.md
+  s_bb3aa640db6492::t_78a9d906902736 14-15
+evals/write-the-tests/regression-reuse/prompt.md
+  s_bb3aa640db6492::t_fd0c5f4a9d136f 14-15
+evals/write-the-tests/standalone/fixture.sh
+  s_bb3aa640db6492::t_1bb70ed95bc676 24-32
+evals/write-the-tests/standalone/prompt.md
+  s_bb3aa640db6492::t_9b4edb16981df2 12-13
+scripts/autonomy-policy.mjs
+  s_bb3aa640db6492::t_64194ca2a83519 6-7,9
+scripts/validate-plan.test.mjs
+  s_bb3aa640db6492::t_6bd8dbe5a8ae13 1,131,140
+skills/execute/scripts/step-control.test.mjs
+  s_bb3aa640db6492::t_76b7be2577f1ae 1,24,195
+skills/implement/references/orchestration/completion.md
+  s_bb3aa640db6492::t_3b0829be4c4de0 1-2
+skills/implement/references/orchestration/execution.md
+  s_bb3aa640db6492::t_035ba8c9f04296 1-2
+skills/implement/references/orchestration/planning.md
+  s_bb3aa640db6492::t_16167a11639313 1-2
+skills/implement/references/orchestration/review.md
+  s_bb3aa640db6492::t_c615cdf519398b 1-2
+skills/implement/references/orchestration/startup-fresh.md
+  s_bb3aa640db6492::t_283f95aa515a9c 216-217
+skills/implement/references/orchestration/startup.md
+  s_bb3aa640db6492::t_b074344bc858ff 25
+skills/implement/references/workflow-decisions.md
+  s_bb3aa640db6492::t_cce30dc6d62c79 63-64
+skills/implement/scripts/compaction.test.mjs
+  s_bb3aa640db6492::t_cc20862e35c000 1,25-26
+skills/implement/scripts/final-package.test.mjs
+  s_bb3aa640db6492::t_258d2baea5f196 693-721
+skills/implement/scripts/manual-waiver.test.mjs
+  s_bb3aa640db6492::t_99fb8bdca944de 1,18,63,94
+skills/implement/scripts/planning-tests.test.mjs
+  s_bb3aa640db6492::t_0ec3e312380490 1,31,34,216
+skills/implement/scripts/startup-presentation.test.mjs
+  s_bb3aa640db6492::t_b71637e38cc29a 1,879-881
+skills/implement/scripts/testing-readiness.test.mjs
+  s_bb3aa640db6492::t_89d153d103ae8a 1,29,32,218-228
+skills/implement/scripts/verification.test.mjs
+  s_bb3aa640db6492::t_b10f354f3d2bba 1,44,175
+skills/implement/scripts/workflow-integration.test.mjs
+  s_bb3aa640db6492::t_c0d15ece6b8bb2 1,108,140,227
+skills/implement/scripts/workflow.test.mjs
+  s_bb3aa640db6492::t_131735aad0e333 1,36,426,537,648
+skills/write-the-tests/references/authoring.md
+  s_bb3aa640db6492::t_153f21c2dc5d63 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "67959b29a7e62c6e343c3de0c79b7c89550dbb69",
+  "prompts": {},
+  "sessions": {
+    "s_bb3aa640db6492": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23d20-42a1-7300-bc2b-280a2dcd35ce",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

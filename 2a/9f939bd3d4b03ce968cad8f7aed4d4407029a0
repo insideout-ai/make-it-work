@@ -1,0 +1,19 @@
+docs/workflow-findings/decisions/D088.md
+  s_55247e66bd04f4::t_a06792935970a0 33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2a9f939bd3d4b03ce968cad8f7aed4d4407029a0",
+  "prompts": {},
+  "sessions": {
+    "s_55247e66bd04f4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24274-9747-7893-90e5-ff6b66cba6a0",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

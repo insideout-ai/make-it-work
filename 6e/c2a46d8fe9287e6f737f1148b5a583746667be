@@ -1,0 +1,37 @@
+CHANGELOG.md
+  s_ba9582a94f8886::t_4096e1466dc96d 21
+evals/deliver/README.md
+  s_ba9582a94f8886::t_c573efb4ec6ccb 16-24
+skills/deliver/SKILL.md
+  s_ba9582a94f8886::t_006dc2aa356f94 20-23,25,29,52-81
+skills/implement/references/orchestration/startup.md
+  s_ba9582a94f8886::t_39b9031ae667d2 58-84
+skills/implement/scripts/deliver.mjs
+  s_ba9582a94f8886::t_d004b8a9b3b6b1 16,155-157,219,257-259,268,276,278,282,505-509,540-545,601-611,617,624-636,645-646,652
+skills/implement/scripts/deliver.test.mjs
+  s_ba9582a94f8886::t_3a18acf8810bf9 119-127,163-164,1104-1164
+skills/implement/scripts/delivery-observations.mjs
+  s_ba9582a94f8886::t_668ea62e679028 1-150
+skills/implement/scripts/delivery-observations.test.mjs
+  s_ba9582a94f8886::t_3de10ef2147e0b 1-131
+skills/implement/scripts/delivery-progress.mjs
+  s_ba9582a94f8886::t_7ad590e01dc7fc 42
+skills/implement/scripts/render-status.mjs
+  s_ba9582a94f8886::t_230d42a928906d 18,946-953,958-959
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6ec2a46d8fe9287e6f737f1148b5a583746667be",
+  "prompts": {},
+  "sessions": {
+    "s_ba9582a94f8886": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235a6-352b-7833-85be-b83c9b769999",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,92 @@
+docs/audit-log-writing.md
+  s_35b95414b796fb::t_18c669e9fb7f88 1-43
+skills/shape-the-epic/SKILL.md
+  s_35b95414b796fb::t_0af3ec6c6e4950 9-10
+scripts/epic-dashboard.test.mjs
+  s_35b95414b796fb::t_1af2300caa0aa7 61,73
+scripts/audit-presentation.test.mjs
+  s_35b95414b796fb::t_bffaad29f0344c 17
+  s_35b95414b796fb::t_15a0f205eba01e 56,66
+  s_35b95414b796fb::t_434c904b4182cb 1-16,18-23,27-55,57-65,67-88
+  s_35b95414b796fb::t_d025a7624a6438 24-26
+scripts/epic-workflow.test.mjs
+  s_35b95414b796fb::t_f4728131645d94 210-211
+scripts/lib/audit-presentation.mjs
+  s_35b95414b796fb::t_f7d39870ec1008 5,97-98
+  s_35b95414b796fb::t_f8a0452f352df9 39
+  s_35b95414b796fb::t_4343c289d1420f 41-42
+  s_35b95414b796fb::t_d025a7624a6438 47-55
+  s_35b95414b796fb::t_6844959805cb80 1-4,6-29,43-46,56-59,63-96,99-107,116-152
+  s_35b95414b796fb::t_6fecd234f21a2b 30-34,37-38,60-62
+  s_35b95414b796fb::t_15a0f205eba01e 108-115
+  s_35b95414b796fb::t_bffaad29f0344c 35-36
+  s_35b95414b796fb::t_b507e19fed349a 40
+skills/implement/scripts/lightweight-fix.test.mjs
+  s_35b95414b796fb::t_0b10173bcab274 38-42
+skills/implement/scripts/feedback-handoff.test.mjs
+  s_35b95414b796fb::t_f28d17f9ee4685 198
+evals/implement/resume-changed-autonomy/graders/dashboard-refreshed.md
+  s_35b95414b796fb::t_b078b0a2ec6326 4
+skills/execute/scripts/step-control.test.mjs
+  s_35b95414b796fb::t_b078b0a2ec6326 201-203
+skills/implement/scripts/render-status.test.mjs
+  s_35b95414b796fb::t_1af2300caa0aa7 191,381,544-545,556-561,683,721,753,763,765,768,783,785,787-790,816-817,867,1076,1809,1842-1843,1845
+  s_35b95414b796fb::t_f4728131645d94 660
+  s_35b95414b796fb::t_437195cd040303 24-66,68-71
+  s_35b95414b796fb::t_bffaad29f0344c 67
+scripts/epic-workflow.mjs
+  s_35b95414b796fb::t_f7d39870ec1008 14,208
+skills/implement/references/activity.md
+  s_35b95414b796fb::t_18c669e9fb7f88 3-4
+skills/implement/references/orchestration/state-and-progress.md
+  s_35b95414b796fb::t_18c669e9fb7f88 3-4
+skills/implement/scripts/render-status.mjs
+  s_35b95414b796fb::t_6fecd234f21a2b 695,839,853,858-861,879-880
+  s_35b95414b796fb::t_bffaad29f0344c 757-758
+  s_35b95414b796fb::t_18c669e9fb7f88 716
+  s_35b95414b796fb::t_f187739d81f0b0 691-693,761-762,807,810,813,826-829,832,840-841,846-847,850,1198
+  s_35b95414b796fb::t_0af3ec6c6e4950 818
+  s_35b95414b796fb::t_d9f88672abb41a 732-733,735,740
+  s_35b95414b796fb::t_7d8ab7f8eb6f69 796
+  s_35b95414b796fb::t_4343c289d1420f 789,824
+  s_35b95414b796fb::t_51f991d1022440 9,690,728-731,734,736-739,743,751,754-756,759-760,771-773,790-791,795,797-798,803-804,814-816,819,825,830-831,833-838,842-845,848-849,851-852,854-857,862-865,881
+  s_35b95414b796fb::t_f7d39870ec1008 1351-1352
+skills/implement/assets/status-template.html
+  s_35b95414b796fb::t_b923f0a867e5c2 28,32,74
+  s_35b95414b796fb::t_47e040903f2e3a 22-27
+skills/implement/scripts/testing-readiness.test.mjs
+  s_35b95414b796fb::t_9e927ce6c47178 67,82-87,90,108-109
+skills/implement/scripts/workflow-integration.test.mjs
+  s_35b95414b796fb::t_f28d17f9ee4685 175
+docs/artifact-observability.md
+  s_35b95414b796fb::t_f41897a34e8859 38-50
+skills/implement/scripts/lightweight-fix.mjs
+  s_35b95414b796fb::t_6fecd234f21a2b 91-92
+skills/drive-the-epic/SKILL.md
+  s_35b95414b796fb::t_0af3ec6c6e4950 8-9
+skills/implement/scripts/verification.test.mjs
+  s_35b95414b796fb::t_f28d17f9ee4685 191
+skills/implement/scripts/workflow.test.mjs
+  s_35b95414b796fb::t_f28d17f9ee4685 294,657
+CHANGELOG.md
+  s_35b95414b796fb::t_9fade1a2ba1091 17-18
+scripts/epic-dashboard.mjs
+  s_35b95414b796fb::t_f7d39870ec1008 3,101,115
+  s_35b95414b796fb::t_f8a0452f352df9 38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "98f5ef7c6e8e2495e970c7b357e3a05cf8351fd6",
+  "prompts": {},
+  "sessions": {
+    "s_35b95414b796fb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22245-47f4-7670-ac0c-0d40cdbbd725",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

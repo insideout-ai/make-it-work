@@ -1,0 +1,125 @@
+skills/architect-the-epic/SKILL.md
+  s_54b4258f661bf2::t_82161d4b40f1e9 58
+  s_54b4258f661bf2::t_2c1c524eb8014d 1-57
+skills/drive-the-epic/references/controller.md
+  s_54b4258f661bf2::t_82161d4b40f1e9 33,37,40,75,77,79
+  s_54b4258f661bf2::t_90dd8ed69d9ae4 83-96
+skills/architect-the-epic/references/hld.md
+  s_54b4258f661bf2::t_2c1c524eb8014d 1-23
+  s_54b4258f661bf2::t_6d6eb30ea7c53e 24-25
+docs/deterministic-artifacts.md
+  s_54b4258f661bf2::t_9e8b2e753bd98c 257
+  s_54b4258f661bf2::t_90dd8ed69d9ae4 245-256,258-261
+  s_54b4258f661bf2::t_981079f4d84de0 262-263
+scripts/epic-architecture.mjs
+  s_54b4258f661bf2::t_bbd3abffaff332 1-47,50-82,84-124
+  s_54b4258f661bf2::t_666f7adfa4294d 48-49,83
+scripts/epic-workflow.mjs
+  s_54b4258f661bf2::t_8e7c427c01c502 9-10,19,39,49-73,111,116,118,128-129,143,149-211,217-232,236,239-241,245,266-269,275-285,344-346,364-365,380,403-415,424-426
+  s_54b4258f661bf2::t_e252c542727726 212-216,242-244,429
+skills/architect-the-epic/references/publication.md
+  s_54b4258f661bf2::t_2c1c524eb8014d 1-9,11-16
+  s_54b4258f661bf2::t_33b02b4d107e6f 10
+README.md
+  s_54b4258f661bf2::t_90dd8ed69d9ae4 39,150,158,188-194
+  s_54b4258f661bf2::t_0e99c37c9edbc2 195
+scripts/decision-log.mjs
+  s_54b4258f661bf2::t_8e7c427c01c502 14
+skills/architect-the-epic/references/workflow.md
+  s_54b4258f661bf2::t_82161d4b40f1e9 9-10
+  s_54b4258f661bf2::t_2c1c524eb8014d 1-8,11-23,25-35
+  s_54b4258f661bf2::t_9e8b2e753bd98c 38-39
+  s_54b4258f661bf2::t_156d6c34f33edb 24,36-37
+docs/autopilot-log-schema.md
+  s_54b4258f661bf2::t_497ff14cebe846 97-98
+evals/architect-the-epic/autopilot/case.yaml
+  s_54b4258f661bf2::t_ac19efbe391a8a 1-4
+evals/architect-the-epic/autopilot/fixture.sh
+  s_54b4258f661bf2::t_c8272bbec77c08 1-5
+evals/architect-the-epic/autopilot/graders/completed.md
+  s_54b4258f661bf2::t_d6a281fc5b94fe 1-8
+evals/architect-the-epic/autopilot/graders/design.md
+  s_54b4258f661bf2::t_f59c2f3afd8a71 1-7
+evals/architect-the-epic/autopilot/graders/unchanged-orders.md
+  s_54b4258f661bf2::t_adb1c930eb5bef 1-6
+evals/architect-the-epic/autopilot/graders/unchanged-ui.md
+  s_54b4258f661bf2::t_c22b4f5b186ce7 1-6
+evals/architect-the-epic/autopilot/prompt.md
+  s_54b4258f661bf2::t_7820cefa50375e 1-11
+evals/architect-the-epic/documents-first/case.yaml
+  s_54b4258f661bf2::t_996abb0412af1b 1-4
+evals/architect-the-epic/documents-first/fixture.sh
+  s_54b4258f661bf2::t_4eb4a7b26288f4 1-6
+evals/architect-the-epic/documents-first/graders/checkpoint.md
+  s_54b4258f661bf2::t_a4a09e3e9b6ee5 1-7
+evals/architect-the-epic/documents-first/graders/saved-wait.md
+  s_54b4258f661bf2::t_6aa2367da47fe7 1-7
+evals/architect-the-epic/documents-first/graders/unchanged-orders.md
+  s_54b4258f661bf2::t_4b9822a311aa7c 1-6
+evals/architect-the-epic/documents-first/graders/unchanged-ui.md
+  s_54b4258f661bf2::t_93e05067259f3d 1-6
+evals/architect-the-epic/documents-first/prompt.md
+  s_54b4258f661bf2::t_b73183380db57d 1-11
+evals/architect-the-epic/fixture.sh
+  s_54b4258f661bf2::t_567ca42ccdc0c0 1-32
+evals/architect-the-epic/repository-review/case.yaml
+  s_54b4258f661bf2::t_744a983cc045c0 1-4
+evals/architect-the-epic/repository-review/fixture.sh
+  s_54b4258f661bf2::t_1a535d9cbde66d 1-5
+evals/architect-the-epic/repository-review/graders/checkpoint.md
+  s_54b4258f661bf2::t_45cb390e63263c 1-7
+evals/architect-the-epic/repository-review/graders/saved-wait.md
+  s_54b4258f661bf2::t_8f5beb242d2989 1-7
+evals/architect-the-epic/repository-review/graders/unchanged-orders.md
+  s_54b4258f661bf2::t_b5fb552a216460 1-6
+evals/architect-the-epic/repository-review/graders/unchanged-ui.md
+  s_54b4258f661bf2::t_bad15abe87858f 1-6
+evals/architect-the-epic/repository-review/prompt.md
+  s_54b4258f661bf2::t_a7ebf8579c3cda 1-11
+evals/architect-the-epic/seed-documents.mjs
+  s_54b4258f661bf2::t_5f4e5bf3bd75fa 1-12
+evals/drive-the-epic/seed.mjs
+  s_54b4258f661bf2::t_b38ca8a3d86b2b 7
+evals/drive-the-epic/uncertainty-seed.mjs
+  s_54b4258f661bf2::t_639434a9eee240 11
+evals/run-suite-args.test.mjs
+  s_54b4258f661bf2::t_edf3c1dc304859 2,13,15
+evals/suites.json
+  s_54b4258f661bf2::t_984d124e648548 19-20,190-193,368-371
+scripts/epic-architecture.test.mjs
+  s_54b4258f661bf2::t_19214c4c21167d 1-209
+scripts/epic-dashboard.mjs
+  s_54b4258f661bf2::t_bf77c3cbdb3fd4 15-17,23-27,65-67,70-72,86,133,136,138-139,146,148,155-157
+scripts/epic-workflow.test.mjs
+  s_54b4258f661bf2::t_8f813e6616d16b 10
+scripts/lib/audit-presentation.mjs
+  s_54b4258f661bf2::t_e04d284e9be267 134,140-144
+scripts/slices.mjs
+  s_54b4258f661bf2::t_b9b5d99eebd99b 32-36,106-107
+skills/drive-the-epic/SKILL.md
+  s_54b4258f661bf2::t_ef163cff5701e7 3,12,17,21-22,40,51-61,65,94,104
+skills/drive-the-epic/references/publication.md
+  s_54b4258f661bf2::t_c9535cb42e41b0 3-4
+skills/find-the-repos/SKILL.md
+  s_54b4258f661bf2::t_a5187fd71379b9 246-254
+skills/plan-the-work/SKILL.md
+  s_54b4258f661bf2::t_5b85dc22302bd8 135-138
+skills/slice-the-epic/SKILL.md
+  s_54b4258f661bf2::t_c6ab0eb373c6ff 59-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8166de9898421b3b0184f4a7487054fb0d02829f",
+  "prompts": {},
+  "sessions": {
+    "s_54b4258f661bf2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22509-3b92-7962-9479-de4a1e60ded6",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
