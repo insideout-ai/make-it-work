@@ -1,0 +1,25 @@
+docs/workflow-findings.md
+  s_373444ab22a2a7::t_152e3ac696b120 7-8,194-197
+docs/workflow-findings/findings/WF-131.md
+  s_373444ab22a2a7::t_aa5465d99d0e5c 1-32
+scripts/implementation-cost.test.mjs
+  s_373444ab22a2a7::t_cf1b1909eab85f 132-167
+scripts/lib/cost-estimate.mjs
+  s_373444ab22a2a7::t_9abb81c1e901d9 9-14,43,73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "06cbee7a31f8af91a6489b9843c2aa2aa2706152",
+  "prompts": {},
+  "sessions": {
+    "s_373444ab22a2a7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25089-075c-7090-b10e-0ffea47f65d7",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
