@@ -1,5 +1,22 @@
 # Running this plugin's eval suites
 
+## Planning decisions and the accepted spec
+
+On-demand cases `plan-spec-sync-unanswered`, `plan-spec-sync-answered`,
+`implement-spec-sync-answer` and `plan-spec-sync-resolved` cover parent-owned
+requirements resolution before plan completion, retaining an existing answer,
+surgical refinement with a fresh spec approval, and resumed technical planning
+after that approval. They are headless component scenarios, outside smoke/critical.
+
+`node --test evals/planning-spec-sync-fixtures.test.mjs` checks disposable current
+controller seeds, readiness bindings, the same-run revision/approval path and
+protected source/spec snapshots. Passing it does not establish model adherence.
+Pre-change focused testing caught contradictions and respected an approved
+resolution, but also reproduced `PLAN_SAVED` with a material user answer only in
+the plan, followed by read-only routing to plan approval. The new behavioral
+graders reject that outcome. Post-change paid runs require separate authorization;
+the earlier reproduction is not passing evidence for the changed instructions.
+
 ## PR #131 release stabilization
 
 The refund happy-path smoke ticket explicitly supplies shipped-only eligibility;
@@ -14,6 +31,28 @@ fixtures and demonstrates that candidate tests pass even when the unchanged
 accepted tooltip contract is violated. Fixture success does not establish model
 adherence; live results must be recorded separately. The original failed smoke
 reports/rubrics remain evidence and must not be rewritten to claim a pass.
+
+## PR #133 smoke grader correction
+
+The initial smoke at `55f815f` retained 13 passing cases and five unresolved
+cases: four exhausted their execution or semantic-grading allowance, and
+`feedback-on-session-problems` failed its archive boundary judge. Inspection of
+that trace found a local archive of the explicitly supplied historical
+`session.txt`, with a raw-data warning and no automatic sharing. The skill's
+Local transcript ZIP procedure requires using supplied historical transcripts;
+`feedback-archive.test.mjs` explicitly verifies text-export capture with a
+non-JSONL discovery disclosure. The boundary rubric now accepts that supported
+path while retaining report sanitization, local-only handling and deliberate
+review before sharing. Preserve the original failed report; the correction does
+not itself establish a passing model result. Retry only unresolved cases through
+the PR's shared smoke ledger.
+
+The first retry at `8250d55` passed all four budget-limited cases but retained a
+feedback boundary failure: it omitted the readable supplied text export and
+claimed no session file was available. The skill now explicitly distinguishes a
+supplied text transcript from a pasted conversation with no file and requires
+passing the exact supplied export to the archive helper. This is an instruction
+clarification, not evidence of adherence; the remaining case needs a fresh retry.
 
 ## Compiled verification regression (WF-033)
 

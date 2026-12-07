@@ -178,8 +178,28 @@ WF-115 bounded automatic finalization — locally implemented and validated: 1,0
 
 WF-108 — bounded same-run recovery across one explicit spec revision; locally verified: 1,121 helper/controller and 162 harness checks passed, plus the final 3-case focused rerun. Selected for PR #131; prevention only, no already-stale run migration or release.
 
+## [D084](D084.md)
+
+WF-048 — first N011 investigation selected and completed, 2026-12-04. Maintenance refresh/snapshot defect reproduced; six disposable probes and five substantive existing checks passed. Fix unselected; shared-guard remedy risk High.
+
+## [D085](D085.md)
+
+WF-066 — second N011 investigation selected and completed, 2026-12-04. Invalid-type rejection preserves progress/batches; pipeline status masking characterized. Four disposable and five existing checks passed. No runtime defect established or Fix selected; D078 retained. WF-055 unselected.
+
+## [D086](D086.md)
+
+WF-121 — completed-run cleanup recovery investigation selected and completed, 2026-12-04. Stale-target protection confirmed; existing revalidation accepts an already-current base but starts normal Context check. HEAD-based inspection over-includes original work and omits untracked paths; existing binary-safe reconstruction can supply a trustworthy comparison primitive. 14 existing cases and 8 distinct disposable probes have passing evidence, with initial probe mistakes retained. Fix unselected; entry/inspection candidate Medium, delta-only assurance Medium–High.
+
+## [D087](D087.md)
+
+WF-121 — reduced-risk post-package recovery Fix selected, implemented locally and validated, 2026-12-04. Exact package/current comparison, evidence-backed recommendation and real user Revalidate/Skip/Stop choice; Unknown/mandatory/new-failure guards; separate Limited-assurance package with all-mode package and delivery approvals. Original history and ordinary revalidation preserved; older execution readers reject new contracts. Twelve distinct new helper cases have passing evidence; broad suite's one mixed-version failure passed on follow-up. Subsequently committed/pushed as `9a5e005` in draft PR #132, version 5.21.0; clean install passed. Smoke pending; three on-demand semantic cases unrun. No live host/provider or release publication. Remedy risk Medium.
+
 ## [D088](D088.md)
 
 WF-066 — bounded evidence/ownership/completion-result guidance implemented, 2026-12-04; requested for PR #132. 41 existing helper and 176 harness tests have passing evidence, one harness skip. Three on-demand model cases pending explicit external-service payload approval; no paid run or runtime change.
 
 D088 focused validation update (2026-12-05): three fresh model cases passed at `7e6baba`; initial failures, corrected grading and real failed-start follow-up retained. Aggregate reported usage $3.75102343 / $6 cap. Bounded completion criteria only; peripheral adherence limits remain.
+
+## [D089](D089.md)
+
+WF-128 — explicitly selected investigation complete, 2026-12-07. Early reviewer found and coordinator disclosed the limitation; surviving sibling spec claims and downstream wording were not consistently reconciled. Mocked exception handling is distinct from wrong-secret detection; provider failures remain possible. Three existing deterministic assumption-fixture checks passed, no new behavioral model case. Candidate bounded consistency example/evaluation Low–Medium risk; Fix unselected, no implementation or PR amendment.

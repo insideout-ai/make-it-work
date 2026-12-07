@@ -36,12 +36,13 @@ export async function finalizeFeedback(statePath, outcome, { refresh = true, now
     // The caller has verified the outcome. Notes never serve as completion proof.
     const { checkpointAuditNote } = await import('./dashboard-checkpoint.mjs');
     const unavailable = outcome.status === 'unavailable';
+    const capture = outcome.kind === 'capture';
     const reason = outcome.reason?.replace(/[\x00-\x1f\x7f]+/g, ' ').trim();
     try {
       await checkpointAuditNote(statePath, { kind: 'result',
         id: `feedback-${outcome.status}:${outcome.stateHash}`,
-        text: unavailable ? `Session feedback unavailable${reason ? `: ${reason}` : ''}` : 'Session feedback saved',
-        reference: unavailable ? 'feedback-finalized.json' : 'workflow-feedback.md',
+        text: capture ? (unavailable ? 'Session capture unavailable' : 'Session evidence captured') : unavailable ? `Session feedback unavailable${reason ? `: ${reason}` : ''}` : 'Session feedback saved',
+        reference: capture ? (outcome.archive?.archivePath ? path.basename(outcome.archive.archivePath) : 'feedback-finalized.json') : unavailable ? 'feedback-finalized.json' : 'workflow-feedback.md',
       }, { refresh: false });
     } catch { /* Audit I/O failure cannot undo verified feedback or leave the spinner active. */ }
     if (refresh) {

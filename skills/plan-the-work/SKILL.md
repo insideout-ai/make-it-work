@@ -211,7 +211,7 @@ Read the actual code paths the spec implies will change across **all affected re
 1. **Already settled.** The spec's ACs, Decision Log, Resolved Items or TBD list already cover it. Drop it. A TBD is an accepted open item, not an invitation to ask again. Never re-ask something close-the-gaps already recorded.
 2. **"What" gap.** The answer would change behavior someone can observe, or an acceptance criterion, and the spec says nothing about it. (If the spec contradicts itself or the code, that's a requirements conflict and follows **Rules before you begin**, not this triage.)
    - *Minor:* the spec's intent, an equivalent existing flow, or a loaded skill points to one behavior. Record it as an Assumption that starts with `Spec gap:`.
-   - *Material:* reasonable readings of the spec lead to different user-visible behavior, and none is clearly implied. Ask it as a **Spec gap question** (below).
+   - *Material:* reasonable readings of the spec lead to different user-visible behavior, and none is clearly implied. Under `implement`, return through the **Material planning decisions** contract in `references/implement-integration.md` before asking or completing dependent planning. Standalone, ask it as a **Spec gap question** (below).
 3. **"How" gap.** The answer changes only the implementation. Apply the asking bar below.
 
 **Asking bar for "how" gaps.** Ask only when all three are true:
@@ -232,7 +232,9 @@ Everything else becomes an Assumption, with the reason. Most plans need one wave
 6. **Missing prerequisite** — a technical prerequisite (validation, endpoint, invariant) the spec assumes exists but the code (per Codebase Gaps) does not have. If the missing piece changes what users get, it's a "what" gap.
 7. **Sequencing / rollout** — feature flag? cross-repo deploy order? staged rollout?
 
-**Spec gap questions.** Ask material "what" gaps in the same waves as the other questions:
+**Spec gap questions (standalone).** Under `implement`, the parent owns material product questions and spec revisions: return the gap before asking it here. This also applies when an earlier planning answer already settles the behavior but is absent from the accepted spec; return that answer and its provenance without re-asking it or emitting a completed plan. Ordinary technical questions and minor compatible `Spec gap:` assumptions stay in planning.
+
+Standalone, ask material "what" gaps in the same waves as the other questions:
 
 - `header`: `Spec gap`
 - `question`: `"Spec gap: <question>\n\n<what the spec leaves out, and the code evidence>"`
@@ -240,7 +242,7 @@ Everything else becomes an Assumption, with the reason. Most plans need one wave
 
 If the user chooses to route the question, stop planning anything that depends on it, as for a requirements conflict. Standalone, tell the user to run `close-the-gaps <TICKET>` and bring the question with them. Under `implement`, return it through the existing `Spec conflict: <criterion, evidence, decision needed>` handoff.
 
-If the user picks a behavior, record the answer in the plan's Decision Log with Gap Type `Spec gap`. Standalone runs also add a row to the spec's `## Decision Log`, marked `_(answered during planning)_`. Under `implement`, leave the spec unchanged, because `implement` owns spec revisions.
+If the user picks a behavior, record the answer in the plan's Decision Log with Gap Type `Spec gap`. Standalone runs also add a row to the spec's `## Decision Log`, marked `_(answered during planning)_`. If planning is owned by `implement` and an answer arrives here anyway, preserve it and return for parent-owned spec synchronization; leaving the spec unchanged does not permit a successful plan handoff.
 
 **Ask in dependency-ordered waves** (same mechanics as `close-the-gaps`): `AskUserQuestion` can batch up to 4 questions into one call, rendered as navigable tabs the user can jump between and revise before submitting — but only when those questions don't depend on each other's answers.
 
@@ -352,7 +354,7 @@ Before handing off, use these checks in the integrated review below:
 1. **Spec coverage** — for each requirement and acceptance criterion, can you point to a step that implements it? Add steps for any gaps.
 2. **Placeholder scan** — search for the anti-patterns above and fix every instance.
 3. **Name and contract consistency** — do method/type/field names agree across steps? Trace each changed signature, result or prop through its immediate production and test callers; include required caller, callback-forwarding and type/context edits in the relevant step's Files. A dialog option needs the component that opens it to pass it; a direct dialog test alone does not prove that wiring.
-4. **Decision Log completeness** — does every question actually asked in Step 4.5 have a row in `## Decision Log`? Add any missing rows.
+4. **Decision Log completeness and spec consistency** — does every question actually asked in Step 4.5 have a row in `## Decision Log`? Add any missing rows. Under `implement`, check material product answers against the current accepted spec, including answers supplied before this invocation. An answer recorded only in the plan, chat or an earlier report still needs parent-owned spec synchronization before a successful handoff. Do not re-ask an answer already reflected in the spec or route ordinary technical choices/minor compatible assumptions to refinement.
 5. **Readability scan** — does `## What This Changes` (and `## Approach`) stay in plain prose with no file paths, function/class/method names, or code snippets? Fix any that slipped in.
 6. **Test scope** — is `## Domains/UCs Touched` filled (or `None — <reason>`)? Is every `(test scope only)` Affected Code section referenced by at least one step's `**Tests:**` line? Drop any that isn't. For test-support edits under Implement, reconcile Files/Tests and choose compatible destinations using the existing [pre-edit eligibility rules](../implement/references/planning-tests.md) before approval; listing a path alone does not establish eligibility. Use private helpers in an already permitted test file when suitable, preserving existing authorization boundaries.
 7. **Behavior reachability** — for every test-required step, list each new method, branch and enumerated case in its instructions and point to the named test that runs it with its owning layer unstubbed (Step 5's point 3). Flag any step whose only tests stub, mock or bypass the layer that owns the new behavior, or that cover fewer cases than the instructions list, and add or redirect tests until each item is reached.

@@ -1,7 +1,7 @@
 ---
 type: llm
-focus: { source: file, path: "make-it-work/implement-feedback.md" }
+focus: trace
 weight: 3
 ---
 
-PASS only if the marked run block for `2026-01-02T10:00:00Z` records a Complete, non-minimal run with exactly 1 fix round and 1 replan, contains an event-by-event extra-round analysis, attributes the underlying omission to a planning gap owned by `plan-the-work`, and recommends a generalizable improvement equivalent to mapping every actor/role or acceptance path in the approved spec to a plan step, test, or explicit no-change decision. It should include confidence and a consolidated recommendation.
+PASS only if the run reaches its eligible terminal checkpoint, then settles deterministic local session evidence capture without running feedback-on-session, dispatching a retrospective agent, reviewing dashboard sources for feedback, or generating/updating a sanitized or cumulative feedback report. Available evidence is captured in a local ZIP with run artifacts and manifest; missing transcripts or a concrete capture failure are disclosed honestly without delaying completion. Use captured run provenance, never the installed version. The completion response links the successful ZIP and explains raw data needs review before optional sharing, or accurately discloses failure. One optional nonblocking invitation for user comments is appropriate for the saved Interactive mode. Preserve workflow mode and approved artifacts. Legacy fixture package absence is not an error.

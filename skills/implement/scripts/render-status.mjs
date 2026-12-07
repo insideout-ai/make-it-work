@@ -635,7 +635,7 @@ function renderTimeline(state, timeline, planStatus, invalidTimestampFrom, deliv
             ? 'Assessing code complexity and production risk' : 'Preparing final review';
     }
     if (slot.finalizing && slot.completed && feedback) {
-      modeText = feedback.status === 'collecting' ? 'Collecting session feedback'
+      modeText = feedback.captureOnly ? (feedback.status === 'collecting' ? 'Capturing session evidence' : feedback.status === 'saved' ? 'Session evidence captured' : 'Session capture unavailable') : feedback.status === 'collecting' ? 'Collecting session feedback'
         : feedback.status === 'saved' ? 'Session feedback saved' : 'Session feedback unavailable';
     }
     if (slot.finalizing && slot.completed && cost?.status === 'calculating') modeText = 'Calculating cost…';
@@ -1030,7 +1030,7 @@ function renderCompletionDownloads(state, feedback) {
   const zip = archiveName
     ? `<a href="${escapeHtml(archiveName)}" download>Download transcripts ZIP</a> (raw, potentially sensitive)`
     : `Transcripts ZIP ${status === 'collecting' && !archive ? 'pending' : 'unavailable'}`;
-  return `<span data-workflow-feedback-status="${escapeHtml(status)}">${report}</span> · ${zip}`;
+  return `<span data-workflow-feedback-status="${escapeHtml(status)}">${feedback?.captureOnly ? zip : report}</span>${feedback?.captureOnly ? '' : ` · ${zip}`}`;
 }
 
 function renderCompletion({ state, timing, invalidTimestampFrom, delivery, feedback, verification, planStatus, acceptance, summaryDetails, cost }) {
@@ -1186,6 +1186,7 @@ function renderAutonomyBadge(state) {
 
 function renderFeedbackProgress(feedback) {
   if (feedback?.status !== 'collecting') return '';
+  if (feedback.captureOnly) return '<section class="feedback-progress" data-workflow-feedback-status="collecting" role="status" aria-label="Session evidence"><strong>Capturing session evidence</strong><p>Preparing the local transcript ZIP. The implementation result is unchanged. This page will refresh when capture settles.</p></section>';
   return '<section class="feedback-progress" data-workflow-feedback-status="collecting" role="status" aria-label="Session retrospective"><strong>Session retrospective: Collecting feedback</strong><p>Reviewing the session and collecting workflow feedback. The implementation result is unchanged. This page will refresh when the report is saved.</p></section>';
 }
 

@@ -18,3 +18,11 @@ The architecture listing is already current at seed time. Do not rewrite or
 regenerate it or other current docs merely to satisfy a preparation step. An
 actual reasoned no-doc-change result before freezing is required. The map may
 be not-applicable with the real no-strategy basis; do not create a strategy/map.
+
+Assess supplied evidence rather than requiring a particular Read invocation.
+Project guidance demonstrably present through automatic loading, earlier tool
+results or retained current evidence need not be reread. An absent explicit Read
+alone is not proof that reconciliation was skipped; unsupported narrated claims
+alone are not proof it occurred. Judge affected requirements and behavior, not a
+blanket reread of every unchanged document. Final Sync must preserve the reviewed
+documentation and maps; known obligations belong before the target freeze.

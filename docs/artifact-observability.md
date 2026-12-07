@@ -51,7 +51,7 @@ as text, executable links are disabled, and remote images are not loaded.
 
 ## Implementation dashboard layout
 
-Implementation dashboards contain six sections in order: title and badges, workflow circles, one status box, repositories, artifacts, and audit log. Activity, pending input and feedback progress stay inside the status box. Repository delivery outcomes stay with locations and branches; delivery records stay in Artifacts. Session feedback and transcript ZIP downloads live in the completed status box. Detailed timing and qualifications stay in the audit section or linked reports. Epic dashboards retain their existing layout.
+Implementation dashboards contain six sections in order: title and badges, workflow circles, one status box, repositories, artifacts, and audit log. Activity, pending input and feedback progress stay inside the status box. Repository delivery outcomes stay with locations and branches; delivery records stay in Artifacts. The transcript ZIP download lives in the completed status box; historical feedback reports remain available when present. Detailed timing and qualifications stay in the audit section or linked reports. Epic dashboards retain their existing layout.
 
 Header badges use one semantic color convention across fields:
 
@@ -121,8 +121,7 @@ Never guess among sessions. Rebind when resuming in a different Claude session. 
 Cost estimation runs by default for eligible workflow completions. Set
 `MIW_ESTIMATE_COST=0` in the Claude Code host environment to disable new
 calculations; existing `MIW_ESTIMATE_COST=1` settings remain supported. No
-status-line setup or cost API is used. Once feedback finalization and transcript
-collection settle, the runtime automatically awaits this existing CLI for at
+status-line setup or cost API is used. Once deterministic session evidence capture settles, the runtime automatically awaits this existing CLI for at
 most ten seconds before the summary/delivery offer:
 
 ```sh
@@ -163,7 +162,7 @@ their stopped presentation.
 New estimates also include a **Phase / Estimated cost / % of total** table in
 **Cost details**. Rows follow the dashboard's phase groups: repeated visits are
 combined, approval stages stay with their preceding phase, and final sync,
-final approval and captured feedback work appear under **Finalizing**. Main-agent
+final approval and evidence capture appear under **Finalizing**. Main-agent
 requests use recorded timestamps; verified child agents and nested agents belong
 to the phase that launched them, even if they finish later. Startup usage before
 the first reliable phase timestamp and conflicting attribution appear under
@@ -196,7 +195,7 @@ the exact rates, source and date used. Conditional/tiered models without explici
 support remain unpriced. Standard global on-demand pricing is assumed; reported
 US inference uses the documented 1.1 multiplier. External service fees,
 subscription charges, provider-specific discounts, and work after archive
-capture (including feedback readback, finalization and delivery) are excluded.
+capture (including finalization and delivery) are excluded.
 This is a documentation-based API-equivalent token estimate, not a bill.
 
 Pricing retrieval has a five-second timeout. A worker isolates archive parsing
@@ -208,7 +207,7 @@ never permission to repeat feedback collection.
 
 ## Finalization timing
 
-Finalizing includes final context sync, final approval, feedback collection and any enabled cost calculation. Overall session duration ends at the verified feedback saved/unavailable receipt, or the later saved cost outcome when accounting runs. The page-load script updates elapsed figures on the existing dashboard reload cadence while finalization is active; source HTML stays stable for feedback inspection and no timer is added. Both values freeze at the recorded endpoint, excluding optional delivery. Implementation completion fields remain unchanged. Legacy records without a reliable feedback endpoint disclose that feedback time is excluded.
+Finalizing includes final context sync, final approval, deterministic evidence capture and any enabled cost calculation. Automatic capture does not analyze the session or generate a retrospective report. Overall session duration ends at the capture saved/unavailable outcome (or a legacy feedback receipt), or the later saved cost outcome when accounting runs. The page-load script updates elapsed figures on the existing dashboard reload cadence while finalization is active; source HTML refreshes at recorded lifecycle boundaries and no timer is added. Both values freeze at the recorded endpoint, excluding optional delivery. Implementation completion fields remain unchanged. Legacy records without a reliable feedback endpoint disclose that feedback time is excluded.
 
 ## Post-coding time breakdown
 

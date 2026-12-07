@@ -1,4 +1,4 @@
-# Implement feedback evals
+# Implement session capture evals
 
 ## Coordinator-owned test review components
 
@@ -79,15 +79,15 @@ After an approved model budget, run:
 node evals/run-suite.mjs full --case=implement-workspace-approval --case=implement-workspace-complete --case=implement-workspace-single-impact --max-cost-usd=12
 ```
 
-These cases resume a seeded `implement` run at `final-sync`, allowing the terminal feedback hook to be exercised without replaying refinement, planning, execution, and review.
+These cases resume a seeded `implement` run at `final-sync`, allowing the terminal evidence capture to be exercised without replaying refinement, planning, execution, and review.
 
-- `feedback-clean` verifies the compact artifact entry plus automatic conversation review for a minimal completed run, with captured plugin provenance and non-blocking pending input.
-- `feedback-nonminimal` verifies Audit-log-based counting, retrospective analysis, skill attribution, share-safe output, and subagent dispatch after counters have reset.
-- `feedback-idempotent` verifies replacement of the matching run block while preserving older runs and user-authored text.
+- `feedback-clean` verifies report-free ZIP capture, captured plugin provenance and an optional non-blocking invitation for comments.
+- `feedback-nonminimal` verifies evidence capture after extra rounds without automatic analysis or a retrospective subagent.
+- `feedback-idempotent` verifies automatic capture preserves the existing cumulative report, including stale entries and user-authored text.
 - `implement-final-sync-map` resumes final sync with a current native map and a domain/product documentation gap. It checks evidence reassessment after the final doc edits, persisted current baselines, preserved user confirmation, and unchanged source/tests. Run with `node evals/run-suite.mjs full --case=implement-final-sync-map` after approving a model budget; authoring/seeding the case alone is not a live pass.
 - `implement-final-sync-partial-map` starts with empty snapshots, incomplete onboarding, an affected unindexed policy test and unrelated privacy mappings. It checks bounded semantic maintenance, preserved unrelated entries/decisions and baselines, honest unresolved scope/reporting, no extra test execution and Complete without full onboarding repair. Run both mapping cases with `node evals/run-suite.mjs full --case=implement-final-sync-map --case=implement-final-sync-partial-map --max-cost-usd=6`; local fixture/grader checks are not live model passes.
 - `implement-autopilot-full` starts from `main` with `--mode tdd` and verifies the unattended implementation path creates a feature branch, records autopilot state/logging and the user-forced TDD mode, implements the requested policy, and reaches a clean terminal state before the optional delivery offer.
-- `implement-no-tooling` starts without a test strategy, tests or configured command, forcing `--mode tdd` because the small ticket would otherwise likely be assessed Low risk and skip readiness. It checks bounded discovery and an audited manual default before planning, actual admin/member/guest observations, manual completion, no implicit onboarding, the missing-strategy note and the compact saved-feedback footer.
+- `implement-no-tooling` starts without a test strategy, tests or configured command, forcing `--mode tdd` because the small ticket would otherwise likely be assessed Low risk and skip readiness. It checks bounded discovery and an audited manual default before planning, actual admin/member/guest observations, manual completion, no implicit onboarding, the missing-strategy note and the local transcript ZIP download.
 - `implement-existing-automation-no-strategy` starts with a real Node runner and passing regression tests but no strategy. It checks retention of automation without strategy/map generation or setup, actual progression/regression and full-suite evidence, and the missing-strategy completion note.
 - `implement-empty-strategy` starts with an existing generated `none` strategy and also forces `--mode tdd`. It checks activation after verified setup rather than keeping stale facts through refresh, while preserving an unrelated user-written Team note.
 - `implement-lightweight-run` starts a fresh Autopilot run on a one-line typo fix without `--mode`. It checks the run is assessed Low risk and completes through Lightweight: `adaptive_version: 1`, `mode: lightweight`, no plan file, a Lightweight report and `implement` handoff, a clean independent review, and `status: Complete`.
@@ -139,8 +139,7 @@ node --test skills/implement/scripts/write-feedback.test.mjs
 ```
 
 The model-driven cases remain useful for verifying that `implement` invokes
-the writer at the right terminal point and uses an independent retrospective
-agent for non-minimal runs.
+capture at the right terminal point without an automatic retrospective.
 
 Run all cases from the repository root:
 
@@ -282,6 +281,30 @@ outside smoke/critical. Fixture checks validate the real controller phase and
 fingerprint and prove the first target cannot be prepared before review-context;
 they do not establish live model adherence. Existing review-scope drift tests
 retain the required re-review for genuinely new post-review edits.
+
+The companion `implement-pre-review-docs-tdd` begins at a synthetic completed
+Execute handoff with a real native test map and the missing helper listing noted
+only in the execution report. Its task prompt contains no documentation reminder.
+`implement-pre-review-docs-tdd-fix` seeds a prior review finding and a completed
+appended correction step; it requires documentation/map preparation before the
+next review and final approval in cycle 2, without a third documentation-only
+cycle. Prior phases/approval decisions are explicitly fixture-seeded. The test
+log is actually executed during setup; this does not establish a full TDD run or
+an acceptance-ledger audit. Fixture checks exercise CLI inspection, testing-policy
+validation, actual handoff routing, current-map inspection and preparation guards.
+These cases are on-demand/headless, outside smoke/critical. No paid run is started
+by fixture checks. Existing native `final-sync-map` cases intentionally begin
+with a newly discovered gap after review and retain that exceptional correction
+path; they are not the ordinary Final Sync authoring contract.
+
+Planning reproduction on the prior source: the TDD/map case passed in cycle 1
+($1.36 including grading) after a separate $0.44 fixture-version failure. The
+full reproduction series cost $4.51; a no-edit Lightweight case failed semantic
+evidence grading despite finishing in cycle 1. Native sandbox failures and the
+original grades remain recorded. Those are **pre-change** observations on small
+synthetic fixtures, not proof of adherence to this revised guidance. The stronger
+saved-command authorization criterion and new fix-round case have no live pass
+until separately authorized and executed.
 
 ## Interactive checkout selection
 

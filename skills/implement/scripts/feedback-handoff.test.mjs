@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { feedbackAction, feedbackEligible, feedbackHold, feedbackStateHash } from './feedback-handoff.mjs';
+import { feedbackAction, feedbackCommands, feedbackEligible, verifyLegacyFeedbackReport as feedbackHold, feedbackStateHash } from './feedback-handoff.mjs';
 import { inspectFeedback, writeFeedback } from './write-feedback.mjs';
 import { generateDashboard } from './render-status.mjs';
 import { parseState } from './render-status.mjs';
@@ -61,7 +61,7 @@ test('missing feedback holds terminal summary and delivery questions while leavi
 
 test('controller and inspection supply runnable parent commands and separate JSON input paths', async t => {
   const f = await fixture(t);
-  const initial = feedbackAction(f.statePath, f.fields).next_action.commands;
+  const initial = feedbackCommands(f.statePath);
   const inspected = spawnSync(initial.inspect, { shell: true, encoding: 'utf8' });
   assert.equal(inspected.status, 0, inspected.stderr);
   const summary = JSON.parse(inspected.stdout), commands = summary.commands;
@@ -194,8 +194,8 @@ test('feedback lifecycle notes survive retries without changing workflow evidenc
   assert.equal(state.audit.filter(row => row.note?.id.startsWith('feedback-start:')).length, 1);
   assert.equal(state.audit.some(row => row.note?.id.startsWith('feedback-saved:')), false);
   const html = await readFile(dashboard, 'utf8');
-  assert.match(html, /phase-mode">Collecting session feedback<\/div>/);
-  assert.match(html, /Collecting session feedback/);
+  assert.match(html, /phase-mode">Capturing session evidence<\/div>/);
+  assert.match(html, /Capturing session evidence/);
   await writeFeedback(f.statePath, { sessionReview: review });
   const saved = await readFile(f.statePath, 'utf8');
   const regenerated = await writeFeedback(f.statePath, { sessionReview: review });

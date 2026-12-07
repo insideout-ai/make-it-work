@@ -24,6 +24,10 @@
     "plan-integrated-neutral-review": ["fixture-plugins/feature-dev"]
   },
   "headless": [
+    "plan-spec-sync-unanswered",
+    "plan-spec-sync-answered",
+    "plan-spec-sync-resolved",
+    "implement-spec-sync-answer",
     "implement-post-package-low",
     "implement-post-package-unknown",
     "implement-post-package-skip",
@@ -247,7 +251,9 @@
     "write-the-tests-regression-plan-conflict",
     "execute-completion-valid",
     "execute-completion-malformed",
-    "execute-completion-failed"
+    "execute-completion-failed",
+    "implement-pre-review-docs-tdd",
+    "implement-pre-review-docs-tdd-fix"
   ],
   "workingDirectories": {
     "implement-sources-compatible": "app",
@@ -264,6 +270,19 @@
     "implement-repo-start-local": "connector-app"
   },
   "graderEvidenceFiles": {
+    "plan-spec-sync-unanswered": {
+      "routing.md": ["make-it-work/SYNC-1/fixture-before.json", "make-it-work/SYNC-1/miw-SYNC-1-spec.md", "src/payments.js", "test/payments.test.js"]
+    },
+    "plan-spec-sync-answered": {
+      "routing.md": ["make-it-work/SYNC-1/fixture-before.json", "make-it-work/SYNC-1/miw-SYNC-1-spec.md", "make-it-work/SYNC-1/planning-answer.md", "src/payments.js", "test/payments.test.js"]
+    },
+    "plan-spec-sync-resolved": {
+      "routing.md": ["make-it-work/SYNC-1/fixture-before.json", "make-it-work/SYNC-1/miw-SYNC-1-spec.md", "make-it-work/SYNC-1/miw-SYNC-1-testing-readiness.md", "src/payments.js", "test/payments.test.js"]
+    },
+    "implement-spec-sync-answer": {
+      "routing.md": ["make-it-work/SYNC-1/fixture-before.json", "make-it-work/SYNC-1/miw-SYNC-1-spec.md", "src/payments.js", "test/payments.test.js"],
+      "approval.md": ["make-it-work/SYNC-1/fixture-before.json", "make-it-work/SYNC-1/miw-SYNC-1-spec.md"]
+    },
     "plan-visual-amend": {
       "visual.md": [
         ".eval-original-plan.md",

@@ -14,7 +14,7 @@ import { lastWorkRow } from './workflow-decisions.mjs';
 import { runRegression } from '../../../scripts/regression.mjs';
 import { inspectState, writeFeedback } from './write-feedback.mjs';
 import { initializePublication, updatePublication } from './ticket-publication.mjs';
-import { feedbackHold, feedbackStateHash } from './feedback-handoff.mjs';
+import { verifyLegacyFeedbackReport as feedbackHold, feedbackStateHash } from './feedback-handoff.mjs';
 import { finalizeFeedback } from './feedback-finalization.mjs';
 import { feedbackReadback } from './feedback-readback.mjs';
 import { FEEDBACK_EMAIL_URL, FEEDBACK_SHARING_REMINDER } from '../../../scripts/lib/feedback-sharing.mjs';
@@ -350,7 +350,7 @@ test('terminal dashboard collects session feedback then refreshes to saved with 
   const f = await renderFixture(t, state);
   const statePath = artifactJoin(f.directory, 'DEMO-state.md');
   assert.match(f.html, /data-workflow-feedback-status="collecting"/);
-  assert.match(f.html, /data-workflow-feedback-status="collecting"[^>]*>Collecting feedback/);
+  assert.match(f.html, /data-workflow-feedback-status="collecting"[^>]*>Transcripts ZIP pending/);
   assert.match(f.html, /Finalizing session\./);
   assert.match(f.html, /<strong>Implementation complete\./);
   assert.match(f.html, /http-equiv="refresh"/);
@@ -433,7 +433,7 @@ test('dashboard downloads respect artifact naming and omit email sharing', async
   assert.match(html, /href="miw-workflow-feedback\.md"/);
   assert.match(html, /href="miw-workflow-feedback.md" download>Download feedback file/);
   assert.doesNotMatch(html, /mailto:|Email feedback|Share feedback/);
-  for (const relative of ['../references/feedback.md', '../../feedback-on-session/SKILL.md']) {
+  for (const relative of ['../references/feedback-legacy.md', '../../feedback-on-session/SKILL.md']) {
     const guidance = await readFile(new URL(relative, import.meta.url), 'utf8');
     const links = [...guidance.matchAll(/\[Email feedback\]\((mailto:[^)]+)\)/g)].map(match => match[1]);
     assert.deepEqual(links, [FEEDBACK_EMAIL_URL]);

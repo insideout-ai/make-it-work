@@ -19,7 +19,7 @@ import { finalizeCost } from './finalization-cost.mjs';
 import { readFeedbackReceipts, recordFeedbackReceipt } from './feedback-receipts.mjs';
 import { collectFeedbackAttempts, renderCollectionNotes } from './feedback-collection.mjs';
 import { reportOpening } from '../../../scripts/lib/report-opening.mjs';
-import { feedbackCommands, feedbackEligible, feedbackStateHash, feedbackTerminalRow, feedbackFailureCodes, findFeedbackFailure, feedbackRuntimeEvidence, feedbackHold } from './feedback-handoff.mjs';
+import { feedbackCommands, feedbackEligible, feedbackStateHash, feedbackTerminalRow, feedbackFailureCodes, findFeedbackFailure, feedbackRuntimeEvidence, verifyLegacyFeedbackReport } from './feedback-handoff.mjs';
 
 const HEADER = `# Implement workflow feedback
 
@@ -605,7 +605,7 @@ export async function finalizeSavedFeedback(statePath, { transcriptPath, limitSt
     try { return [JSON.parse(line)]; }
     catch { fail(`Invalid transcript JSON at line ${index + 1}; wait for the transcript to flush and retry.`); }
   });
-  const held = await feedbackHold({ hook_event_name: 'Stop', transcript_path: transcriptPath }, statePath, fields, events);
+  const held = await verifyLegacyFeedbackReport({ hook_event_name: 'Stop', transcript_path: transcriptPath }, statePath, fields, events);
   if (held?.decision === 'block') fail(held.reason);
   const progress = await readFeedbackProgress(statePath, parseState(await readFile(statePath, 'utf8'), statePath));
   if (!progress || progress.status === 'collecting') fail('Feedback finalization is incomplete: verify both current saved reports and their runtime evidence; keep the workflow terminal.');

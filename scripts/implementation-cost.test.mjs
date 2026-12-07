@@ -129,6 +129,42 @@ test('filters outside-run commands, follows verified nested children, ignores un
   assert.ok(Math.abs(result.usd - 0.015) < 1e-10);
 });
 
+const compactMarker = '<command-name>/compact</command-name>\n<command-message>compact</command-message>\n<command-args></command-args>';
+for (const [name, main, children, expectedRequests] of [
+  ['plain command', [user(1, '/implement DEMO'), assistant('before', 6), user(10, '/compact'), assistant('after', 21)], [], 2],
+  ['native marker', [user(1, '/implement DEMO'), assistant('before', 6), user(10, compactMarker), assistant('after', 21)], [], 2],
+  ['repeated commands with arguments', [user(1, '/implement DEMO'), assistant('before', 6), user(10, compactMarker),
+    user(15, '/compact retain the plan'), assistant('after', 21)], [], 2],
+  ['child launched afterward', [user(1, '/implement DEMO'), user(10, compactMarker), ...launch('parent', 21, 'child')],
+    [['child', [assistant('child-work', 25)]]], 2],
+  ['nested children launched afterward', [user(1, '/implement DEMO'), user(10, compactMarker), ...launch('parent', 21, 'child')],
+    [['child', launch('child-parent', 25, 'nested')], ['nested', [assistant('nested-work', 30)]]], 3],
+  ['startup invocation retained', [user(1, '/implement DEMO'), assistant('startup', 2), user(3, compactMarker), assistant('run', 6)], [], 2],
+  ['unrelated command remains inactive', [user(1, '/implement DEMO'), assistant('before', 6), user(9, '/other-command'),
+    user(10, compactMarker), assistant('unrelated', 21)], [], 1],
+  ['other ticket remains inactive', [user(1, '/implement DEMO'), assistant('before', 6), user(9, '/implement OTHER'),
+    user(10, compactMarker), assistant('other-ticket', 21)], [], 1],
+  ['matching invocation resumes attribution', [user(1, '/implement DEMO'), assistant('before', 6), user(9, '/other-command'),
+    user(10, compactMarker), assistant('unrelated', 21), user(30, '/implement DEMO'), assistant('resume', 31)], [], 2],
+  ['snapshot cutoff retained', [user(1, '/implement DEMO'), user(10, compactMarker), assistant('inside', 21), assistant('outside', 51)], [], 1],
+  ['duplicate usage counted once', [user(1, '/implement DEMO'), assistant('same', 6), user(10, compactMarker), assistant('same', 21)], [], 1],
+  ['unrelated startup boundary retained', [user(0, '/implement DEMO'), assistant('startup', 1), user(2, '/other-command'),
+    user(3, compactMarker), assistant('run', 6)], [], 1],
+]) {
+  test(`compaction attribution: ${name}`, () => {
+    const result = estimateArchive(archive(main, children), { runId: at(5), ticket: 'DEMO', pricing: BUNDLED_PRICING, phaseIntervals });
+    assert.equal(result.pricedRequests, expectedRequests);
+    assert.ok(Math.abs(result.usd - expectedRequests * 0.0045) < 1e-10);
+    assert.equal(result.models['claude-sonnet-4-6'].tokens.input, expectedRequests * 1000);
+    assert.equal(result.models['claude-sonnet-4-6'].tokens.output, expectedRequests * 100);
+    assert.equal(result.phaseBreakdown.rows.reduce((sum, row) => sum + row.requests, 0), expectedRequests);
+    assert.ok(readPhaseBreakdown(result));
+    if (children.length) {
+      assert.deepEqual(result.phaseBreakdown.rows.map(row => [row.phase, row.requests]), [['execute', expectedRequests]]);
+    }
+  });
+}
+
 test('incomplete data, unsupported pricing and missing children are explicit gaps, never zero-cost success', () => {
   const a = archive([assistant('unknown', 10, {}, { model: 'unknown' }), assistant('bad', 11, { output_tokens: -1 }),
     assistant('fast', 12, { speed: 'fast' }), assistant('missing', 13, {}, { usage: undefined }),

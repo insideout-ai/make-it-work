@@ -16,9 +16,10 @@ Dispatch one fresh subagent (Agent tool, `general-purpose`). Its prompt must:
 
 - give the absolute spec path and tell it, in effect, "implement this spec" — the way a developer handing it to Claude Code would: its own approach, following each affected repo's `CLAUDE.md` and rules, running whatever checks it chooses, or none;
 - forbid committing, pushing, opening a PR, asking the user anything, and editing `make-it-work/` other than its report, optional command-capture input files and helper-owned capture outputs when the parent supplies the context in [compilation evidence](../compilation-evidence.md). Never hand-author capture records or edit workflow state. A missing or contradictory requirement stops it with the reason in its report;
-- have it write `make-it-work/<TICKET>/<TICKET>-lightweight.md` with `## Summary`, `## Changed paths` (grouped per repo root), `## Checks` (each check it ran and its actual result, or `none`), `## Discoveries` (facts about the existing system for final sync), `## Risk signal` (`none`, or why the change is riskier than Low — e.g. it touched a shared contract, security, or data, or the spec implied more than it seemed), and `## Blocked` only when it could not finish;
+- have it write `make-it-work/<TICKET>/<TICKET>-lightweight.md` with `## Summary`, `## Changed paths` (grouped per repo root), `## Checks` (each check it ran and its actual result, or `none`), `## Discoveries` (facts about the existing system and remaining documentation obligations for review preparation), `## Risk signal` (`none`, or why the change is riskier than Low — e.g. it touched a shared contract, security, or data, or the spec implied more than it seemed), and `## Blocked` only when it could not finish;
 - ask it to return the report path.
 
+Include [documentation maintenance before review](documentation-maintenance.md) in initial and fix dispatches: the worker completes affected documentation within its assigned ownership before returning.
 Keep documentation assignments scoped to affected existing guidance, rather than
 only files containing an old label or symbol. If the implementation agent owns
 only some documentation, have it return remaining relevant obligations in its

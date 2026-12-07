@@ -1,6 +1,6 @@
 ---
 name: implement
-description: "Orchestrates the make-it-work pipeline for one ticket — context check → close-the-gaps → risk assessment → Lightweight implementation (low risk) or plan-the-work → write-the-tests (fresh worker) → execute (TDD) → review-the-code → final context sync — with saved, resumable workflow state, Step-by-step, Interactive, and unattended --autopilot modes, Lightweight → TDD escalation, capped fix/replan loops, and local end-of-run workflow feedback. Never commits implementation changes, pushes, opens a PR, or uploads feedback. Use when taking a ticket from request to a reviewed, context-synced implementation in one run."
+description: "Orchestrates the make-it-work pipeline for one ticket — context check → close-the-gaps → risk assessment → Lightweight implementation (low risk) or plan-the-work → write-the-tests (fresh worker) → execute (TDD) → review-the-code → final context sync — with saved, resumable workflow state, Step-by-step, Interactive, and unattended --autopilot modes, Lightweight → TDD escalation, capped fix/replan loops, and local end-of-run transcript ZIP capture. Never commits implementation changes, pushes, opens a PR, or uploads feedback. Use when taking a ticket from request to a reviewed, context-synced implementation in one run."
 disable-model-invocation: true
 hooks:
   PostToolUse:
@@ -32,7 +32,7 @@ Display modes as **Step-by-step / Interactive / Autopilot**. Their saved IDs rem
 For generated files under `make-it-work/`, follow the [artifact naming, Git protection, usage and timing contract](../../docs/artifact-observability.md). Use helper-returned paths; new runs use `miw-` filenames and existing runs retain their saved convention. Before manually writing a new Markdown/JSON artifact, resolve its actual output with `node "<base>/../../scripts/artifact-output.mjs" resolve --root <project-root> --directory <artifact-directory-relative-to-project> --name <logical-filename>` and write/link the returned `file`/`relative`. Literal filenames below identify logical roles; do not bypass this resolver by writing those examples directly.
 
 Take one ticket through context check, refinement, risk assessment, the selected
-Lightweight/TDD implementation route, independent review, final context sync and
+Lightweight/TDD implementation route, documentation preparation, independent review, final context confirmation and
 completion. Act as the parent orchestrator; use the existing stage skills for
 their own reasoning. No mode waives refinement, review, final sync, evidence,
 approval or completion gates. Implementation changes remain local and uncommitted.
@@ -107,9 +107,10 @@ procedures; this relocation does not change inline/delegated execution placement
 | Execute, completion-gate triage | [Execution](references/orchestration/execution.md) |
 | Independent review and review preparation | [Review](references/orchestration/review.md) |
 | Fix planning, escalation, loop-limit handling | [Fixes](references/orchestration/fixes.md), then the relevant planning/execution guide |
-| Final context sync, review-preparation documentation maintenance | [Final sync](references/orchestration/final-sync.md) |
+| Pre-review documentation/map authoring and ownership | [Documentation maintenance](references/orchestration/documentation-maintenance.md) |
+| Final context confirmation, exceptional late corrections | [Final sync](references/orchestration/final-sync.md) |
 | Final package and exact approval | [Final package](references/orchestration/final-package.md) |
-| Terminal feedback, including eligible stops | [Feedback](references/orchestration/feedback.md) |
+| Terminal evidence capture, including eligible stops | [Feedback](references/orchestration/feedback.md) |
 | Terminal summary and optional delivery offer/continuation | [Completion](references/orchestration/completion.md) |
 | Requested repackaging/delivery after completed-run edits | [Post-package recovery](references/post-package.md) |
 
@@ -130,13 +131,15 @@ interrupted work.
 
 ## Finalization
 
-A clean review precedes final sync and packaging. Recheck coverage after final
-documentation changes; changed delivery scope follows the existing review route.
+Complete routine documentation/map maintenance before freezing each independent
+review target. A clean review precedes confirmation-only Final Sync and packaging.
+Genuinely new late corrections follow the existing scope-refresh/re-review route;
+Final Sync does not initiate a second routine authoring pass.
 Step-by-step package approval and separate delivery authorization remain mandatory.
-Run the eligible feedback procedure at its terminal checkpoint, preserve the
-bounded collection/repair rules, and read the complete current saved feedback
-report in the parent before presentation. Do not move feedback earlier, reopen
-completed work merely for feedback, or infer approval from an agent or silence.
+Run deterministic session evidence capture at eligible terminal checkpoints.
+Reuse settled outcomes, disclose technical failures, and preserve completion and
+delivery eligibility. Do not run an automatic retrospective or require a
+feedback report. Invite optional user comments once except under Autopilot.
 
 Read the completion guide before the terminal response. Preserve its required
 links, assurance/verification qualifications, local-artifact notes and optional
