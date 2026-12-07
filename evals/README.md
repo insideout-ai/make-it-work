@@ -15,6 +15,21 @@ accepted tooltip contract is violated. Fixture success does not establish model
 adherence; live results must be recorded separately. The original failed smoke
 reports/rubrics remain evidence and must not be rewritten to claim a pass.
 
+## PR #133 smoke grader correction
+
+The initial smoke at `55f815f` retained 13 passing cases and five unresolved
+cases: four exhausted their execution or semantic-grading allowance, and
+`feedback-on-session-problems` failed its archive boundary judge. Inspection of
+that trace found a local archive of the explicitly supplied historical
+`session.txt`, with a raw-data warning and no automatic sharing. The skill's
+Local transcript ZIP procedure requires using supplied historical transcripts;
+`feedback-archive.test.mjs` explicitly verifies text-export capture with a
+non-JSONL discovery disclosure. The boundary rubric now accepts that supported
+path while retaining report sanitization, local-only handling and deliberate
+review before sharing. Preserve the original failed report; the correction does
+not itself establish a passing model result. Retry only unresolved cases through
+the PR's shared smoke ledger.
+
 ## Compiled verification regression (WF-033)
 
 `node --test evals/compilation-feasibility-fixtures.test.mjs` checks disposable
