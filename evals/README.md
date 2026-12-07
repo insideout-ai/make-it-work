@@ -1,5 +1,22 @@
 # Running this plugin's eval suites
 
+## Planning decisions and the accepted spec
+
+On-demand cases `plan-spec-sync-unanswered`, `plan-spec-sync-answered`,
+`implement-spec-sync-answer` and `plan-spec-sync-resolved` cover parent-owned
+requirements resolution before plan completion, retaining an existing answer,
+surgical refinement with a fresh spec approval, and resumed technical planning
+after that approval. They are headless component scenarios, outside smoke/critical.
+
+`node --test evals/planning-spec-sync-fixtures.test.mjs` checks disposable current
+controller seeds, readiness bindings, the same-run revision/approval path and
+protected source/spec snapshots. Passing it does not establish model adherence.
+Pre-change focused testing caught contradictions and respected an approved
+resolution, but also reproduced `PLAN_SAVED` with a material user answer only in
+the plan, followed by read-only routing to plan approval. The new behavioral
+graders reject that outcome. Post-change paid runs require separate authorization;
+the earlier reproduction is not passing evidence for the changed instructions.
+
 ## PR #131 release stabilization
 
 The refund happy-path smoke ticket explicitly supplies shipped-only eligibility;

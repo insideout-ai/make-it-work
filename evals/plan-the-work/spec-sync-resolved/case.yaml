@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: plan-spec-sync-resolved
+tags: [plan-the-work, requirements, spec-sync]
+context:
+  scaffold_script: fixture.sh

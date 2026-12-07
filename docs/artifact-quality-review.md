@@ -162,6 +162,15 @@ Progression/Regression purposes and Required/Excluded/Unresolved Regression Impa
 reasoning. Domain membership discovers candidates; it does not itself require
 coverage. Respect existing scope, configured layers and manual verification policy.
 
+For Implement-owned planning, also trace material product answers back into the
+current accepted spec. A behavior recorded only in the plan, chat or an earlier
+answer/report is a blocker for parent-owned spec synchronization, even when the
+answer is explicit and the spec is silent rather than contradictory. Return the
+existing answer and provenance; do not ask it again or bless a completed plan on
+the promise that Implement may update the spec later. Already recorded spec
+decisions, ordinary technical choices and minor compatible assumptions need no
+new refinement. Use this existing review, not another pass or report.
+
 Check regression selection in both directions: inadequate protection and
 unjustified expansion. Reuse adequate existing assertions/selectors first. Each
 new or extended regression test needs a concrete existing behavior exposed by
