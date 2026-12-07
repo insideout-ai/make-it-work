@@ -30,6 +30,13 @@ review before sharing. Preserve the original failed report; the correction does
 not itself establish a passing model result. Retry only unresolved cases through
 the PR's shared smoke ledger.
 
+The first retry at `8250d55` passed all four budget-limited cases but retained a
+feedback boundary failure: it omitted the readable supplied text export and
+claimed no session file was available. The skill now explicitly distinguishes a
+supplied text transcript from a pasted conversation with no file and requires
+passing the exact supplied export to the archive helper. This is an instruction
+clarification, not evidence of adherence; the remaining case needs a fresh retry.
+
 ## Compiled verification regression (WF-033)
 
 `node --test evals/compilation-feasibility-fixtures.test.mjs` checks disposable

@@ -146,11 +146,16 @@ the report save and full readback, call the supplied helper directly:
 node "<base>/../../scripts/feedback-archive.mjs" create --root "<project-root>" --report "<absolute-saved-report>" --transcript "<actual-source-session-jsonl>"
 ```
 
-Use the supplied historical transcript when reviewing a historical session.
-Otherwise use the current runtime's actual transcript path when available; never
-guess a session from modification times or scan global history. For pasted or
-visible-only conversations without a transcript file, omit `--transcript`: the
-ZIP still contains the report and explicitly records unavailable transcripts.
+Use the supplied historical transcript when reviewing a historical session,
+including a readable `.txt` or `.md` export: pass that exact source file as
+`--transcript`. A text export is a transcript file even though it is not runtime
+JSONL; the helper captures it and discloses unavailable sub-agent discovery.
+Do not omit a supplied readable export or describe it as absent merely because
+it is plain text. Otherwise use the current runtime's actual transcript path
+when available; never guess a session from modification times or scan global
+history. For pasted or visible-only conversations without a transcript file,
+omit `--transcript`: the ZIP still contains the report and explicitly records
+unavailable transcripts.
 The helper discovers only the selected Claude session's `subagents` directory;
 unsupported layouts and missing, deleted or unreadable files remain disclosed
 limitations. Copying bytes does not count as reviewing those transcripts.
