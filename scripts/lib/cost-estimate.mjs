@@ -6,6 +6,12 @@ const text = event => typeof content(event) === 'string' ? content(event) : '';
 const blocks = event => Array.isArray(content(event)) ? content(event) : [];
 const command = event => event.type === 'user' && !event.isSynthetic && !event.isMeta
   ? text(event).match(/^(?:<command-name>)?\/(?:make-it-work:)?(implement|[\w:-]+)(?:<\/command-name>|\s|$)/m)?.[1] : null;
+// Compaction continues the current attribution state; it neither starts nor
+// leaves a run. Use the same boundary rule for startup and ongoing scanning.
+const attributionCommand = event => {
+  const name = command(event);
+  return name === 'compact' ? null : name;
+};
 
 export function estimateArchive({ files, manifest }, { runId, pricing, ticket = null, phaseIntervals = [] }) {
   const gaps = new Set([
@@ -34,7 +40,7 @@ export function estimateArchive({ files, manifest }, { runId, pricing, ticket = 
   const start = Date.parse(runId), end = Date.parse(manifest.capturedAt);
   if (!Number.isFinite(start) || end < start) throw new Error('Archive predates this run');
   let from = start;
-  const priorCommand = main.findLast(e => Date.parse(e.timestamp) <= start && command(e));
+  const priorCommand = main.findLast(e => Date.parse(e.timestamp) <= start && attributionCommand(e));
   const invocation = priorCommand && belongsToRun(priorCommand) ? priorCommand : null;
   if (invocation && Number.isFinite(Date.parse(invocation.timestamp))) from = Date.parse(invocation.timestamp);
   else gaps.add('Invocation startup boundary unavailable; usage before the saved workflow start is excluded.');
@@ -64,7 +70,7 @@ export function estimateArchive({ files, manifest }, { runId, pricing, ticket = 
     for (const event of events) {
       const at = Date.parse(event.timestamp);
       if (!Number.isFinite(at) || at < lower || at > end) continue;
-      if (parent && command(event)) active = belongsToRun(event);
+      if (parent && attributionCommand(event)) active = belongsToRun(event);
       if (!active || event.isMeta || event.isSynthetic) continue;
       if (parent && (event.isSidechain || event.parent_tool_use_id || event.parentToolUseId)) continue;
       const source = parent ? `p:${phaseAt(at)}` : `a:${owner}`;
