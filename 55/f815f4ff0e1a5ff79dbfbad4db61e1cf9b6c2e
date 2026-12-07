@@ -1,0 +1,87 @@
+skills/implement/references/final-sync-mapping.md
+  s_06b07789ddee76::t_72be2bd8edca50 1,3-11
+evals/implement/pre-review-docs-tdd/prompt.md
+  s_06b07789ddee76::t_72be2bd8edca50 1-16
+skills/implement/SKILL.md
+  s_06b07789ddee76::t_72be2bd8edca50 35,110-111,134-137
+evals/implement/pre-review-docs-tdd-fix/graders/state.md
+  s_06b07789ddee76::t_72be2bd8edca50 1-7
+evals/implement/README.md
+  s_06b07789ddee76::t_72be2bd8edca50 285-308
+evals/implement/final-sync-partial-map/prompt.md
+  s_06b07789ddee76::t_72be2bd8edca50 11-15
+skills/implement/references/orchestration/review.md
+  s_06b07789ddee76::t_72be2bd8edca50 16,24
+docs/workflow-findings/findings/WF-049.md
+  s_06b07789ddee76::t_0df4aacd0f16f6 44
+  s_06b07789ddee76::t_b7d9b69426d9b0 42
+  s_06b07789ddee76::t_dedada830ff2eb 31-41,43
+evals/implement/pre-review-docs-tdd/fixture.sh
+  s_06b07789ddee76::t_72be2bd8edca50 1-5
+evals/implement/pre-review-docs-tdd-fix/graders/cycle.md
+  s_06b07789ddee76::t_72be2bd8edca50 1-7
+evals/implement/pre-review-docs-tdd-fix/graders/order.md
+  s_06b07789ddee76::t_72be2bd8edca50 1-25
+skills/implement/references/orchestration/documentation-maintenance.md
+  s_06b07789ddee76::t_72be2bd8edca50 1-77
+skills/implement/references/context-discovery.md
+  s_06b07789ddee76::t_72be2bd8edca50 23
+skills/implement/references/orchestration/lightweight.md
+  s_06b07789ddee76::t_72be2bd8edca50 19,22
+skills/implement/references/orchestration/rules.md
+  s_06b07789ddee76::t_72be2bd8edca50 15
+skills/implement/references/orchestration/execution.md
+  s_06b07789ddee76::t_72be2bd8edca50 7-13
+evals/implement/pre-review-docs-tdd/seed.mjs
+  s_06b07789ddee76::t_72be2bd8edca50 1-62
+evals/suites.json
+  s_06b07789ddee76::t_72be2bd8edca50 250-252
+evals/implement/final-sync-map/prompt.md
+  s_06b07789ddee76::t_72be2bd8edca50 11-15
+evals/implement/pre-review-docs-tdd/graders/cycle.md
+  s_06b07789ddee76::t_72be2bd8edca50 1-7
+evals/implement/pre-review-docs-tdd-fix/prompt.md
+  s_06b07789ddee76::t_72be2bd8edca50 1-16
+evals/pre-review-docs-fixture.test.mjs
+  s_06b07789ddee76::t_72be2bd8edca50 4,11-13,40-78
+  s_06b07789ddee76::t_0493569331554c 79
+evals/implement/pre-review-docs/graders/order.md
+  s_06b07789ddee76::t_72be2bd8edca50 24-31
+evals/implement/pre-review-docs-tdd-fix/case.yaml
+  s_06b07789ddee76::t_72be2bd8edca50 1-5
+skills/implement/references/orchestration/final-sync.md
+  s_06b07789ddee76::t_72be2bd8edca50 1,3,7-63
+docs/workflow-findings.md
+  s_06b07789ddee76::t_b7d9b69426d9b0 7
+  s_06b07789ddee76::t_5dcc0f83eeb0ef 8,70,107
+evals/implement/pre-review-docs-tdd-fix/fixture.sh
+  s_06b07789ddee76::t_72be2bd8edca50 1-5
+skills/implement/references/workspace.md
+  s_06b07789ddee76::t_72be2bd8edca50 156
+evals/implement/pre-review-docs-tdd/graders/state.md
+  s_06b07789ddee76::t_72be2bd8edca50 1-7
+evals/implement/pre-review-docs-current/graders/order.md
+  s_06b07789ddee76::t_72be2bd8edca50 21-28
+evals/implement/pre-review-docs-tdd/case.yaml
+  s_06b07789ddee76::t_72be2bd8edca50 1-5
+evals/implement/pre-review-docs-tdd/graders/order.md
+  s_06b07789ddee76::t_72be2bd8edca50 1-25
+docs/workflow-findings/findings/WF-012.md
+  s_06b07789ddee76::t_459fba1ca3a048 11-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "55f815f4ff0e1a5ff79dbfbad4db61e1cf9b6c2e",
+  "prompts": {},
+  "sessions": {
+    "s_06b07789ddee76": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24f7e-5b42-70b2-9378-71d79036a66e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
