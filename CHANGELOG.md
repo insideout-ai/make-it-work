@@ -35,6 +35,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Preserve final spec-review coverage and require actual reviewer discovery before test self-review; reject slice stages that reverse their own recommended sequence.
 - Automatically attempt cost estimation after feedback and transcript collection, with a ten-second limit and nonblocking failure warnings; reuse saved results and retain existing locks and delivery cutoffs.
 - Reject unfinished refresh commands in saved test strategies before pointer registration; retain report links and resolved commands.
+
+## [5.21.1] — 2026-12-07
+
+### Changed
+
+- Replace automatic Implement retrospectives with nonblocking local session-evidence capture, retaining transcripts, run artifacts and missing-source disclosures. Explicit feedback analysis remains available on request.
+- Consolidate maintainer findings, investigations and review history while preserving distinct source records and prior decisions.
+
+### Fixed
+
+- Synchronize material planning decisions into the accepted spec before plan acceptance, preserving user answers and explicit revised-spec approval.
+- Complete routine documentation and test-map updates before independent review, including after fixes; retain current-snapshot review safeguards for genuinely new late corrections.
+- Capture supplied historical text transcripts without treating readable exports as unavailable.
+- Preserve implementation-cost attribution across conversation compaction, including subsequent verified subagent work, while retaining unrelated-task exclusions and historical saved estimates.
 - Keep maintainer follow-up questions readable after pasting into chat tools: plain numbered labels and blank lines between parts instead of list numbering.
 
 ## [5.21.0] — 2026-12-04
