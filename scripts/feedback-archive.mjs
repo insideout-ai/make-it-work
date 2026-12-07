@@ -55,12 +55,22 @@ function agentReferences(data, parentId, references, limitations) {
   if (malformed) limitations.push(`${parentId}: unparseable or incomplete JSONL records retained; relationship discovery may be incomplete.`);
 }
 
-export async function createFeedbackArchive({ root, reportPath, transcriptPath, maxBytes = 256 * 1024 * 1024 }) {
-  const requestedReport = path.resolve(root, reportPath);
+export async function createFeedbackArchive({ root, reportPath, runDirectory, run, transcriptPath, maxBytes = 256 * 1024 * 1024 }) {
+  if (Boolean(reportPath) === Boolean(runDirectory)) throw new Error('Supply exactly one reportPath or runDirectory.');
+  const requested = path.resolve(root, reportPath ?? runDirectory);
   root = await realpath(root);
-  reportPath = await within(root, path.join(await realpath(path.dirname(requestedReport)), path.basename(requestedReport)));
-  const directory = path.dirname(reportPath);
-  const stem = path.basename(reportPath, '.md').replace(/^miw-/, '');
+  let directory;
+  if (reportPath) {
+    reportPath = await within(root, path.join(await realpath(path.dirname(requested)), path.basename(requested)));
+    directory = path.dirname(reportPath);
+  } else {
+    if (!(await lstat(requested)).isDirectory()) throw new Error('Run directory must be a regular directory.');
+    directory = await realpath(requested);
+    if (path.dirname(directory) !== path.join(root, 'make-it-work')) throw new Error('Run directory must be scoped to make-it-work.');
+    const names = await readdir(directory);
+    if (!names.includes('miw-run.json') && !names.includes(`${path.basename(directory)}-state.md`) && !names.includes('state.json')) throw new Error('Run directory is not identified.');
+  }
+  const stem = reportPath ? path.basename(reportPath, '.md').replace(/^miw-/, '') : 'workflow-feedback';
   const timestamp = new Date().toISOString().replace(/[-:.]/g, '');
   const suffix = randomUUID().replaceAll('-', '').slice(0, 12);
   const baseName = stem === 'workflow-feedback' ? 'miw-session-debug' : `miw-${stem}-session-debug`;
@@ -83,7 +93,7 @@ export async function createFeedbackArchive({ root, reportPath, transcriptPath, 
       return false;
     }
   }
-  await capture(reportPath, 'miw-workflow-feedback.md', 'report');
+  if (reportPath) await capture(reportPath, 'miw-workflow-feedback.md', 'report');
   if (!transcriptPath) {
     entries.push({ name: 'miw-main-transcript.jsonl', role: 'main', status: 'unavailable', reason: 'TRANSCRIPT_PATH_NOT_SUPPLIED' });
     limitations.push('No runtime transcript path supplied; main and sub-agent transcripts could not be discovered.');
@@ -161,7 +171,7 @@ export async function createFeedbackArchive({ root, reportPath, transcriptPath, 
     'Agent relationships are inferred only from paired Agent/Task results. Empty parentIds means unknown.',
     'Discovery covers the selected Claude session subagents directory only; deleted, external or unsupported-runtime transcripts may be unavailable.');
   const manifest = { version: 1, capturedAt: new Date().toISOString(), snapshotByteLimit: maxBytes, sensitive: true, sanitized: false,
-    artifacts, entries, limitations, sharing: 'Local raw transcript and run artifact archive. Review before deliberately sharing; never attach or upload automatically.' };
+    ...(run ? { run } : {}), artifacts, entries, limitations, sharing: 'Local raw transcript and run artifact archive. Review before deliberately sharing; never attach or upload automatically.' };
   files.push({ name: 'miw-manifest.json', data: JSON.stringify(manifest, null, 2) + '\n' });
   const temporary = path.join(directory, `miw-session-debug-${randomUUID()}.tmp`);
   let handle;
@@ -183,7 +193,7 @@ export async function createFeedbackArchive({ root, reportPath, transcriptPath, 
 export async function prepareFeedbackArchive(options) {
   try { return await createFeedbackArchive(options); }
   catch (error) { return { status: 'unavailable', reason: error.code ?? 'ARCHIVE_FAILED',
-    warning: 'Feedback report saved; session transcript ZIP could not be prepared. Any older ZIP is stale.' }; }
+    warning: `${options.reportPath ? 'Feedback report saved; session' : 'Session'} transcript ZIP could not be prepared. Any older ZIP is stale.` }; }
 }
 
 cli(import.meta.url, argv => {

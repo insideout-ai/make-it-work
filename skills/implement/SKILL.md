@@ -1,6 +1,6 @@
 ---
 name: implement
-description: "Orchestrates the make-it-work pipeline for one ticket — context check → close-the-gaps → risk assessment → Lightweight implementation (low risk) or plan-the-work → write-the-tests (fresh worker) → execute (TDD) → review-the-code → final context sync — with saved, resumable workflow state, Step-by-step, Interactive, and unattended --autopilot modes, Lightweight → TDD escalation, capped fix/replan loops, and local end-of-run workflow feedback. Never commits implementation changes, pushes, opens a PR, or uploads feedback. Use when taking a ticket from request to a reviewed, context-synced implementation in one run."
+description: "Orchestrates the make-it-work pipeline for one ticket — context check → close-the-gaps → risk assessment → Lightweight implementation (low risk) or plan-the-work → write-the-tests (fresh worker) → execute (TDD) → review-the-code → final context sync — with saved, resumable workflow state, Step-by-step, Interactive, and unattended --autopilot modes, Lightweight → TDD escalation, capped fix/replan loops, and local end-of-run transcript ZIP capture. Never commits implementation changes, pushes, opens a PR, or uploads feedback. Use when taking a ticket from request to a reviewed, context-synced implementation in one run."
 disable-model-invocation: true
 hooks:
   PostToolUse:
@@ -109,7 +109,7 @@ procedures; this relocation does not change inline/delegated execution placement
 | Fix planning, escalation, loop-limit handling | [Fixes](references/orchestration/fixes.md), then the relevant planning/execution guide |
 | Final context sync, review-preparation documentation maintenance | [Final sync](references/orchestration/final-sync.md) |
 | Final package and exact approval | [Final package](references/orchestration/final-package.md) |
-| Terminal feedback, including eligible stops | [Feedback](references/orchestration/feedback.md) |
+| Terminal evidence capture, including eligible stops | [Feedback](references/orchestration/feedback.md) |
 | Terminal summary and optional delivery offer/continuation | [Completion](references/orchestration/completion.md) |
 | Requested repackaging/delivery after completed-run edits | [Post-package recovery](references/post-package.md) |
 
@@ -133,10 +133,10 @@ interrupted work.
 A clean review precedes final sync and packaging. Recheck coverage after final
 documentation changes; changed delivery scope follows the existing review route.
 Step-by-step package approval and separate delivery authorization remain mandatory.
-Run the eligible feedback procedure at its terminal checkpoint, preserve the
-bounded collection/repair rules, and read the complete current saved feedback
-report in the parent before presentation. Do not move feedback earlier, reopen
-completed work merely for feedback, or infer approval from an agent or silence.
+Run deterministic session evidence capture at eligible terminal checkpoints.
+Reuse settled outcomes, disclose technical failures, and preserve completion and
+delivery eligibility. Do not run an automatic retrospective or require a
+feedback report. Invite optional user comments once except under Autopilot.
 
 Read the completion guide before the terminal response. Preserve its required
 links, assurance/verification qualifications, local-artifact notes and optional

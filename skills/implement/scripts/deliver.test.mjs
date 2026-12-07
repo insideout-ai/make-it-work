@@ -444,11 +444,10 @@ test('a PR failure resumes after the recorded commit and push', async (t) => {
   assert.match(await readFile(artifactJoin(artifacts, 'DEMO-status.html'), 'utf8'), /phase-mode">Delivered/);
 });
 
-test('a saved report alone cannot open delivery for evidence-enabled runs', async t => {
+test('legacy report evidence markers do not block delivery under capture-only finalization', async t => {
   const { root, state, artifacts } = await fixture(t);
   await writeFile(state, (await readFile(state, 'utf8')).replace('status: Complete', 'status: Complete\nfeedback_evidence_version: 1'));
-  assert.throws(() => cli(deliveryCli, 'offer', root, state), /saved-report readback/);
-  await assert.rejects(readFile(artifactJoin(artifacts, 'DEMO-delivery-progress.json')), { code: 'ENOENT' });
+  assert.equal(cli(deliveryCli, 'offer', root, state).status, 'offered');
 });
 
 test('offering and declining update delivery alone and never authorize a commit', async (t) => {
@@ -456,8 +455,8 @@ test('offering and declining update delivery alone and never authorize a commit'
   const original = await readFile(state, 'utf8');
   const sessionPath = artifactJoin(artifacts, 'workflow-feedback.md'), session = await readFile(sessionPath);
   await rm(sessionPath);
-  assert.throws(() => cli(deliveryCli, 'offer', root, state), /Finish session feedback/);
-  await assert.rejects(readFile(artifactJoin(artifacts, 'DEMO-delivery-progress.json')), { code: 'ENOENT' });
+  // A missing retrospective report must not block delivery.
+  assert.equal(cli(deliveryCli, 'offer', root, state).status, 'offered');
   await writeFile(sessionPath, session);
   const dashboard = artifactJoin(artifacts, 'DEMO-status.html');
   const offered = cli(deliveryCli, 'offer', root, state);

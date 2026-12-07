@@ -312,182 +312,7 @@ test('delegate reports deduplicate by native task and revision without changing 
   assert.equal(await readFile(run.result.state, 'utf8'), state);
 });
 
-test('Complete cannot skip feedback by proceeding directly to delivery or the terminal summary', async (t) => {
-  const run = await freshRun(t, 'autopilot');
-  let state = await readFile(run.result.state, 'utf8');
-  state = state.replace('status: In Progress', 'status: Complete').replace('phase: context-check', 'phase: complete');
-  state = state.trimEnd() + `\n| 2 | ${new Date().toISOString()} | context-check | complete | Fixture terminal checkpoint |\n`;
-  await writeFile(run.result.state, state);
-  assert.equal((await run.check()).decision, 'block');
-  const delivery = await startupHook({ hook_event_name: 'PreToolUse', tool_name: 'AskUserQuestion', transcript_path: run.transcript });
-  assert.equal(delivery.hookSpecificOutput.permissionDecision, 'deny');
-  run.events.push({ type: 'user', message: { role: 'user', content: 'Please give me the transcript path.' } });
-  await run.saveEvents();
-  assert.equal((await run.check()).decision, 'block');
-  assert.equal((await startupHook({ hook_event_name: 'PreToolUse', tool_name: 'AskUserQuestion', transcript_path: run.transcript })).hookSpecificOutput.permissionDecision, 'deny');
-  await writeFeedback(run.result.state, { sessionReview: {
-    status: 'pending', context: ['Current visible conversation reviewed'], findings: [], userInput: [], limitations: ['Client version unknown'],
-    evidence_review: await sourceReview(run),
-  } });
-  assert.match((await run.check()).reason, /current body has not been read back/);
-  await assert.rejects(readFile(artifactJoin(path.dirname(run.result.state), 'implementation-cost.json')), { code: 'ENOENT' });
-  await readSavedFeedback(run, 'partial-readback', '# Implement workflow feedback');
-  assert.equal((await run.check()).decision, 'block');
-  await readSavedFeedback(run);
-  await startupHook({ hook_event_name: 'PostToolUse', tool_name: 'Read', transcript_path: run.transcript });
-  assert.equal(JSON.parse(await readFile(artifactJoin(path.dirname(run.result.state), 'implementation-cost.json'), 'utf8')).status, 'unavailable', 'normal finalization automatically records cost');
-  const dashboardMtime = (await stat(run.result.dashboard)).mtimeMs;
-  assert.deepEqual(await run.check(), {});
-  assert.equal((await stat(run.result.dashboard)).mtimeMs, dashboardMtime);
-  const file = artifactJoin(path.dirname(run.result.state), 'workflow-feedback.md');
-  await writeFile(file, (await readFile(file, 'utf8')).replace('Client version unknown', 'Client version not captured'));
-  assert.match((await run.check()).reason, /current body has not been read back/);
-  await readSavedFeedback(run, 'revised-readback');
-  assert.deepEqual(await run.check(), {});
-  assert.equal(withoutFeedbackNotes(await readFile(run.result.state, 'utf8')), state);
-});
-
-async function oneFixTerminal(t) {
-  const run = await freshRun(t, 'autopilot');
-  const time = new Date().toISOString();
-  let state = (await readFile(run.result.state, 'utf8')).replace('status: In Progress', 'status: Complete').replace('phase: context-check', 'phase: complete').replace('fix_cycle: 0', 'fix_cycle: 1').replace('review_cycle: 0', 'review_cycle: 2');
-  state = state.trimEnd() + [
-    `\n| 2 | ${time} | context-check | review | Initial review |`,
-    `\n| 3 | ${time} | review | lightweight | Required behavior was missed |`,
-    `\n| 4 | ${time} | lightweight | review | Fix completed |`,
-    `\n| 5 | ${time} | review | final-sync | Review clean |`,
-    `\n| 6 | ${time} | final-sync | complete | Completion checkpoint |\n`,
-  ].join('');
-  await writeFile(run.result.state, state);
-  await generateDashboard(run.result.state);
-  const add = (name, id, input, content, isError = false) => {
-    const timestamp = new Date(Date.now() + 1000).toISOString();
-    run.events.push({ ...assistant({ type: 'tool_use', id, name, input }), timestamp },
-      { type: 'user', timestamp, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content, is_error: isError }] } });
-  };
-  const summary = await inspectFeedback(run.result.state);
-  assert.equal(summary.fixRounds, 1); assert.equal(summary.reviewCycles, 2); assert.equal(summary.analysisRequired, true);
-  add('Bash', 'feedback-inspect', { command: `node "${path.resolve('skills/implement/scripts/write-feedback.mjs')}" inspect --state "${run.result.state}"` }, JSON.stringify(summary));
-  const prompt = `Review the terminal workflow using ${path.resolve('skills/implement/references/feedback.md')} and return the structured retrospective.`;
-  return { ...run, state, summary, add, prompt };
-}
-
-test('one fix then Complete requires retrospective dispatch and saved combined feedback before delivery', async (t) => {
-  const run = await oneFixTerminal(t);
-  const delivery = () => startupHook({ hook_event_name: 'PreToolUse', tool_name: 'AskUserQuestion', transcript_path: run.transcript });
-  await run.saveEvents();
-  assert.equal((await delivery()).hookSpecificOutput.permissionDecision, 'deny');
-  const offerInput = { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: `node "${path.resolve('skills/implement/scripts/deliver.mjs')}" offer --root "${run.root}" --state "${run.result.state}"` }, transcript_path: run.transcript };
-  assert.equal((await startupHook(offerInput)).hookSpecificOutput.permissionDecision, 'deny');
-  const analysis = { version: 2, events: run.summary.events.map(event => ({ ...event, trigger: 'Required behavior was missed', rootCause: 'execution deviation', explanation: 'The implementation omitted required behavior', earliestStage: 'implement', preventability: 'likely', owner: 'implement', improvement: 'Check the required behavior against actual results', confidence: 'high',
-    basis: { requirement: 'Source row 1 required the behavior', knownEvidence: 'Source row 2 showed the affected path', observedAction: 'Source row 3 omitted the required behavior', attribution: 'The implementation departed from the stated behavior' } })), recommendations: ['Check the required behavior against actual results'], clarifications: [], openQuestions: [] };
-  const sessionReview = { version: 2, status: 'pending', context: ['Visible conversation reviewed'], findings: [], userInput: [], limitations: ['Input not requested under Autopilot'] };
-  sessionReview.evidence_review = await sourceReview(run);
-  assert.equal((await checkFeedback(run.result.state, { analysis, sessionReview })).valid, true);
-  assert.equal((await run.check()).decision, 'block'); // Validation is not saving.
-  const inspectedDashboard = await readFile(run.result.dashboard, 'utf8');
-  await writeFeedback(run.result.state, { analysis, sessionReview });
-  assert.equal(await readFile(run.result.dashboard, 'utf8'), inspectedDashboard, 'ZIP audit note must not invalidate the inspected dashboard before readback');
-  assert.equal((await delivery()).hookSpecificOutput.permissionDecision, 'deny'); // An inline diagnosis is not the required delegate.
-  run.add('Agent', 'fork-feedback', { prompt: run.prompt, subagent_type: 'fork' }, 'The fork wrote its own analysis.');
-  run.events.push({ type: 'user', origin: { kind: 'task-notification', producer: 'session-task' }, promptSource: 'system', turnOrigin: 'task_notification',
-    message: { role: 'user', content: '<task-notification>\n<task-id>fork-feedback</task-id>\n<status>completed</status>\n</task-notification>' } });
-  await run.saveEvents();
-  assert.equal((await delivery()).hookSpecificOutput.permissionDecision, 'deny');
-  assert.equal((await run.check()).decision, 'block');
-  run.add('Agent', 'retrospective', { prompt: run.prompt }, 'Structured analysis returned');
-  const written = await writeFeedback(run.result.state, { analysis, sessionReview });
-  const writeCommand = `node "${path.resolve('skills/implement/scripts/write-feedback.mjs')}" write --state "${run.result.state}"`;
-  run.add('Bash', 'feedback-written', { command: writeCommand }, JSON.stringify(written));
-  await run.saveEvents();
-  await startupHook({ hook_event_name: 'PostToolUse', tool_name: 'Bash', transcript_path: run.transcript });
-  assert.equal((await delivery()).hookSpecificOutput.permissionDecision, 'deny');
-  await readSavedFeedback(run);
-  await startupHook({ hook_event_name: 'PostToolUse', tool_name: 'Read', transcript_path: run.transcript });
-  const directory = path.dirname(run.result.state), receiptPath = artifactJoin(directory, 'feedback-finalized.json');
-  const receipt = await readFile(receiptPath, 'utf8');
-  assert.equal(JSON.parse(receipt).writerId, 'feedback-written');
-  assert.ok((await readFile(run.result.dashboard, 'utf8')).includes(`href="${path.basename(written.archive.archivePath)}" download>Download ZIP</a>`));
-  assert.deepEqual(await startupHook(offerInput), {});
-  assert.deepEqual(await delivery(), {});
-  assert.deepEqual(await run.check(), {});
-  const report = await readFile(artifactJoin(path.dirname(run.result.state), 'workflow-feedback.md'), 'utf8');
-  assert.match(report, /Fix rounds: 1/); assert.match(report, /### Session review/);
-  assert.ok(report.includes(`Plugin version: ${run.summary.pluginVersion}`));
-  // Later delivery choices and presentation changes must reuse the sealed
-  // result, even if the old source/journal can no longer be re-inspected.
-  await writeFile(artifactJoin(directory, 'hook-events.jsonl'), 'No longer readable as an event journal\n');
-  assert.deepEqual(await startupHook({ hook_event_name: 'PostToolUse', tool_name: 'Write', transcript_path: run.transcript }), {});
-  const question = 'Prepare delivery for this completed run?';
-  for (const answer of ['Not now', 'Prepare delivery']) {
-    const timestamp = new Date(Date.now() + 3000).toISOString(), id = `delivery-${answer}`;
-    run.events.push({ ...assistant({ type: 'tool_use', id, name: 'AskUserQuestion', input: { questions: [{ header: 'Delivery', question }] } }), timestamp },
-      { type: 'user', timestamp, toolUseResult: { answers: { [question]: answer } }, message: { content: [{ type: 'tool_result', tool_use_id: id, content: answer }] } });
-    await run.saveEvents();
-    assert.deepEqual(await run.check(), {});
-    assert.equal(await readFile(receiptPath, 'utf8'), receipt);
-    assert.equal(await readFile(artifactJoin(directory, 'workflow-feedback.md'), 'utf8'), report);
-  }
-  assert.equal(withoutFeedbackNotes(await readFile(run.result.state, 'utf8')), run.state);
-});
-
-test('an already-answered delivery question reuses earlier saved feedback instead of late retrospective repair', async t => {
-  const run = await freshRun(t, 'autopilot');
-  const state = (await readFile(run.result.state, 'utf8')).replace('status: In Progress', 'status: Complete').replace('phase: context-check', 'phase: complete').trimEnd() + `\n| 2 | ${new Date().toISOString()} | context-check | complete | Terminal checkpoint |\n`;
-  await writeFile(run.result.state, state);
-  const sessionReview = { version: 2, status: 'pending', context: ['Earlier collection reviewed the session'], findings: [], userInput: [], limitations: ['Browser unverified'], evidence_review: await sourceReview(run) };
-  await writeFeedback(run.result.state, { sessionReview });
-  // The earlier collection has no verifiable parent source call, as in the
-  // mixed-version live session. A question alone must not bypass the guard.
-  run.events.splice(3);
-  await run.saveEvents();
-  assert.equal((await run.check()).decision, 'block');
-  const question = 'Prepare delivery for this completed run?', timestamp = new Date(Date.now() + 3000).toISOString();
-  await writeFile(artifactJoin(path.dirname(run.result.state), 'DEMO-delivery-progress.json'), JSON.stringify({ version: 1, ticket: 'DEMO', status: 'offered', repos: {}, offered_at: timestamp }));
-  run.events.push({ ...assistant({ type: 'tool_use', id: 'delivery-existing', name: 'AskUserQuestion', input: { questions: [{ header: 'Delivery', question }] } }), timestamp });
-  await run.saveEvents();
-  assert.equal((await run.check()).decision, 'block');
-  const base = [...run.events], report = await readFile(artifactJoin(path.dirname(run.result.state), 'workflow-feedback.md'), 'utf8');
-  for (const answer of ['Not now', 'Prepare delivery']) {
-    run.events.splice(0, run.events.length, ...base, { type: 'user', timestamp, toolUseResult: { answers: { [question]: answer } }, message: { content: [{ type: 'tool_result', tool_use_id: 'delivery-existing', content: answer }] } });
-    await run.saveEvents();
-    assert.deepEqual(await run.check(), {});
-    assert.equal(await readFile(artifactJoin(path.dirname(run.result.state), 'workflow-feedback.md'), 'utf8'), report);
-  }
-});
-
-test('a failed terminal retrospective dispatch permits receipt-only fallback, including an unverified report and receipt-save failure', async (t) => {
-  const run = await oneFixTerminal(t);
-  run.add('Agent', 'invalid-retrospective', { prompt: run.prompt }, 'Invalid subagent argument', true);
-  await run.saveEvents();
-  await assert.rejects(unavailableFeedback(run.result.state, { transcriptPath: run.transcript, failureId: 'invalid-retrospective', reason: 'The dispatch input was rejected' }), /No qualifying technical failure/);
-  run.add('Agent', 'failed-retrospective', { prompt: run.prompt }, 'Agent service unavailable', true);
-  const reportPath = artifactJoin(path.dirname(run.result.state), 'workflow-feedback.md');
-  await writeFile(reportPath, `# Incomplete earlier report\n<!-- run:${run.summary.runId} -->\n### Session review\n<!-- feedback-state:${run.summary.stateHash} -->\n<!-- /run:${run.summary.runId} -->\n`);
-  await run.saveEvents();
-  const options = { transcriptPath: run.transcript, failureId: 'failed-retrospective', reason: 'The retrospective service failed to start' };
-  const outcome = await unavailableFeedback(run.result.state, options);
-  assert.equal(outcome.receiptSaved, true); assert.equal(outcome.reportSaved, false);
-  assert.equal(outcome.reportStatus, 'unverified');
-  run.add('Bash', 'unavailable-1', { command: `node "${path.resolve('skills/implement/scripts/write-feedback.mjs')}" unavailable --state "${run.result.state}"` }, JSON.stringify(outcome));
-  await run.saveEvents();
-  const released = await startupHook({ hook_event_name: 'PreToolUse', tool_name: 'AskUserQuestion', transcript_path: run.transcript });
-  assert.equal(released.hookSpecificOutput, undefined);
-  assert.match(released.systemMessage, /existing report remains unverified/);
-  assert.match(released.systemMessage, /Only a failure receipt was saved/);
-  await rm(outcome.receiptPath);
-  await mkdir(outcome.receiptPath); // Genuine local receipt-write failure.
-  const unsaved = await unavailableFeedback(run.result.state, options);
-  assert.equal(unsaved.receiptSaved, false); assert.equal(unsaved.receiptPath, null);
-  run.events.splice(-2);
-  run.add('Bash', 'unavailable-2', { command: `node "${path.resolve('skills/implement/scripts/write-feedback.mjs')}" unavailable --state "${run.result.state}"` }, JSON.stringify(unsaved));
-  await run.saveEvents();
-  assert.match((await run.check()).systemMessage, /receipt could not be saved either/);
-  assert.equal(withoutFeedbackNotes(await readFile(run.result.state, 'utf8')), run.state);
-  assert.match(await readFile(reportPath, 'utf8'), /Incomplete earlier report/);
-});
-
-test('a resumed terminal handoff is enforced without a fresh startup announcement', async (t) => {
+test('a resumed terminal handoff captures evidence without a fresh startup announcement', async (t) => {
   const run = await freshRun(t, 'autonomous');
   let state = await readFile(run.result.state, 'utf8');
   state = state.replace('status: In Progress', 'status: Complete').replace('phase: context-check', 'phase: complete');
@@ -499,9 +324,9 @@ test('a resumed terminal handoff is enforced without a fresh startup announcemen
     { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'terminal', content: JSON.stringify({ fields, ...feedbackAction(run.result.state, fields) }) }] } });
   await run.saveEvents();
   const held = await run.check();
-  assert.equal(held.decision, 'block');
-  assert.match(held.reason, /feedback-on-session/);
-  assert.doesNotMatch(held.reason, /dashboard link/);
+  assert.equal(held.decision, undefined);
+  assert.match(held.systemMessage, /Session evidence capture settled/);
+  assert.doesNotMatch(held.systemMessage, /dashboard link/);
 });
 
 test('all modes continue through active stages while tools remain available', async (t) => {
@@ -659,25 +484,17 @@ test('native task-completion envelopes close a terminal wait without clearing fe
   }
   run.events.push({ type: 'user', origin: { kind: 'task-notification' }, promptSource: 'system', message: { role: 'user', content: notification } });
   await run.saveEvents();
-  assert.equal((await run.check()).decision, 'block');
+  assert.match((await run.check()).systemMessage, /Session evidence capture settled/);
 });
 
-test('a live terminal retrospective may finish, but its handback still requires the report', async (t) => {
+test('a terminal run captures evidence without waiting for retrospective proof', async t => {
   const run = await activeAgentRun(t, 'review');
-  let state = await readFile(run.result.state, 'utf8');
-  state = state.replace('status: In Progress', 'status: Complete').replace('phase: review', 'phase: complete');
-  state = state.trimEnd() + `\n| 3 | ${new Date(run.epoch + 2).toISOString()} | review | complete | Fixture terminal checkpoint |\n`;
+  const state = (await readFile(run.result.state, 'utf8')).replace('status: In Progress', 'status: Complete').replace('phase: review', 'phase: complete').trimEnd() + `\n| 3 | ${new Date(run.epoch + 2).toISOString()} | review | complete | Terminal checkpoint |\n`;
   await writeFile(run.result.state, state);
   run.launch('earlier-review', run.epoch + 1);
   await run.saveEvents();
-  assert.equal((await run.check()).decision, 'block');
-  run.launch('retrospective', run.epoch + 3);
-  await run.saveEvents();
+  assert.match((await run.check()).systemMessage, /Session evidence capture settled/);
   assert.deepEqual(await run.check(), {});
-  run.events.push({ type: 'queue-operation', operation: 'enqueue',
-    content: '<task-notification><task-id>retrospective</task-id><status>completed</status></task-notification>' });
-  await run.saveEvents();
-  assert.equal((await run.check()).decision, 'block');
   assert.equal(withoutFeedbackNotes(await readFile(run.result.state, 'utf8')), state);
 });
 

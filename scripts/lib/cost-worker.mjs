@@ -17,7 +17,10 @@ try {
   const archive = readCostArchive(bytes);
   const report = archive.manifest.entries.find(e => e.role === 'report');
   const body = archive.files.get(report?.name)?.toString('utf8') ?? '';
-  if (!body.includes(`<!-- run:${workerData.runId} -->`) || !body.includes(`<!-- feedback-state:${workerData.stateHash} -->`)) throw new Error('Archive belongs to a different workflow boundary');
+  const bound = archive.manifest.run;
+  const matches = bound ? bound.runId === workerData.runId && bound.stateHash === workerData.stateHash
+    : body.includes(`<!-- run:${workerData.runId} -->`) && body.includes(`<!-- feedback-state:${workerData.stateHash} -->`);
+  if (!matches) throw new Error('Archive belongs to a different workflow boundary');
   parentPort.postMessage({ ...estimateArchive(archive, { runId: workerData.runId, ticket: workerData.ticket, phaseIntervals: workerData.phaseIntervals, pricing: workerData.pricing ?? await loadPricing() }),
     archiveSha256: createHash('sha256').update(bytes).digest('hex') });
 } catch {

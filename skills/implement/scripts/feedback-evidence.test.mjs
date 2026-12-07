@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { feedbackEvidence, validateEvidenceReview } from './feedback-evidence.mjs';
 import { inspectFeedback, checkFeedback, writeFeedback } from './write-feedback.mjs';
-import { feedbackHold } from './feedback-handoff.mjs';
+import { verifyLegacyFeedbackReport as feedbackHold } from './feedback-handoff.mjs';
 
 function withoutFeedbackNotes(markdown) {
   return markdown.replace(/^\| \d+ \| [^\n]*\[audit-note: (?:activity|result); id: (?:feedback-(?:start|saved|unavailable|archive-saved|archive-unavailable)|cost-(?:start|result|finalization-unavailable)):[a-f0-9]{64}\] \|\n/gm, '');

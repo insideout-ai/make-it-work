@@ -1,3 +1,4 @@
+import { feedbackArchiveName } from '../../../scripts/lib/feedback-archive-name.mjs';
 import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import { lstat } from 'node:fs/promises';
@@ -14,8 +15,9 @@ async function artifact(file) {
   } catch { return null; }
 }
 
-// Archive notes are informational only; standalone feedback has no workflow log.
-export async function recordFeedbackArchive(statePath, summary, archive) {
+// Standalone feedback has no workflow log. Capture-only notes are run-bound
+// and can recover a settled outcome after receipt persistence failure.
+export async function recordFeedbackArchive(statePath, summary, archive, { captureOnly = false } = {}) {
   try {
     const { checkpointAuditNote } = await import('./dashboard-checkpoint.mjs');
     const { parseState } = await import('./render-status.mjs');
@@ -24,13 +26,13 @@ export async function recordFeedbackArchive(statePath, summary, archive) {
     const previous = state.audit.findLast(row => row.number > (terminal?.number ?? 0) && row.note?.id.startsWith('feedback-archive-'));
     const saved = archive.status === 'saved';
     const reason = saved ? null : archive.reason ?? 'ARCHIVE_FAILED';
-    const text = saved ? 'Local transcript ZIP saved (raw, potentially sensitive)' : `Local transcript ZIP unavailable (${reason}); feedback report remains saved`;
-    const reference = saved ? path.basename(archive.archivePath) : 'workflow-feedback.md';
+    const text = saved ? 'Local transcript ZIP saved (raw, potentially sensitive)' : `Local transcript ZIP unavailable (${reason})${captureOnly ? '' : '; feedback report remains saved'}`;
+    const reference = saved ? path.basename(archive.archivePath) : captureOnly ? path.basename(statePath) : 'workflow-feedback.md';
     const id = createHash('sha256').update(JSON.stringify([summary.stateHash, archive.status, reason, previous?.note.id ?? null])).digest('hex');
     // Repeated outcomes reuse their note; a later recovery after a new failure
     // gets a fresh entry even if an older successful snapshot was recorded.
     const same = previous?.outcome === `Result: ${text}; evidence: ${reference}`;
-    await checkpointAuditNote(statePath, { kind: 'result', id: same ? previous.note.id : `feedback-archive-${archive.status}:${id}`,
+    await checkpointAuditNote(statePath, { kind: 'result', id: captureOnly ? `feedback-archive-${archive.status}:${summary.stateHash}` : same ? previous.note.id : `feedback-archive-${archive.status}:${id}`,
       text, reference,
     }, { refresh: false });
     return { ...archive, auditRecorded: true };
@@ -39,12 +41,26 @@ export async function recordFeedbackArchive(statePath, summary, archive) {
   }
 }
 
-// Presentation only. Runtime completion still requires the parent's actual
-// source/dispatch evidence; a report on disk cannot waive that guard.
+// A deterministic run-bound archive audit entry is a fallback when receipt I/O
+// failed after capture. Legacy report-writer notes use a different hash.
+export function readCaptureAuditOutcome(statePath, state, binding) {
+  const note = state.audit.findLast(row => ['saved', 'unavailable'].some(status => row.note?.id === `feedback-archive-${status}:${binding.stateHash}`));
+  if (!note) return null;
+  const name = feedbackArchiveName(note.outcome);
+  const saved = note.note.id.startsWith('feedback-archive-saved:') && name;
+  return { ...binding, kind: 'capture', status: saved ? 'saved' : 'unavailable', finalizedAt: note.time,
+    archive: saved ? { status: 'saved', archivePath: path.join(path.dirname(statePath), name) }
+      : { status: 'unavailable', reason: 'CAPTURE_UNAVAILABLE' },
+    warning: 'Capture outcome recovered from the audit log; finalization receipt unavailable.' };
+}
+
+// Presentation for capture-only runs and legacy report-based outcomes.
 export async function readFeedbackProgress(statePath, state) {
   if (!feedbackEligible(state.fields)) return null;
   const runId = state.fields.start_time;
   const stateHash = feedbackStateHash(state.fields, state.audit);
+  const settled = await readFeedbackFinalization(statePath, { runId, stateHash }) ?? readCaptureAuditOutcome(statePath, state, { runId, stateHash });
+  if (settled?.kind === 'capture') return { status: settled.status, captureOnly: true, finalizedAt: settled.finalizedAt, archive: settled.archive, reason: settled.reason, shareReady: false };
   const directory = path.dirname(statePath);
   const [session, cumulative, failure] = await Promise.all([
     artifact(artifactJoin(directory, 'workflow-feedback.md')),
@@ -69,7 +85,7 @@ export async function readFeedbackProgress(statePath, state) {
   const readback = state.fields.feedback_evidence_version !== '1' || finalized?.kind === 'answered-delivery' ||
     currentReadback(finalized, session?.text ?? '', session?.modified);
   const shareReady = Boolean(saved && finalized?.status === 'saved' && currentReadback(finalized, session?.text ?? '', session?.modified));
-  return { finalizedAt: finalized?.finalizedAt, status: saved && finalized?.status === 'saved' && readback ? 'saved' : 'collecting', reportSaved: saved, shareReady };
+  return { finalizedAt: finalized?.finalizedAt, status: saved && finalized?.status === 'saved' && readback ? 'saved' : 'collecting', captureOnly: !finalized, reportSaved: saved, shareReady };
 }
 
 // Only refresh dashboards generated with the feedback lifecycle marker. Supplied source

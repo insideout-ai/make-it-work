@@ -129,9 +129,21 @@ export function feedbackCommands(statePath, { analysisRequired, limitStop = fals
 
 export function feedbackAction(statePath, fields) {
   if (!feedbackEligible(fields)) return {};
+  const quote = value => `'${String(value).replaceAll("'", "'\\''")}'`;
+  const capture = fileURLToPath(new URL('./capture-session.mjs', import.meta.url));
   return { next_action: { type: 'feedback', state: artifactResolve(statePath), runId: fields.start_time,
-    commands: feedbackCommands(statePath, { limitStop: fields.status === 'Stopped' }),
-    instruction: 'Read implement/references/feedback.md and feedback-on-session/SKILL.md now. Inspect this terminal run, dispatch the required retrospective when analysisRequired is true, review the available conversation even with zero retries, and save both feedback files through write-feedback.mjs with --session-review. Then use Read on sessionOutputPath and inspect the full saved Markdown before the terminal summary or delivery question. Preserve terminal state and captured plugin version. No friction or not performed is not unavailability. Only an evidenced technical failure permits the reference\'s unavailable procedure. Do not ask permission to run this already-required step.' } };
+    commands: { capture: `node ${quote(capture)} --state ${quote(artifactResolve(statePath))} --transcript <session-jsonl>` },
+    instruction: 'Capture the local session ZIP using commands.capture and the actual runtime transcript path. Reuse an already-settled outcome. Do not run feedback-on-session, dispatch a retrospective, inspect dashboard sources or generate feedback reports automatically. Link the returned ZIP with a raw-data review reminder; disclose capture failures without blocking completion or delivery. Invite optional user comments once except under Autopilot; never wait for an answer. Explicit session review remains available on request.' } };
+}
+
+// Automatic finalization performs deterministic capture, never model analysis.
+// Technical capture/persistence failures are disclosed without holding completion.
+export async function feedbackHold(input, statePath, fields, events, { persist = true } = {}) {
+  if (!feedbackEligible(fields) || !persist) return null;
+  const { captureSession } = await import('./capture-session.mjs');
+  const result = await captureSession(statePath, { transcriptPath: input.transcript_path });
+  if (result.reused) return null;
+  return { systemMessage: `Session evidence capture settled: ${JSON.stringify(result)}. Link the saved ZIP as Local transcript ZIP, explain it contains raw potentially sensitive data requiring review before sharing, or disclose the failure. No automatic retrospective or sanitized report was produced. Completion and delivery remain available.` };
 }
 
 function unavailableAttempt(events, statePath, fields, audit) {
@@ -187,7 +199,7 @@ async function answeredDelivery(events, statePath, fields, audit) {
 }
 
 // Verify terminal work without reopening the workflow or waiting for user input.
-export async function feedbackHold(input, statePath, fields, events, { persist = true } = {}) {
+export async function verifyLegacyFeedbackReport(input, statePath, fields, events, { persist = true } = {}) {
   if (!feedbackEligible(fields)) return null;
   const saved = parseState(await readFile(statePath, 'utf8'), statePath);
   const stateHash = feedbackStateHash(saved.fields, saved.audit);
