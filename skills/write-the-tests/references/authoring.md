@@ -16,6 +16,8 @@ Under implement, the coordinator follows [pre-edit authorization](../../implemen
 
 Standalone, follow project authorization rules. Separate tests, embedded test blocks and executable documentation examples are supported. Source paths are not runner selectors unless the runner explicitly supports them. If precise selection is unavailable, disclose the smallest supported enclosing module/package/suite before running it.
 
+Before each test invocation, authorize its exact command with `testing-policy.mjs authorize-command` as required by the shared testing-scope contract. This includes separately scoped regression and progression selectors: authorizing a discover/suite command does not authorize its `-k` variants. Regression opt-in, an empty command inventory, and a preparation `ready` result do not waive this per-command check. If authorization fails, return the concrete scope/plan blocker before running that command; do not record an unauthorized check as successful preparation.
+
 Only standalone preparation may create a plan-declared **New** symbol's minimal signature to reach runtime assertions: use an idiomatic not-implemented throw/raise, or a type-satisfying sentinel only where a throw expression is invalid. Mark it `write-the-tests stub — pending implementation`. Never replace existing logic for a **Modify** symbol. Implement-owned workers require an already accepted setup stub or return a blocker; test-file receipts grant no production-stub exception. Never temporarily mutate production code to manufacture red.
 
 ## Reuse, baseline, progression
