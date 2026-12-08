@@ -1395,7 +1395,7 @@ async function deliveryFixture(t, { status, repos = {}, names = ['api'], legacy 
 
 const deliveredRepo = (name = 'api') => ({ commit: 'a'.repeat(40), pushed: 'a'.repeat(40), pr: { url: `https://github.com/example/${name}/pull/1`, action: 'created' } });
 
-test('completion keeps delivery records beside delivery status only after a plan exists', async () => {
+test('completion links the delivery plan beside its status and omits the internal progress record', async () => {
   const template = await readFile(new URL('../assets/status-template.html', import.meta.url), 'utf8');
   const state = parseState(completedState());
   for (const status of [null, 'not-started', 'offered', 'declined', 'awaiting-approval', 'running', 'partial', 'failed', 'delivered', 'unknown']) {
@@ -1405,11 +1405,10 @@ test('completion keeps delivery records beside delivery status only after a plan
     assert.ok(line, status);
     if (status && !['not-started', 'offered', 'declined'].includes(status)) {
       assert.match(line, /href="DEMO-delivery-plan.md">Delivery plan<\/a>/, status);
-      assert.match(line, /href="DEMO-delivery-progress.json">Progress record<\/a>/, status);
       assert.equal((html.match(/>Delivery plan<\/a>/g) ?? []).length, 1, status);
-      assert.equal((html.match(/>Progress record<\/a>/g) ?? []).length, 1, status);
     } else assert.doesNotMatch(html, />Delivery plan<\/a>|>Progress record<\/a>/, status);
     assert.doesNotMatch(dashboardSection(html, 'artifacts'), /Delivery plan|Progress record/, status);
+    assert.doesNotMatch(html, /href="[^"]*delivery-progress\.json|Progress record/, status);
   }
 });
 
@@ -1434,7 +1433,7 @@ test('delivered dashboard shows commit and PR links, stops polling and preserves
   const deliveryLine = dashboardSection(html, 'status').match(/<dt>Delivery<\/dt><dd>([\s\S]*?)<\/dd>/)?.[1];
   assert.ok(deliveryLine);
   assert.match(deliveryLine, /href="DEMO-delivery-plan.md.preview.html"[^>]*>Delivery plan<\/a>/);
-  assert.match(deliveryLine, /href="DEMO-delivery-progress.json.preview.html"[^>]*>Progress record<\/a>/);
+  assert.doesNotMatch(html, /href="[^"]*delivery-progress\.json|Progress record/);
   assert.doesNotMatch(dashboardSection(html, 'artifacts'), /Delivery plan|Progress record/);
   assert.match(html, /href="https:\/\/github.com\/example\/api\/commit\/a{40}"/);
   assert.match(html, /href="https:\/\/github.com\/example\/api\/pull\/1"/);

@@ -1039,10 +1039,10 @@ function deliverySummary(delivery) {
   }[delivery?.status] ?? (delivery ? 'Delivery status is unavailable.' : 'Not recorded; delivery is not confirmed.');
 }
 
-function renderDeliveryLinks(state, delivery) {
+function renderDeliveryPlanLink(state, delivery) {
   if (!delivery || ['not-started', 'offered', 'declined'].includes(delivery.status)) return '';
   const ticket = encodeURIComponent(state.fields.ticket);
-  return ` <a href="${ticket}-delivery-plan.md">Delivery plan</a> · <a href="${ticket}-delivery-progress.json">Progress record</a>`;
+  return ` <a href="${ticket}-delivery-plan.md">Delivery plan</a>`;
 }
 
 function renderCompletionDownloads(state, feedback) {
@@ -1095,7 +1095,7 @@ function renderCompletion({ state, timing, invalidTimestampFrom, delivery, feedb
 ${line('Changed', escapeHtml(summaryDetails.changed && !/not committed|uncommitted|not pushed|not yet (?:committed|pushed)|changes remain local/i.test(summaryDetails.changed) ? summaryDetails.changed : 'See the implementation report in Artifacts.'))}
 ${line('Time', `${elapsed}. ${escapeHtml(waiting)}.`)}
 ${cost ? line('Cost', renderCost(cost)) : ''}
-${line('Delivery', escapeHtml(deliverySummary(delivery)) + renderDeliveryLinks(state, delivery))}
+${line('Delivery', escapeHtml(deliverySummary(delivery)) + renderDeliveryPlanLink(state, delivery))}
 ${line('Testing', `${escapeHtml(tests)}; ${escapeHtml(acceptanceText)}.`)}
 ${line('Downloads', renderCompletionDownloads(state, feedback))}
 ${attention.length ? line('Attention', `${escapeHtml(attentionPreview)}. <a href="#artifacts">View reports</a>`) : ''}
