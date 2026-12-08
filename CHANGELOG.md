@@ -36,6 +36,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Automatically attempt cost estimation after feedback and transcript collection, with a ten-second limit and nonblocking failure warnings; reuse saved results and retain existing locks and delivery cutoffs.
 - Reject unfinished refresh commands in saved test strategies before pointer registration; retain report links and resolved commands.
 
+## [5.21.2] — 2026-12-08
+
+### Added
+
+- Add a focused trace grader to the existing Autopilot worktree evaluation requiring the full creation preview in assistant chat before the approval question, rejecting tool-only and late previews.
+
+### Changed
+
+- Record the latest maintainer session review, defer further WF-071 enforcement and WF-066 changes with explicit revisit conditions, and retain WF-133 evaluation coverage and validation limits.
+
 ## [5.21.1] — 2026-12-07
 
 ### Changed

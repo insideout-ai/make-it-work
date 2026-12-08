@@ -203,3 +203,17 @@ D088 focused validation update (2026-12-05): three fresh model cases passed at `
 ## [D089](D089.md)
 
 WF-128 — explicitly selected investigation complete, 2026-12-07. Early reviewer found and coordinator disclosed the limitation; surviving sibling spec claims and downstream wording were not consistently reconciled. Mocked exception handling is distinct from wrong-secret detection; provider failures remain possible. Three existing deterministic assumption-fixture checks passed, no new behavioral model case. Candidate bounded consistency example/evaluation Low–Medium risk; Fix unselected, no implementation or PR amendment.
+
+## [D090](D090.md)
+
+WF-071 — further enforcement Deferred by explicit maintainer agreement, 2026-12-08. Revisit when Claude Code exposes reliable pre-initialization invocation detection. D073 investigation remains complete; no plan, implementation or new occurrence.
+
+## [D091](D091.md)
+
+WF-066 — further changes Deferred by explicit maintainer agreement, 2026-12-08. Retain D088 implementation/validation. Revisit consequential hidden actions/errors requiring meaningful recovery in a confirmed patched run; no plan or implementation.
+
+## [D092](D092.md)
+
+WF-133 — Investigate selected through one focused agent-behavior evaluation, 2026-12-08. Check full preview/link in chat before the short approval question; skill instructions unchanged initially. Selection recorded; not planned, implemented or run.
+
+D092 implementation update (2026-12-08): explicit Proceed authorized the focused grader in the existing Autopilot case; criteria moved from broad grading, skill/runtime unchanged. 35/35 local harness tests passed; 265-case inventory validates. Live model evaluation unrun, no prevention claim.

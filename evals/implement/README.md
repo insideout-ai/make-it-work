@@ -358,3 +358,12 @@ branch changes. The fixture retains an existing tracked ignore-file edit.
 Existing `--continue-here` startup probes cover the explicit current-checkout
 route; saved-run helper tests retain resume bindings. This case is on-demand
 extended/full only, outside smoke/critical; no model result is implied by adding it.
+
+Its focused `chat-preview-order.md` grader isolates WF-133 from the broader
+startup checks: the actual full preview/link must appear in parent assistant chat
+before the first creation question. Tool-only details, thinking/request copies,
+an unsupported “preview above” reference and a later dashboard link fail. The
+grader also retains the short confirmation and headless fallback requirements
+previously included in `branch-preview.md`. This adds a focused grading criterion
+to the existing case, not another startup run or a skill-instruction change.
+Local parser/catalog checks do not establish a passing live model evaluation.
