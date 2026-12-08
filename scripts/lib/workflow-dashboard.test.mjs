@@ -13,6 +13,7 @@ function fixture({ scrollWidth, clientWidth, scrollLeft = 0 }) {
       setAttribute: (name, value) => { attributes[name] = value; },
     },
     addEventListener: (name, callback) => { events[name] = callback; },
+    querySelector: () => null,
   };
   return { timeline, events, visible: () => attributes['data-overflow'] === 'true' };
 }
@@ -61,4 +62,54 @@ test('timeline hints initialize without optional browser observers or font APIs'
     window: { addEventListener() {} },
   });
   assert.equal(visible(), true);
+});
+
+test('each page load centers the current step horizontally and clamps at either end', () => {
+  for (const [stepLeft, expected] of [[0, 0], [550, 300], [850, 600], [1100, 600]]) {
+    const { timeline, visible } = fixture({ scrollWidth: 1200, clientWidth: 600 });
+    timeline.getBoundingClientRect = () => ({ left: 40 });
+    const step = { getBoundingClientRect: () => ({ left: 40 + stepLeft - timeline.scrollLeft, width: 100 }) };
+    timeline.querySelector = () => ({ closest: () => step });
+    const windowEvents = {};
+    const load = () => runInNewContext(WORKFLOW_SCROLL_HINTS.replace(/<\/?script>/g, ''), {
+      document: { querySelectorAll: () => [timeline] },
+      window: { addEventListener: (name, callback) => { windowEvents[name] = callback; } },
+      requestAnimationFrame: callback => callback(),
+    });
+    load();
+    assert.equal(timeline.scrollLeft, expected);
+    assert.equal(visible(), expected < 600);
+    timeline.scrollLeft = 0;
+    windowEvents.load();
+    assert.equal(timeline.scrollLeft, expected, 'Center after browser load/restoration');
+    timeline.scrollLeft = 0;
+    load();
+    assert.equal(timeline.scrollLeft, expected, 'Center again on HTML refresh');
+  }
+});
+
+test('late font layout centers once more unless the user has started navigating the timeline', async () => {
+  for (const interaction of [null, 'pointerdown', 'wheel', 'touchstart', 'keydown']) {
+    const { timeline, events } = fixture({ scrollWidth: 1600, clientWidth: 600 });
+    let stepLeft = 800;
+    timeline.getBoundingClientRect = () => ({ left: 0 });
+    timeline.querySelector = () => ({ closest: () => ({
+      getBoundingClientRect: () => ({ left: stepLeft - timeline.scrollLeft, width: 100 }),
+    }) });
+    let fontsReady;
+    const fonts = { ready: new Promise(resolve => { fontsReady = resolve; }) };
+    runInNewContext(WORKFLOW_SCROLL_HINTS.replace(/<\/?script>/g, ''), {
+      document: { querySelectorAll: () => [timeline], fonts },
+      window: { addEventListener() {} },
+    });
+    assert.equal(timeline.scrollLeft, 550);
+    stepLeft = 900;
+    if (interaction) {
+      events[interaction]();
+      timeline.scrollLeft = 100;
+    }
+    fontsReady();
+    await fonts.ready;
+    assert.equal(timeline.scrollLeft, interaction ? 100 : 650);
+  }
 });

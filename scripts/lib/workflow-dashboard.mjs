@@ -147,6 +147,20 @@ export const WORKFLOW_SCROLL_HINTS = `<script>
     function updateHint() {
       hint.setAttribute('data-overflow', String(timeline.scrollWidth - timeline.clientWidth - timeline.scrollLeft > 1));
     }
+    var userInteracted = false;
+    ['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(function (event) {
+      timeline.addEventListener(event, function () { userInteracted = true; }, { passive: true });
+    });
+    function centerCurrentStep() {
+      if (userInteracted) return;
+      var current = timeline.querySelector('[aria-current="step"], .phase-dot.current, .phase-dot.failed');
+      var step = current && current.closest('.phase-step');
+      if (!step) return;
+      var bounds = step.getBoundingClientRect();
+      var left = timeline.scrollLeft + bounds.left - timeline.getBoundingClientRect().left + bounds.width / 2 - timeline.clientWidth / 2;
+      timeline.scrollLeft = Math.max(0, Math.min(left, timeline.scrollWidth - timeline.clientWidth));
+      updateHint();
+    }
     timeline.addEventListener('scroll', updateHint, { passive: true });
     window.addEventListener('resize', updateHint);
     if (typeof ResizeObserver !== 'undefined') {
@@ -154,7 +168,9 @@ export const WORKFLOW_SCROLL_HINTS = `<script>
       observer.observe(timeline);
       Array.from(timeline.children).forEach(function (step) { observer.observe(step); });
     }
-    if (document.fonts) document.fonts.ready.then(updateHint);
+    window.addEventListener('load', function () { requestAnimationFrame(centerCurrentStep); }, { once: true });
+    if (document.fonts) document.fonts.ready.then(function () { centerCurrentStep(); updateHint(); });
+    centerCurrentStep();
     updateHint();
   });
 </script>`;
