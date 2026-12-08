@@ -46,7 +46,7 @@ test('latest merged observations replace obsolete warnings while keeping history
 import { generateArtifactPreviews } from '../../../scripts/lib/artifact-preview.mjs';
 import { qualifyAuditLinks } from '../../../scripts/lib/audit-presentation.mjs';
 
-test('dashboard JSON reports cover Execute/Review verification, timing, cost and delivery', async t => {
+test('dashboard JSON reports cover Execute/Review verification, timing and cost', async t => {
   const directory = await workspace(t);
   const verification = 'DEMO-verification-v1.json';
   const source = JSON.stringify({ version: 1, ticket: 'DEMO', plan_version: 1, steps: [], acceptance: [], gate: { result: 'not-run' } });
@@ -63,10 +63,10 @@ test('dashboard JSON reports cover Execute/Review verification, timing, cost and
   for (const phase of ['execute', 'review']) {
     const state = parseState(stateMarkdown({ fields: { phase }, rows: notes.map(note => ['2026-01-01T10:00:00Z', phase, phase, noteCell({ kind: 'result', ...note })]) }));
     const dashboardPath = path.join(directory, 'DEMO-status.html');
-    const rendered = renderStatus({ state, template: '{{AUDIT_ROWS}} {{DELIVERY_LINKS}}', logoBase64: '',
+    const rendered = renderStatus({ state, template: '{{AUDIT_ROWS}}', logoBase64: '',
       planStatus: { complete: 0, total: 1, mode: 'Inline' }, cost: { status: 'unavailable', reason: 'No archive' }, delivery: { status: 'partial', repos: [] } });
     const html = await generateArtifactPreviews(await qualifyAuditLinks(rendered, dashboardPath), { dashboardPath });
-    for (const label of ['View verification record', 'View timing details', 'View cost details', 'Progress record']) {
+    for (const label of ['View verification record', 'View timing details', 'View cost details']) {
       assert.ok(new RegExp(`href="[^"]+\\.json\\.preview\\.html"[^>]*>${label}</a>`).test(html), `${phase}: ${label}`);
     }
     assert.match(await readFile(artifactJoin(directory, `${verification}.preview.html`), 'utf8'), /Requirements verification/);
@@ -580,7 +580,7 @@ test('completion uses final scenario outcomes and distinct criteria while reposi
   assert.doesNotMatch(panel, /<table>|reruns|1 failed/);
   assert.match(dashboardSection(html, 'repositories'), /Push failed for web/);
   assert.match(dashboardSection(html, 'repositories'), /Not committed/);
-  assert.match(dashboardSection(html, 'artifacts'), /href="DEMO-delivery-plan.md"/);
+  assert.match(panel, /<dt>Delivery<\/dt><dd>[^<]*<a href="DEMO-delivery-plan.md">Delivery plan<\/a>/);
   assert.match(panel, /href="workflow-feedback.md" download>Download feedback file/);
   assert.doesNotMatch(dashboardSection(html, 'artifacts'), /feedback|Sharing is optional/i);
   assert.match(panel, /Regression gate: fail/);
@@ -1380,6 +1380,7 @@ async function deliveryFixture(t, { status, repos = {}, names = ['api'], legacy 
     ...(!legacy ? { status, error, started_at: '2026-01-01T10:02:00Z', updated_at: '2026-01-01T10:04:00Z',
       ...(['delivered', 'failed', 'partial'].includes(status) ? { completed_at: '2026-01-01T10:04:00Z' } : {}) } : {}) };
   await writeFile(artifactJoin(rendered.directory, 'DEMO-delivery-plan.json'), JSON.stringify(plan));
+  await writeFile(artifactJoin(rendered.directory, 'DEMO-delivery-plan.md'), '# Delivery plan\n\nPublish the approved changes.');
   await writeFile(artifactJoin(rendered.directory, 'DEMO-delivery-progress.json'), JSON.stringify(progress));
   const statePath = artifactJoin(rendered.directory, 'DEMO-state.md');
   // Delivery follows the already-saved terminal feedback in these fixtures.
@@ -1393,6 +1394,24 @@ async function deliveryFixture(t, { status, repos = {}, names = ['api'], legacy 
 }
 
 const deliveredRepo = (name = 'api') => ({ commit: 'a'.repeat(40), pushed: 'a'.repeat(40), pr: { url: `https://github.com/example/${name}/pull/1`, action: 'created' } });
+
+test('completion keeps delivery records beside delivery status only after a plan exists', async () => {
+  const template = await readFile(new URL('../assets/status-template.html', import.meta.url), 'utf8');
+  const state = parseState(completedState());
+  for (const status of [null, 'not-started', 'offered', 'declined', 'awaiting-approval', 'running', 'partial', 'failed', 'delivered', 'unknown']) {
+    const delivery = status ? { status, repos: [] } : null;
+    const html = renderStatus({ state, delivery, template, logoBase64: '' });
+    const line = dashboardSection(html, 'status').match(/<dt>Delivery<\/dt><dd>([\s\S]*?)<\/dd>/)?.[1];
+    assert.ok(line, status);
+    if (status && !['not-started', 'offered', 'declined'].includes(status)) {
+      assert.match(line, /href="DEMO-delivery-plan.md">Delivery plan<\/a>/, status);
+      assert.match(line, /href="DEMO-delivery-progress.json">Progress record<\/a>/, status);
+      assert.equal((html.match(/>Delivery plan<\/a>/g) ?? []).length, 1, status);
+      assert.equal((html.match(/>Progress record<\/a>/g) ?? []).length, 1, status);
+    } else assert.doesNotMatch(html, />Delivery plan<\/a>|>Progress record<\/a>/, status);
+    assert.doesNotMatch(dashboardSection(html, 'artifacts'), /Delivery plan|Progress record/, status);
+  }
+});
 
 test('completion keeps polling through delivery choice and approval without reopening implementation', async (t) => {
   const initial = await renderFixture(t, completedState());
@@ -1412,6 +1431,11 @@ test('delivered dashboard shows commit and PR links, stops polling and preserves
   const { html, statePath } = await deliveryFixture(t, { status: 'delivered', repos: { api: deliveredRepo() } });
   assert.match(html, /phase-dot passed[^>]+Optional delivery: Delivered/);
   assert.match(html, /Changes committed and pushed; pull requests opened or updated/);
+  const deliveryLine = dashboardSection(html, 'status').match(/<dt>Delivery<\/dt><dd>([\s\S]*?)<\/dd>/)?.[1];
+  assert.ok(deliveryLine);
+  assert.match(deliveryLine, /href="DEMO-delivery-plan.md.preview.html"[^>]*>Delivery plan<\/a>/);
+  assert.match(deliveryLine, /href="DEMO-delivery-progress.json.preview.html"[^>]*>Progress record<\/a>/);
+  assert.doesNotMatch(dashboardSection(html, 'artifacts'), /Delivery plan|Progress record/);
   assert.match(html, /href="https:\/\/github.com\/example\/api\/commit\/a{40}"/);
   assert.match(html, /href="https:\/\/github.com\/example\/api\/pull\/1"/);
   assert.match(html, /Elapsed time \(includes waits and pauses\): 1m\./);

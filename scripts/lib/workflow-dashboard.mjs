@@ -62,7 +62,7 @@ export const WORKFLOW_STYLES = `
   .delivery-details td { vertical-align: top; overflow-wrap: anywhere; max-width: 24rem; }
   .delivery-details details { margin-top: .5rem; }
   .delivery-details summary { cursor: pointer; }
-  .delivery-updated, .delivery-records { font-size: 0.85rem; color: #596773; }
+  .delivery-updated { font-size: 0.85rem; color: #596773; }
 
   .workflow-metadata { color: #596773; font-size: 0.8rem; overflow-wrap: anywhere; margin: 0.3rem 0 0.8rem; }
   .header-row { display: grid; grid-template-columns: auto minmax(0, 1fr) fit-content(40%); align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
