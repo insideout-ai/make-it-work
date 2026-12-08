@@ -1,0 +1,25 @@
+evals/run-command.mjs
+  s_befc01848c07fc::t_3db1cdfd0ec3ac 1-12
+evals/run-command.test.mjs
+  s_befc01848c07fc::t_3db1cdfd0ec3ac 1-17
+CHANGELOG.md
+  s_befc01848c07fc::t_0f407eba79a127 19-23
+evals/run-suite.mjs
+  s_befc01848c07fc::t_3db1cdfd0ec3ac 3,14,106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d5bdbcd0b37ce041160372dbb0ba5425bcbda236",
+  "prompts": {},
+  "sessions": {
+    "s_befc01848c07fc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2552d-48a3-7c91-ad32-7a9ee34cdf0d",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
