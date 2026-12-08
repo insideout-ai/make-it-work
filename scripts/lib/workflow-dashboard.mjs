@@ -74,6 +74,8 @@ export const WORKFLOW_STYLES = `
 
   .phase-timeline { display: flex; align-items: flex-start; width: 100%; margin: 1rem 0 0.75rem; overflow-x: auto; overflow-y: visible; padding-top: 1rem; padding-bottom: 0.5rem; }
   .timeline-scroll-hint { display: none; }
+  .phase-timeline + .timeline-scroll-hint { display: none; margin: 0 0 0.75rem; color: #596773; font-size: 0.8rem; }
+  .phase-timeline + .timeline-scroll-hint[data-overflow="true"] { display: block; }
   .phase-step { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 90px; position: relative; }
   .phase-step .line { position: absolute; top: 14px; left: -50%; width: 100%; height: 3px; background: #dce3e9; z-index: 0; }
   .phase-step:first-child .line { display: none; }
@@ -137,6 +139,25 @@ export const WORKFLOW_STYLES = `
     .artifact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 `;
+
+export const WORKFLOW_SCROLL_HINTS = `<script>
+  document.querySelectorAll('.phase-timeline').forEach(function (timeline) {
+    var hint = timeline.nextElementSibling;
+    if (!hint || !hint.classList.contains('timeline-scroll-hint')) return;
+    function updateHint() {
+      hint.setAttribute('data-overflow', String(timeline.scrollWidth - timeline.clientWidth - timeline.scrollLeft > 1));
+    }
+    timeline.addEventListener('scroll', updateHint, { passive: true });
+    window.addEventListener('resize', updateHint);
+    if (typeof ResizeObserver !== 'undefined') {
+      var observer = new ResizeObserver(updateHint);
+      observer.observe(timeline);
+      Array.from(timeline.children).forEach(function (step) { observer.observe(step); });
+    }
+    if (document.fonts) document.fonts.ready.then(updateHint);
+    updateHint();
+  });
+</script>`;
 
 export const WORKFLOW_TIMESTAMPS = `<script>
   (function () {

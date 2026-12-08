@@ -24,7 +24,7 @@ import { parseNoteCell } from './audit-notes.mjs';
 import { pendingInputs } from './pending-input.mjs';
 import { renderWorkspacePanel } from './workspace-view.mjs';
 import { readScope } from './workspace-scope.mjs';
-import { WORKFLOW_STYLES, WORKFLOW_TIMESTAMPS, renderWorkflowHeader } from '../../../scripts/lib/workflow-dashboard.mjs';
+import { WORKFLOW_STYLES, WORKFLOW_TIMESTAMPS, WORKFLOW_SCROLL_HINTS, renderWorkflowHeader } from '../../../scripts/lib/workflow-dashboard.mjs';
 import { generateArtifactPreviews } from '../../../scripts/lib/artifact-preview.mjs';
 import { coverageSummary } from '../../../scripts/lib/test-coverage.mjs';
 import { parseSteps, nextBatch, planHash } from '../../../scripts/lib/plan.mjs';
@@ -1243,6 +1243,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
   const replacements = {
     WORKFLOW_STYLES,
     WORKFLOW_TIMESTAMPS,
+    WORKFLOW_SCROLL_HINTS,
     WORKFLOW_HEADER: renderWorkflowHeader({
       workflow: 'Implementation Workflow', title: state.fields.ticket, logoBase64, pluginVersion: state.fields.plugin_version, usageSnapshot: usageSnapshot ? { ...usageSnapshot, estimated_cost_usd: null } : null,
       badges: renderAutonomyBadge(state) +
