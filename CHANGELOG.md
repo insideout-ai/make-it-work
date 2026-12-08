@@ -16,6 +16,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Close unused stdin for headless evaluation commands after supplying the prompt,
+  so completed CLI sessions do not keep waiting for interactive input.
+- Clarify that standalone test preparation needs its saved quality-review record
+  before reporting stage success or directing the user to Execute.
+
 - Preserve exact historical final-package and exception-report formats across
   readability updates, while versioning new report presentation.
 - Refresh saved delivery dashboards after later alignment, pushes and merges
