@@ -994,8 +994,15 @@ function reviewNotice(delivery) {
   return null;
 }
 
-export function renderDeliveryDetails(delivery) {
-  if (!delivery || ['not-started', 'offered', 'declined'].includes(delivery.status)) return '';
+export function renderDeliveryDetails(delivery, ticket = null) {
+  if (!delivery || ['not-started', 'declined'].includes(delivery.status) || (!ticket && delivery.status === 'offered')) return '';
+  if (ticket && ['offered', 'awaiting-approval'].includes(delivery.status)) {
+    const approval = delivery.status === 'awaiting-approval';
+    const action = approval
+      ? `<a class="pending-reference" href="${encodeURIComponent(ticket)}-delivery-plan.md">Review delivery plan</a>`
+      : '<details class="pending-details"><summary>View question</summary><p class="pending-question">Would you like to deliver these changes? Reply in the workflow conversation to prepare a delivery plan or keep the changes local.</p></details>';
+    return `<section class="next-action pending-input" aria-label="Pending input"><strong class="pending-title">Delivery is waiting for your ${approval ? 'approval' : 'decision'}</strong>${action}</section>`;
+  }
   const link = (url, label) => url
     ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>` : escapeHtml(label);
   const commit = value => value ? `<span title="${escapeHtml(value)}">${escapeHtml(value.slice(0, 12))}</span>` : 'Unknown';
@@ -1265,7 +1272,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     CHANGE_ASSESSMENT: '', // Compatibility with older templates; no standalone section.
     ACCEPTANCE_SUMMARY: renderAcceptance(acceptance),
     VERIFICATION_TILE: acceptance?.report ? `  <div class="artifact-tile"><div class="label">Acceptance checks</div><a href="${escapeHtml(acceptance.report)}">View verification report</a></div>` : '',
-    DELIVERY_STATUS: renderDeliveryDetails(delivery),
+    DELIVERY_STATUS: renderDeliveryDetails(delivery, state.fields.ticket),
     WORKSPACE_PANEL: renderRepositoryLocations(state, scope),
     SPEC_LINK: artifactLink(state.fields.spec, 'spec', state.fields.ticket),
     PREPARATION_TILE: state.fields.test_writing_version === '1' ? renderTddArtifactTile(state, 'test_preparation_report', 'Test Preparation', preparationNote) : '',

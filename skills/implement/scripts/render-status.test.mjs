@@ -1419,9 +1419,20 @@ test('completion keeps polling through delivery choice and approval without reop
   assert.match(awaiting.html, /phase-mode">Awaiting approval/);
   assert.match(awaiting.html, /<meta http-equiv="refresh"/);
   assert.match(awaiting.html, /phase-dot passed[^>]+complete:/);
+  const pending = dashboardSection(awaiting.html, 'repositories');
+  assert.match(pending, /class="next-action pending-input" aria-label="Pending input"/);
+  assert.match(pending, /<strong class="pending-title">Delivery is waiting for your approval<\/strong>/);
+  assert.match(pending, /class="pending-reference" href="DEMO-delivery-plan.md.preview.html"[^>]*>Review delivery plan<\/a>/);
+  assert.doesNotMatch(pending, /<h3>Delivery|Publication and merge readiness|Last recorded update/);
+  assert.match(dashboardSection(awaiting.html, 'status'), /Implementation complete/);
+  const offered = await deliveryFixture(t, { status: 'offered' });
+  assert.match(offered.html, /<strong class="pending-title">Delivery is waiting for your decision<\/strong>/);
+  assert.match(offered.html, /<summary>View question<\/summary>/);
+  assert.doesNotMatch(offered.html, /Review delivery plan/);
   const running = await deliveryFixture(t, { status: 'running', repos: { api: { commit: 'a'.repeat(40) } } });
   assert.match(running.html, /phase-dot current spinning[^>]+Optional delivery: Running/);
   assert.match(running.html, /Not pushed/);
+  assert.doesNotMatch(running.html, /Delivery is waiting for your|Review delivery plan/);
   assert.doesNotMatch(running.html, /Changes remain local and uncommitted/);
   assert.equal(withoutFeedbackNotes(await readFile(running.statePath, 'utf8')), completedState());
 });
@@ -1440,6 +1451,7 @@ test('delivered dashboard shows commit and PR links, stops polling and preserves
   assert.match(html, /Elapsed time \(includes waits and pauses\): 1m\./);
   assert.match(html, /phase-mode">Delivered<\/div>[\s\S]*phase-duration">2m/);
   assert.doesNotMatch(html, /http-equiv="refresh"|Changes remain local and uncommitted/);
+  assert.doesNotMatch(html, /Delivery is waiting for your|Review delivery plan/);
   assert.equal(withoutFeedbackNotes(await readFile(statePath, 'utf8')), completedState());
 });
 
@@ -1470,6 +1482,7 @@ test('declining delivery stops refresh; delivery strings and external links are 
   const declined = await deliveryFixture(t, { status: 'declined' });
   assert.match(declined.html, /phase-mode">Not requested/);
   assert.doesNotMatch(declined.html, /http-equiv="refresh"/);
+  assert.doesNotMatch(declined.html, /Delivery is waiting for your|Review delivery plan/);
   const escaped = await deliveryFixture(t, { status: 'partial', names: ['<script>'],
     repos: { '<script>': { commit: 'c'.repeat(40), pr: { id: 3, url: 'javascript:alert(1)' } } }, error: '<img src=x onerror=alert(1)>' });
   assert.match(escaped.html, /&lt;script&gt;/);
