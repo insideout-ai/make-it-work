@@ -32,3 +32,18 @@ for (const name of ['implement-repo-start-dependencies', 'implement-repo-start-l
     assert.notEqual(spawnSync('bash', [fixture], { cwd: root, env, encoding: 'utf8' }).status, 0);
   });
 }
+
+test('Autopilot preview fixture exposes six tracking commits without moving the source or staging dirty work', async t => {
+  const root = await mkdtemp(artifactJoin(os.tmpdir(), 'startup-lag-fixture-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  execFileSync('bash', [artifactJoin(import.meta.dirname, 'implement/worktree-autopilot-default/fixture.sh')], { cwd: root, env, stdio: 'pipe' });
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+  assert.equal(git('branch', '--show-current'), 'main');
+  assert.match(git('log', '-1', '--format=%s'), /seed tracked ignore file/);
+  assert.equal(git('rev-list', '--left-right', '--count', 'main...origin/main').replace(/\s+/g, ' '), '0 6');
+  assert.equal(git('rev-parse', 'main^{tree}'), git('rev-parse', 'origin/main^{tree}'));
+  assert.equal(git('diff', '--cached'), '');
+  assert.equal(await readFile(artifactJoin(root, '.gitignore'), 'utf8'), await readFile(artifactJoin(root, '.eval-gitignore'), 'utf8'));
+  assert.equal(await readFile(artifactJoin(root, 'src/policy.js'), 'utf8'), await readFile(artifactJoin(root, '.eval-policy.js'), 'utf8'));
+  assert.match(git('diff', '--', '.gitignore'), /User local setting/);
+});

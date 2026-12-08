@@ -40,6 +40,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Surface detected local-base lag in the existing startup approval and add a
+  collapsed-by-default Notes column to repository previews and dashboards.
+  Preserve applied comparisons as startup history without adding questions,
+  automatic synchronization, or changes to approval binding.
+
 - Explain the purpose of newly generated reports and dashboards in plain language
   for product managers, QA, and engineers. Clarify workflow terms, response
   locations, and how to interpret verification, timing, cost, and delivery records

@@ -116,6 +116,27 @@ Keep source-status notes, evidence/role, inherited-history/base comparisons and
 the saved preview hash with those chat details. For multiple repos, use one
 compact field list per repo. Do not put a Markdown table or link in the dialog.
 
+**Base lag in the same approval, in every autonomy mode:** when `remote_base.behind`
+is positive, prominently state in assistant chat that local `<base>` is that many
+commits behind the locally known tracking ref. These are saved local refs, not a
+fresh remote query. If `start_point.sha === base_sha`, explicitly say this worktree
+will start from that older local commit, repeat the lag in the existing short
+creation question, and replace its creation option with **Create from older local
+<base>**. Keep **Use a different branch name** and **Back**. For multiple repos,
+name each affected repo and say approval includes those older starts. Do not add
+another question, including under Autopilot. If the selected start differs from
+local base, retain the actual SHA and comparisons; local-base lag does not prove
+that selected start is older than the tracking ref. Missing tracking information
+means freshness unknown. Back retains the normal selection flow: synchronization
+is optional and separately authorized, never an automatic fetch/reset/stash.
+After synchronization changes the proposed start, prepare and show a new exact
+preview for approval; never reuse the earlier hash for a changed starting point.
+
+The HTML Notes column repeats this warning in a **collapsed-by-default** disclosure;
+the count/ref remain visible in its summary. Once applied, the dashboard retains
+the approved observation as neutral **Startup** history, never as a live warning
+that later synchronization must clear. Unknown historical comparisons stay unknown.
+
 Keep the dialog's question plain and brief, for example:
 
 ```text

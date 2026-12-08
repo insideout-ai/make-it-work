@@ -1098,7 +1098,7 @@ function renderRepositoryLocations(state, scope) {
   if (panel) return panel;
   const snapshots = JSON.parse(state.fields.workspace_snapshot ?? '[]');
   if (!snapshots.length) return '<p class="muted">Repository locations not recorded.</p>';
-  return `<div class="table-scroll"><table><tr><th>Repository location</th><th>Working branch</th><th>Base</th></tr>${snapshots.map(repo => `<tr><td>${escapeHtml(repo.root)}</td><td>${escapeHtml(repo.branch ?? state.fields.branch)}</td><td>${escapeHtml(repo.base ?? state.fields.base)}</td></tr>`).join('')}</table></div>`;
+  return `<div class="table-scroll"><table><tr><th>Repository location</th><th>Working branch</th><th>Base</th><th>Notes</th></tr>${snapshots.map(repo => `<tr><td>${escapeHtml(repo.root)}</td><td>${escapeHtml(repo.branch ?? state.fields.branch)}</td><td>${escapeHtml(repo.base ?? state.fields.base)}</td><td>—</td></tr>`).join('')}</table></div>`;
 }
 
 function renderModePill(state) {

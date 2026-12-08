@@ -7,6 +7,15 @@
 <title>{{TICKET}} — implement status</title>
 <style>
 {{WORKFLOW_STYLES}}
+  .implementation-dashboard [data-dashboard-section="repositories"] th,
+  .implementation-dashboard [data-dashboard-section="repositories"] td { vertical-align: top; }
+  .implementation-dashboard .repository-notes { min-width: 220px; max-width: 34rem; overflow-wrap: anywhere; }
+  .implementation-dashboard .repository-note { padding: .4rem .6rem; border-radius: .25rem; color: #596773; background: #edf2f7; }
+  .implementation-dashboard .repository-note.caution { color: #805400; background: #fff6e0; }
+  .implementation-dashboard .repository-note summary { cursor: pointer; font-weight: 600; }
+  .implementation-dashboard .repository-note p { margin: .5rem 0 0; font-size: .85rem; }
+  .implementation-dashboard .repository-note .repository-note-context { font-size: .8rem; }
+
   .implementation-dashboard [data-dashboard-section] { min-width: 0; }
   .implementation-dashboard .implementation-status { margin: .75rem 0 1rem; padding: .75rem 1rem; background: #f0f7fe; border-left: 3px solid #096bae; border-radius: .3rem; overflow-wrap: anywhere; }
   .implementation-dashboard .implementation-status.paused { padding-block: .5rem; background: #fff6e0; border-left-color: #b78012; }
