@@ -35,11 +35,9 @@
   .implementation-dashboard [data-dashboard-section="audit"] th:nth-child(3),
   .implementation-dashboard [data-dashboard-section="audit"] th:nth-child(4) { width: 120px; }
   .implementation-dashboard [data-dashboard-section="audit"] td:last-child { overflow-wrap: anywhere; }
-  .implementation-dashboard .audit-scroll-hint { display: none; }
   .implementation-dashboard .delivery-details { margin: .5rem 0; }
   .implementation-dashboard .delivery-details h3 { font-size: .9rem; margin: .5rem 0; }
   @media (max-width: 600px) { .implementation-dashboard { padding: 1rem; } }
-  @media (max-width: 760px) { .implementation-dashboard .audit-scroll-hint { display: block; font-size: .8rem; color: #596773; } }
 
 </style>
 </head>
@@ -79,7 +77,6 @@
 <section data-dashboard-section="audit" aria-label="Audit log">
 
 <h2>Audit log</h2>
-<p class="audit-scroll-hint">Scroll the audit table to see outcomes and report links.</p>
 <div class="table-scroll" tabindex="0" aria-label="Audit history"><table>
 <tr><th>#</th><th>Time</th><th>From</th><th>To</th><th>Outcome / reason</th></tr>
 {{AUDIT_ROWS}}
