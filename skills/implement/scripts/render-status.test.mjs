@@ -8,7 +8,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { generateDashboard, parseState, buildTimeline, groupFinalization, renderStatus } from './render-status.mjs';
+import { generateDashboard, parseState, buildTimeline, groupFinalization, renderStatus, renderDeliveryDetails } from './render-status.mjs';
+import { summarizeDelivery } from './delivery-progress.mjs';
 import { checkpointDashboard, checkpointDecision, checkpointResult, lostReview, recordLostReview } from './dashboard-checkpoint.mjs';
 import { lastWorkRow } from './workflow-decisions.mjs';
 import { runRegression } from '../../../scripts/regression.mjs';
@@ -1437,6 +1438,17 @@ test('completion keeps polling through delivery choice and approval without reop
   assert.equal(withoutFeedbackNotes(await readFile(running.statePath, 'utf8')), completedState());
 });
 
+test('delivery identifies the remote repository separately from the checkout name and branch', () => {
+  const name = 'meetings-filter-customer-status-hAbhpr';
+  const plan = { version: 1, ticket: 'DEMO', repos: [{ name, provider: 'github', owner: 'example', repo: 'meetings', branch: 'feature/customer-status' }] };
+  const delivery = summarizeDelivery({ ticket: 'DEMO', plan, progress: { version: 1, status: 'delivered', repos: { [name]: deliveredRepo('meetings') } } });
+  const html = renderDeliveryDetails(delivery);
+  assert.match(html, /<th>Repository<\/th>/);
+  assert.match(html, /<td>example\/meetings<br>Branch: feature\/customer-status<\/td>/);
+  assert.doesNotMatch(html, /meetings-filter-customer-status-hAbhpr/);
+  assert.equal(delivery.repos[0].name, name, 'checkout identifier remains intact for receipt matching');
+});
+
 test('delivered dashboard shows commit and PR links, stops polling and preserves implementation timing', async (t) => {
   const { html, statePath } = await deliveryFixture(t, { status: 'delivered', repos: { api: deliveredRepo() } });
   assert.match(html, /phase-dot passed[^>]+Optional delivery: Delivered/);
@@ -1460,7 +1472,7 @@ test('partial multi-repo delivery retains completed results and the failed repo 
     repos: { api: deliveredRepo(), ui: { commit: 'b'.repeat(40), pushed: 'b'.repeat(40) } }, error: 'PR creation failed for ui' });
   assert.match(html, /phase-mode">Partially delivered/);
   assert.match(html, /PR creation failed for ui/);
-  assert.match(html, /<td>ui<\/td>[\s\S]*<td>Pushed<\/td><td>Not created/);
+  assert.match(html, /<td>example\/ui<\/td>[\s\S]*<td>Pushed<\/td><td>Not created/);
   assert.match(html, /href="https:\/\/github.com\/example\/api\/pull\/1"/);
   assert.doesNotMatch(html, /http-equiv="refresh"|Changes remain local and uncommitted/);
   const failed = await deliveryFixture(t, { status: 'failed', error: 'Missing delivery credentials' });
