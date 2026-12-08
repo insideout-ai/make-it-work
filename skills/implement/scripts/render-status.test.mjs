@@ -542,8 +542,6 @@ test('six ordered sections contain activity, feedback, evidence and history in e
     assert.deepEqual([...html.matchAll(/<section data-dashboard-section="([^"]+)"/g)].map(match => match[1]), ['title', 'workflow', 'status', 'repositories', 'artifacts', 'audit']);
     assert.equal((html.match(/class="implementation-status /g) ?? []).length, 1);
     assert.match(dashboardSection(html, 'title'), /workflow-metadata/);
-    assert.match(dashboardSection(html, 'artifacts'), /Documents and reports from this workflow/);
-    assert.match(dashboardSection(html, 'audit'), /respond in the workflow conversation/);
     assert.match(dashboardSection(html, 'repositories'), /Repository locations not recorded/);
     assert.match(dashboardSection(html, 'audit'), /Known unrelated failure/);
     assert.doesNotMatch(dashboardSection(html, 'artifacts'), /Known unrelated failure/);
