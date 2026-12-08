@@ -29,8 +29,11 @@ export async function assessContextMaintenance(root, repoRoots, records, { field
     let strategy = '';
     try { strategy = await readFile(artifactJoin(repo, '.claude/skills/test-strategy/SKILL.md'), 'utf8'); }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
-    const applicable = /^## Test Map\s*$/m.test(strategy);
-    if (record.status === 'not-applicable' && applicable) fail('A current test strategy requires maintained mappings or an evidenced blocker; advisory severity does not waive maintenance.');
+    let mapBytes = null;
+    try { mapBytes = await readFile(artifactJoin(repo, MAP_PATH)); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+    const applicable = /^## Test Map\s*$/m.test(strategy) || mapBytes !== null || record.affected_tests.length > 0;
+    if (record.status === 'not-applicable' && applicable) fail('A current test strategy, saved map or affected tests requires maintained mappings or an evidenced blocker; advisory severity does not waive maintenance.');
     const evidence = [];
     if (record.status !== 'not-applicable') {
       if (!Array.isArray(record.evidence) || !record.evidence.length) fail('Maintenance requires retained evidence paths.');
@@ -50,7 +53,8 @@ export async function assessContextMaintenance(root, repoRoots, records, { field
       evidence.push({ path: path.relative(root, artifactJoin(repo, MAP_PATH)), sha256: digest(bytes) });
       evidence.push({ path: path.relative(root, artifactJoin(repo, REPORT_PATH)), sha256: digest(await readFile(artifactJoin(repo, REPORT_PATH))) });
     }
-    result.push({ repo, status: record.status, reason: record.reason, affected_tests: [...new Set(record.affected_tests)], evidence, strategy_sha256: strategy ? digest(strategy) : null });
+    result.push({ repo, status: record.status, reason: record.reason, affected_tests: [...new Set(record.affected_tests)], evidence, strategy_sha256: strategy ? digest(strategy) : null,
+      map_sha256: mapBytes === null ? null : digest(mapBytes) });
   }
   return result;
 }
@@ -69,6 +73,12 @@ export async function checkContextMaintenance(root, fields) {
     try { strategy = await readFile(artifactJoin(record.repo, '.claude/skills/test-strategy/SKILL.md'), 'utf8'); }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
     if ((strategy ? digest(strategy) : null) !== record.strategy_sha256) fail('Test-strategy registration changed; reassess test-map maintenance.');
+    if (record.status !== 'maintained' && Object.hasOwn(record, 'map_sha256')) {
+      let mapBytes = null;
+      try { mapBytes = await readFile(artifactJoin(record.repo, MAP_PATH)); }
+      catch (error) { if (error.code !== 'ENOENT') throw error; }
+      if ((mapBytes === null ? null : digest(mapBytes)) !== record.map_sha256) fail('Test-map registration changed; reassess test-map maintenance.');
+    }
     for (const item of record.evidence) {
       if (digest(await readFile(artifactResolve(root, item.path))) !== item.sha256) fail('Test-map maintenance evidence changed; reassess context before review or final sync.');
     }

@@ -25,3 +25,21 @@ test('completed reviews require applied skill rules and bounded mapping assessme
   assert.throws(() => validateReviewChecks([], req), /every repository/);
   assert.equal(await readFile(artifactJoin(root, '.claude/skills/domain-sessions/SKILL.md'), 'utf8'), '# Sessions\nKeep session details when calendar lookup fails.\n');
 });
+
+test('saved map or inspected affected tests require mapping review without a strategy skill', async t => {
+  const root = await realpath(await mkdtemp(artifactJoin(os.tmpdir(), 'focused-review-')));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const selection = [{ repo: root, skills: [], reason: 'Focused payment behavior.' }];
+  const maintenance = [{ repo: root, affected_tests: ['test/pay.test.js'] }];
+  let requirements = await reviewRequirements([root], selection, maintenance);
+  assert.equal(requirements[0].test_map.required, true);
+  assert.deepEqual(requirements[0].skills, []);
+  const checks = [{ repo: root, skills: [], test_map: { status: 'not-applicable', note: 'No strategy.', tests: [] } }];
+  assert.throws(() => validateReviewChecks(checks, requirements), /Assess the affected test mappings/);
+  await mkdir(artifactJoin(root, '.claude/testing'), { recursive: true });
+  await writeFile(artifactJoin(root, '.claude/testing/test-map.json'), '{}');
+  requirements = await reviewRequirements([root], selection);
+  assert.equal(requirements[0].test_map.required, true); // malformed map also needs an honest unresolved assessment
+  checks[0].test_map = { status: 'assessed', note: 'Saved map is malformed; relationships unresolved.', tests: [] };
+  assert.deepEqual(validateReviewChecks(checks, requirements), checks);
+});

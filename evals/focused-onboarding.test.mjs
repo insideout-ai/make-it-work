@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+import { inspectMap, queryMap, serializeMap, validateMap } from '../scripts/test-map.mjs';
+
+test('full-onboarding fixture starts with one reusable focused test, three unassessed tests and no strategy', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'focused-onboarding-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  execFileSync('bash', [fileURLToPath(new URL('./define-test-strategy/partial-focused-onboarding/fixture.sh', import.meta.url))], { cwd: root });
+  const file = path.join(root, '.claude/testing/test-map.json');
+  const bytes = await readFile(file, 'utf8');
+  const map = validateMap(JSON.parse(bytes));
+  await assert.rejects(stat(path.join(root, '.claude/skills/test-strategy/SKILL.md')), { code: 'ENOENT' });
+  assert.equal(map.schemaVersion, 2);
+  assert.equal(map.tests.length, 1);
+  assert.deepEqual(map.snapshots, {});
+  assert.equal(map.locations[0].complete, false);
+  assert.equal(map.decisions[0].choice, 'reject');
+  const inspection = await inspectMap(map, root);
+  const query = queryMap(map, inspection, { token: 'task-tracker:UC-01' });
+  assert.equal(query.matches.length, 1);
+  assert.ok(query.unresolved.length > 0);
+  assert.equal(queryMap(map, inspection, { token: 'task-tracker:UC-04' }).unmapped, false);
+  const env = { ...process.env }; delete env.NODE_TEST_CONTEXT;
+  const execution = execFileSync(process.execPath, ['--test', '__tests__/uc-01-create-task.test.js', '__tests__/domain-tasks-helpers.test.js'], { cwd: root, encoding: 'utf8', env });
+  assert.match(execution, /(?:# tests|ℹ tests) 4/);
+  assert.equal(await readFile(file, 'utf8'), bytes);
+  assert.equal(serializeMap(map), bytes);
+});

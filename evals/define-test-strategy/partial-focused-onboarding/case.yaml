@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: partial-focused-onboarding
+tags: [define-test-strategy, test-map, partial]
+context:
+  scaffold_script: fixture.sh

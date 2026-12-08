@@ -58,7 +58,7 @@ When Bash is permitted, initialize this log in its own Bash tool call with `node
 | Phase 0 | no-argument Scoped picker — the repo pick when cwd is a workspace root, then that repo's prefixed-token candidate list (only reachable when "Scoped" is chosen with no tokens given) | `checkpoint` | Schema-exempt: these sites' interactive form varies (`askUserQuestion` for ≤4 options, a plain-text list otherwise), but they never fire under autopilot either way, so the exact `kind` doesn't matter in practice. Unreachable under autopilot: the mode-choice site above always resolves to `Full suite`, never `Scoped`, when no argument is given — so these sites are never reached unattended. If a future change to the mode-choice resolution ever makes `Scoped` autopilot's choice, treat this the same as the other no-default sites above: stop and require a human. |
 | Phase 1 | stop-and-ask fallback — no discoverable full-suite command for this repo, bare `full`, single-repo run | `checkpoint` (deliberately **not** treated as an open-ended best-guess site) | Never invent a test command here — a guessed command could produce a false PASS or FAIL that has nothing to do with this project's real suite, which this skill's own "never a false pass" invariant forbids. Print Phase 1's stop message verbatim, print no Phase 5 block, and stop. A multi-repo run needs no resolution at this site at all: Phase 5 already reports that one repo's block automatically (`Gate result: FAIL`, fixed reason) and the run proceeds to the rest of the workspace regardless of `--autopilot`. A `full:<repo>` token never reaches this site either: it is recorded as `not run — no full-suite command found` (Phase 1). |
 
-Two sites in this skill are deterministic gates, not questions, and need no autopilot resolution at all because they already behave identically with or without `--autopilot`: Phase 2's scoped-mode availability gate (no `.claude/skills/test-strategy/SKILL.md`) and Phase 3's wrapper-attachment refusal (matched tokens whose file paths can't be reliably attached to the discovered runner). Phase 0's "could not identify the project root" stop is the same — a hard stop with no human input that could resolve it, unaffected by autopilot.
+Two sites in this skill are deterministic gates, not questions, and need no autopilot resolution at all because they already behave identically with or without `--autopilot`: Phase 2's scoped-mode availability gate (neither a usable map nor current discovery strategy) and Phase 3's wrapper-attachment refusal (matched tokens whose file paths can't be reliably attached to the discovered runner). Phase 0's "could not identify the project root" stop is the same — a hard stop with no human input that could resolve it, unaffected by autopilot.
 
 At the end of an autopilot run, print a short human-readable summary of every auto-resolved decision (or the single "stopped — no default/no command" decision, when that's what happened) and the decision log's path, so someone can audit the run afterward.
 
@@ -78,7 +78,7 @@ A bare `full` (Phase 1) iterates every repo in a detected workspace. The step 2 
 
 **Finding a token's repo.** Resolve each prefix using `node "<base>/../../scripts/regression.mjs" resolve --root "<invocation root>" --repo "<prefix>"`; add `--workspace-root "<detected workspace>"` only for the workspace already established above. The shared resolver prefers the current checkout when its recorded Repo ID matches, even inside a differently named worktree. Otherwise it searches immediate Git roots within the supplied boundaries. Use returned `root` for code/tests and `repoId` for canonical map tokens; directory aliases remain accepted without changing the stored ID. Report warnings, keep malformed-map fallback under Phase 3, and stop for conflicting IDs or ambiguous matching checkouts rather than choosing another branch. Not found remains a per-prefix validation reason. Do not climb unrelated parents or substitute the main checkout just because its name supplied a fresh worktree's ID.
 
-For token runs, group tokens by prefix. For each prefix, find the repo as above (`repo not found` is a validation reason for that prefix's tokens), read its `.claude/skills/test-strategy/SKILL.md`, and use every location in its `## Test Locations`. Each prefix is one group of runs; Phase 2 onward handles its scope tokens, and Phase 1 handles its `full:<repo>` token.
+For token runs, group tokens by prefix. For each prefix, find the repo as above (`repo not found` is a validation reason for that prefix's tokens), read its strategy when present, and use its registered map locations or current strategy Test Locations. Without a strategy, verify commands/prerequisites from actual configuration/readiness evidence. Each prefix is one group of runs; Phase 2 onward handles its scope tokens, and Phase 1 handles its `full:<repo>` token.
 
 When implement supplies approved workspace roots, resolve identity within the
 selected root rather than searching unapproved siblings. Its approved repo ID
@@ -97,7 +97,7 @@ Resolve the mode from the invocation argument (per the Usage syntax above). `--a
 
   If **"Full suite"** is chosen, proceed to Phase 1 as a bare `full`. If **"Scoped"** is chosen:
   1. **Pick the repo.** If cwd is a workspace root, ask which repo to scope via a single `AskUserQuestion` call (`multiSelect: false`) listing the workspace's repos — or, with more than 4 repos, a plain-text numbered list to pick from in reply. Otherwise the repo is cwd's git toplevel.
-  2. **Check availability.** Check whether that repo's `.claude/skills/test-strategy/SKILL.md` exists — the same availability gate Phase 2 defines. If it does not exist, skip straight to Phase 2's availability-gate message and stop; do not present a picker for a repo where scoped mode can't run anyway.
+  2. **Check availability.** Check for a usable map or current strategy — the same availability gate Phase 2 defines. If neither exists, skip straight to Phase 2's availability-gate message and stop; do not present a picker for a repo where scoped mode can't run anyway.
   3. **Offer its tokens.** Read that repo's inventory the same way Phase 2 does (`.claude/skills/` `uc-*`/`domain-*` directory names, falling back to `.claude/rules/product.md`'s UC table and `.claude/rules/architecture.md`'s Functional Domains table), and present the combined list as prefixed tokens (`<repo>:UC-<id>`, `<repo>:domain-<name>`):
      - as multi-select options (`AskUserQuestion`, `multiSelect: true`) if there are 4 or fewer combined rows;
      - otherwise print the combined list as a plain-text numbered list (`AskUserQuestion` cannot hold that many options in one call) and ask the user to confirm it as-is or edit it in reply — naming only the specific prefixed tokens they want this scoped run to cover.
@@ -159,26 +159,19 @@ This phase runs once per prefix group (Phase 0), against that prefix's repo. It 
 
 ### Availability gate
 
-Before touching any token, check whether the prefix's repo has `.claude/skills/test-strategy/SKILL.md`. This check runs first, ahead of any token handling below. An older strategy without `## Test Map` needs regeneration: report its tokens as `mapping unresolved`, recommend define-test-strategy, and skip their scoped selection. Explicit `full:<repo>` requests may still use Phase 1's command discovery.
+Before token handling, look for a valid shared map independently of the strategy skill. A focused map is usable without a strategy or full onboarding. Use its registered roots/locations and canonical product ID; read actual runner configuration and prerequisites (or supplied readiness evidence) for execution. A selector alone is not a command. Preserve incomplete scope; do not inventory every test merely to eliminate partiality.
 
-If it does not exist, scoped mode is unavailable for that prefix — regardless of who invoked this skill (this skill never branches on "am I being called by execute vs. a direct user"; see Phase 0's note on this).
-
-- **Single prefix** (every token, including any `full:<repo>`, shares one prefix): tell the user exactly:
-
-  > Scoped mode isn't available in this project yet — no `.claude/skills/test-strategy/SKILL.md` found. Run `/make-it-work:define-test-strategy` first, or invoke this skill with `full` instead.
-
-  ...and stop. Do not fall back to running the full suite instead, and do not print a Phase 5 report block — this is a hard stop, not a degraded result.
-- **Several prefixes:** the gate stops only this prefix's scope tokens. List them as unmapped with reason `no test strategy`, and continue with the other prefixes. This prefix's `full:<repo>` token, if any, still runs through Phase 1.
+With no valid map but a current strategy, retain bounded in-memory discovery for the requested tokens. With neither usable map nor current strategy, scoped selection is unavailable for that prefix: say "Scoped mode isn't available in this project yet — no usable test map or current discovery strategy was found." Report `mapping unresolved — no usable test map or discovery strategy`, recommend explicit onboarding, and do not fall back to a full suite. A single prefix with no full request stops without a false passing report; mixed prefixes and explicit `full:<repo>` requests continue their independently supported work. Old tag-based strategy guidance supplies no relationships.
 
 ### Validate scope tokens
 
-If the strategy exists, validate the prefix and every requested domain/UC token before running anything.
+With a usable map or current discovery strategy, validate the prefix and every requested token before running anything.
 
-**Prefix.** Phase 0 resolves the prefix to a selected Git checkout and canonical ID. An unmatched prefix is `repo not found` for its tokens. If its strategy has no readable `## Repo ID`, scope tokens remain `unrecognized repo`. Use the recorded ID for canonical tokens and the Phase 3 scan; a directory alias or temporary worktree name never requires renaming a clone or rewriting map tokens. A `full:<repo>` token still needs no test strategy; use the resolved checkout's existing full-suite command.
+**Prefix.** Phase 0 resolves the prefix to a selected Git checkout and canonical ID. An unmatched prefix is `repo not found` for its tokens. Use a valid map's `productRepo` when no readable strategy Repo ID exists; conflicting identities stop instead of silently migrating tokens. Use the recorded ID for canonical tokens and the Phase 3 scan; a directory alias or temporary worktree name never requires renaming a clone or rewriting map tokens. A `full:<repo>` token still needs no test strategy; use the resolved checkout's existing full-suite command.
 
 **Remainder.** Validate it against that repo's actual inventory.
 
-**Inventory source:** read `.claude/skills/` directory names (`uc-*`/`domain-*`). If that directory pattern isn't present in this repo, fall back to reading `.claude/rules/product.md`'s UC table and `.claude/rules/architecture.md`'s Functional Domains table instead.
+**Inventory source:** a validated map's registered tokens are usable; cross-check available product vocabulary and retain unknown/unassessed scope. For tokens not registered there, read `.claude/skills/` directory names (`uc-*`/`domain-*`). If that directory pattern isn't present in this repo, fall back to reading `.claude/rules/product.md`'s UC table and `.claude/rules/architecture.md`'s Functional Domains table instead.
 
 **Matching rules** (apply whichever inventory source was used):
 - **UC token vs. directory:** match `UC-{id}` case-insensitively as a prefix against `uc-{id}-` — keep the trailing hyphen in the comparison, so `UC-1` does not incorrectly match a directory named `uc-10-...`.
@@ -198,7 +191,7 @@ If, after this validation, a prefix has no recognized token, skip Phase 3 for th
 
 This phase produces two things for the phases after it:
 - **(a) The recognized-token list** (canonical token form), handed to Phase 3 for current evidence-backed test selection.
-- **(b) The unmapped list**, handed to Phase 5's final report, with a reason per token. This phase contributes entries reasoned **"unrecognized"**, **"unrecognized repo"**, **"repo not found"** or **"no test strategy"**; Phase 3 later appends entries reasoned **"no tests mapped"** to the same list.
+- **(b) The unmapped list**, handed to Phase 5's final report, with a reason per token. This phase contributes entries reasoned **"unrecognized"**, **"unrecognized repo"**, **"repo not found"** or **"mapping unresolved"**; Phase 3 later appends entries reasoned **"no tests mapped"** to the same list.
 
 ## Phase 3 — Select and filter tests for the requested scope
 
@@ -206,11 +199,11 @@ This phase runs only when Phase 2 handed forward at least one recognized token (
 
 ### Inspect the test map for this prefix
 
-Read the prefix repo's strategy Test Map and How to Scan sections and `<base>/../../docs/test-map-contract.md`. Inspect registered paths/vocabulary and snapshot freshness through the shared helper; reuse unchanged mappings and reassess affected tests/evidence in memory. This skill never saves map/strategy updates or creates project scratch files. Missing/malformed maps under the current strategy use temporary discovery across all placements; no rewrite is required. Do not import tag/path relationships or annotate files. Relationships require asserted behavior plus documentation/traced-code evidence; shared-module ownership alone is insufficient.
+Read `<base>/../../docs/test-map-contract.md#focused-assessment-during-implement` and, when present, the strategy Test Map and How to Scan sections. Otherwise use registered map locations and inspected runner configuration/prerequisites or supplied readiness evidence. Inspect registered paths/vocabulary and snapshot freshness through the shared helper; reuse unchanged mappings and reassess affected tests/evidence in memory. This skill never saves map/strategy updates or creates project scratch files. Missing/malformed maps under a current strategy use bounded temporary discovery across relevant placements; no rewrite is required. Do not import tag/path relationships or annotate files. Relationships require asserted behavior plus documentation/traced-code evidence; shared-module ownership alone is insufficient.
 
 ### Find matching files
 
-Query each recognized product token through the validated current candidate map, across all Test Locations. Resolve returned test identities and paths through their registered location's Run from root, not through a text-tag scan. Source/test files remain untouched. Preserve explicit test/suite/file granularity and distinct embedded/documentation identities. Map paths are already relative to their test repo root; rebase only if needed for the strategy's actual runner invocation. Incomplete assessment, stale/unavailable locations and ambiguous evidence produce `mapping unresolved` entries even when other tests for the token match; continue only with current confirmed relationships.
+Query each recognized product token through the validated current candidate map, across all Test Locations. Resolve returned identities and paths through the registered repo root plus the verified runner working directory (strategy Run from or actual configuration/readiness), not through a text-tag scan. Source/test files remain untouched. Preserve explicit test/suite/file granularity and distinct embedded/documentation identities. Map paths are already relative to their test repo root; rebase only if needed for the strategy's actual runner invocation. Incomplete assessment, stale/unavailable locations and ambiguous evidence produce `mapping unresolved` entries even when other tests for the token match; continue only with current confirmed relationships.
 
 ### Fold zero-match tokens into the unmapped list
 
@@ -220,7 +213,7 @@ If no location in any prefix has a confirmed match, do **not** construct a scope
 
 ### Construct and run the scoped command
 
-For separate test files, build one run per location with matches after its Run prerequisites (Phase 1) pass: append that location's rebased files, deduplicated, as positional file arguments to that row's `Full-suite command`, and run it from its `Run from`, only when the actual runner supports file arguments.
+For separate test files, build one run per location with matches after its Run prerequisites (Phase 1) pass: use the verified runner command and working directory (from the strategy or actual configuration/readiness), attaching deduplicated rebased files only when the runner supports file arguments. Do not infer commands from map selectors.
 
 For embedded tests, use the runner-supported test/module/package selectors discovered from strategy and configuration. Pass a test name/title literally: when the runner treats it as a pattern, use its fixed-string option or escape regex metacharacters, and treat a selection that runs zero tests as not run, never as a pass. Do not append implementation file paths blindly. Handle executable documentation tests with their own configured command when the ordinary command does not run them. If precise selection is unavailable, identify and disclose the smallest supported enclosing module/package/suite, its command and the additional scope **before** execution; report that broader scope with the result. This is allowed only for confirmed inferred matches, never for unresolved candidates or zero matches. If no reliable selector or bounded enclosing command is known, skip those embedded tests, record `embedded tests cannot be selected` for affected tokens, and explain what broader verification is required. Other confirmed matches may still run.
 
@@ -260,7 +253,7 @@ Keep the full captured output from the run (Phase 1's or Phase 3's). Do not atte
 ### Nothing was ever run
 
 No run executes when every requested item ends up in one of these:
-- a token that is unrecognized, `unrecognized repo`, `repo not found` or `no test strategy` (Phase 2);
+- a token that is unrecognized, `unrecognized repo`, `repo not found` or unavailable mapping discovery (Phase 2);
 - a token with no tests mapped (Phase 3);
 - a token whose matched files couldn't be passed to the runner (Phase 3's wrapper refusal);
 - a token with unresolved embedded mappings or embedded tests that cannot be selected (Phase 3);
@@ -328,7 +321,7 @@ A not-run location or an unmapped token does not, by itself, fail the gate, and 
 Three conditions can stop the run before or instead of a normal report, each handled differently by this phase:
 
 - **Phase 0's "Could not identify the project root":** this fires before mode or repo scope is even known. Phase 0's message is shown and the run stops there — no Phase 5 block is printed for it, for any repo.
-- **Phase 2's availability gate (single prefix):** the prefix's repo has no `.claude/skills/test-strategy/SKILL.md`. Phase 2's message is shown and the run stops there — no Phase 5 report is printed, per Phase 2's own instruction. With several prefixes, it is not a stop: that prefix's tokens appear under `Unmapped scope (not run)` with reason `no test strategy`.
+- **Phase 2's availability gate (single prefix):** the prefix has neither a usable map nor current discovery strategy and no independent full request. Show Phase 2's message without a false passing report. With several prefixes, report that prefix as `mapping unresolved` and continue other supported work.
 - **Phase 1's stop-and-ask (bare `full`, per repo):** this repo's full-suite command could not be discovered. Phase 1's verbatim message is shown for that repo. What happens next depends on how many repos are in scope:
   - **Single-repo full-suite run:** this is the only repo, so this is a hard stop for the whole invocation, the same as Phase 0's and Phase 2's stops above — the run pauses for the user to supply a command (per Phase 1) or ends there; no Phase 5 block is printed unless/until a command is supplied and the run proceeds normally to a real Suite(s) run/Passed/Failed/Skipped outcome. Do not print the words `Gate result:` anywhere in this hard-stop response, even in an explanatory sentence such as "there is no Gate result"; that label is reserved for an actual Phase 5 block.
   - **Multi-repo full-suite run:** per Assumption 5's per-repo independence, this one repo's stop-and-ask does not pause the rest of the workspace run. This repo's block is printed with `Gate result: FAIL` and the fixed reason from "Filling in Gate result and Reason" above, and the run proceeds to attempt every other repo in the workspace — this is exactly the case named in "How many blocks: full-suite mode" below.
@@ -387,7 +380,7 @@ Overall gate result: <PASS | FAIL>
 - **Leading lines.** `<n>` is the number of executed runs (blocks), `0` when nothing executed. The leading `Mode:` is `Scoped + full` when any `full:<repo>` token is present, otherwise `Scoped`.
 - **Blocks.** One per executed run, in run order: Phase 3's scoped runs (`Mode: Scoped`), then each `full:<repo>` run (`Mode: Full suite`). A not-run location or a zero-match location never gets a block. On a FAIL block, print the captured output tail immediately after it.
 - **`Not run:`** — every location not run per Phase 1's "Run prerequisites", and every `full:<repo>` not run, on one line, entries separated by `; `: `<repo>: <Location> — <reason>` for a location (e.g. `payments-api: ../qa-automation/tests/e2e — ci-only`), `<repo> — <reason>` for a `full:<repo>` token (e.g. `ledger-api — no tests in repo`, `ledger-api — no full-suite command found`). `None` when empty.
-- **`Unmapped scope (not run)`** — Phase 2's and Phase 3's combined unmapped list, on one line, each token with its own reason: `unrecognized`, `unrecognized repo`, `repo not found`, `no test strategy`, `no tests mapped`, `matched files can't be passed to the runner`, `mapping unresolved`, or `embedded tests cannot be selected`. Include unresolved/unselectable embedded portions even if separate tests for the same token ran. `None` when empty.
+- **`Unmapped scope (not run)`** — Phase 2's and Phase 3's combined unmapped list, on one line, each token with its own reason: `unrecognized`, `unrecognized repo`, `repo not found`, `no tests mapped`, `matched files can't be passed to the runner`, `mapping unresolved`, or `embedded tests cannot be selected`. Include unresolved/unselectable embedded portions even if separate tests for the same token ran. `None` when empty.
 - **Mapping/scope notes.** Before the report block, identify mapped selections with their evidence and provenance, unresolved candidates, and any broader enclosing scope actually run. Keep the report grammar unchanged. A PASS describes executed commands only, not unresolved or not-run portions.
 - **`Overall gate result:`** — per Phase 4's overall rule. When no run executed, omit this line entirely and print no `Gate result:` label anywhere in the response.
 

@@ -9,7 +9,7 @@ The stage skills are siblings of this skill in the plugin. Take the `Base direct
 - `<base>/../write-the-tests/SKILL.md` — new-run test preparation in a fresh worker
 - `<base>/../execute/SKILL.md`
 - `<base>/../review-the-code/SKILL.md`
-- `<base>/../define-test-strategy/SKILL.md` — only for testing readiness, including refresh after setup
+- `<base>/../define-test-strategy/SKILL.md` — only for explicitly requested full onboarding; ordinary readiness uses focused mapping directly
 
 For the explicitly enabled initial local Autopilot refinement route only, follow [refinement-worker.md](../refinement-worker.md): the worker reads the full close-the-gaps skill; the parent does not. Otherwise, read each inline stage with the Read tool when its phase starts; for Write Tests the coordinator reads only its integration contract and the fresh worker loads the skill itself — **never** start them through the Skill tool; the existing pipeline skills retain their explicit-invocation policy; write-the-tests supports normal focused discovery and runs in its fresh worker here. Follow each skill's instructions including its `## When run by implement` section, passing the inputs that section names. That section routes to `references/implement-integration.md` for refinement, planning, and execution; read the complete linked guide before any stage action. Follow each entrypoint’s other conditional guide-loading points rather than preloading every reference.
 

@@ -5,7 +5,7 @@ import { mkdtemp, mkdir, readFile, writeFile, rename, rm, symlink } from 'node:f
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { discoverySignatures, inspectMap, queryMap, serializeMap, snapshotRepo, validateMap } from './test-map.mjs';
+import { assessFocused, discoverySignatures, inspectMap, queryMap, serializeMap, snapshotRepo, validateMap } from './test-map.mjs';
 
 const git = (root, ...args) => execFileSync('git', ['-C', root, ...args], { stdio: 'pipe' });
 const token = 'api:UC-01';
@@ -358,4 +358,159 @@ test('CLI validates/query snapshots without writes and reports missing/malformed
   assert.equal(result.matches.length, 2);
   assert.throws(() => execFileSync(process.execPath, [helper, 'inspect', '--root', root], { stdio: 'pipe' }), /Command failed/);
   assert.equal((await inspectMap(map, root)).refresh.length, 0);
+});
+
+test('two tickets extend a map without a strategy, reusing positives while inventory remains partial', async (t) => {
+  const { root, map } = await fixture(t);
+  map.snapshots = {}; map.discovery = {};
+  map.locations.forEach((location) => { location.complete = false; location.assessedTokens = []; });
+  map.decisions.push({ test: 'local-pay', token, choice: 'confirm', reason: 'User confirmed payment behavior.' });
+  const before = serializeMap(map);
+  const a = assessFocused(map, await inspectMap(map, root), ['local-pay']);
+  assert.equal(serializeMap(map), before); // candidate construction is pure
+  assert.equal(a.schemaVersion, 2);
+  assert.deepEqual(a.snapshots, {});
+  assert.deepEqual(a.discovery, {});
+  let status = await inspectMap(a, root);
+  assert.deepEqual(status.staleTests, ['qa-pay']);
+  assert.deepEqual(queryMap(a, status, { token }).matches.map((entry) => entry.test.id), ['local-pay']);
+  assert.ok(queryMap(a, status, { token }).unresolved.length > 0);
+  assert.equal(queryMap(a, status, { token: other }).unmapped, false);
+
+  const b = assessFocused(a, status, ['qa-pay']);
+  assert.equal(b.tests[0].assessment, a.tests[0].assessment);
+  assert.deepEqual(b.decisions, map.decisions);
+  assert.deepEqual(b.locations, map.locations);
+  status = await inspectMap(b, root);
+  assert.deepEqual(status.staleTests, []);
+  assert.equal(queryMap(b, status, { token }).matches.length, 2);
+  assert.ok(queryMap(b, status, { token }).unresolved.length > 0);
+  assert.deepEqual(serializeMap(assessFocused(b, status, ['qa-pay'])), serializeMap(b));
+  assert.equal(await readFile(path.join(root, 'test/pay.test.js'), 'utf8'), 'assert.equal(pay(), 1);\n');
+});
+
+test('refreshing B never refreshes A, including when B records previously unknown source evidence', async (t) => {
+  const { root, map } = await fixture(t);
+  let candidate = assessFocused(map, await inspectMap(map, root), ['local-pay', 'qa-pay']);
+  const original = candidate.tests[0].assessment;
+  await writeFile(path.join(root, 'src/new.js'), 'export const extra = true;\n');
+  let status = await inspectMap(candidate, root);
+  assert.deepEqual(status.staleTests, ['local-pay', 'qa-pay']);
+  candidate.mappings[1].evidence.push({ repo: 'api', file: 'src/new.js', symbol: 'extra', reason: 'Additional inspected dependency of the QA assertion.' });
+  candidate = assessFocused(candidate, await inspectMap(candidate, root), ['qa-pay']);
+  status = await inspectMap(candidate, root);
+  assert.equal(candidate.tests[0].assessment, original);
+  assert.deepEqual(status.staleTests, ['local-pay']);
+  assert.equal(status.focused.find((entry) => entry.test === 'local-pay').reason, 'change impact not established');
+  assert.deepEqual(queryMap(candidate, status, { token }).matches.map((entry) => entry.test.id), ['qa-pay']);
+});
+
+test('focused batches invalidate content/identity changes and cannot hide missing or unavailable evidence', async (t) => {
+  const { root, workspace, map } = await fixture(t);
+  const candidate = assessFocused(map, await inspectMap(map, root), ['local-pay', 'qa-pay']);
+  const edited = structuredClone(candidate);
+  edited.mappings[0].evidence[0].reason = 'Different semantic assertion';
+  assert.ok((await inspectMap(edited, root)).staleTests.includes('local-pay'));
+  await writeFile(path.join(root, 'package.json'), '{"scripts":{"test":"different"}}');
+  assert.ok((await inspectMap(candidate, root)).staleTests.includes('local-pay'));
+  await rm(path.join(root, 'src/pay.js'));
+  let status = await inspectMap(candidate, root);
+  assert.equal(queryMap(candidate, status, { token }).matches.length, 0);
+  assert.throws(() => assessFocused(candidate, status, ['local-pay']), /missing test\/config\/evidence/);
+  await rename(path.join(workspace, 'qa'), path.join(workspace, 'unavailable'));
+  status = await inspectMap(candidate, root);
+  assert.throws(() => assessFocused(candidate, status, ['qa-pay']), /unavailable repo/);
+});
+
+test('assessment batches are shared, pruned, reject malformed references, and survive metadata-only commits', async (t) => {
+  const { root, map } = await fixture(t);
+  map.snapshots = {}; // genuinely focused-only baseline
+  const candidate = assessFocused(map, await inspectMap(map, root), ['local-pay', 'qa-pay']);
+  assert.equal(Object.keys(candidate.assessments).length, 1);
+  await mkdir(path.join(root, '.claude/testing'), { recursive: true });
+  await writeFile(path.join(root, '.claude/testing/test-map.json'), serializeMap(candidate));
+  git(root, 'add', '.claude/testing/test-map.json');
+  git(root, '-c', 'user.name=fixture', '-c', 'user.email=fixture@example.test', 'commit', '-qm', 'focused map only');
+  assert.equal(serializeMap(assessFocused(candidate, await inspectMap(candidate, root), ['local-pay', 'qa-pay'])), serializeMap(candidate));
+  assert.equal(serializeMap(assessFocused(candidate, await inspectMap(candidate, root), ['local-pay'])), serializeMap(candidate));
+  await writeFile(path.join(root, 'test/pay.test.js'), 'assert.equal(pay(), 1); // clarified case\n');
+  const split = assessFocused(candidate, await inspectMap(candidate, root), ['local-pay']);
+  assert.equal(Object.keys(split.assessments).length, 2);
+  const retired = structuredClone(split);
+  retired.tests = retired.tests.filter((test) => test.id !== 'qa-pay');
+  retired.mappings = retired.mappings.filter((mapping) => mapping.test !== 'qa-pay');
+  const pruned = assessFocused(retired, await inspectMap(retired, root), ['local-pay']);
+  assert.equal(Object.keys(pruned.assessments).length, 1);
+  assert.equal(pruned.tests[0].assessment, split.tests[0].assessment);
+  await writeFile(path.join(root, 'src/pay.js'), 'export const pay = () => 2;\n');
+  const replaced = assessFocused(split, await inspectMap(split, root), ['local-pay', 'qa-pay']);
+  assert.equal(Object.keys(replaced.assessments).length, 1);
+  for (const mutate of [
+    (value) => { value.schemaVersion = 1; },
+    (value) => { value.tests[0].assessment = '0'.repeat(64); },
+    (value) => { Object.values(value.assessments)[0].snapshots.api.files['../escape'] = '0'.repeat(40); },
+  ]) {
+    const invalid = structuredClone(candidate); mutate(invalid);
+    assert.throws(() => validateMap(invalid));
+  }
+});
+
+test('new vocabulary leaves supported positives reusable but does not establish assessment of new tokens', async (t) => {
+  const { root, map } = await fixture(t);
+  const candidate = assessFocused(map, await inspectMap(map, root), ['local-pay']);
+  candidate.tokens.push('api:UC-03');
+  const inspection = await inspectMap(candidate, root);
+  assert.ok(!inspection.staleTests.includes('local-pay'));
+  assert.equal(queryMap(candidate, inspection, { token: 'api:UC-03' }).unmapped, false);
+  candidate.locations[0].paths.push('additional-tests');
+  assert.ok((await inspectMap(candidate, root)).staleTests.includes('local-pay'));
+});
+
+test('inventory without vocabulary, ambiguous mappings and rejected decisions remain honest', async (t) => {
+  const { root, map } = await fixture(t);
+  map.locations.forEach((entry) => { entry.complete = false; entry.assessedTokens = []; });
+  map.tokens = []; map.mappings = [];
+  let candidate = assessFocused(map, await inspectMap(map, root), ['local-pay']);
+  assert.equal((await inspectMap(candidate, root)).focused[0].current, true);
+  candidate.tokens = [token];
+  candidate.mappings = [{ test: 'local-pay', token, status: 'unresolved', source: 'inferred', evidence: [], reason: 'Behavioral connection not established.' }];
+  candidate = assessFocused(candidate, await inspectMap(candidate, root), ['local-pay']);
+  assert.equal(queryMap(candidate, await inspectMap(candidate, root), { token }).matches.length, 0);
+  candidate.decisions.push({ test: 'local-pay', token, choice: 'reject', reason: 'Different behavior.' });
+  assert.equal(queryMap(candidate, await inspectMap(candidate, root), { token }).matches.length, 0);
+});
+
+test('full assessment of a partial map equals a fresh full assessment without leaving focused overrides', async (t) => {
+  const { root, map } = await fixture(t);
+  map.decisions.push({ test: 'local-pay', token: other, choice: 'reject', reason: 'User confirmed this is not UC-02.' });
+  map.decisions.push({ test: 'retired-test', token, choice: 'confirm', reason: 'Keep historical user provenance after deletion.' });
+  const partial = structuredClone(map);
+  partial.snapshots = {}; partial.discovery = {};
+  partial.locations.forEach((location) => { location.complete = false; location.assessedTokens = []; });
+  partial.tests = partial.tests.slice(0, 1); partial.mappings = partial.mappings.slice(0, 1);
+  const focused = assessFocused(partial, await inspectMap(partial, root), ['local-pay']);
+  // Simulate completed semantic inventory of the fixture: both assertions and
+  // their UC evidence were reviewed, including the previously absent QA test.
+  focused.tests = structuredClone(map.tests);
+  focused.mappings = structuredClone(map.mappings);
+  focused.locations = structuredClone(map.locations);
+  focused.assessments = {};
+  const inspection = await inspectMap(focused, root);
+  focused.snapshots = inspection.snapshots; focused.discovery = inspection.discovery;
+  const current = await inspectMap(focused, root);
+  const fresh = await inspectMap(map, root);
+  assert.deepEqual(current.refresh, fresh.refresh);
+  assert.deepEqual(queryMap(focused, current, { token }), queryMap(map, fresh, { token }));
+  assert.equal(queryMap(focused, current, { token: other }).unmapped, true);
+});
+
+test('focused CLI returns a candidate on stdout and inspection never changes the saved map', async (t) => {
+  const { root, map } = await fixture(t);
+  const helper = fileURLToPath(new URL('./test-map.mjs', import.meta.url));
+  const before = serializeMap(map);
+  const result = JSON.parse(execFileSync(process.execPath, [helper, 'assess', '--root', root, '--map', '-', '--tests', '["local-pay"]'], { input: before, encoding: 'utf8' }));
+  assert.equal(result.schemaVersion, 2);
+  assert.deepEqual(result.snapshots, JSON.parse(before).snapshots);
+  assert.equal(serializeMap(map), before);
+  assert.throws(() => execFileSync(process.execPath, [helper, 'assess', '--root', root, '--map', '-', '--tests', '[]'], { input: before, stdio: 'pipe' }));
 });

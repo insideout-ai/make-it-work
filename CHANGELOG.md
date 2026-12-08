@@ -40,6 +40,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Build shared test maps incrementally during Implement without requiring a test-strategy skill or full onboarding. Keep focused evidence freshness separate from inventory completeness, preserve progression coverage requirements, and reconcile every confirmed test location during explicit full onboarding.
+
 - Add a focused trace grader to the existing Autopilot worktree evaluation requiring the full creation preview in assistant chat before the approval question, rejecting tool-only and late previews.
 
 ### Changed

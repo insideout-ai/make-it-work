@@ -42,8 +42,10 @@ observation and result: `satisfied`, `finding` (with actual `finding_id`, e.g.
 
 Use the read-only map helpers/in-memory reassessment for affected assertions and
 relationships. No full rebuild or reading unrelated generated rows is required.
-Map status is `assessed`, or `not-applicable` only without a current Test Map
-strategy. Each affected test needs a `current`, `stale`, `unresolved` or `unmapped`
+Map status is `assessed` when a current Test Map strategy, saved map, or affected
+tests require assessment. `not-applicable` needs the absence of all three (or the
+existing context-only repository exemption). A focused map is usable without a
+strategy; incomplete inventory remains explicitly unresolved. Each affected test needs a `current`, `stale`, `unresolved` or `unmapped`
 result and observation. Staleness may remain a limitation after assessment; it
 does not waive assessment. A genuine blocker follows the existing blocked handoff.
 

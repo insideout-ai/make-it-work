@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
 import { REPORT_PATH, renderTestMap, reportMain } from './test-map-report.mjs';
-import { serializeMap, validateMap } from './test-map.mjs';
+import { assessFocused, serializeMap, validateMap } from './test-map.mjs';
 
 function example() {
   return {
@@ -86,6 +86,22 @@ test('an empty or vocabulary-free map does not claim complete coverage', () => {
   assert.match(report, /Product mapping pending/);
   assert.match(report, /No indexed entries/);
   assert.match(report, /Incomplete discovery and unassessed features may still require assessment/);
+});
+
+test('focused relationships appear as partial assessment without claiming freshness or requiring a strategy', () => {
+  const map = example();
+  map.locations.forEach((location) => { location.complete = false; location.assessedTokens = []; });
+  const focused = assessFocused(map, { snapshots: { api: { head: 'fixture', files: {
+    'src/pay.component.test.js': '1'.repeat(40), 'src/pay.js': '2'.repeat(40),
+  } } } }, ['a']);
+  const before = serializeMap(focused);
+  const report = renderTestMap(focused);
+  assert.match(report, /Focused assessment recorded/);
+  assert.match(report, /current freshness must be checked before reuse/);
+  assert.match(report, /\| UC-01 \| Partially assessed/);
+  assert.match(report, /0 of 3/);
+  assert.match(report, /readiness evidence or inspected runner configuration/);
+  assert.equal(serializeMap(focused), before);
 });
 
 test('markup in test identities, reasons and selectors cannot break report tables or inject HTML', () => {

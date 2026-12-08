@@ -3,6 +3,7 @@ import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import { realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { digest, fail, requireText } from '../../../scripts/lib/artifacts.mjs';
+import { MAP_PATH } from '../../../scripts/test-map.mjs';
 
 // Bind the parent's minimum context to a review target. Selection and semantic
 // assessment remain model work; a hash is not proof that a rule was understood.
@@ -21,6 +22,10 @@ export async function reviewRequirements(repoRoots, records, maintenance = [], {
     try { if (!contextOnly) strategy = await readFile(artifactJoin(repo, '.claude/skills/test-strategy/SKILL.md'), 'utf8'); }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
     if (strategy && !selected.some(s => s.name === 'test-strategy')) selected.push({ name: 'test-strategy', method: 'Read' });
+    let hasMap = false;
+    try { if (!contextOnly) { await readFile(artifactJoin(repo, MAP_PATH)); hasMap = true; } }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+    const affectedTests = maintenance.find(m => m.repo === repo)?.affected_tests ?? [];
     const skills = [];
     for (const skill of selected) {
       if (!/^[a-z0-9][a-z0-9-]*$/.test(skill.name ?? '') || !['Skill', 'Read'].includes(skill.method) || skills.some(s => s.name === skill.name)) fail('Required skills need unique names and the repository-prescribed Skill or Read method.');
@@ -31,7 +36,7 @@ export async function reviewRequirements(repoRoots, records, maintenance = [], {
       skills.push({ name: skill.name, method: skill.method, path: relative, sha256: digest(bytes), lines: bytes.split(/\r?\n/).length });
     }
     result.push({ repo, reason: entry.reason, skills,
-      test_map: { required: /^## Test Map\s*$/m.test(strategy), affected_tests: maintenance.find(m => m.repo === repo)?.affected_tests ?? [] } });
+      test_map: { required: !contextOnly && (/^## Test Map\s*$/m.test(strategy) || hasMap || affectedTests.length > 0), affected_tests: affectedTests } });
   }
   return result;
 }
