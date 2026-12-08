@@ -16,6 +16,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Preserve exact historical final-package and exception-report formats across
+  readability updates, while versioning new report presentation.
+- Refresh saved delivery dashboards after later alignment, pushes and merges
+  using separate observations; preserve original receipts and review limits.
+
 - Reconcile architecture diagrams with observed source and review acknowledged
   spec exceptions before a clean verdict. Clarify refund smoke eligibility and
   add unresolved-decision and accepted-amendment controls without weakening graders.

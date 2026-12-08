@@ -20,6 +20,29 @@ import { feedbackReadback } from './feedback-readback.mjs';
 import { FEEDBACK_EMAIL_URL, FEEDBACK_SHARING_REMINDER } from '../../../scripts/lib/feedback-sharing.mjs';
 import { noteCell } from './audit-notes.mjs';
 import { createPendingInput } from './pending-input.mjs';
+
+test('latest merged observations replace obsolete warnings while keeping history and original review qualifications', () => {
+  const state = parseState(completedState());
+  const original = 'a'.repeat(40), updated = 'b'.repeat(40), merge = 'c'.repeat(40);
+  const delivery = { status: 'delivered', lifecycle: 'merged', repos: [{ name: 'app', commit: original, pushed: true,
+    pr: 'https://github.com/example/app/pull/25', prStatus: 'ready',
+    observations: { post_pr: { observed_at: '2026-01-01T00:00:00Z', head: original, base: { status: 'behind', behind: 9 }, mergeability: { status: 'conflicting' } } },
+    followups: [{ observed_at: '2026-01-01T01:00:00Z', head: updated, lifecycle: { status: 'merged', merge_commit: merge },
+      local: { status: 'available', head: updated, dirty: false }, base: { status: 'not-applicable' }, ci: { status: 'none reported' }, review: 'changed' }] }] };
+  const html = renderStatus({ state, delivery, template: '{{STATUS_BANNER}}{{DELIVERY_STATUS}}{{PHASE_TIMELINE}}', logoBase64: '',
+    summaryDetails: { changed: 'Implemented in the worktree (not committed).' } });
+  assert.match(html, /Delivery — Merged/); assert.match(html, /Merged pull request/); assert.match(html, /Not applicable — PR merged/);
+  assert.match(html, /Branch changed since review; revalidation pending/); assert.match(html, /none reported/);
+  assert.doesNotMatch(html, /Implemented in the worktree \(not committed\)/);
+  const history = html.match(/<details><summary>Earlier observations<\/summary>[\s\S]*?<\/details>/)?.[0];
+  assert.match(history, /Behind base by 9/); assert.match(history, /conflicting/);
+  assert.doesNotMatch(html.replace(history, ''), /Behind base by 9|conflicting/);
+  assert.match(html, new RegExp(updated)); assert.match(html, new RegExp(merge));
+  delivery.repos[0].followups.push({ observed_at: '2026-01-01T02:00:00Z', lifecycle: { status: 'unknown' }, ci: { status: 'unknown' }, review: 'unknown' });
+  delivery.lifecycle = null;
+  const failed = renderStatus({ state, delivery, template: '{{DELIVERY_STATUS}}', logoBase64: '' });
+  assert.match(failed, /PR status unavailable/); assert.match(failed, /coverage unknown/);
+});
 import { generateArtifactPreviews } from '../../../scripts/lib/artifact-preview.mjs';
 import { qualifyAuditLinks } from '../../../scripts/lib/audit-presentation.mjs';
 

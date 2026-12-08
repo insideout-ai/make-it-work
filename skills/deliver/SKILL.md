@@ -42,11 +42,35 @@ The helper also checkpoints the existing status HTML from its delivery journal a
 
 Already completed deliveries with older version-1 journals are supported: regenerating the dashboard with `dashboard-checkpoint.mjs render --state <state-path>` reads their delivery plan and per-repo results without repeating delivery. An already-open page generated before this integration needs one browser reload after regeneration. New dashboards keep refreshing through the delivery choice, approval and running states, and stop refreshing when delivery is declined, fails, or completes.
 
-The HTML shows delivery actions recorded by make-it-work. Commits, pushes or PRs
-completed outside the plugin are not automatically reflected, so its saved
-delivery status can remain failed/partial after external delivery succeeds.
-Explain this when external completion is known; do not rerun delivery merely to
-refresh the HTML, invent journal receipts, or hand-edit the dashboard.
+## Refresh after later Git or PR actions
+
+After a separately authorized alignment, push or PR merge in this conversation,
+run `node "<base>/../implement/scripts/deliver.mjs" refresh --root <artifact-root> --state <state-path>`.
+Also use it when the user requests updated delivery status. Do not rerun `run`
+to refresh observations. Refresh never performs or authorizes Git/PR writes.
+Unobserved external actions are not tracked automatically; explain that saved
+HTML needs a refresh and browser reload.
+
+Refresh reads the exact recorded PR, permits its head to advance, and records
+local HEAD separately. It saves bounded GitHub/Bitbucket observations in a
+separate versioned follow-up artifact, preserving the plan hash, approval,
+original receipts and earlier observations. Delivery remains Complete/delivered;
+PR lifecycle (open/closed/merged) is displayed separately. Merged PRs show their
+merge receipt instead of obsolete conflict/freshness warnings. Startup Notes
+remain historical selection evidence.
+
+Changed source or a changed PR head makes the original review historical;
+show revalidation pending and retain all browser/compiler/testing limitations.
+Refresh is observation only: it never certifies the new tree or supplies package,
+push or merge approval. Existing revalidation and partial-recovery rules still
+apply. No new skip/approval policy is introduced by refresh.
+
+Observation errors are unknown, with previous snapshots retained in history.
+Refresh requires completed delivery; partial delivery retains its existing recovery.
+An active/interrupted delivery lock must be reconciled first. If observations
+save but dashboard rendering fails, report the outdated HTML and repair/retry
+refresh, never publication. Do not hand-edit the HTML or original receipts.
+Rendering and `status` remain offline; there is no background provider polling.
 
 Saved plans without the readiness contract retain their exact preview, approval hash and execution behavior. Do not rewrite a partially executed plan to add readiness support. New readiness fields are separate from the final package’s draft commit/PR prose; final-package approval is unchanged.
 

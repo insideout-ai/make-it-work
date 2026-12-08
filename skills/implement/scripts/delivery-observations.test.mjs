@@ -15,6 +15,38 @@ const view = value => observePullRequest(repo, pr, head, { execute: (bin, args, 
   assert.equal(bin, 'gh'); assert.deepEqual(args.slice(0, 3), ['pr', 'view', '7']); assert.ok(options.timeout <= 30_000);
   return JSON.stringify(value);
 } });
+
+test('follow-up GitHub reads accept advanced heads and merged receipts while retaining PR identity and missing-CI qualifications', async () => {
+  const value = github({ headRefOid: base, state: 'MERGED', mergedAt: '2026-12-08T10:20:00Z',
+    mergeCommit: { oid: 'c'.repeat(40) }, isCrossRepository: false, isDraft: false });
+  const read = override => observePullRequest(repo, pr, head, { refresh: true, execute: () => JSON.stringify({ ...value, ...override }) });
+  const result = await read({});
+  assert.equal(result.head, base); assert.equal(result.lifecycle.status, 'merged');
+  assert.equal(result.lifecycle.merge_commit, 'c'.repeat(40)); assert.equal(result.ci.status, 'none reported');
+  assert.equal(result.mergeability.status, 'not-applicable');
+  for (const override of [{ isCrossRepository: true }, { baseRefName: 'other' }, { headRefName: 'other' }, { number: 99 }, { mergeCommit: null }]) {
+    assert.equal((await read(override)).lifecycle.status, 'unknown');
+  }
+  assert.equal((await read({ state: 'CLOSED' })).lifecycle.status, 'closed');
+  assert.equal((await read({ state: 'OPEN', isDraft: true })).readiness, 'draft');
+});
+
+test('follow-up Bitbucket handles retained commit after source deletion and rejects a changing head or repository', async () => {
+  const value = { id: 7, state: 'MERGED', source: { branch: { name: 'topic' }, commit: { hash: base }, repository: { full_name: 'example/service' } },
+    destination: { branch: { name: 'release' }, commit: { hash: head }, repository: { full_name: 'example/service' } }, merge_commit: { hash: 'd'.repeat(40) } };
+  const read = change => {
+    let calls = 0;
+    return observePullRequest({ ...repo, provider: 'bitbucket' }, pr, head, { refresh: true, request: async (method, url) => {
+      assert.equal(method, 'GET');
+      if (url.includes('/statuses')) return { values: [] };
+      calls++; return change ? change(structuredClone(value), calls) : value;
+    } });
+  };
+  const result = await read(); assert.equal(result.lifecycle.status, 'merged'); assert.equal(result.head, base);
+  assert.equal(result.ci.status, 'none reported'); assert.equal(result.mergeability.status, 'not-applicable');
+  assert.equal((await read((value, calls) => { if (calls > 1) value.source.commit.hash = head; return value; })).lifecycle.status, 'unknown');
+  assert.equal((await read(value => { value.source.repository.full_name = 'other/service'; return value; })).lifecycle.status, 'unknown');
+});
 const git = (cwd, ...args) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
 test('fresh remote ancestry detects non-main base movement without changing refs, index, FETCH_HEAD or worktree', async t => {

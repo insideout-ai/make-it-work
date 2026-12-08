@@ -52,3 +52,15 @@ Preserve each returned `validation_notes` qualification in the final approval pr
 ## Requested edits after completion
 
 For an explicit repackage/delivery request after changed files, follow [post-package recovery](../post-package.md). Show its exact delta, assessment/recommendation and human choice before proceeding. Keep old results historical. A skip requires a separately approved Limited-assurance package and exact delivery plan; it is not a newly completed implementation and does not trigger ordinary capture/publication again.
+
+
+## Later delivery observations
+
+After separately authorized alignment, push or merge associated with a recorded
+delivery, follow Deliver's **Refresh after later Git or PR actions** section.
+Use `deliver.mjs refresh` on the original artifact root/state, retain original
+completion timing and receipts, and report the exact PR lifecycle and current
+review limitations. A successful merge does not validate a changed branch.
+Never rerun publication just to refresh the dashboard or rewrite old approval
+artifacts. This observation step does not change the existing revalidation or
+publication authorization rules.

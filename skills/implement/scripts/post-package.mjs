@@ -65,7 +65,7 @@ async function historical(p) {
   if (digest(diff) !== oldRepo.diff_sha256) fail('Original package diff changed.');
   files.push({ path: path.relative(p.root, diffPath), sha256: digest(diff) });
   const markdown = artifactJoin(runDirectory(p.root, pkg.ticket), `${pkg.ticket}-final-package.md`);
-  if ((await bytes(markdown)).toString() !== (await import('./final-package.mjs')).packageMarkdown(pkg)) fail('Original package presentation does not match its manifest; use ordinary revalidation.');
+  if (!(await import('./final-package.mjs')).packageMarkdownMatches((await bytes(markdown)).toString(), pkg)) fail('Original package presentation does not match its manifest; use ordinary revalidation.');
   for (const item of pkg.command_facts?.files ?? []) if (item.sha256) { await localEvidence(p.root,pkg.ticket,item); files.push(item); }
   files.push({ path: path.relative(p.root, markdown), sha256: digest(await bytes(markdown)) });
   if (p.f.autonomy === 'guided') {
@@ -253,9 +253,14 @@ export async function answerPostPackage(file, input) {
 }
 export async function inspectPostPackage(file) { const j = await readPostPackage(file); await fresh(j); return { ...present(j), delta: (await bytes(local(j, 'post-package.diff'))).toString('utf8') }; }
 
-function exceptionMarkdown(pkg) {
-  return `# Post-package exception — ${pkg.ticket}\n\n**${EXCEPTION_DISCLOSURE}**\n\nThis report describes changes made after the original final review. Use the changes and limitations below to decide whether to approve this exact candidate in the workflow conversation.\n\nRisk: ${pkg.recovery.assessment.risk}. ${pkg.recovery.assessment.rationale}\n\nThe original test, coverage and review results are historical and do not certify the current candidate.\n\n${pkg.validation_notes.map(n => `- ${n}`).join('\n')}\n\n## Changes since the reviewed package\n\n${pkg.recovery.delta.paths.map(n => `- ${JSON.stringify(n)}`).join('\n')}\n\n## Delivery text\n\nCommit:\n\n${pkg.draft.commit_message}\n\nPR title: ${pkg.draft.pr_title}\n\n${pkg.draft.pr_description}\n\nApproval covers this exact candidate and these qualifications. Delivery requires separate approval.\n`;
+function exceptionMarkdown(pkg, { purpose = true } = {}) {
+  return `# Post-package exception — ${pkg.ticket}\n\n**${EXCEPTION_DISCLOSURE}**\n\n${purpose ? 'This report describes changes made after the original final review. Use the changes and limitations below to decide whether to approve this exact candidate in the workflow conversation.\n\n' : ''}Risk: ${pkg.recovery.assessment.risk}. ${pkg.recovery.assessment.rationale}\n\nThe original test, coverage and review results are historical and do not certify the current candidate.\n\n${pkg.validation_notes.map(n => `- ${n}`).join('\n')}\n\n## Changes since the reviewed package\n\n${pkg.recovery.delta.paths.map(n => `- ${JSON.stringify(n)}`).join('\n')}\n\n## Delivery text\n\nCommit:\n\n${pkg.draft.commit_message}\n\nPR title: ${pkg.draft.pr_title}\n\n${pkg.draft.pr_description}\n\nApproval covers this exact candidate and these qualifications. Delivery requires separate approval.\n`;
 }
+export function exceptionMarkdownMatches(markdown, pkg) {
+  if (pkg.presentation_version !== undefined && pkg.presentation_version !== 1) return false;
+  return markdown === exceptionMarkdown(pkg) || pkg.presentation_version === undefined && markdown === exceptionMarkdown(pkg, { purpose: false });
+}
+
 function deliveryState(j) {
   const fields = { ticket: j.ticket, artifact_naming_version: '1', final_package_version: '1', post_package_exception_version: '1',
     post_package_journal: path.relative(j.root, journalPath(j)), status: 'Complete', phase: 'complete', autonomy: j.autonomy,
@@ -290,7 +295,7 @@ export async function buildException(file, draftFile) {
       original: j.preview.original, delta: j.preview.delta, assessment: j.assessment, approval: j.approval };
     await atomicWrite(receipt, JSON.stringify(recovery, null, 2) + '\n');
     const diff_file = `${j.ticket}-exception.diff`;
-    const pkg = { version: 2, exception_version: 1, assurance_version: 1, ticket: j.ticket,
+    const pkg = { version: 2, exception_version: 1, assurance_version: 1, presentation_version: 1, ticket: j.ticket,
       draft_path: path.relative(j.root, draftPath), draft_sha256: digest(await bytes(draftPath)), draft,
       evidence: { exception: { path: path.relative(j.root, receipt), sha256: digest(await bytes(receipt)) }, delta: { path: path.relative(j.root,local(j,'post-package.diff')), sha256:j.preview.delta.sha256 } },
       recovery, repos: [{ ...j.preview.candidate, diff_file }], review: { status: 'waived', cycle: 0 },
@@ -334,7 +339,7 @@ export async function checkException(root, statePath, requireApproval = true, { 
       !same(pkg.known_regressions, originalPkg.known_regressions ?? []) || !same(pkg.open_nits, originalPkg.open_nits ?? []) ||
       !same(pkg.decided_findings, originalPkg.decided_findings ?? []) || pkg.acceptance || pkg.command_facts || pkg.test_coverage ||
       pkg.validation.mode !== 'post-package-exception') fail('Exception cannot change historical qualifications or claim current verification.');
-  if (await readFile(target.md,'utf8') !== exceptionMarkdown(pkg)) fail('Exception package presentation changed.');
+  if (!exceptionMarkdownMatches(await readFile(target.md,'utf8'), pkg)) fail('Exception package presentation changed.');
   await localEvidence(root,j.ticket,{path:pkg.draft_path,sha256:pkg.draft_sha256});
   await localEvidence(root,j.ticket,pkg.evidence.exception);
   if (!same(pkg.evidence.delta,{path:path.relative(root,local(j,'post-package.diff')),sha256:j.preview.delta.sha256})) fail('Exception delta evidence changed.');
@@ -363,7 +368,8 @@ export async function generateExceptionDashboard(statePath) {
   const link=name=>escape(path.basename(name));
   const delivery = await (await import('./delivery-progress.mjs')).readDelivery(root, f.ticket);
   const originalDashboard = artifactJoin(path.dirname(j.previous_state), `${j.ticket}-status.html`);
+  const { renderDeliveryDetails } = await import('./render-status.mjs');
   const refresh = ['offered', 'awaiting-approval', 'running'].includes(delivery.status) ? '<meta http-equiv="refresh" content="3">' : '';
-  const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Post-package assurance</title>${refresh}<body><main><h1>Post-package delivery exception</h1><p>This report records delivery of changes made after the original final review. Read the risk assessment and validation limits below, then open the exception package for the exact changes and approval details. Respond to any approval request in the workflow conversation.</p><p><strong>${escape(EXCEPTION_DISCLOSURE)}</strong></p><p>This is a delivery-only record. The original implementation remains complete and unchanged.</p><p>Delivery: ${escape(delivery.status)}${delivery.error ? ` — ${escape(delivery.error)}` : ''}</p><p>Assessed risk: ${escape(j.assessment.risk)}. ${escape(j.assessment.rationale)}</p><p>This recovery ran no validation commands. Revalidation and independent review of edits: waived by explicit user decision.</p><p><a href="${link(packagePaths(j).md)}">Current exception package and qualifications</a> · <a href="${escape(encodeURI(originalDashboard).replace(/[?#]/g, encodeURIComponent))}">Original implementation dashboard</a> · <a href="${link(local(j,'post-package.diff'))}">Exact post-review changes</a></p></main></body></html>`;
+  const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Post-package assurance</title>${refresh}<style>.delivery-details .table-scroll{overflow-x:auto}.delivery-details table{min-width:1100px}.delivery-details td{vertical-align:top;max-width:24rem;overflow-wrap:anywhere}</style><body><main><h1>Post-package delivery exception</h1><p>This report records delivery of changes made after the original final review. Read the risk assessment and validation limits below, then open the exception package for the exact changes and approval details. Respond to any approval request in the workflow conversation.</p><p><strong>${escape(EXCEPTION_DISCLOSURE)}</strong></p><p>This is a delivery-only record. The original implementation remains complete and unchanged.</p><p>Delivery: ${escape(delivery.status)}${delivery.error ? ` — ${escape(delivery.error)}` : ''}</p>${renderDeliveryDetails(delivery)}<p>Assessed risk: ${escape(j.assessment.risk)}. ${escape(j.assessment.rationale)}</p><p>This recovery ran no validation commands. Revalidation and independent review of edits: waived by explicit user decision.</p><p><a href="${link(packagePaths(j).md)}">Current exception package and qualifications</a> · <a href="${escape(encodeURI(originalDashboard).replace(/[?#]/g, encodeURIComponent))}">Original implementation dashboard</a> · <a href="${link(local(j,'post-package.diff'))}">Exact post-review changes</a></p></main></body></html>`;
   await atomicWrite(statePath.replace(/-state\.md$/,'-status.html'),html); return html;
 }

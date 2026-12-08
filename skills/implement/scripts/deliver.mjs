@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { checkFinalPackage } from './final-package.mjs';
 import { generateDashboard, parseState } from './render-status.mjs';
 import { assertRunState, runDirectory } from './artifact-layout.mjs';
-import { deliveryPaths } from './delivery-progress.mjs';
+import { deliveryPaths, readDelivery } from './delivery-progress.mjs';
+import { captureFollowup } from './delivery-followup.mjs';
 import { inspectBase, baseLabel, observePullRequest } from './delivery-observations.mjs';
 import { reviewDisclosure } from '../../../scripts/lib/review-evidence.mjs';
 import { SENSITIVE_PATH } from '../../../scripts/lib/delivery-scope.mjs';
@@ -653,12 +654,22 @@ async function main(args) {
     if (!['--root', '--state', '--hash', '--selection', '--pr-status'].includes(flag) || !args.length) fail(`Invalid option: ${flag}`);
     options[flag.slice(2)] = args.shift();
   }
-  if (!['offer', 'decline', 'prepare', 'run', 'status', 'inspect-base'].includes(action) || !options.root || !options.state) {
-    fail('Usage: deliver.mjs offer|decline|prepare|run|status|inspect-base --root ROOT --state STATE [--hash PLAN_SHA256] [--selection SELECTION.json] [--pr-status draft|ready]');
+  if (!['offer', 'decline', 'prepare', 'run', 'status', 'inspect-base', 'refresh'].includes(action) || !options.root || !options.state) {
+    fail('Usage: deliver.mjs offer|decline|prepare|run|status|inspect-base|refresh --root ROOT --state STATE [--hash PLAN_SHA256] [--selection SELECTION.json] [--pr-status draft|ready]');
   }
   if (options.selection && action !== 'prepare') fail('--selection is only supported by prepare.');
   if (options['pr-status'] !== undefined && (action !== 'prepare' || !['draft', 'ready'].includes(options['pr-status']))) fail('--pr-status requires prepare and draft|ready.');
   const context = await readContext(options.root, options.state);
+  if (action === 'refresh') {
+    await assertArtifactIgnored(path.dirname(runDirectory(context.root, context.state.fields.ticket)));
+    return withDeliveryLock(context, async () => {
+      const followup = await captureFollowup(context, { request: bitbucketRequest });
+      await atomicWrite(context.files.followup, followup);
+      try { await refreshDashboard(context); }
+      catch { fail(`Observations saved to ${context.files.followup}, but dashboard refresh failed; existing HTML is outdated. Repair rendering and retry refresh, not delivery.`); }
+      return { observations: context.files.followup, ...followup };
+    });
+  }
   if (action === 'offer' || action === 'decline') {
     // Do this before acquiring the delivery lock: that lock itself correctly
     // makes the cost CLI regard delivery as already running.
@@ -670,7 +681,14 @@ async function main(args) {
   if (action === 'inspect-base') return inspectBases(context);
   if (action === 'prepare') return prepare(context, options.selection, options['pr-status']);
   if (action === 'status') {
-    try { return JSON.parse(await readFile(context.files.journal, 'utf8')); }
+    try {
+      const saved = JSON.parse(await readFile(context.files.journal, 'utf8'));
+      const summary = await readDelivery(context.root, context.state.fields.ticket);
+      const repos = Object.fromEntries(summary.repos.filter(repo => repo.followups?.length).map(repo => [repo.name, repo.followups.at(-1)]));
+      return { ...saved, ...(Object.keys(repos).length || summary.followupError ? { followup: {
+        updated_at: summary.updatedAt, lifecycle: summary.lifecycle, error: summary.followupError ?? null, repos,
+      } } : {}) };
+    }
     catch (error) { if (error.code === 'ENOENT') return { started: false }; throw error; }
   }
   if (!/^[a-f0-9]{64}$/.test(options.hash || '')) fail('run requires --hash PLAN_SHA256.');

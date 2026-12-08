@@ -440,7 +440,7 @@ test('new builds for old runs add assurance presentation without adaptive fields
   await writeFile(artifactJoin(root, 'src/existing.txt'), 'after\n');
   const built = run('build', root, state, '--draft', draft, '--repo', root);
   const pkg = JSON.parse(await readFile(artifactJoin(dir, 'DEMO-final-package.json'), 'utf8'));
-  assert.deepEqual(Object.keys(pkg), ['version', 'assurance_version', 'ticket', 'draft_path', 'draft_sha256', 'draft', 'evidence', 'validation', 'review', 'open_nits', 'known_regressions', 'decided_findings', 'repos']);
+  assert.deepEqual(Object.keys(pkg), ['version', 'assurance_version', 'ticket', 'draft_path', 'draft_sha256', 'draft', 'evidence', 'validation', 'review', 'open_nits', 'known_regressions', 'decided_findings', 'repos', 'presentation_version']);
   const markdown = await readFile(built.package, 'utf8');
   assert.match(markdown, /^# Final approval — DEMO\n\nThis report brings together[^\n]*responding in the workflow conversation\.\n\n\*\*Assurance: Limited[^\n]*\n\nReview: clean\. Validation: full-suite — PASS\.\n\n## Changes/);
 });
@@ -719,4 +719,29 @@ test('packages progression-only completion and preserves its regression limitati
   assert.equal(run('check', root, state, '--require-approval').current, true);
   const dashboard = await generateDashboard(state);
   assert.match(await readFile(dashboard, 'utf8'), /Regression testing not requested; not run/);
+});
+
+
+test('historical presentation survives upgrade without rewriting approval; new reports and arbitrary edits remain strict', async t => {
+  const root = await mkdtemp(artifactJoin(os.tmpdir(), 'package-presentation-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await initRepo(root);
+  const { state, draft } = await artifacts(root);
+  const built = run('build', root, state, '--draft', draft, '--repo', root);
+  const current = await readFile(built.package, 'utf8');
+  const old = current.replace(/This report brings together[^\n]*\n\n/, '');
+  await writeFile(built.package, old);
+  assert.throws(() => run('check', root, state), /Markdown changed/);
+  const pkg = JSON.parse(await readFile(built.json, 'utf8'));
+  delete pkg.presentation_version;
+  await writeFile(built.json, JSON.stringify(pkg));
+  const approved = run('check', root, state);
+  run('approve', root, state, '--hash', approved.sha256);
+  const bytes = await readFile(built.json);
+  assert.equal(run('check', root, state, '--require-approval').approved, true);
+  await writeFile(built.package, current);
+  assert.equal(run('check', root, state, '--require-approval').sha256, approved.sha256);
+  assert.deepEqual(await readFile(built.json), bytes);
+  await writeFile(built.package, old + '\nUnapproved qualification.\n');
+  assert.throws(() => run('check', root, state), /Markdown changed/);
 });

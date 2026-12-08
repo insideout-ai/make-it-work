@@ -58,6 +58,10 @@ export const WORKFLOW_STYLES = `
   .assessment-medium, .risk-medium, .assessment-warning, .ticket-updates-unknown { color: #805400; background: #fff6e0; }
   .assessment-high, .risk-high { color: #a61c00; background: #fce8e6; }
   .delivery-details { margin: 1.25rem 0; }
+  .delivery-details table { min-width: 1100px; }
+  .delivery-details td { vertical-align: top; overflow-wrap: anywhere; max-width: 24rem; }
+  .delivery-details details { margin-top: .5rem; }
+  .delivery-details summary { cursor: pointer; }
   .delivery-updated, .delivery-records { font-size: 0.85rem; color: #596773; }
 
   .workflow-metadata { color: #596773; font-size: 0.8rem; overflow-wrap: anywhere; margin: 0.3rem 0 0.8rem; }
