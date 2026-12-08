@@ -6,24 +6,48 @@ Workflow skills for Claude Code that connect project knowledge, requirements, im
 
 ![Make It Work by InsideOut AI: a rough idea becomes a structured blueprint, code, verified work, and a delivered package.](docs/assets/make-it-work-banner.png)
 
-[Quick start](#quick-start) · [Skills](#skills) · [Detailed guide](#how-it-works) · [Example workflows](#example-workflows) · [Licensing](#licensing)
+[Workflows](#three-ways-into-make-it-work) · [Quick start](#quick-start) · [Skills](#skills) · [Detailed guide](#how-it-works) · [Example workflows](#example-workflows) · [Licensing](#licensing)
 
 > Open source under the [MIT License](LICENSE). Free for individuals and organizations, including commercial use.
 
+## Three ways into Make It Work
+
+Build reusable project context, prepare an epic, or implement a story. Choose the workflow that matches where you are today.
+
+![Sketch of three workflows: onboarding builds project knowledge and a test strategy; Drive the Epic shapes, optionally designs, and slices an epic; Implement refines a story, chooses Lightweight or TDD by risk, prepares documentation, reviews changes, and produces a final package. Delivery requires separate explicit approval.](docs/assets/workflow-overview.png)
+
+### Onboarding: give the work a foundation
+
+**Start with an existing repository.** [go-deep](skills/go-deep/SKILL.md) maps its architecture, product behavior, domains, and use cases into a knowledge base. [define-test-strategy](skills/define-test-strategy/SKILL.md) then records how testing works and maps tests to the behaviors they cover.
+
 ```text
- UNDERSTAND       DEFINE          PLAN           BUILD          VERIFY         DELIVER
-┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐
-│ Codebase │    │ Epics &  │    │ Small    │    │ Code &   │    │ Checks & │    │ Commit & │
-│ context  │ ─▶ │ tickets  │ ─▶ │ steps    │ ─▶ │ tests    │ ─▶ │ review   │ ─▶ │ PR       │
-└──────────┘    └──────────┘    └──────────┘    └──────────┘    └──────────┘    └──────────┘
+/make-it-work:go-deep
+/make-it-work:define-test-strategy
 ```
 
-Onboard the codebase with **go-deep → define-test-strategy**, then choose your starting point:
+**You get:** reusable project guidance, domain and use-case skills, and a test strategy and map that later work can consult. Run both once per repository, then refresh them as the project evolves. Onboarding is recommended; `implement` can also work from existing repository guidance and focused code/test discovery.
 
-- **Have an idea or epic?** [drive-the-epic](skills/drive-the-epic/SKILL.md) shapes it into a reviewed epic and ordered slices, ready for a separate implementation run.
-- **Have a ticket?** [implement](skills/implement/SKILL.md) takes it through refinement, implementation, independent review, and documentation sync. It chooses Lightweight or TDD based on risk.
+### Drive the Epic: turn an idea into stories
 
-After implementation, [deliver](skills/deliver/SKILL.md) can commit, push, and open a PR with your separate, explicit approval.
+**Start with an idea, brief, or epic.** [drive-the-epic](skills/drive-the-epic/SKILL.md) coordinates shaping, full-epic review, optional architecture and detailed design, and slicing. It carries requirements and decisions into independently valuable stories, with dependencies and a recommended starting point.
+
+```text
+/make-it-work:drive-the-epic path/to/brief.md
+```
+
+**You get:** a prepared epic, design documents when included, ordered story files, and saved progress with an HTML dashboard. Open questions stay visible; affected stories are marked as needing refinement. The workflow ends at preparation. Start a separate `implement` run with the chosen story file when you are ready to build it.
+
+### Implement: take a story through reviewed changes
+
+**Start with a ticket or story file.** [implement](skills/implement/SKILL.md) checks project context, refines requirements with `close-the-gaps`, then assesses risk. Low-risk work follows the **Lightweight** route; Medium- and High-risk work follows **TDD** through `plan-the-work` → `write-the-tests` → `execute`. Lightweight work can escalate to TDD if the change proves more involved.
+
+```text
+/make-it-work:implement APP-123
+```
+
+Both routes prepare relevant documentation before independent review, handle requested fixes within capped loops, and confirm the final project context. TDD defaults to checking the requested behavior; regression testing requires explicit opt-in.
+
+**You get:** reviewed local changes, updated project documentation, verification evidence, and a final package with saved progress and an HTML dashboard. Changes remain uncommitted. After implementation, [deliver](skills/deliver/SKILL.md) can commit, push, and create or update a PR with your separate, explicit approval.
 
 ## Skills
 
@@ -63,7 +87,7 @@ Install from the publisher's marketplace:
 /plugin install make-it-work@insideout-ai
 ```
 
-Onboard each repository once:
+For reusable project context, onboard each repository once (recommended):
 
 ```text
 /make-it-work:go-deep
@@ -503,12 +527,19 @@ Onboard an established repository, create its project knowledge base, and define
 /make-it-work:define-test-strategy
 ```
 
-Turn a rough feature idea into an elaboration-ready epic, then split it into independently valuable stories:
+Prepare an epic and its ordered stories in one workflow:
 
 ```text
-/make-it-work:shape-the-epic Add delegated account access for enterprise customers
-/make-it-work:slice-the-epic
+/make-it-work:drive-the-epic path/to/brief.md
 ```
+
+Then start a separate implementation run with the recommended story's saved path:
+
+```text
+/make-it-work:implement path/to/S-1-first-story.md
+```
+
+For individual preparation stages, invoke `shape-the-epic` or `slice-the-epic` directly. The orchestrator adds saved progress, reviews, and the handoff between stages.
 
 In a multi-repo workspace, shortlist which repo a ticket belongs to before refining it:
 
