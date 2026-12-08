@@ -351,6 +351,7 @@ export function renderBlock(summary, analysis = null, sessionReview = null) {
   const session = renderSessionReview(sessionReview, summary);
   const safe = value => safeLine(value, 'feedback opening', summary.ticket, summary.sourceCompounds);
   const opening = reportOpening({
+    purpose: 'This report reviews how the work session went. Use the observations and proposed improvements to decide whether the workflow needs changes.',
     outcome: sessionReview.status === 'pending' ? 'Workflow feedback is provisional; your input has not been received.' : sessionReview.status === 'skipped' ? 'Workflow feedback is saved; additional user input was not requested or was declined.' : 'Workflow feedback includes your recorded input.',
     matters: [`${sessionReview.findings.length} supported session findings. Recommendations below are proposals; they have not been applied automatically.`,
       ...sessionReview.findings.map(item => `${item.id}: ${safe(item.title)} — ${safe(item.impact)}`)],

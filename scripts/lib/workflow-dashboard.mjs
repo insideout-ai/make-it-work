@@ -58,7 +58,11 @@ export const WORKFLOW_STYLES = `
   .assessment-medium, .risk-medium, .assessment-warning, .ticket-updates-unknown { color: #805400; background: #fff6e0; }
   .assessment-high, .risk-high { color: #a61c00; background: #fce8e6; }
   .delivery-details { margin: 1.25rem 0; }
-  .delivery-updated, .delivery-records { font-size: 0.85rem; color: #596773; }
+  .delivery-details table { min-width: 1100px; }
+  .delivery-details td { vertical-align: top; overflow-wrap: anywhere; max-width: 24rem; }
+  .delivery-details details { margin-top: .5rem; }
+  .delivery-details summary { cursor: pointer; }
+  .delivery-updated { font-size: 0.85rem; color: #596773; }
 
   .workflow-metadata { color: #596773; font-size: 0.8rem; overflow-wrap: anywhere; margin: 0.3rem 0 0.8rem; }
   .header-row { display: grid; grid-template-columns: auto minmax(0, 1fr) fit-content(40%); align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
@@ -70,6 +74,8 @@ export const WORKFLOW_STYLES = `
 
   .phase-timeline { display: flex; align-items: flex-start; width: 100%; margin: 1rem 0 0.75rem; overflow-x: auto; overflow-y: visible; padding-top: 1rem; padding-bottom: 0.5rem; }
   .timeline-scroll-hint { display: none; }
+  .phase-timeline + .timeline-scroll-hint { display: none; margin: 0 0 0.75rem; color: #596773; font-size: 0.8rem; }
+  .phase-timeline + .timeline-scroll-hint[data-overflow="true"] { display: block; }
   .phase-step { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 90px; position: relative; }
   .phase-step .line { position: absolute; top: 14px; left: -50%; width: 100%; height: 3px; background: #dce3e9; z-index: 0; }
   .phase-step:first-child .line { display: none; }
@@ -133,6 +139,41 @@ export const WORKFLOW_STYLES = `
     .artifact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 `;
+
+export const WORKFLOW_SCROLL_HINTS = `<script>
+  document.querySelectorAll('.phase-timeline').forEach(function (timeline) {
+    var hint = timeline.nextElementSibling;
+    if (!hint || !hint.classList.contains('timeline-scroll-hint')) return;
+    function updateHint() {
+      hint.setAttribute('data-overflow', String(timeline.scrollWidth - timeline.clientWidth - timeline.scrollLeft > 1));
+    }
+    var userInteracted = false;
+    ['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(function (event) {
+      timeline.addEventListener(event, function () { userInteracted = true; }, { passive: true });
+    });
+    function centerCurrentStep() {
+      if (userInteracted) return;
+      var current = timeline.querySelector('[aria-current="step"], .phase-dot.current, .phase-dot.failed');
+      var step = current && current.closest('.phase-step');
+      if (!step) return;
+      var bounds = step.getBoundingClientRect();
+      var left = timeline.scrollLeft + bounds.left - timeline.getBoundingClientRect().left + bounds.width / 2 - timeline.clientWidth / 2;
+      timeline.scrollLeft = Math.max(0, Math.min(left, timeline.scrollWidth - timeline.clientWidth));
+      updateHint();
+    }
+    timeline.addEventListener('scroll', updateHint, { passive: true });
+    window.addEventListener('resize', updateHint);
+    if (typeof ResizeObserver !== 'undefined') {
+      var observer = new ResizeObserver(updateHint);
+      observer.observe(timeline);
+      Array.from(timeline.children).forEach(function (step) { observer.observe(step); });
+    }
+    window.addEventListener('load', function () { requestAnimationFrame(centerCurrentStep); }, { once: true });
+    if (document.fonts) document.fonts.ready.then(function () { centerCurrentStep(); updateHint(); });
+    centerCurrentStep();
+    updateHint();
+  });
+</script>`;
 
 export const WORKFLOW_TIMESTAMPS = `<script>
   (function () {

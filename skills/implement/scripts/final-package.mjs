@@ -56,12 +56,15 @@ async function artifact(root, relative) {
 
 function textFileName(ticket, name) { return `${ticket}-final-${name}`; }
 
-export function packageMarkdown(pkg) {
+const PACKAGE_PURPOSE = 'This report brings together the changes, review results, and verification evidence for your approval decision. Check the limitations and any pending verification before responding in the workflow conversation.';
+
+export function packageMarkdown(pkg, { purpose = true } = {}) {
   const acceptance = summarizeAcceptance(pkg.acceptance);
   const cell = (value) => String(value).replaceAll('|', '\\|').replaceAll('\n', ' ');
   const lines = [
     `# Final approval — ${pkg.ticket}`,
     '',
+    ...(purpose ? [PACKAGE_PURPOSE, ''] : []),
     ...(pkg.assurance_version === 1 ? [`**Assurance: ${summarizeAssurance(pkg).text}**`, ''] : []),
     pkg.validation.mode === 'lightweight'
       ? `Review: ${pkg.review.status}. Validation: ${pkg.validation.result}.`
@@ -108,6 +111,11 @@ export function packageMarkdown(pkg) {
   lines.push('## Draft delivery text', '', `Commit: ${pkg.draft.commit_message}`, '', `PR title: ${pkg.draft.pr_title}`, '', pkg.draft.pr_description, '');
   lines.push('Approval covers the exact working tree, evidence, and draft text shown here. Changes require a new package and approval.', '');
   return lines.join('\n');
+}
+
+export function packageMarkdownMatches(markdown, pkg) {
+  if (pkg.presentation_version !== undefined && pkg.presentation_version !== 1) return false;
+  return markdown === packageMarkdown(pkg) || pkg.presentation_version === undefined && markdown === packageMarkdown(pkg, { purpose: false });
 }
 
 async function atomicWrite(target, bytes) {
@@ -295,6 +303,8 @@ async function build(root, statePath, repos, bases, draftPath) {
   const state = parseState(await readFile(statePath, 'utf8'), statePath);
   if (state.fields.phase !== 'final-approval') fail('Build is only allowed at final approval.');
   const result = await packageFromState(root, statePath, repos, bases, draftPath);
+  result.pkg.presentation_version = 1;
+  result.md = packageMarkdown(result.pkg);
   const target = names(root, result.pkg.ticket);
   for (const repo of result.repos) await atomicWrite(artifactJoin(runDirectory(root, result.pkg.ticket), repo.diff_file), repo.diff);
   await atomicWrite(target.md, result.md);
@@ -311,9 +321,11 @@ export async function checkFinalPackage(root, statePath, requireApproval = false
   if (saved.version === 2 || state.fields.post_package_exception_version !== undefined) return (await import('./post-package.mjs')).checkException(root, statePath, true);
   if (saved.version !== 1 || saved.ticket !== state.fields.ticket) fail('Final package version or ticket does not match state.');
   if (saved.assurance_version !== undefined && saved.assurance_version !== 1) fail('Unsupported package assurance version.');
+  if (saved.presentation_version !== undefined && saved.presentation_version !== 1) fail('Unsupported package presentation version.');
   const result = await packageFromState(root, statePath, saved.repos.map((r) => r.path), saved.repos.map((r) => r.base), artifactResolve(root, saved.draft_path), { assuranceVersion: saved.assurance_version ?? null });
+  if (saved.presentation_version === 1) result.pkg.presentation_version = 1;
   if (JSON.stringify(result.pkg) !== JSON.stringify(saved)) fail('Final package is stale; rebuild it and seek approval again.');
-  if (await readFile(target.md, 'utf8') !== result.md) fail('Final package Markdown changed; rebuild it.');
+  if (!packageMarkdownMatches(await readFile(target.md, 'utf8'), saved)) fail('Final package Markdown changed; rebuild it.');
   for (const repo of result.repos) {
     const disk = await readFile(artifactJoin(runDirectory(root, saved.ticket), repo.diff_file));
     if (sha(disk) !== repo.diff_sha256) fail(`Final diff changed: ${repo.name}.`);

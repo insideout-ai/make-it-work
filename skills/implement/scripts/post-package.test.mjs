@@ -76,6 +76,24 @@ test('assessment recommendations allow explicit Medium/High overrides; unknown, 
  p=await assessPostPackage(p.journal,f.assessment(p,'High'));await f.answer(p);assert.equal((await readRevalidation(p.journal)).status,'skip-approved');
 });
 
+test('legacy original and exception Markdown stay valid without weakening versioned report checks', async t => {
+ const f = await fixture(t);
+ const original = path.join(f.dir, 'DEMO-final-package.json'), md = path.join(f.dir, 'DEMO-final-package.md');
+ const pkg = JSON.parse(await readFile(original, 'utf8')); delete pkg.presentation_version;
+ await writeFile(original, JSON.stringify(pkg));
+ await writeFile(md, (await readFile(md, 'utf8')).replace(/This report brings together[^\n]*\n\n/, ''));
+ await f.edit(); let p = await f.prepare(); p = await assessPostPackage(p.journal, f.assessment(p)); await f.answer(p);
+ const built = await f.build(p), text = await readFile(built.package, 'utf8');
+ const oldText = text.replace(/This report describes changes made after[^\n]*\n\n/, '');
+ await writeFile(built.package, oldText);
+ await assert.rejects(checkException(f.root, built.state, false), /presentation changed/);
+ const exception = JSON.parse(await readFile(built.json, 'utf8')); delete exception.presentation_version;
+ await writeFile(built.json, JSON.stringify(exception));
+ assert.equal((await checkException(f.root, built.state, false)).current, true);
+ await writeFile(built.package, oldText + '\nUnapproved text.\n');
+ await assert.rejects(checkException(f.root, built.state, false), /presentation changed/);
+});
+
 test('choosing revalidation keeps the normal Context check route and old artifacts',async t=>{
  const f=await fixture(t);await f.edit();let p=await f.prepare();p=await assessPostPackage(p.journal,f.assessment(p,'Medium'));await f.answer(p,'start');
  const started=await startRevalidation(p.journal);assert.equal(parseState(await readFile(started.state,'utf8')).fields.phase,'context-check');

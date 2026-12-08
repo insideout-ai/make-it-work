@@ -591,7 +591,7 @@ test('multi-repo partial delivery shows each actual result and resumes without d
   const html = await readFile(artifactJoin(artifacts, 'DEMO-status.html'), 'utf8');
   assert.match(html, /Partially delivered/);
   assert.match(html, /href="https:\/\/github.com\/example\/service\/pull\/7"/);
-  assert.match(html, /<td>service-two<\/td>[\s\S]*<td>Pushed<\/td><td>Not created/);
+  assert.match(html, /<td>example\/service-two<br>Branch: DEMO<\/td>[\s\S]*<td>Pushed<\/td><td>Not created/);
   const packageData = JSON.parse(await readFile(built.json, 'utf8'));
   const diffFile = artifactJoin(artifacts, packageData.repos[0].diff_file);
   const savedDiff = await readFile(diffFile);

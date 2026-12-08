@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // A maintainer invokes this locally; CI must never run it.
-import { execFile, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,6 +11,7 @@ import { gradeHeadlessCase } from './grade-headless.mjs';
 import { contextMetrics } from './context-metrics.mjs';
 import { caseTools, pluginEvalArgs, caseWorkingDirectory, caseFixturePluginArgs } from './run-suite-args.mjs';
 import { beginSmoke } from './smoke-policy.mjs';
+import { runCommand } from './run-command.mjs';
 import { rmSync } from 'node:fs';
 
 const argv = process.argv.slice(2);
@@ -102,15 +103,7 @@ const summary = {
   claudeVersion: version.stdout.trim(), budgetUsd: budget, concurrency, cases: [],
 };
 function command(binary, args, cwd, timeoutSeconds) {
-  return new Promise((resolve) => {
-    execFile(binary, args, {
-      cwd, encoding: 'utf8', timeout: (timeoutSeconds + 30) * 1000,
-      maxBuffer: 64 * 1024 * 1024, env: process.env,
-    }, (error, stdout, stderr) => resolve({
-      status: error ? (typeof error.code === 'number' ? error.code : null) : 0,
-      error, stdout, stderr,
-    }));
-  });
+  return runCommand(binary, args, { cwd, timeout: (timeoutSeconds + 30) * 1000 });
 }
 
 function promptConfig(markdown) {

@@ -148,8 +148,9 @@ During calculation the Finalizing subtitle reads **Calculating cost…**. One
 informational activity note and one result note appear in the audit; the green
 completion box labels the total **Estimated Cost**, with a short explanation that
 partial estimates use saved session data and exclude some usage and later steps.
-Its **Cost details** link leads to an expandable breakdown in **Artifacts**,
-including pricing, token counts, coverage notes and the saved cost record. The
+Its **Cost details** link and the audit result's **View cost details** link open
+the same cost report, including pricing, token counts, coverage notes and the
+original JSON record. The dashboard does not repeat that breakdown in Artifacts. The
 estimate is saved in the run's `implementation-cost.json` (with the usual `miw-`
 prefix for new runs). Refresh/resume reuse that outcome, including unavailable
 outcomes, without recalculation. Without a saved snapshot, rendering shows no

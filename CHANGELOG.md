@@ -16,6 +16,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Close unused stdin for headless evaluation commands after supplying the prompt,
+  so completed CLI sessions do not keep waiting for interactive input.
+- Clarify that standalone test preparation needs its saved quality-review record
+  before reporting stage success or directing the user to Execute.
+
+- Preserve exact historical final-package and exception-report formats across
+  readability updates, while versioning new report presentation.
+- Refresh saved delivery dashboards after later alignment, pushes and merges
+  using separate observations; preserve original receipts and review limits.
+
 - Reconcile architecture diagrams with observed source and review acknowledged
   spec exceptions before a clean verdict. Clarify refund smoke eligibility and
   add unresolved-decision and accepted-amendment controls without weakening graders.
@@ -35,6 +45,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Preserve final spec-review coverage and require actual reviewer discovery before test self-review; reject slice stages that reverse their own recommended sequence.
 - Automatically attempt cost estimation after feedback and transcript collection, with a ten-second limit and nonblocking failure warnings; reuse saved results and retain existing locks and delivery cutoffs.
 - Reject unfinished refresh commands in saved test strategies before pointer registration; retain report links and resolved commands.
+
+## [5.21.3] — 2026-12-08
+
+### Changed
+
+- Surface detected local-base lag in the existing startup approval and add a
+  collapsed-by-default Notes column to repository previews and dashboards.
+  Preserve applied comparisons as startup history without adding questions,
+  automatic synchronization, or changes to approval binding.
+
+- Explain the purpose of newly generated reports and dashboards in plain language
+  for product managers, QA, and engineers. Clarify workflow terms, response
+  locations, and how to interpret verification, timing, cost, and delivery records
+  while preserving recorded results, workflow behavior, and historical evidence.
 
 ## [5.21.2] — 2026-12-08
 

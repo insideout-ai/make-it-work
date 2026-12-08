@@ -24,7 +24,7 @@ import { parseNoteCell } from './audit-notes.mjs';
 import { pendingInputs } from './pending-input.mjs';
 import { renderWorkspacePanel } from './workspace-view.mjs';
 import { readScope } from './workspace-scope.mjs';
-import { WORKFLOW_STYLES, WORKFLOW_TIMESTAMPS, renderWorkflowHeader } from '../../../scripts/lib/workflow-dashboard.mjs';
+import { WORKFLOW_STYLES, WORKFLOW_TIMESTAMPS, WORKFLOW_SCROLL_HINTS, renderWorkflowHeader } from '../../../scripts/lib/workflow-dashboard.mjs';
 import { generateArtifactPreviews } from '../../../scripts/lib/artifact-preview.mjs';
 import { coverageSummary } from '../../../scripts/lib/test-coverage.mjs';
 import { parseSteps, nextBatch, planHash } from '../../../scripts/lib/plan.mjs';
@@ -679,7 +679,7 @@ function renderTimeline(state, timeline, planStatus, invalidTimestampFrom, deliv
     const symbol = status === 'delivered' ? '✓' : dot === 'failed' ? '✗' : '';
     const duration = delivery?.startedAt && delivery.completedAt
       ? `<div class="phase-duration">${formatDuration(Math.max(0, Date.parse(delivery.completedAt) - Date.parse(delivery.startedAt)))}</div>` : '';
-    steps.push(`<div class="phase-step optional-step">\n  <div class="line"></div>\n  <div class="phase-dot ${dot}" title="Optional delivery: ${escapeHtml(DELIVERY_LABELS[status])}. Commits, pushes, and PRs require approval of the exact delivery plan.">${symbol}</div>\n  <div class="phase-label">Deliver</div>\n  <div class="phase-mode">${DELIVERY_LABELS[status]}</div>\n${duration}</div>`);
+    steps.push(`<div class="phase-step optional-step">\n  <div class="line"></div>\n  <div class="phase-dot ${dot}" title="Optional delivery: ${escapeHtml(DELIVERY_LABELS[status])}. Commits, pushes, and PRs require approval of the exact delivery plan.">${symbol}</div>\n  <div class="phase-label">Deliver</div>\n  <div class="phase-mode">${deliveryLabel(delivery)}</div>\n${duration}</div>`);
   }
   return steps.join('\n');
 }
@@ -984,28 +984,55 @@ function renderStatusBanner(state, completion = '') {
   return state.fields.status === 'Complete' ? completion : '';
 }
 
-function renderDeliveryDetails(delivery) {
-  if (!delivery || ['not-started', 'offered', 'declined'].includes(delivery.status)) return '';
+function deliveryLabel(delivery) {
+  return delivery?.lifecycle === 'merged' ? 'Merged' : DELIVERY_LABELS[delivery?.status] ?? 'Status unavailable';
+}
+
+function reviewNotice(delivery) {
+  if (delivery?.repos?.some(repo => repo.followups?.at(-1)?.review === 'changed')) return 'Branch changed since review; revalidation pending. Original review evidence is historical.';
+  if (delivery?.repos?.some(repo => repo.followups?.at(-1)?.review === 'unknown')) return 'Current review coverage unknown; original review evidence is historical.';
+  return null;
+}
+
+export function renderDeliveryDetails(delivery, ticket = null) {
+  if (!delivery || ['not-started', 'declined'].includes(delivery.status) || (!ticket && delivery.status === 'offered')) return '';
+  if (ticket && ['offered', 'awaiting-approval'].includes(delivery.status)) {
+    const approval = delivery.status === 'awaiting-approval';
+    const action = approval
+      ? `<a class="pending-reference" href="${encodeURIComponent(ticket)}-delivery-plan.md">Review delivery plan</a>`
+      : '<details class="pending-details"><summary>View question</summary><p class="pending-question">Would you like to deliver these changes? Reply in the workflow conversation to prepare a delivery plan or keep the changes local.</p></details>';
+    return `<section class="next-action pending-input" aria-label="Pending input"><strong class="pending-title">Delivery is waiting for your ${approval ? 'approval' : 'decision'}</strong>${action}</section>`;
+  }
   const link = (url, label) => url
     ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>` : escapeHtml(label);
-  const observed = repo => {
-    const snapshots = repo.observations;
-    const post = snapshots?.post_pr;
-    const base = post?.base ?? snapshots?.before_publication ?? snapshots?.prepared_base;
-    const detail = value => value ? `${value.status}${value.reason ? ` — ${value.reason}` : ''}${value.provider_state ? ` (${value.provider_state})` : ''}` : 'Not recorded';
-    return `<td>${escapeHtml(baseLabel(base))}${base?.observed_at ? `<br>Observed: ${escapeHtml(base.observed_at)}` : ''}</td><td>${escapeHtml(detail(post?.ci))}</td><td>${escapeHtml(detail(post?.mergeability))}${post?.observed_at ? `<br>Observed: ${escapeHtml(post.observed_at)}` : ''}</td>`;
-  };
-  const rows = delivery.repos.map((repo) => `<tr><td>${escapeHtml(repo.name)}</td><td>${repo.commit ? link(repo.commitUrl, repo.commit.slice(0, 12)) : 'Not committed'}</td><td>${repo.pushed ? 'Pushed' : 'Not pushed'}</td><td>${repo.pr ? link(repo.pr, repo.prStatus === 'draft' ? 'Draft pull request' : repo.prStatus === 'ready' ? 'Ready for review' : 'View pull request') : repo.prRecorded ? 'Created (link unavailable)' : 'Not created'}</td>${observed(repo)}</tr>`).join('\n');
-  return `<section class="delivery-details" aria-label="Delivery progress"><h3>Delivery — ${DELIVERY_LABELS[delivery.status]}</h3>
+  const commit = value => value ? `<span title="${escapeHtml(value)}">${escapeHtml(value.slice(0, 12))}</span>` : 'Unknown';
+  const detail = value => value ? `${value.status}${value.reason ? ` — ${value.reason}` : ''}${value.provider_state ? ` (${value.provider_state})` : ''}` : 'Not recorded';
+  const snapshotText = snapshot => `Observed: ${snapshot.observed_at ?? 'Not recorded'} · Head: ${snapshot.head ?? 'Unknown'} · PR: ${snapshot.lifecycle?.status ?? 'Not recorded'} · ${baseLabel(snapshot.base)} · CI: ${detail(snapshot.ci)} · Mergeability: ${detail(snapshot.mergeability)}`;
+  const rows = delivery.repos.map(repo => {
+    const latest = repo.followups?.at(-1);
+    const post = latest ?? repo.observations?.post_pr;
+    const base = post?.base ?? repo.observations?.before_publication ?? repo.observations?.prepared_base;
+    const lifecycle = latest?.lifecycle;
+    const prLabel = latest && (!lifecycle || lifecycle.status === 'unknown') ? 'PR status unavailable' : lifecycle?.status === 'merged' ? 'Merged pull request' : lifecycle?.status === 'closed' ? 'Closed pull request'
+      : (latest?.readiness ?? repo.prStatus) === 'draft' ? 'Draft pull request' : (latest?.readiness ?? repo.prStatus) === 'ready' ? 'Ready for review' : 'View pull request';
+    const history = [...(repo.observations ? [{ ...repo.observations.post_pr, base: repo.observations.post_pr?.base ?? repo.observations.before_publication ?? repo.observations.prepared_base }] : []), ...(repo.followups?.slice(0, -1) ?? [])];
+    const merged = lifecycle?.status === 'merged';
+    const local = latest?.local;
+    return `<tr><td>${escapeHtml(repo.repository ?? repo.name)}${repo.branch ? `<br>Branch: ${escapeHtml(repo.branch)}` : ''}${latest ? `<br>Latest refresh: ${escapeHtml(latest.observed_at)}` : ''}${history.length && latest ? `<details><summary>Earlier observations</summary><ul>${history.map(item => `<li>${escapeHtml(snapshotText(item))}</li>`).join('')}</ul></details>` : ''}</td><td>${repo.commit ? link(repo.commitUrl, repo.commit.slice(0, 12)) : 'Not committed'}<br>Original delivery receipt</td><td>${repo.pushed ? latest ? 'Original commit pushed' : 'Pushed' : 'Not pushed'}${local ? `<br>Local HEAD: ${commit(local.head)}<br>${escapeHtml(local.status === 'available' ? local.dirty ? 'Uncommitted local changes' : 'Local checkout clean' : local.reason)}` : ''}</td><td>${repo.pr ? link(repo.pr, prLabel) : repo.prRecorded ? 'Created (link unavailable)' : 'Not created'}${latest ? `<br>Observed PR head: ${commit(latest.head)}${merged ? `<br>Merge commit: ${commit(lifecycle.merge_commit)}<br>Merged at: ${escapeHtml(lifecycle.merged_at ?? 'Not reported by provider')}` : ''}` : ''}</td><td>${escapeHtml(baseLabel(base))}${base?.observed_at ? `<br>Observed: ${escapeHtml(base.observed_at)}` : ''}${latest && !merged ? `<br>Local branch: ${escapeHtml(baseLabel(latest.local_base))}` : ''}</td><td>${escapeHtml(detail(post?.ci))}</td><td>${escapeHtml(merged ? 'Not applicable — PR merged' : detail(post?.mergeability))}${post?.observed_at ? `<br>Observed: ${escapeHtml(post.observed_at)}` : ''}</td></tr>`;
+  }).join('');
+  return `<section class="delivery-details" aria-label="Delivery progress"><h3>Delivery — ${escapeHtml(deliveryLabel(delivery))}</h3>
 ${delivery.activity ? `<p>${escapeHtml(delivery.activity)}</p>` : ''}
 ${delivery.error ? `<p class="delivery-error"><strong>Delivery error:</strong> ${escapeHtml(delivery.error)}</p>` : ''}
-${delivery.updatedAt ? `<p class="delivery-updated">Last updated: <span class="ts" data-ts="${escapeHtml(delivery.updatedAt)}"></span></p>` : ''}
-<p>Publication and merge readiness are separate. Status observations are historical snapshots; missing checks do not establish success.</p>
-${rows ? `<div class="table-scroll" tabindex="0" aria-label="Repository delivery"><table><tr><th>Repository</th><th>Commit</th><th>Push</th><th>Pull request</th><th>Base freshness</th><th>CI</th><th>Mergeability</th></tr>${rows}</table></div>` : ''}
+${delivery.followupError ? `<p class="delivery-error">${escapeHtml(delivery.followupError)}</p>` : ''}
+${reviewNotice(delivery) ? `<p><strong>${escapeHtml(reviewNotice(delivery))}</strong></p>` : ''}
+${delivery.updatedAt ? `<p class="delivery-updated">Last recorded update: <span class="ts" data-ts="${escapeHtml(delivery.updatedAt)}"></span></p>` : ''}
+<p>Publication and merge readiness are separate. Observations are saved snapshots, not live monitoring; missing checks do not establish success.</p>
+${rows ? `<div class="table-scroll" tabindex="0" aria-label="Repository delivery"><table><tr><th>Repository</th><th>Original commit</th><th>Push / local checkout</th><th>Pull request</th><th>Base freshness</th><th>CI</th><th>Mergeability</th></tr>${rows}</table></div>` : ''}
 </section>`;
 }
 
 function deliverySummary(delivery) {
+  if (delivery?.lifecycle === 'merged') return 'Pull requests merged; original delivery receipts retained in history.';
   return {
     'not-started': 'Not started. Changes remain local and uncommitted.',
     offered: 'Delivery decision pending. Changes remain local and uncommitted.',
@@ -1017,6 +1044,12 @@ function deliverySummary(delivery) {
     declined: 'Delivery was not requested. Changes remain local and uncommitted.',
     unknown: 'Delivery status is unavailable; inspect delivery records.',
   }[delivery?.status] ?? (delivery ? 'Delivery status is unavailable.' : 'Not recorded; delivery is not confirmed.');
+}
+
+function renderDeliveryPlanLink(state, delivery) {
+  if (!delivery || ['not-started', 'offered', 'declined'].includes(delivery.status)) return '';
+  const ticket = encodeURIComponent(state.fields.ticket);
+  return ` <a href="${ticket}-delivery-plan.md">Delivery plan</a>`;
 }
 
 function renderCompletionDownloads(state, feedback) {
@@ -1049,12 +1082,14 @@ function renderCompletion({ state, timing, invalidTimestampFrom, delivery, feedb
   const waiting = summaryDetails.waitingMs == null ? 'recorded waiting unavailable'
     : `recorded waiting ${formatDuration(summaryDetails.waitingMs)} (partial coverage)`;
   const attention = [...new Set([
+    ...(reviewNotice(delivery) ? [reviewNotice(delivery)] : []),
+    ...(delivery?.followupError ? [delivery.followupError] : []),
     ...(state.knownRegressions.length ? [`${state.knownRegressions.length} known unrelated test failure(s), documented, not fixed`] : []),
     ...(ac?.pending ? [`${ac.pending} acceptance criteria pending`] : []),
     ...(verification?.gate && ['fail', 'no-result'].includes(verification.gate.result) ? [`Regression gate: ${verification.gate.result}`] : []),
     ...(verification?.gate?.result === 'manual-accepted' ? [state.fields.testing_scope === 'progression-only' ? 'Manual progression verification completed' : 'Manual verification completed; automated regression unavailable'] : []),
     ...(state.fields.testing_scope === 'progression-only' ? [regressionOmission] : []),
-    ...(state.fields.mode === 'lightweight' ? ['Lightweight — no regression gate; verified by independent review'] : []),
+    ...(state.fields.mode === 'lightweight' && !reviewNotice(delivery) ? ['Lightweight — no regression gate; verified by independent review'] : []),
     ...(parseTestingSummary(state.fields.testing_summary).length ? ['Test strategy missing'] : []),
     ...(delivery?.error ? [delivery.error] : []),
     ...(summaryDetails.limitations ?? []),
@@ -1064,10 +1099,10 @@ function renderCompletion({ state, timing, invalidTimestampFrom, delivery, feedb
   const line = (label, content) => `<div><dt>${label}</dt><dd>${content}</dd></div>`;
   return { attention, html: `<strong>Implementation complete.</strong>${feedback?.status === 'collecting' || cost?.status === 'calculating' ? ' <span>Finalizing session.</span>' : ''}
 <dl class="completion-summary">
-${line('Changed', escapeHtml(summaryDetails.changed ?? 'See the implementation report in Artifacts.'))}
+${line('Changed', escapeHtml(summaryDetails.changed && !/not committed|uncommitted|not pushed|not yet (?:committed|pushed)|changes remain local/i.test(summaryDetails.changed) ? summaryDetails.changed : 'See the implementation report in Artifacts.'))}
 ${line('Time', `${elapsed}. ${escapeHtml(waiting)}.`)}
 ${cost ? line('Cost', renderCost(cost)) : ''}
-${line('Delivery', escapeHtml(deliverySummary(delivery)))}
+${line('Delivery', escapeHtml(deliverySummary(delivery)) + renderDeliveryPlanLink(state, delivery))}
 ${line('Testing', `${escapeHtml(tests)}; ${escapeHtml(acceptanceText)}.`)}
 ${line('Downloads', renderCompletionDownloads(state, feedback))}
 ${attention.length ? line('Attention', `${escapeHtml(attentionPreview)}. <a href="#artifacts">View reports</a>`) : ''}
@@ -1082,23 +1117,12 @@ function renderCost(cost) {
   return `${escapeHtml(amount)}${explanation} <a href="implementation-cost.json">Cost details</a>`;
 }
 
-function renderCostDetails(cost) {
-  if (!cost || ['pending', 'calculating'].includes(cost.status)) return '';
-  const details = [cost.reason, cost.capturedAt ? `Coverage ends at transcript collection: ${cost.capturedAt}.` : null,
-    cost.pricing ? `Pricing: ${cost.pricing.origin}; verified ${cost.pricing.verifiedAt}; ${cost.pricing.source}` : null,
-    cost.pricing?.fallbackReason, ...(cost.limitations ?? [])].filter(Boolean);
-  const models = Object.entries(cost.models ?? {}).map(([model, row]) => `<li>${escapeHtml(model)}: ~$${row.usd.toFixed(4)}; ${row.requests} request(s); ${Object.entries(row.tokens).map(([kind, n]) => `${escapeHtml(kind)}: ${escapeHtml(n)}`).join(', ')} tokens. Rates per million: ${Object.entries(row.rates).map(([kind, rate]) => `${escapeHtml(kind)} $${escapeHtml(rate)}`).join(', ')}.</li>`).join('');
-  const breakdown = readPhaseBreakdown(cost);
-  const phases = breakdown ? '<p>Phase estimates appear beneath the workflow circles. Requests use recorded phase timestamps; child agents and nested agents use their launching phase. Repeated phases are combined on their last circle. Unattributed usage is included in the total but has no phase circle; see the saved cost record for its amount. Omitted phases have no priced requests in this snapshot, which does not imply free usage. Values are rounded and may not add up exactly; coverage remains partial.</p>' : '';
-  return `<details id="cost-details" class="cost-details"><summary>Cost details</summary><p>Pricing and coverage for the estimated API-equivalent cost.</p>${phases}<ul>${details.map(value => `<li>${escapeHtml(value)}</li>`).join('')}${models}</ul><p><a href="implementation-cost.json">Saved cost record</a></p></details>`;
-}
-
 function renderRepositoryLocations(state, scope) {
   const panel = renderWorkspacePanel(state, scope);
   if (panel) return panel;
   const snapshots = JSON.parse(state.fields.workspace_snapshot ?? '[]');
   if (!snapshots.length) return '<p class="muted">Repository locations not recorded.</p>';
-  return `<div class="table-scroll"><table><tr><th>Repository location</th><th>Working branch</th><th>Base</th></tr>${snapshots.map(repo => `<tr><td>${escapeHtml(repo.root)}</td><td>${escapeHtml(repo.branch ?? state.fields.branch)}</td><td>${escapeHtml(repo.base ?? state.fields.base)}</td></tr>`).join('')}</table></div>`;
+  return `<div class="table-scroll"><table><tr><th>Repository location</th><th>Working branch</th><th>Base</th><th>Notes</th></tr>${snapshots.map(repo => `<tr><td>${escapeHtml(repo.root)}</td><td>${escapeHtml(repo.branch ?? state.fields.branch)}</td><td>${escapeHtml(repo.base ?? state.fields.base)}</td><td>—</td></tr>`).join('')}</table></div>`;
 }
 
 function renderModePill(state) {
@@ -1221,6 +1245,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
   const replacements = {
     WORKFLOW_STYLES,
     WORKFLOW_TIMESTAMPS,
+    WORKFLOW_SCROLL_HINTS,
     WORKFLOW_HEADER: renderWorkflowHeader({
       workflow: 'Implementation Workflow', title: state.fields.ticket, logoBase64, pluginVersion: state.fields.plugin_version, usageSnapshot: usageSnapshot ? { ...usageSnapshot, estimated_cost_usd: null } : null,
       badges: renderAutonomyBadge(state) +
@@ -1247,8 +1272,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     CHANGE_ASSESSMENT: '', // Compatibility with older templates; no standalone section.
     ACCEPTANCE_SUMMARY: renderAcceptance(acceptance),
     VERIFICATION_TILE: acceptance?.report ? `  <div class="artifact-tile"><div class="label">Acceptance checks</div><a href="${escapeHtml(acceptance.report)}">View verification report</a></div>` : '',
-    DELIVERY_STATUS: renderDeliveryDetails(delivery),
-    DELIVERY_LINKS: delivery && !['not-started', 'offered', 'declined'].includes(delivery.status) ? `<p class="delivery-records"><a href="${encodeURIComponent(state.fields.ticket)}-delivery-plan.md">Delivery plan</a> · <a href="${encodeURIComponent(state.fields.ticket)}-delivery-progress.json">Progress record</a></p>` : '',
+    DELIVERY_STATUS: renderDeliveryDetails(delivery, state.fields.ticket),
     WORKSPACE_PANEL: renderRepositoryLocations(state, scope),
     SPEC_LINK: artifactLink(state.fields.spec, 'spec', state.fields.ticket),
     PREPARATION_TILE: state.fields.test_writing_version === '1' ? renderTddArtifactTile(state, 'test_preparation_report', 'Test Preparation', preparationNote) : '',
@@ -1263,7 +1287,6 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     // Legacy templates must not duplicate completion downloads or sharing controls.
     FEEDBACK_NOTE: '',
     FEEDBACK_ARTIFACTS: '',
-    COST_DETAILS: renderCostDetails(cost),
     COMPLETION_DETAILS: '', // Compatibility with older templates; evidence lives in reports.
     AUDIT_ROWS: renderAuditRows({ ...state, auditDirectory: artifactDirectory }, invalidTimestampFrom, acceptance, assessment),
     SESSION_TIMING: renderSessionTiming(state, timing, invalidTimestampFrom),

@@ -50,7 +50,7 @@ const remainder = (value, used) => {
 const duration = ms => Number.isFinite(ms) && ms >= 0 ? `${Math.floor(ms / 60000)}m ${Math.floor(ms / 1000) % 60}s` : ms;
 function verification(value) {
   const recorded = value.acceptance.filter(row => ['automated', 'manual'].includes(row.status)).length;
-  let markdown = '# Requirements verification\n\n' + fields({ ticket: value.ticket, plan_version: value.plan_version,
+  let markdown = '# Requirements verification\n\nThis report records checks against acceptance criteria, the requirements used to judge completion. Use the acceptance outcomes and detailed checks below to see the evidence for each requirement and any missing checks.\n\nAn automated or manual status describes the recorded verification method; read the check result to see whether it passed. Skipped, not-run, and unverified entries do not establish that a requirement works. Completion tests are the final checks required by the plan.\n\n' + fields({ ticket: value.ticket, plan_version: value.plan_version,
     acceptance_outcomes_recorded: `${recorded}/${value.acceptance.length}` }) +
     'Recorded outcomes do not by themselves establish that every requirement passed.\n\n' +
     section('Acceptance outcomes', value.acceptance) + section('Completion tests', value.gate);
@@ -64,7 +64,7 @@ function verification(value) {
   return markdown + remainder(value, ['ticket', 'plan_version', 'acceptance', 'gate', 'steps']);
 }
 function timing(value) {
-  return '# Implementation timing\n\nElapsed wall-clock estimates include waits and pauses; they do not measure active processing time.\n\n' +
+  return '# Implementation timing\n\nThis report shows recorded elapsed time by activity. Use the category totals for an overview and the intervals for the underlying timing evidence. Missing intervals are not evidence of zero time spent.\n\nElapsed wall-clock estimates include waits and pauses; they do not measure active processing time.\n\n' +
     fields({ phase: value.phase, pass: value.pass, elapsed_estimate: duration(value.total_ms) }) +
     heading('Time by category', 2) + table(['Category', 'Elapsed estimate'], Object.entries(value.totals).map(([key, ms]) => [label(key), duration(ms)])) +
     section('Recorded intervals', value.intervals) + remainder(value, ['phase', 'pass', 'total_ms', 'totals', 'intervals']);
@@ -73,7 +73,7 @@ function cost(value) {
   const summaryKeys = ['status', 'reason', 'startedAt', 'finishedAt', 'capturedAt'];
   const summary = Object.fromEntries(summaryKeys.filter(key => Object.hasOwn(value, key)).map(key => [key, value[key]]));
   if (Object.hasOwn(value, 'usd')) summary.estimated_cost = value.usd === null ? 'Unavailable' : `USD ${value.usd}`;
-  let markdown = '# Implementation cost\n\nEstimated API-equivalent cost; consult the recorded coverage and limitations.\n\n';
+  let markdown = '# Implementation cost\n\nThis report estimates what recorded model usage would cost at the listed API rates. Use the coverage and limitations to understand what the estimate includes; it is not an invoice or a statement of your subscription charges. Partial means some usage is excluded, and unavailable means an estimate could not be provided.\n\nEstimated API-equivalent cost; consult the recorded coverage and limitations.\n\n';
   const breakdown = readPhaseBreakdown(value);
   if (breakdown) {
     markdown += heading('Cost by phase', 2) + table(['Phase', 'Estimated cost', 'Requests'],
@@ -97,7 +97,7 @@ function cost(value) {
   return markdown + remainder(value, [...summaryKeys, 'usd', 'limitations', 'models', 'pricing', 'phaseBreakdown']);
 }
 function delivery(value) {
-  return '# Delivery progress\n\nThis report displays recorded delivery evidence; it does not grant approval or infer successful delivery.\n\n' +
+  return '# Delivery progress\n\nThis report tracks publishing changes from local repositories, the folders containing the code, to their delivery destinations. Read each repository result for completed actions, errors, and links to pull requests, which propose code changes for review. Partial progress can leave repositories at different stages; use the workflow conversation for any requested decision.\n\nThis report displays recorded delivery evidence; it does not grant approval or infer successful delivery.\n\n' +
     structured(Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'repos'))) +
     (Object.keys(value.repos).length ? heading('Repositories', 2) + Object.entries(value.repos).map(([name, row]) => heading(name, 3) + structured(row, 4)).join('') : section('Repositories', value.repos));
 }
@@ -116,5 +116,5 @@ export function jsonArtifactMarkdown(source, filename) {
     else if (/^(?:miw-)?implementation-cost\.json$/.test(name) && typeof value.status === 'string') markdown = cost(value);
     else if (/-delivery-progress\.json$/.test(name) && object(value.repos)) markdown = delivery(value);
   }
-  return { markdown: markdown ?? '# Saved JSON record\n\n' + structured(value), completeJson: source };
+  return { markdown: markdown ?? '# Saved JSON record\n\nThis preview displays data from a saved file, grouped into fields and tables. This format has no report-specific interpretation here, so the preview cannot determine its outcome. Use the source report or workflow conversation for context. Recorded values are preserved below; the complete JSON source is also available.\n\n' + structured(value), completeJson: source };
 }

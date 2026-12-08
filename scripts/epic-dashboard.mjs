@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { escapeHtml as escape, renderWorkflowHeader, WORKFLOW_STYLES, WORKFLOW_TIMESTAMPS } from './lib/workflow-dashboard.mjs';
+import { escapeHtml as escape, renderWorkflowHeader, WORKFLOW_STYLES, WORKFLOW_TIMESTAMPS, WORKFLOW_SCROLL_HINTS } from './lib/workflow-dashboard.mjs';
 import { epicAuditMessage, epicDecisionMessage, auditLink } from './lib/audit-presentation.mjs';
 
 const logo = readFileSync(new URL('../skills/implement/assets/insideout-ai-logo-base64.txt', import.meta.url), 'utf8').trim();
@@ -159,16 +159,18 @@ ${refresh ? '<meta http-equiv="refresh" content="15">' : ''}
 <title>${escape(state.title)} — ${state.workflow === 'architecture' ? 'architect-the-epic' : 'drive-the-epic'} status</title>
 <style>${WORKFLOW_STYLES}\n${EPIC_STYLES}</style></head><body>
 ${renderWorkflowHeader({ workflow: state.workflow === 'architecture' ? 'Epic Architecture' : 'Epic Workflow', title: state.title, pluginVersion: state.plugin_version, usageSnapshot, logoBase64: logo, badges })}
+<p>${state.workflow === 'architecture' ? 'This dashboard tracks preparation of the technical design for an epic, a larger piece of work.' : 'This dashboard tracks preparation of an epic, a larger piece of work, and its slices, smaller pieces that can be implemented separately.'} Read the status for current activity or a decision needed from you, then open the documents for details. This workflow prepares work for implementation.</p>
 <main><ol class="phase-timeline" tabindex="0" aria-label="Workflow phases">${renderTimeline(state)}</ol>
 <p class="timeline-scroll-hint">Scroll the timeline to see later steps.</p>
 ${renderBanner(state, next)}
-<h2>Artifacts</h2><div class="artifact-grid">${artifacts}</div>
-<h2>Audit log</h2>${audit}
+<h2>Artifacts</h2><p>Documents and reports prepared during this workflow. Review their decisions, open questions, and limitations before using them to plan implementation.</p><div class="artifact-grid">${artifacts}</div>
+<h2>Audit log</h2><p>Activity history showing recorded steps and decisions. Reply to requests for input in the workflow conversation.</p>${audit}
 <p class="session-timing">Started ${timestamp(state.created_at)}. Last saved ${timestamp(state.updated_at)}.</p>
 <section><h2>Open items and blockers</h2>${blockers.length ? `<p>${new Set(blockers).size} open items or prerequisites. ${state.workflow === 'architecture' ? 'See the architecture document for details.' : 'See the requirement, architecture, detailed design, and slicing summary for details.'}</p>` : '<p class="muted">None recorded.</p>'}</section>
 <h2>Publication</h2>${bullets(state.publication.map((p) => p.text), state.autonomy === 'autopilot' ? 'Skipped: autopilot stays local.' : 'No publication recorded. Local deliverables remain available.')}
 <p class="future-phase"><strong>Future phase:</strong> ${state.workflow === 'architecture' ? 'Use slice-the-epic with this architecture and the shaped Epic before planning individual stories.' : 'Coordinate separate implement runs for each slice. This preparation workflow has not started implementation.'}</p>
 </main><footer>Saved locally in ${escape(state.run)}. ${refresh ? 'Refreshes every 15 seconds while active or waiting.' : 'Automatic refresh is off.'} Decisions remain in the orchestration conversation.</footer>
 ${WORKFLOW_TIMESTAMPS}
+${WORKFLOW_SCROLL_HINTS}
 </body></html>\n`;
 }

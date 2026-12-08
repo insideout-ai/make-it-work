@@ -109,6 +109,7 @@ export function assessmentMarkdown(report) {
       repo.metrics.map(metric => `- \`${metric.file}\` / ${metric.symbol}: ${metric.kind} ${metric.value}${metric.threshold ? ` (configured threshold: ${metric.threshold})` : ''}. ${metric.inheritance}\n  Command: \`${metric.command}\`; evidence: ${metric.evidence}`).join('\n');
   });
   const opening = reportOpening({
+    purpose: 'This report assesses how difficult the changes are to understand and how they could affect the running system. Use the ratings with their supporting evidence and gaps when planning the work.',
     outcome: assessmentSummary(report),
     matters: [report.rationale],
     action: report.completeness === 'complete' ? 'None required by this informational assessment.' : 'Consider the evidence gaps below before relying on the ratings. This assessment adds no approval gate.',

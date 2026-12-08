@@ -88,6 +88,13 @@ differs from `base_sha`, explicitly say that approval includes that starting
 point and any inherited commits. Offer changing the selection or stopping in the
 same existing question; do not infer consent from a ticket-named target branch.
 Remote comparisons describe saved local tracking refs, not a fresh remote query.
+For detected lag, follow [the same-approval warning procedure](session-worktrees.md):
+prominently disclose each affected repository in chat before asking. If its selected
+start equals the lagging local base, repeat that lag in the existing confirmation
+and make approval of the older local start explicit. Do not infer the same lag for
+an alternate start, add a second question, or synchronize automatically. HTML
+Notes disclosures are collapsed by default. Applied comparisons are startup
+history; proposed replacements never supply the approved rows' historical notes.
 For each selected repository, run the read-only `branch-ticket.mjs check` from
 the startup Branch guard with that repository's root, ticket and base. Include
 any explicit different-ticket mismatch in this same preview so approval covers

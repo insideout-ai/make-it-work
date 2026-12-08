@@ -164,9 +164,8 @@ test('real ZIP/worker path saves once, records audit, and preserves workflow fie
   assert.match(preview, /<td>Refinement<\/td>/);
   const artifacts = html.match(/<section data-dashboard-section="artifacts"[\s\S]*?<\/section>/)?.[0];
   assert.ok(artifacts);
-  assert.match(artifacts, /id="cost-details"/);
-  assert.match(artifacts, /claude-sonnet-4-6/);
-  assert.match(artifacts, /Coverage ends at transcript collection/);
+  assert.doesNotMatch(html, /id="cost-details"|<summary>Cost details<\/summary>/);
+  assert.match(preview, /claude-sonnet-4-6/);
   assert.doesNotMatch(artifacts, /Estimated cost by workflow phase|<table>/);
   const timeline = html.match(/<section data-dashboard-section="workflow"[\s\S]*?<\/section>/)?.[0];
   assert.match(timeline, /class="phase-cost"[^>]*>~\$0.0045<\/div>/);
@@ -222,7 +221,7 @@ test('phase cost labels use trusted timeline names and format small and zero amo
   const { state } = await fixture(t);
   const cost = { status: 'partial', usd: 0.000001, pricedRequests: 1,
     phaseBreakdown: { version: 1, rows: [{ phase: 'close-the-gaps', label: '<script>Refinement</script>', usd: 0.000001, requests: 1 }] } };
-  const render = () => renderStatus({ state, template: '{{PHASE_TIMELINE}} {{COST_DETAILS}}', logoBase64: '', cost });
+  const render = () => renderStatus({ state, template: '{{PHASE_TIMELINE}}', logoBase64: '', cost });
   assert.match(render(), /class="phase-cost"[^>]*>~\$0.0000<\/div>/);
   assert.doesNotMatch(render(), /script>Refinement|<table>/);
   cost.usd = 0; cost.phaseBreakdown.rows[0].usd = 0;
@@ -283,8 +282,9 @@ test('new prefixed runs save the cost artifact using their established naming co
   const html = await readFile(await generateDashboard(prefixed), 'utf8');
   assert.match(html, /Cost<\/dt><dd>Unavailable/);
   assert.match(html, /href="miw-implementation-cost.json.preview.html" target="_blank" rel="noopener noreferrer">Cost details<\/a>/);
-  assert.match(await readFile(path.join(f.dir, 'miw-implementation-cost.json.preview.html'), 'utf8'), /href="miw-implementation-cost.json">Open original JSON/);
-  assert.match(html, /No current saved transcript archive is available/);
+  const preview = await readFile(path.join(f.dir, 'miw-implementation-cost.json.preview.html'), 'utf8');
+  assert.match(preview, /href="miw-implementation-cost.json">Open original JSON/);
+  assert.match(preview, /No current saved transcript archive is available/);
   assert.doesNotMatch(html, /based on saved session data/);
 });
 
@@ -304,7 +304,7 @@ test('eligible retry-limit stops retain stopped behavior when optional cost is u
 
 test('rendering shows cost progress below Finalizing, retains feedback and settles cost in the green box', async t => {
   const f = await fixture(t);
-  const template = '{{PHASE_TIMELINE}} {{STATUS_PANEL}} {{AUTO_REFRESH}} {{WORKFLOW_HEADER}} {{SESSION_TIMING}} {{COST_DETAILS}}';
+  const template = '{{PHASE_TIMELINE}} {{STATUS_PANEL}} {{AUTO_REFRESH}} {{WORKFLOW_HEADER}} {{SESSION_TIMING}}';
   const base = { state: f.state, template, logoBase64: '', feedback: { status: 'saved', finalizedAt: '2026-01-03T10:07:00Z' },
     usageSnapshot: { estimated_cost_usd: 999 }, now: Date.parse('2026-01-03T10:08:00Z') };
   const pending = renderStatus({ ...base, cost: { status: 'calculating' } });
@@ -312,12 +312,12 @@ test('rendering shows cost progress below Finalizing, retains feedback and settl
   assert.match(pending, /content="15"/); assert.doesNotMatch(pending, /Estimated session cost|999/);
   const settled = renderStatus({ ...base, cost: { status: 'partial', usd: 1.23, finishedAt: '2026-01-03T10:08:00Z', limitations: ['Missing child <data>'] } });
   assert.match(settled, /Cost<\/dt><dd>Estimated ~\$1.23 \(partial\)/);
-  const summary = settled.slice(0, settled.indexOf('<details id="cost-details"'));
+  const summary = settled;
   assert.match(summary, /based on saved session data; some usage and later steps are excluded/);
   assert.match(summary, /href="implementation-cost.json">Cost details/);
   assert.doesNotMatch(summary, /Missing child|Pricing and coverage|Saved cost record/);
   assert.match(settled, /href="implementation-cost.json"/);
-  assert.match(settled, /Missing child &lt;data&gt;/); assert.doesNotMatch(settled, /current spinning|Calculating cost/);
+  assert.doesNotMatch(settled, /current spinning|Calculating cost|id="cost-details"/);
   assert.match(settled, /Elapsed time \(includes waits and pauses\): 8m\./);
 });
 

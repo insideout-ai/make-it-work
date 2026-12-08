@@ -54,6 +54,7 @@ export function baseLabel(value) {
   if (!value) return 'Not recorded';
   if (value.status === 'behind' && Number.isSafeInteger(value.behind) && value.behind > 0) return `Behind base by ${value.behind} commit(s)`;
   if (value.status === 'current') return 'Current with observed base';
+  if (value.status === 'not-applicable') return 'Not applicable — PR merged';
   return `Unknown${typeof value.reason === 'string' ? ` — ${value.reason}` : ''}`;
 }
 
@@ -94,26 +95,27 @@ function githubMerge(value) {
   return { status, provider_state: state, reason: 'Provider snapshot only; this is not a guarantee that merging is permitted.' };
 }
 
-export async function observePullRequest(repo, pr, commit, { timeout = 30_000, execute = run, request } = {}) {
+export async function observePullRequest(repo, pr, commit, { timeout = 30_000, execute = run, request, refresh = false } = {}) {
   const snapshot = { observed_at: now(), head: null, base_sha: null, ci: unknown('Not observed.'), mergeability: unknown('Not observed.') };
   const remaining = budget(timeout);
   try {
     if (!Number.isInteger(pr.id) || pr.id <= 0 || !oid(commit)) throw new Error('Invalid receipt.');
     if (repo.provider === 'github') {
       const value = JSON.parse(execute('gh', ['pr', 'view', String(pr.id), '--repo', `${repo.owner}/${repo.repo}`, '--json',
-        'number,headRefName,baseRefName,headRefOid,baseRefOid,mergeable,mergeStateStatus,statusCheckRollup'], { timeout: remaining() }));
-      if (value.number !== pr.id || value.headRefName !== repo.branch || value.baseRefName !== repo.base || value.headRefOid !== commit || !oid(value.baseRefOid)) throw new Error('PR identity changed.');
-      return { ...snapshot, head: value.headRefOid, base_sha: value.baseRefOid, ci: githubChecks(value.statusCheckRollup), mergeability: githubMerge(value) };
+        'number,headRefName,baseRefName,headRefOid,baseRefOid,mergeable,mergeStateStatus,statusCheckRollup' + (refresh ? ',state,mergedAt,mergeCommit,isCrossRepository,isDraft' : '')], { timeout: remaining() }));
+      if (value.number !== pr.id || value.headRefName !== repo.branch || value.baseRefName !== repo.base || (!refresh && value.headRefOid !== commit) || !oid(value.headRefOid) || !oid(value.baseRefOid) || (refresh && value.isCrossRepository !== false)) throw new Error('PR identity changed.');
+      return { ...snapshot, head: value.headRefOid, base_sha: value.baseRefOid, ci: githubChecks(value.statusCheckRollup), mergeability: refresh && value.state === 'MERGED' ? { status: 'not-applicable', reason: 'PR merged.' } : githubMerge(value),
+        ...(refresh ? { lifecycle: lifecycle(value.state, value.mergeCommit?.oid, value.mergedAt), readiness: value.isDraft ? 'draft' : 'ready' } : {}) };
     }
     if (repo.provider !== 'bitbucket' || !request) throw new Error('Unsupported provider.');
     const api = (process.env.MAKE_IT_WORK_BITBUCKET_API_BASE || 'https://api.bitbucket.org/2.0').replace(/\/$/, '');
     const root = `${api}/repositories/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.repo)}/pullrequests/${pr.id}`;
     const get = url => request('GET', url, undefined, { signal: AbortSignal.timeout(remaining()), redirect: 'error' });
     const identity = value => value?.id === pr.id && value.source?.branch?.name === repo.branch && value.destination?.branch?.name === repo.base
-      && value.source?.commit?.hash === commit && oid(value.destination?.commit?.hash);
+      && (refresh ? oid(value.source?.commit?.hash) && value.source?.repository?.full_name === `${repo.owner}/${repo.repo}` && value.destination?.repository?.full_name === `${repo.owner}/${repo.repo}` : value.source?.commit?.hash === commit) && oid(value.destination?.commit?.hash);
     const before = await get(root);
     if (!identity(before)) throw new Error('PR identity changed.');
-    snapshot.head = commit; snapshot.base_sha = before.destination.commit.hash;
+    snapshot.head = before.source.commit.hash; snapshot.base_sha = before.destination.commit.hash;
     async function collection(endpoint) {
       const values = [];
       let url = `${root}/${endpoint}?pagelen=100`;
@@ -134,6 +136,7 @@ export async function observePullRequest(repo, pr, commit, { timeout = 30_000, e
       capture(async () => aggregateChecks((await collection('statuses')).map(check => ({ name: safeName(check?.name ?? check?.key),
         status: { SUCCESSFUL: 'passing', FAILED: 'failing', STOPPED: 'failing', INPROGRESS: 'pending' }[check?.state] ?? 'unknown' })))),
       capture(async () => {
+        if (refresh && before.state === 'MERGED') return { status: 'not-applicable', reason: 'PR merged.' };
         const checks = await collection('mergeability/checks');
         if (!checks.length || checks.some(check => typeof check?.blocking !== 'boolean' || !['PASSED', 'FAILED', 'PENDING'].includes(check.status))) return unknown('Mergeability results were incomplete or unsupported.');
         return { status: checks.some(check => check.blocking) ? 'blocked' : checks.some(check => check.status === 'PENDING') ? 'pending' : 'mergeable',
@@ -142,9 +145,15 @@ export async function observePullRequest(repo, pr, commit, { timeout = 30_000, e
       }),
     ]);
     const after = await get(root);
-    if (!identity(after) || after.destination.commit.hash !== snapshot.base_sha) throw new Error('PR changed during observation.');
-    return { ...snapshot, ci, mergeability };
+    if (!identity(after) || after.source.commit.hash !== snapshot.head || after.state !== before.state || after.destination.commit.hash !== snapshot.base_sha) throw new Error('PR changed during observation.');
+    return { ...snapshot, ci, mergeability, ...(refresh ? { lifecycle: lifecycle(before.state, before.merge_commit?.hash, null), readiness: before.draft ? 'draft' : 'ready' } : {}) };
   } catch (error) {
-    return { ...snapshot, ci: unknown(reason(error)), mergeability: unknown(reason(error)) };
+    return { ...snapshot, ci: unknown(reason(error)), mergeability: unknown(reason(error)), ...(refresh ? { head: null, base_sha: null, lifecycle: unknown(reason(error)) } : {}) };
   }
+}
+
+function lifecycle(state, mergeCommit, mergedAt) {
+  const status = { OPEN: 'open', CLOSED: 'closed', DECLINED: 'closed', SUPERSEDED: 'closed', MERGED: 'merged' }[state] ?? 'unknown';
+  if (status === 'merged' && !oid(mergeCommit)) throw new Error('Invalid merge receipt.');
+  return { status, merge_commit: status === 'merged' ? mergeCommit : null, merged_at: typeof mergedAt === 'string' && Number.isFinite(Date.parse(mergedAt)) ? mergedAt : null };
 }

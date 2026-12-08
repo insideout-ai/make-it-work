@@ -28,8 +28,9 @@ them during [review preparation](review.md#review-dispatch). A narrow assignment
 does not establish that the rest of the affected documentation is current.
 
 Include [report-writing guidance](../../../../docs/report-writing.md) in that
-dispatch. Use the existing `## Summary` for outcome, practical changes, actual
-next action, and verification limitations. Keep all required sections and raw
+dispatch. Start the existing `## Summary` with the report’s purpose: explaining
+what changed and what was checked in this implementation. Then cover outcome,
+practical changes, actual next action, and verification limitations. Keep all required sections and raw
 check results. Implemented code is not yet an independent review approval;
 state which checks were not run rather than implying verification succeeded.
 

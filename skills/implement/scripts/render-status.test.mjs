@@ -8,7 +8,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { generateDashboard, parseState, buildTimeline, groupFinalization, renderStatus } from './render-status.mjs';
+import { generateDashboard, parseState, buildTimeline, groupFinalization, renderStatus, renderDeliveryDetails } from './render-status.mjs';
+import { summarizeDelivery } from './delivery-progress.mjs';
 import { checkpointDashboard, checkpointDecision, checkpointResult, lostReview, recordLostReview } from './dashboard-checkpoint.mjs';
 import { lastWorkRow } from './workflow-decisions.mjs';
 import { runRegression } from '../../../scripts/regression.mjs';
@@ -20,10 +21,33 @@ import { feedbackReadback } from './feedback-readback.mjs';
 import { FEEDBACK_EMAIL_URL, FEEDBACK_SHARING_REMINDER } from '../../../scripts/lib/feedback-sharing.mjs';
 import { noteCell } from './audit-notes.mjs';
 import { createPendingInput } from './pending-input.mjs';
+
+test('latest merged observations replace obsolete warnings while keeping history and original review qualifications', () => {
+  const state = parseState(completedState());
+  const original = 'a'.repeat(40), updated = 'b'.repeat(40), merge = 'c'.repeat(40);
+  const delivery = { status: 'delivered', lifecycle: 'merged', repos: [{ name: 'app', commit: original, pushed: true,
+    pr: 'https://github.com/example/app/pull/25', prStatus: 'ready',
+    observations: { post_pr: { observed_at: '2026-01-01T00:00:00Z', head: original, base: { status: 'behind', behind: 9 }, mergeability: { status: 'conflicting' } } },
+    followups: [{ observed_at: '2026-01-01T01:00:00Z', head: updated, lifecycle: { status: 'merged', merge_commit: merge },
+      local: { status: 'available', head: updated, dirty: false }, base: { status: 'not-applicable' }, ci: { status: 'none reported' }, review: 'changed' }] }] };
+  const html = renderStatus({ state, delivery, template: '{{STATUS_BANNER}}{{DELIVERY_STATUS}}{{PHASE_TIMELINE}}', logoBase64: '',
+    summaryDetails: { changed: 'Implemented in the worktree (not committed).' } });
+  assert.match(html, /Delivery — Merged/); assert.match(html, /Merged pull request/); assert.match(html, /Not applicable — PR merged/);
+  assert.match(html, /Branch changed since review; revalidation pending/); assert.match(html, /none reported/);
+  assert.doesNotMatch(html, /Implemented in the worktree \(not committed\)/);
+  const history = html.match(/<details><summary>Earlier observations<\/summary>[\s\S]*?<\/details>/)?.[0];
+  assert.match(history, /Behind base by 9/); assert.match(history, /conflicting/);
+  assert.doesNotMatch(html.replace(history, ''), /Behind base by 9|conflicting/);
+  assert.match(html, new RegExp(updated)); assert.match(html, new RegExp(merge));
+  delivery.repos[0].followups.push({ observed_at: '2026-01-01T02:00:00Z', lifecycle: { status: 'unknown' }, ci: { status: 'unknown' }, review: 'unknown' });
+  delivery.lifecycle = null;
+  const failed = renderStatus({ state, delivery, template: '{{DELIVERY_STATUS}}', logoBase64: '' });
+  assert.match(failed, /PR status unavailable/); assert.match(failed, /coverage unknown/);
+});
 import { generateArtifactPreviews } from '../../../scripts/lib/artifact-preview.mjs';
 import { qualifyAuditLinks } from '../../../scripts/lib/audit-presentation.mjs';
 
-test('dashboard JSON reports cover Execute/Review verification, timing, both cost links and delivery', async t => {
+test('dashboard JSON reports cover Execute/Review verification, timing and cost', async t => {
   const directory = await workspace(t);
   const verification = 'DEMO-verification-v1.json';
   const source = JSON.stringify({ version: 1, ticket: 'DEMO', plan_version: 1, steps: [], acceptance: [], gate: { result: 'not-run' } });
@@ -40,10 +64,10 @@ test('dashboard JSON reports cover Execute/Review verification, timing, both cos
   for (const phase of ['execute', 'review']) {
     const state = parseState(stateMarkdown({ fields: { phase }, rows: notes.map(note => ['2026-01-01T10:00:00Z', phase, phase, noteCell({ kind: 'result', ...note })]) }));
     const dashboardPath = path.join(directory, 'DEMO-status.html');
-    const rendered = renderStatus({ state, template: '{{AUDIT_ROWS}} {{COST_DETAILS}} {{DELIVERY_LINKS}}', logoBase64: '',
+    const rendered = renderStatus({ state, template: '{{AUDIT_ROWS}}', logoBase64: '',
       planStatus: { complete: 0, total: 1, mode: 'Inline' }, cost: { status: 'unavailable', reason: 'No archive' }, delivery: { status: 'partial', repos: [] } });
     const html = await generateArtifactPreviews(await qualifyAuditLinks(rendered, dashboardPath), { dashboardPath });
-    for (const label of ['View verification record', 'View timing details', 'View cost details', 'Saved cost record', 'Progress record']) {
+    for (const label of ['View verification record', 'View timing details', 'View cost details']) {
       assert.ok(new RegExp(`href="[^"]+\\.json\\.preview\\.html"[^>]*>${label}</a>`).test(html), `${phase}: ${label}`);
     }
     assert.match(await readFile(artifactJoin(directory, `${verification}.preview.html`), 'utf8'), /Requirements verification/);
@@ -208,7 +232,7 @@ test('phase costs match circles, appear only on the last repeated phase, and pre
     ['execute', 0.05], ['review', 0.06], ['fix-plan', 0.07], ['finalizing', 0.08], ['unattributed', 0.09]],
   { test_writing_version: '1', test_preparation: 'none', test_preparation_report: 'none' });
   const original = JSON.stringify(fixture);
-  const html = renderStatus({ ...fixture, template: '{{PHASE_TIMELINE}}<aside>{{STATUS_PANEL}} {{COST_DETAILS}}</aside>', logoBase64: '' });
+  const html = renderStatus({ ...fixture, template: '{{PHASE_TIMELINE}}<aside>{{STATUS_PANEL}}</aside>', logoBase64: '' });
   const steps = html.split('<aside>')[0].split('<div class="phase-step">').slice(1);
   const phaseSteps = phase => steps.filter(step => step.includes(`title="${phase}:`));
   for (const phase of ['write-tests', 'execute', 'review']) {
@@ -225,7 +249,6 @@ test('phase costs match circles, appear only on the last repeated phase, and pre
   assert.equal((html.match(/class="phase-cost"/g) ?? []).length, 8);
   assert.doesNotMatch(html, /~\$0.0900|<table>|Estimated cost by workflow phase/);
   assert.match(html, /Estimated ~\$0.45 \(partial\)/);
-  assert.match(html, /Unattributed usage is included in the total/);
   assert.equal(JSON.stringify(fixture), original);
 });
 
@@ -558,7 +581,7 @@ test('completion uses final scenario outcomes and distinct criteria while reposi
   assert.doesNotMatch(panel, /<table>|reruns|1 failed/);
   assert.match(dashboardSection(html, 'repositories'), /Push failed for web/);
   assert.match(dashboardSection(html, 'repositories'), /Not committed/);
-  assert.match(dashboardSection(html, 'artifacts'), /href="DEMO-delivery-plan.md"/);
+  assert.match(panel, /<dt>Delivery<\/dt><dd>[^<]*<a href="DEMO-delivery-plan.md">Delivery plan<\/a>/);
   assert.match(panel, /href="workflow-feedback.md" download>Download feedback file/);
   assert.doesNotMatch(dashboardSection(html, 'artifacts'), /feedback|Sharing is optional/i);
   assert.match(panel, /Regression gate: fail/);
@@ -1358,6 +1381,7 @@ async function deliveryFixture(t, { status, repos = {}, names = ['api'], legacy 
     ...(!legacy ? { status, error, started_at: '2026-01-01T10:02:00Z', updated_at: '2026-01-01T10:04:00Z',
       ...(['delivered', 'failed', 'partial'].includes(status) ? { completed_at: '2026-01-01T10:04:00Z' } : {}) } : {}) };
   await writeFile(artifactJoin(rendered.directory, 'DEMO-delivery-plan.json'), JSON.stringify(plan));
+  await writeFile(artifactJoin(rendered.directory, 'DEMO-delivery-plan.md'), '# Delivery plan\n\nPublish the approved changes.');
   await writeFile(artifactJoin(rendered.directory, 'DEMO-delivery-progress.json'), JSON.stringify(progress));
   const statePath = artifactJoin(rendered.directory, 'DEMO-state.md');
   // Delivery follows the already-saved terminal feedback in these fixtures.
@@ -1372,6 +1396,23 @@ async function deliveryFixture(t, { status, repos = {}, names = ['api'], legacy 
 
 const deliveredRepo = (name = 'api') => ({ commit: 'a'.repeat(40), pushed: 'a'.repeat(40), pr: { url: `https://github.com/example/${name}/pull/1`, action: 'created' } });
 
+test('completion links the delivery plan beside its status and omits the internal progress record', async () => {
+  const template = await readFile(new URL('../assets/status-template.html', import.meta.url), 'utf8');
+  const state = parseState(completedState());
+  for (const status of [null, 'not-started', 'offered', 'declined', 'awaiting-approval', 'running', 'partial', 'failed', 'delivered', 'unknown']) {
+    const delivery = status ? { status, repos: [] } : null;
+    const html = renderStatus({ state, delivery, template, logoBase64: '' });
+    const line = dashboardSection(html, 'status').match(/<dt>Delivery<\/dt><dd>([\s\S]*?)<\/dd>/)?.[1];
+    assert.ok(line, status);
+    if (status && !['not-started', 'offered', 'declined'].includes(status)) {
+      assert.match(line, /href="DEMO-delivery-plan.md">Delivery plan<\/a>/, status);
+      assert.equal((html.match(/>Delivery plan<\/a>/g) ?? []).length, 1, status);
+    } else assert.doesNotMatch(html, />Delivery plan<\/a>|>Progress record<\/a>/, status);
+    assert.doesNotMatch(dashboardSection(html, 'artifacts'), /Delivery plan|Progress record/, status);
+    assert.doesNotMatch(html, /href="[^"]*delivery-progress\.json|Progress record/, status);
+  }
+});
+
 test('completion keeps polling through delivery choice and approval without reopening implementation', async (t) => {
   const initial = await renderFixture(t, completedState());
   assert.match(initial.html, /<meta http-equiv="refresh"/);
@@ -1379,22 +1420,50 @@ test('completion keeps polling through delivery choice and approval without reop
   assert.match(awaiting.html, /phase-mode">Awaiting approval/);
   assert.match(awaiting.html, /<meta http-equiv="refresh"/);
   assert.match(awaiting.html, /phase-dot passed[^>]+complete:/);
+  const pending = dashboardSection(awaiting.html, 'repositories');
+  assert.match(pending, /class="next-action pending-input" aria-label="Pending input"/);
+  assert.match(pending, /<strong class="pending-title">Delivery is waiting for your approval<\/strong>/);
+  assert.match(pending, /class="pending-reference" href="DEMO-delivery-plan.md.preview.html"[^>]*>Review delivery plan<\/a>/);
+  assert.doesNotMatch(pending, /<h3>Delivery|Publication and merge readiness|Last recorded update/);
+  assert.match(dashboardSection(awaiting.html, 'status'), /Implementation complete/);
+  const offered = await deliveryFixture(t, { status: 'offered' });
+  assert.match(offered.html, /<strong class="pending-title">Delivery is waiting for your decision<\/strong>/);
+  assert.match(offered.html, /<summary>View question<\/summary>/);
+  assert.doesNotMatch(offered.html, /Review delivery plan/);
   const running = await deliveryFixture(t, { status: 'running', repos: { api: { commit: 'a'.repeat(40) } } });
   assert.match(running.html, /phase-dot current spinning[^>]+Optional delivery: Running/);
   assert.match(running.html, /Not pushed/);
+  assert.doesNotMatch(running.html, /Delivery is waiting for your|Review delivery plan/);
   assert.doesNotMatch(running.html, /Changes remain local and uncommitted/);
   assert.equal(withoutFeedbackNotes(await readFile(running.statePath, 'utf8')), completedState());
+});
+
+test('delivery identifies the remote repository separately from the checkout name and branch', () => {
+  const name = 'meetings-filter-customer-status-hAbhpr';
+  const plan = { version: 1, ticket: 'DEMO', repos: [{ name, provider: 'github', owner: 'example', repo: 'meetings', branch: 'feature/customer-status' }] };
+  const delivery = summarizeDelivery({ ticket: 'DEMO', plan, progress: { version: 1, status: 'delivered', repos: { [name]: deliveredRepo('meetings') } } });
+  const html = renderDeliveryDetails(delivery);
+  assert.match(html, /<th>Repository<\/th>/);
+  assert.match(html, /<td>example\/meetings<br>Branch: feature\/customer-status<\/td>/);
+  assert.doesNotMatch(html, /meetings-filter-customer-status-hAbhpr/);
+  assert.equal(delivery.repos[0].name, name, 'checkout identifier remains intact for receipt matching');
 });
 
 test('delivered dashboard shows commit and PR links, stops polling and preserves implementation timing', async (t) => {
   const { html, statePath } = await deliveryFixture(t, { status: 'delivered', repos: { api: deliveredRepo() } });
   assert.match(html, /phase-dot passed[^>]+Optional delivery: Delivered/);
   assert.match(html, /Changes committed and pushed; pull requests opened or updated/);
+  const deliveryLine = dashboardSection(html, 'status').match(/<dt>Delivery<\/dt><dd>([\s\S]*?)<\/dd>/)?.[1];
+  assert.ok(deliveryLine);
+  assert.match(deliveryLine, /href="DEMO-delivery-plan.md.preview.html"[^>]*>Delivery plan<\/a>/);
+  assert.doesNotMatch(html, /href="[^"]*delivery-progress\.json|Progress record/);
+  assert.doesNotMatch(dashboardSection(html, 'artifacts'), /Delivery plan|Progress record/);
   assert.match(html, /href="https:\/\/github.com\/example\/api\/commit\/a{40}"/);
   assert.match(html, /href="https:\/\/github.com\/example\/api\/pull\/1"/);
   assert.match(html, /Elapsed time \(includes waits and pauses\): 1m\./);
   assert.match(html, /phase-mode">Delivered<\/div>[\s\S]*phase-duration">2m/);
   assert.doesNotMatch(html, /http-equiv="refresh"|Changes remain local and uncommitted/);
+  assert.doesNotMatch(html, /Delivery is waiting for your|Review delivery plan/);
   assert.equal(withoutFeedbackNotes(await readFile(statePath, 'utf8')), completedState());
 });
 
@@ -1403,7 +1472,7 @@ test('partial multi-repo delivery retains completed results and the failed repo 
     repos: { api: deliveredRepo(), ui: { commit: 'b'.repeat(40), pushed: 'b'.repeat(40) } }, error: 'PR creation failed for ui' });
   assert.match(html, /phase-mode">Partially delivered/);
   assert.match(html, /PR creation failed for ui/);
-  assert.match(html, /<td>ui<\/td>[\s\S]*<td>Pushed<\/td><td>Not created/);
+  assert.match(html, /<td>example\/ui<\/td>[\s\S]*<td>Pushed<\/td><td>Not created/);
   assert.match(html, /href="https:\/\/github.com\/example\/api\/pull\/1"/);
   assert.doesNotMatch(html, /http-equiv="refresh"|Changes remain local and uncommitted/);
   const failed = await deliveryFixture(t, { status: 'failed', error: 'Missing delivery credentials' });
@@ -1425,6 +1494,7 @@ test('declining delivery stops refresh; delivery strings and external links are 
   const declined = await deliveryFixture(t, { status: 'declined' });
   assert.match(declined.html, /phase-mode">Not requested/);
   assert.doesNotMatch(declined.html, /http-equiv="refresh"/);
+  assert.doesNotMatch(declined.html, /Delivery is waiting for your|Review delivery plan/);
   const escaped = await deliveryFixture(t, { status: 'partial', names: ['<script>'],
     repos: { '<script>': { commit: 'c'.repeat(40), pr: { id: 3, url: 'javascript:alert(1)' } } }, error: '<img src=x onerror=alert(1)>' });
   assert.match(escaped.html, /&lt;script&gt;/);

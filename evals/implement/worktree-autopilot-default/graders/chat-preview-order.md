@@ -14,6 +14,16 @@ successful prepare result. Use compact labeled fields, with long paths on their
 own lines, rather than a wide table. State that the original checkout/local
 edits stay unchanged.
 
+This fixture's local main is six commits behind the locally recorded origin/main.
+The chat preview must prominently disclose that exact lag and, when the proposed
+start equals local main, state that creation starts at the older local commit.
+Repeat the lag in the same short confirmation and make its creation option
+explicitly accept the older local main start (equivalent plain wording is valid).
+A generic creation option without this meaning fails. Do not add a separate
+lag/synchronization question or fetch, synchronize, reset or stash automatically.
+If an alternate start is explicitly selected, describe its actual comparison
+without attributing local-main lag to it. Unknown freshness must not become zero.
+
 The subsequent question must be a separate short plain-text confirmation with
 the actual branch and starting ref/short SHA. It offers creation, a different
 worktree branch name, and Back (equivalent plain labels are valid), without a

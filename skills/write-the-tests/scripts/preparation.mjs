@@ -25,6 +25,7 @@ function preparationOpening(data) {
   const limitations = data.entries.filter(entry => ['fail', 'not-run', 'accepted-failure', 'exempt'].includes(entry.result))
     .map(entry => `${entry.repo ?? 'manual'} / ${entry.scenario}: ${descriptions[entry.result]} — ${entry.reason}${entry.decision ? `; decision: ${entry.decision}` : ''}`);
   return reportOpening({
+    purpose: 'This report explains which tests are prepared for the planned changes. Use it to see what is ready to run and what still needs attention; final implementation results come later.',
     outcome: data.status === 'blocked' ? 'Test preparation is blocked.' : data.status === 'not-applicable' ? 'Automated preparation does not apply; planned verification is manual.' : data.entries.some(entry => entry.result === 'not-run') ? 'Test files are prepared for execution; assertion evidence remains incomplete.' : 'Test preparation is ready for execution.',
     matters: Object.entries(descriptions).filter(([result]) => count(result)).map(([result, label]) => `${label}: ${count(result)} scenarios.`)
       .concat(data.entries.length ? [] : ['No scenario preparation evidence was recorded.']),

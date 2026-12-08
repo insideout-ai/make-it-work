@@ -68,7 +68,9 @@ Map the run's terminal report to exactly one value:
 `Discoveries` records facts about the system *as it already was* — for example an undocumented caller or an invariant the code enforces — never the changes this run made; `implement` uses them in its final context sync.
 
 For the saved Execute report only, follow [report-writing guidance](../../../docs/report-writing.md).
-Begin with `## Summary` explaining the current outcome, its consequences, the
+Begin with `## Summary` explaining that this report records implementation steps
+and their verification results, so the reader can see what finished and what
+remains unresolved. Then explain the current outcome, its consequences, the
 next action, and verification limitations; retain all terminal fields and outcome
 lines below. A passing gate can coexist with checks not run: disclose those in
 the opening. Keep fixed chat-only terminal formats unchanged. On a fix round,

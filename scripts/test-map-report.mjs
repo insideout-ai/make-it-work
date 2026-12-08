@@ -41,6 +41,7 @@ export function renderTestMap(map, { labels = {}, root = '.', reportPath = REPOR
   for (const test of map.tests) counts.set(layerOf(test), (counts.get(layerOf(test)) ?? 0) + 1);
   const lines = [], add = (...items) => lines.push(...items);
   add(`# Test Map — ${escape(map.productRepo)}`, '',
+    'This report links features to tests in the saved inventory. Use it to find relevant tests and relationships that need review; it does not show whether tests currently pass.', '',
     `Generated from ${sourceLink}. Edit the JSON and regenerate this file; do not edit this report by hand.`, '',
     refreshCommand ? `Refresh: ${code(refreshCommand)} (run from the product repo root).` : 'Refresh with the report generator used by the test-map maintenance workflow.', '',
     '**Saved-map snapshot.** Generating this report does not discover tests, check mapping freshness, or run tests. Mapped relationships indicate relevance, not sufficient coverage or passing results.', '',
