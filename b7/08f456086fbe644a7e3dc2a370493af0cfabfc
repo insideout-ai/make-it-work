@@ -1,0 +1,38 @@
+skills/implement/scripts/workspace-view.mjs
+  s_c07ba8fefc3fa6::t_5a35bd9edf0f6d 28-36,54
+  s_c07ba8fefc3fa6::t_02da752a0362c7 3-19,27,48-51
+skills/implement/scripts/workspace-view.test.mjs
+  s_c07ba8fefc3fa6::t_50e396d352204d 1-72
+skills/implement/references/workspace.md
+  s_c07ba8fefc3fa6::t_36817a9b4d9c31 91-97
+evals/implement/worktree-autopilot-default/graders/chat-preview-order.md
+  s_c07ba8fefc3fa6::t_36817a9b4d9c31 17-26
+skills/implement/scripts/render-status.mjs
+  s_c07ba8fefc3fa6::t_06e39aafba7434 1101
+evals/implement/worktree-autopilot-default/fixture.sh
+  s_c07ba8fefc3fa6::t_36817a9b4d9c31 6-16
+skills/implement/references/session-worktrees.md
+  s_c07ba8fefc3fa6::t_36817a9b4d9c31 119-139
+skills/implement/assets/status-template.html
+  s_c07ba8fefc3fa6::t_06e39aafba7434 10-18
+CHANGELOG.md
+  s_c07ba8fefc3fa6::t_4745dfc756133e 43-47
+evals/startup-scope-fixtures.test.mjs
+  s_c07ba8fefc3fa6::t_50e396d352204d 35-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b708f456086fbe644a7e3dc2a370493af0cfabfc",
+  "prompts": {},
+  "sessions": {
+    "s_c07ba8fefc3fa6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2552d-dfd8-7fe3-9e39-2c5056ae8f3e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
