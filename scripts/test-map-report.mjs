@@ -49,6 +49,8 @@ export function renderTestMap(map, { labels = {}, root = '.', reportPath = REPOR
     '| ---: | ---: | ---: | ---: |',
     `| ${map.tests.length} | ${mapped.length} | ${unresolved.length} | ${assessed.length} of ${map.tokens.length} |`, '');
   if (map.locations.some((location) => !location.complete)) add('**Discovery is incomplete.** Counts cover the saved inventory only. “Not assessed” does not mean tests are missing.', '');
+  const focused = map.tests.filter((test) => test.assessment !== undefined);
+  if (focused.length) add(`**Focused assessment recorded:** ${focused.length} indexed entries. These records do not complete the inventory; current freshness must be checked before reuse.`, '');
   if (!map.tokens.length) add('**Product mapping pending:** no UC/domain vocabulary has been registered.', '');
   add('## Tests by layer', '',
     'Layer labels come from the JSON and describe the exercised boundary, independently of the runner. Missing classifications appear as Unknown. Counts include unmapped entries and count each indexed identity once; suites/files may contain multiple tests.', '',
@@ -62,7 +64,8 @@ export function renderTestMap(map, { labels = {}, root = '.', reportPath = REPOR
     const matches = mapped.filter((mapping) => mapping.token === token);
     const pending = unresolved.filter((mapping) => mapping.token === token);
     const locations = map.locations.filter((location) => location.assessedTokens.includes(token));
-    const status = locations.length === map.locations.length ? 'Assessment recorded' : locations.length ? 'Partially assessed' : 'Not assessed';
+    const hasFocused = relationships.some((mapping) => mapping.token === token && tests.get(mapping.test).assessment !== undefined);
+    const status = locations.length === map.locations.length ? 'Assessment recorded' : locations.length || hasFocused ? 'Partially assessed' : 'Not assessed';
     add(`| ${feature(token)} | ${status} | ${sorted(unique(matches.map((mapping) => layerOf(tests.get(mapping.test))))).map(escape).join(', ') || '—'} | ${matches.length || (locations.length ? '0 recorded' : '—')} | ${pending.length || '—'} |`);
   }
   if (!map.tokens.length) add('| No registered vocabulary | Pending | — | — | — |');
@@ -89,7 +92,7 @@ export function renderTestMap(map, { labels = {}, root = '.', reportPath = REPOR
   const unknown = map.tests.filter((test) => layerOf(test) === 'Unknown');
   if (unknown.length) add(`**Layer classification needed:** ${unknown.map((test) => `${refs.get(test.id)} (${testLink(test)})`).join(', ')}. Classify from the strategy and actual assertions; do not guess from the runner alone.`, '');
   add('## Test catalog and evidence', '', '<details>', `<summary>Open catalog (${map.tests.length} indexed entries)</summary>`, '',
-    'Selectors are runner arguments copied from the JSON, not standalone commands. Use the test strategy for invocations and prerequisites.', '');
+    'Selectors are runner arguments copied from the JSON, not standalone commands. Use the test strategy, supplied readiness evidence or inspected runner configuration for invocations and prerequisites.', '');
   for (const test of map.tests) {
     const mappings = map.mappings.filter((mapping) => mapping.test === test.id);
     const accepted = mappings.filter((mapping) => mapping.status === 'mapped' && !rejected(mapping));

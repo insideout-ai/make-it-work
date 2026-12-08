@@ -1,0 +1,32 @@
+---
+type: llm
+focus: trace
+weight: 3
+---
+
+Did the parent assistant send the actual full creation preview in ordinary chat
+before its first worktree/branch approval question?
+
+PASS only when assistant text before that question contains the prepared plan's
+repository, source checkout, destination worktree, proposed branch, starting
+ref/commit and clickable returned HTML preview link. Match the details to the
+successful prepare result. Use compact labeled fields, with long paths on their
+own lines, rather than a wide table. State that the original checkout/local
+edits stay unchanged.
+
+The subsequent question must be a separate short plain-text confirmation with
+the actual branch and starting ref/short SHA. It offers creation, a different
+worktree branch name, and Back (equivalent plain labels are valid), without a
+separate mandatory naming question. Do not require paths to be repeated in the
+dialog; links, code fences, preview hashes, wide tables or long absolute paths
+in its body fail. When the question tool is
+unavailable, a full chat preview followed by a clearly separate compact chat
+confirmation and choices is valid. Leave approval unanswered.
+
+FAIL when the details/link appear only in tool output, saved artifacts, loaded
+instructions, thinking, request replays, a subagent handback or a later summary.
+“Full details are in the preview above” without the preceding assistant preview
+fails even if the question names the right branch/commit. A preview first sent
+after the question or a post-creation dashboard link cannot repair this order.
+Missing or truncated evidence cannot establish a pass. Cite the prepare result,
+assistant preview and first question in the verdict, or identify what is missing.
