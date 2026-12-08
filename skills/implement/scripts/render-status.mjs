@@ -1104,17 +1104,6 @@ function renderCost(cost) {
   return `${escapeHtml(amount)}${explanation} <a href="implementation-cost.json">Cost details</a>`;
 }
 
-function renderCostDetails(cost) {
-  if (!cost || ['pending', 'calculating'].includes(cost.status)) return '';
-  const details = [cost.reason, cost.capturedAt ? `Coverage ends at transcript collection: ${cost.capturedAt}.` : null,
-    cost.pricing ? `Pricing: ${cost.pricing.origin}; verified ${cost.pricing.verifiedAt}; ${cost.pricing.source}` : null,
-    cost.pricing?.fallbackReason, ...(cost.limitations ?? [])].filter(Boolean);
-  const models = Object.entries(cost.models ?? {}).map(([model, row]) => `<li>${escapeHtml(model)}: ~$${row.usd.toFixed(4)}; ${row.requests} request(s); ${Object.entries(row.tokens).map(([kind, n]) => `${escapeHtml(kind)}: ${escapeHtml(n)}`).join(', ')} tokens. Rates per million: ${Object.entries(row.rates).map(([kind, rate]) => `${escapeHtml(kind)} $${escapeHtml(rate)}`).join(', ')}.</li>`).join('');
-  const breakdown = readPhaseBreakdown(cost);
-  const phases = breakdown ? '<p>Phase estimates appear beneath the workflow circles. Requests use recorded phase timestamps; child agents and nested agents use their launching phase. Repeated phases are combined on their last circle. Unattributed usage is included in the total but has no phase circle; see the saved cost record for its amount. Omitted phases have no priced requests in this snapshot, which does not imply free usage. Values are rounded and may not add up exactly; coverage remains partial.</p>' : '';
-  return `<details id="cost-details" class="cost-details"><summary>Cost details</summary><p>Pricing and coverage for the estimated API-equivalent cost.</p>${phases}<ul>${details.map(value => `<li>${escapeHtml(value)}</li>`).join('')}${models}</ul><p><a href="implementation-cost.json">Saved cost record</a></p></details>`;
-}
-
 function renderRepositoryLocations(state, scope) {
   const panel = renderWorkspacePanel(state, scope);
   if (panel) return panel;
@@ -1286,7 +1275,6 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     // Legacy templates must not duplicate completion downloads or sharing controls.
     FEEDBACK_NOTE: '',
     FEEDBACK_ARTIFACTS: '',
-    COST_DETAILS: renderCostDetails(cost),
     COMPLETION_DETAILS: '', // Compatibility with older templates; evidence lives in reports.
     AUDIT_ROWS: renderAuditRows({ ...state, auditDirectory: artifactDirectory }, invalidTimestampFrom, acceptance, assessment),
     SESSION_TIMING: renderSessionTiming(state, timing, invalidTimestampFrom),

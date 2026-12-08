@@ -46,7 +46,7 @@ test('latest merged observations replace obsolete warnings while keeping history
 import { generateArtifactPreviews } from '../../../scripts/lib/artifact-preview.mjs';
 import { qualifyAuditLinks } from '../../../scripts/lib/audit-presentation.mjs';
 
-test('dashboard JSON reports cover Execute/Review verification, timing, both cost links and delivery', async t => {
+test('dashboard JSON reports cover Execute/Review verification, timing, cost and delivery', async t => {
   const directory = await workspace(t);
   const verification = 'DEMO-verification-v1.json';
   const source = JSON.stringify({ version: 1, ticket: 'DEMO', plan_version: 1, steps: [], acceptance: [], gate: { result: 'not-run' } });
@@ -63,10 +63,10 @@ test('dashboard JSON reports cover Execute/Review verification, timing, both cos
   for (const phase of ['execute', 'review']) {
     const state = parseState(stateMarkdown({ fields: { phase }, rows: notes.map(note => ['2026-01-01T10:00:00Z', phase, phase, noteCell({ kind: 'result', ...note })]) }));
     const dashboardPath = path.join(directory, 'DEMO-status.html');
-    const rendered = renderStatus({ state, template: '{{AUDIT_ROWS}} {{COST_DETAILS}} {{DELIVERY_LINKS}}', logoBase64: '',
+    const rendered = renderStatus({ state, template: '{{AUDIT_ROWS}} {{DELIVERY_LINKS}}', logoBase64: '',
       planStatus: { complete: 0, total: 1, mode: 'Inline' }, cost: { status: 'unavailable', reason: 'No archive' }, delivery: { status: 'partial', repos: [] } });
     const html = await generateArtifactPreviews(await qualifyAuditLinks(rendered, dashboardPath), { dashboardPath });
-    for (const label of ['View verification record', 'View timing details', 'View cost details', 'Saved cost record', 'Progress record']) {
+    for (const label of ['View verification record', 'View timing details', 'View cost details', 'Progress record']) {
       assert.ok(new RegExp(`href="[^"]+\\.json\\.preview\\.html"[^>]*>${label}</a>`).test(html), `${phase}: ${label}`);
     }
     assert.match(await readFile(artifactJoin(directory, `${verification}.preview.html`), 'utf8'), /Requirements verification/);
@@ -231,7 +231,7 @@ test('phase costs match circles, appear only on the last repeated phase, and pre
     ['execute', 0.05], ['review', 0.06], ['fix-plan', 0.07], ['finalizing', 0.08], ['unattributed', 0.09]],
   { test_writing_version: '1', test_preparation: 'none', test_preparation_report: 'none' });
   const original = JSON.stringify(fixture);
-  const html = renderStatus({ ...fixture, template: '{{PHASE_TIMELINE}}<aside>{{STATUS_PANEL}} {{COST_DETAILS}}</aside>', logoBase64: '' });
+  const html = renderStatus({ ...fixture, template: '{{PHASE_TIMELINE}}<aside>{{STATUS_PANEL}}</aside>', logoBase64: '' });
   const steps = html.split('<aside>')[0].split('<div class="phase-step">').slice(1);
   const phaseSteps = phase => steps.filter(step => step.includes(`title="${phase}:`));
   for (const phase of ['write-tests', 'execute', 'review']) {
@@ -248,7 +248,6 @@ test('phase costs match circles, appear only on the last repeated phase, and pre
   assert.equal((html.match(/class="phase-cost"/g) ?? []).length, 8);
   assert.doesNotMatch(html, /~\$0.0900|<table>|Estimated cost by workflow phase/);
   assert.match(html, /Estimated ~\$0.45 \(partial\)/);
-  assert.match(html, /Unattributed usage is included in the total/);
   assert.equal(JSON.stringify(fixture), original);
 });
 
