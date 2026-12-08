@@ -12,6 +12,12 @@ test('dashboard refreshes active and paused runs but leaves completed and stoppe
   for (const status of ['In Progress', 'Paused', 'Stopped', 'Complete']) {
     const html = renderEpicDashboard(state({ status, phase: status === 'Complete' ? 'complete' : 'shape' }));
     assert.equal(html.includes('<meta http-equiv="refresh" content="15">'), ['In Progress', 'Paused'].includes(status));
+    assert.match(html, /This dashboard tracks preparation of an epic/);
+    assert.match(html, /Reply to requests for input in the workflow conversation/);
+    assert.match(html, /<h2>Artifacts<\/h2>/);
+    const architecture = renderEpicDashboard(state({ workflow: 'architecture', status }));
+    assert.match(architecture, /This dashboard tracks preparation of the technical design/);
+    assert.doesNotMatch(architecture, /This dashboard tracks preparation of an epic/);
   }
 });
 test('epic review presents the saved question and choices in a waiting banner without an active spinner', () => {

@@ -441,7 +441,8 @@ test('new builds for old runs add assurance presentation without adaptive fields
   const built = run('build', root, state, '--draft', draft, '--repo', root);
   const pkg = JSON.parse(await readFile(artifactJoin(dir, 'DEMO-final-package.json'), 'utf8'));
   assert.deepEqual(Object.keys(pkg), ['version', 'assurance_version', 'ticket', 'draft_path', 'draft_sha256', 'draft', 'evidence', 'validation', 'review', 'open_nits', 'known_regressions', 'decided_findings', 'repos']);
-  assert.match(await readFile(built.package, 'utf8'), /^# Final approval — DEMO\n\n\*\*Assurance: Limited[^\n]*\n\nReview: clean\. Validation: full-suite — PASS\.\n\n## Changes/);
+  const markdown = await readFile(built.package, 'utf8');
+  assert.match(markdown, /^# Final approval — DEMO\n\nThis report brings together[^\n]*responding in the workflow conversation\.\n\n\*\*Assurance: Limited[^\n]*\n\nReview: clean\. Validation: full-suite — PASS\.\n\n## Changes/);
 });
 
 

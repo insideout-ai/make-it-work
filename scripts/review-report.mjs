@@ -59,6 +59,7 @@ export function renderReview(input) {
     HUMAN_DECISION: 'Resolve the findings requiring a human decision before dependent work continues.',
   };
   lines.push('', reportOpening({
+    purpose: 'This report records the code review for the changes identified above. Read the findings and review limits to understand what needs attention and what was checked.',
     outcome: actionable ? 'This review requires changes or a decision.' : 'No blocking issues were found in the reviewed scope.',
     matters: [`Requiring changes or a decision: ${actionable}; optional suggestions: ${result.findings.length - actionable}. Full findings and evidence follow.`,
       ...(leadingFinding ? [`Highest-severity finding (${leadingFinding.severity}): ${leadingFinding.claim}`] : [])],

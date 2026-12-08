@@ -62,6 +62,8 @@ export function packageMarkdown(pkg) {
   const lines = [
     `# Final approval — ${pkg.ticket}`,
     '',
+    'This report brings together the changes, review results, and verification evidence for your approval decision. Check the limitations and any pending verification before responding in the workflow conversation.',
+    '',
     ...(pkg.assurance_version === 1 ? [`**Assurance: ${summarizeAssurance(pkg).text}**`, ''] : []),
     pkg.validation.mode === 'lightweight'
       ? `Review: ${pkg.review.status}. Validation: ${pkg.validation.result}.`

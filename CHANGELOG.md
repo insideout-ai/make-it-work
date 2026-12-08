@@ -36,6 +36,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Automatically attempt cost estimation after feedback and transcript collection, with a ten-second limit and nonblocking failure warnings; reuse saved results and retain existing locks and delivery cutoffs.
 - Reject unfinished refresh commands in saved test strategies before pointer registration; retain report links and resolved commands.
 
+## [5.21.3] — 2026-12-08
+
+### Changed
+
+- Explain the purpose of newly generated reports and dashboards in plain language
+  for product managers, QA, and engineers. Clarify workflow terms, response
+  locations, and how to interpret verification, timing, cost, and delivery records
+  while preserving recorded results, workflow behavior, and historical evidence.
+
 ## [5.21.2] — 2026-12-08
 
 ### Added

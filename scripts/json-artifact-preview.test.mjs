@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderJsonArtifactPreview } from './lib/artifact-preview.mjs';
+import { escapeHtml } from './lib/workflow-dashboard.mjs';
 
 const render = (value, filename = 'record.json') => renderJsonArtifactPreview(JSON.stringify(value), {
   filename, originalHref: filename, dashboardHref: 'status.html',
@@ -26,6 +27,9 @@ test('verification shows mixed outcomes and full check evidence without claiming
     'Step 1', 'npm test', 'skipped', 'not-run', 'Expected', 'Observed', 'invoice.test.js:12']) assert.ok(text.includes(expected), expected);
   assert.doesNotMatch(text, /all requirements passed|2\/2/);
   assert.match(html, /<p>Recorded outcomes do not by themselves/);
+  assert.match(html, /acceptance criteria, the requirements used to judge completion/);
+  assert.match(html, /Skipped, not-run, and unverified entries do not establish/);
+  assert.equal(html.match(/<details><summary>Complete JSON \/ source<\/summary><pre><code>([\s\S]*?)<\/code>/)[1], escapeHtml(JSON.stringify(verification)));
   assert.match(html, /<details><summary>Complete JSON \/ source<\/summary>/);
   assert.match(html, /href="miw-DEMO-verification-v1.json">Open original JSON/);
   assert.match(html, /href="status.html">Back to dashboard/);
@@ -36,7 +40,7 @@ test('verification shows mixed outcomes and full check evidence without claiming
 test('timing retains wall-clock qualification, category totals, and interval evidence', () => {
   const text = visible(render({ version: 1, phase: 'execute', pass: 'execute:12', total_ms: 125000,
     totals: { coding: 60000, 'waiting for input': 65000 }, intervals: [{ from: '10:00', to: '10:01', category: 'coding', reference: null }] }, 'time-breakdown-execute-12.json'));
-  for (const expected of ['Implementation timing', '2m 5s', '1m 5s', 'Waiting for input', 'Recorded intervals', '10:00', 'do not measure active processing']) assert.ok(text.includes(expected), expected);
+  for (const expected of ['Implementation timing', '2m 5s', '1m 5s', 'Waiting for input', 'Recorded intervals', '10:00', 'do not measure active processing', 'Missing intervals are not evidence of zero time']) assert.ok(text.includes(expected), expected);
 });
 
 test('cost preserves zero estimates, unavailable status, pricing and coverage limitations', () => {
@@ -47,6 +51,8 @@ test('cost preserves zero estimates, unavailable status, pricing and coverage li
   const text = visible(html);
   for (const expected of ['Implementation cost', 'USD 0', 'partial', '2026-11-30', '2026-12-01', 'Model usage and rates', 'Rates (USD per million tokens)', 'Later delivery excluded', 'unknown model']) assert.ok(text.includes(expected), expected);
   assert.ok(visible(render({ version: 1, status: 'unavailable', usd: null, reason: 'No archive' }, 'implementation-cost.json')).includes('No archive'));
+  assert.match(text, /not an invoice/);
+  assert.match(text, /Partial means some usage is excluded/);
 });
 
 test('cost leads with readable phase costs and omits the generic pricing catalog only from presentation', () => {
@@ -95,6 +101,7 @@ test('delivery displays only recorded status and repository evidence', () => {
     repos: { api: { commit: 'abc123', pushed: 'abc123', pr: { url: 'https://example.com/pull/1' } }, web: {} } }, 'DEMO-delivery-progress.json'));
   for (const expected of ['Delivery progress', 'partial', 'Push rejected', 'api', 'web', 'abc123', 'Pull request', 'URL', 'https://example.com/pull/1', 'Empty object']) assert.ok(text.includes(expected), expected);
   assert.doesNotMatch(text, /Delivery complete|Delivery approved/);
+  assert.match(text, /Partial progress can leave repositories at different stages/);
 });
 
 test('generic records preserve scalars, empty values, nested structures and unknown fields', () => {
@@ -102,6 +109,7 @@ test('generic records preserve scalars, empty values, nested structures and unkn
     nested: { futureField: 'retained', constructor: 'retained constructor' }, rows: [{ id: 1, value: 'a' }, { id: 2, value: 'b' }], mixed: [false, { id: 3 }] }));
   for (const expected of ['Saved JSON record', 'false', '0', 'null', '""', 'Empty array', 'Empty object', 'Future Field', 'retained', 'Constructor', 'Item 2']) assert.ok(text.includes(expected), expected);
   for (const value of [false, null, 0, '', [], {}]) assert.match(render(value), /Complete JSON/);
+  assert.match(text, /preview cannot determine its outcome/);
 });
 
 test('unsupported versions and incomplete tailored shapes use generic rendering', () => {
@@ -124,6 +132,7 @@ test('malformed JSON produces a readable error with escaped source', () => {
     filename: 'broken.json', originalHref: 'broken.json', dashboardHref: 'status.html',
   });
   assert.match(html, /not valid JSON/);
+  assert.doesNotMatch(html, /This report records checks|This report estimates|This report tracks publishing/);
   assert.match(html, /&lt;\/code&gt;&lt;script&gt;/);
   assert.doesNotMatch(html, /<script>/);
 });

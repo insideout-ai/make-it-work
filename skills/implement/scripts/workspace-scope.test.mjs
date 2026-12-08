@@ -75,6 +75,9 @@ test('preview binds the actual creation point and stale local base without movin
   assert.deepEqual(selection.remote_base, { ref: 'origin/main', sha: head, ahead: 0, behind: 1 });
   const html = await readFile(preview.dashboard, 'utf8');
   assert.match(html, /Create at current HEAD/); assert.match(html, new RegExp(head));
+  assert.match(html, /Review the table before confirming a proposed selection in the workflow chat/);
+  assert.match(html, /HEAD is the current commit/);
+  assert.match(html, /plan hash identifies the exact selection being approved/);
   assert.match(html, /1 ahead, 0 behind main/); assert.match(html, /Local base: 0 ahead, 1 behind origin\/main/);
   assert.match(html, /Starting commit differs from base/);
   assert.equal(git(repo, 'status', '--porcelain'), before);

@@ -22,7 +22,7 @@ export function acceptanceMarkdown(ledger, source) {
     summary ? `**${summary.verified} of ${summary.total} verified${summary.pending ? ` · ${summary.pending} pending` : ''}**` : 'Acceptance checks: Not recorded', '',
     `Plan version: ${ledger.plan_version}`, '',
     `[Open saved verification record](${encodeURIComponent(source)})`, '',
-    'This report presents the saved verification record. Pending checks have not been verified.', '',
+    'This report presents the saved verification record for acceptance criteria, the requirements used to judge completion. Use the table to see which requirements have evidence and which checks are still missing. Pending checks have not been verified.', '',
     '| Criterion | Requirement clause | Scenario | Status | Evidence / reason |',
     '| --- | --- | --- | --- | --- |'];
   for (const row of ledger.acceptance) {
