@@ -65,6 +65,9 @@ const EPIC_STYLES = `
   .audit-table td { vertical-align: top; }
   .audit-table td:last-child { min-width: 360px; }
   .audit-table .ts { white-space: nowrap; }
+  .audit-table th:first-child, .audit-table td:first-child {
+    white-space: nowrap; overflow-wrap: normal; word-break: normal;
+  }
   .audit-table th:nth-child(3), .audit-table td:nth-child(3),
   .audit-table th:nth-child(4), .audit-table td:nth-child(4) {
     white-space: nowrap; overflow-wrap: normal; word-break: normal; min-width: 5rem;
