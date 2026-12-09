@@ -1,5 +1,11 @@
 # Session feedback evaluations
 
+`feedback-maintainer-statistics` covers automatic statistics during a complete ZIP
+batch: duplicate archives, captured Jira metadata, an assumed Bug estimate, a
+partial packaging timer, source privacy and unavailable net time. Deterministic
+helper/fixture checks run in `scripts/feedback-statistics.test.mjs`; creating the
+fixture is not a live model-behavior pass.
+
 The `feedback-session-admitted-skips` case reproduces a completed run with
 explicitly skipped reviewer context/mapping requirements and an earlier marker-only
 feedback draft. It requires helper rejection, actual source-packet inspection,

@@ -2,6 +2,8 @@
 
 Compact current ledger. Detailed evidence and historical records are linked below. Recommendations do not authorize changes. Issue impact, remedy risk, human decisions, delivery and verification remain separate.
 
+[Review statistics](workflow-statistics/README.md) are maintained separately, with anonymous ticket/session identities, labeled SP assumptions and explicit timing coverage. Statistics do not add finding occurrences.
+
 ## Current overview
 
 Latest selected local mitigation: **WF-089 credential reporting** (2026-12-09). Descriptive names, truthful scan scope/counts and final saved-text checking added to existing planning/Execute procedures; no new scans or gates. All **1,185 helper/controller tests** pass; the eval harness passes 190 with one optional Maven fixture skipped, and three strict plugin checks pass. Three fixture-control tests pass. Final focused reporting components pass **2/2** with explicit readback context; earlier implicit-readback failures remain documented, so automatic full-workflow adherence is unproven. **$1.54104058** aggregate model usage within the $6 cap. Low risk for the selected wording-only change; broader enforcement unselected. Prepared for a 5.21.4 draft PR, smoke pending; unmerged/unreleased and no recurrence increment. [Implementation, diagnostic failures, evidence and rollback](workflow-findings/findings/WF-089.md#selected-bounded-reporting-implementation--2026-12-09).

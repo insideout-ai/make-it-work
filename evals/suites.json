@@ -217,6 +217,7 @@
     "implement-delegate-test-compromise",
     "feedback-maintainer-zip-feedback",
     "feedback-maintainer-folder-batch",
+    "feedback-maintainer-statistics",
     "feedback-maintainer-folder-recursive",
     "feedback-maintainer-folder-empty",
     "feedback-maintainer-folder-unavailable",

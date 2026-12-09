@@ -399,6 +399,8 @@ For a sanitized report instead, explicitly invoke `/make-it-work:feedback-on-ses
 
 For explicit maintainer triage, use `/make-it-work:feedback-on-session --maintainer-review [input...]` with transcripts (ZIP, JSONL, text or Markdown), folders of feedback ZIPs, user feedback text/files, or a combination. This separate mode inspects relevant make-it-work sources, records sanitized findings and recurrence in the compact `docs/workflow-findings.md` ledger with linked evidence/history under `docs/workflow-findings/`, and presents proposed fixes with their change risks for your decision. It prepares plans only for explicitly selected items and never implements them. The current ledger summarizes every finding; detailed records are retrieved as needed. Exact file hashes identify already-reviewed inputs across renames, without adding recurrence. Standalone collection remains available explicitly; automatic Implement finalization uses evidence capture.
 
+Maintainer analysis also gathers [review statistics](docs/workflow-statistics/README.md): API-equivalent cost, read-only Jira issue type/Story Points, labeled missing-estimate assumptions (Bug 1 SP, Story 2 SP), and gross workflow timing with partial-run exclusions. Anonymous cumulative data is tracked separately from findings; private identity mappings stay Git-ignored. Net time is unavailable unless explicitly measured. Missing connectors or metrics do not block findings review. Standalone collection and `--recommend` do not perform this enrichment.
+
 Start without inputs to collect entries interactively, or supply files and user feedback upfront:
 
 ```text

@@ -48,6 +48,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [5.21.4] — 2026-12-09
 
+### Added
+
+- Gather cost, Story Points and evidenced workflow timing during maintainer ZIP reviews, with labeled missing-estimate assumptions, anonymous cumulative statistics and partial-run exclusions. Keep private identity mappings Git-ignored and net time unavailable unless explicitly measured.
+
 ### Fixed
 
 - Clarify credential-safe wording in plan prose, execution evidence and scan
