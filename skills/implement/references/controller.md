@@ -124,6 +124,8 @@ Activity checkpoints follow [activity.md](activity.md). Phase/status boundaries 
 
 ## Pending input lifecycle
 
+Follow [question presentation](../../../docs/question-presentation.md) when showing a saved human decision: present context and artifact links in chat first, then use `AskUserQuestion` or the available equivalent with the saved question and choices. Do not replace a usable question tool with a prose invitation. Preserve existing autonomy exceptions, free-text discovery and already supplied answers; add no new checkpoint.
+
 Once a workflow state exists, every blocking question or approval uses this lifecycle before the question is shown. Stage questions, uncertain human regression classification, inline step pauses and saved Slack/offline refinement waits all participate. Intake/autonomy/branch questions before the first state file exists retain Start's existing rules; there is no dashboard to update yet.
 
 The state owns `pending_inputs`, an array of versioned JSON records in the field block. Each has a stable occurrence ID, kind, phase, concise question, offered choice IDs/labels (or an empty array for free text), blocking flag, recipient, real captured timestamp and any artifact binding. Multiple optional decisions may coexist with one blocking request. Missing metadata on older runs means no saved requests; never infer that an old question was answered.

@@ -26,6 +26,10 @@ Inputs may be combined. Strip flags before resolving source paths or Jira refere
 
 Use the project root explicitly supplied by the user, otherwise the current working directory. Resolve the plugin root from the exact absolute base directory supplied with this loaded skill (`../..`). Preserve that path literally; do not reconstruct it from a branch or commit suffix. Read [references/controller.md](references/controller.md) before starting. If that read fails, compare the attempted path with the supplied base directory and correct any spelling/truncation before declaring the installation unavailable. Do not substitute another installed plugin copy. Use `scripts/epic-workflow.mjs` for initialization, checkpoints, artifact saving, and HTML updates. The controller calls the existing epic/slice writers; do not duplicate their renderers or maintain independent dashboard state.
 
+## Human decisions
+
+Follow [question presentation](../../docs/question-presentation.md) at the existing human checkpoints, including complete-epic review, stage choices, repository/design reviews and follow-up offers. Show the linked artifact and substantive context in chat first, then use the structured question tool for the saved choice. Keep prompts short and preserve the current autonomy policy; do not add an approval round or re-ask an already supplied answer.
+
 ## Start or resume
 
 1. **Resume:** Accept a run folder or its `state.json`. Resolve it under the selected project's `make-it-work/`; inspect with `show`. Reuse the same directory, saved decisions, and stage progress. With no source argument, look only for `make-it-work/drive-*/state.json`: exactly one unfinished run is a candidate, not permission to restart it. Interactive asks when selection is ambiguous; autopilot stops with the matching paths. Never select a completed run automatically. A `Stopped` run uses `resume` after its cause is addressed; a `Paused` run requires the actual saved answer, or an explicit revision. Silence is not acceptance. A completed run can receive an explicitly requested revision.
