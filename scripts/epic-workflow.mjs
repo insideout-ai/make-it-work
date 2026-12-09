@@ -544,7 +544,10 @@ export async function updateEpicRun({ root, run, event }) {
       const input = { ...event.input, source: [state.epic.path, ...(state.architecture && state.architecture_mode !== 'skip' ? [state.architecture.path] : []), ...(state.lld_mode === 'include' && state.architecture_mode !== 'skip' && state.lld ? [state.lld.path] : []), ...state.sources.map((s) => s.reference)].join(' | '),
         ...(state.architecture && state.architecture_mode !== 'skip' ? { architecture: { reference: `[Architecture](<${state.architecture.path}>)`, phase_ids: state.architecture_input.phases.map(p => p.id), phases: state.architecture_input.phases } } : {}),
         ...(state.lld_mode === 'include' && state.architecture_mode !== 'skip' && state.lld ? { details: { reference: `[Detailed design](<${state.lld.path}>)`, section_ids: DETAIL_SECTIONS } } : {}),
-        slices: event.input.slices.map((s) => ({ ...s, preparation: proposed.slices.find((slice) => slice.id === s.id).preparation, content: [s.content, ...(proposed.slices.find(x => x.id === s.id).open_items?.length ? ['\n## Open items', ...proposed.slices.find(x => x.id === s.id).open_items.map((text) => `- ${text}`)] : []), `\n## Parallel suitability\n\n${s.parallel.suitability}: ${s.parallel.reason}`].join('\n') })),
+        slices: event.input.slices.map(s => ({ ...s,
+          preparation: proposed.slices.find(slice => slice.id === s.id).preparation,
+          open_items: proposed.slices.find(slice => slice.id === s.id).open_items,
+        })),
         assumptions: event.input.assumptions ?? [],
         open_items: [...new Set([...state.open_items, ...(event.input.open_items ?? []),
           ...proposed.slices.flatMap((s) => (s.open_items ?? []).map((text) => `${s.id}: ${text}`))])] };

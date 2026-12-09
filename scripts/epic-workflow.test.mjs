@@ -204,16 +204,26 @@ test('open questions remain distinct from assumptions and an assessed no-paralle
   assert.match(overview, /## Open questions\n\n- Which timezone defines a date boundary\?/);
   assert.ok(overview.indexOf('## Open questions') > overview.indexOf('## Recommended implementation flow'));
   assert.doesNotMatch(overview.slice(overview.indexOf('## Assumptions'), overview.indexOf('## Open questions')), /Which timezone/);
-  assert.match(overview, /No parallel groups proposed/);
+  assert.doesNotMatch(overview, /Proposed group:/);
   const html = await readFile(artifactJoin(f.directory, 'dashboard.html'), 'utf8'); assert.doesNotMatch(html, /<h2>Slices<|No parallel groups assessed yet/);
 });
 test('the slicing summary retains preparation, dependencies, and parallel detail removed from HTML', async (t) => {
   const f = await fixture(t, 'autopilot'); const result = await prepare(f);
   const md = await readFile(artifactJoin(f.directory, result.state.overview.path), 'utf8');
-  for (const text of ['## Slice summary', '## Dependency map', '## Recommended implementation flow', '## Preparation and parallel suitability', '### Proposed parallel groups', 'Distinct outcomes; concurrency conditions need assessment before execution.', 'Prepared']) assert.ok(md.includes(text), text);
+  for (const text of ['## Slice summary', '## Dependency map', '## Recommended implementation flow', 'Distinct outcomes; concurrency conditions need assessment before execution.', 'Prepared']) assert.ok(md.includes(text), text);
+  assert.doesNotMatch(md, /## Preparation and parallel suitability|### Proposed parallel groups/);
+  assert.match(md, /Proposed group: \[S-2\]\(#s-2\), \[S-3\]\(#s-3\)/);
   const html = await readFile(artifactJoin(f.directory, 'dashboard.html'), 'utf8');
   assert.doesNotMatch(html, /class="slice-table"|<h2>Dependencies/);
   assert.ok(html.includes(result.state.overview.path));
+  const preview = await readFile(artifactJoin(f.directory, `${result.state.overview.path}.preview.html`), 'utf8');
+  for (const slice of backlog().slices) {
+    assert.ok(md.includes(slice.content), `${slice.id} criteria are present in the overview`);
+    assert.ok(preview.includes(`id="${slice.id.toLowerCase()}"`));
+    assert.ok(preview.includes(`href="#${slice.id.toLowerCase()}"`));
+    assert.ok(preview.includes(`When they ${slice.title}`));
+  }
+  assert.doesNotMatch(preview, /<summary>Diagram source|<th>Predecessor<\/th>/);
 });
 test('the audit preserves the interview question and actual answer together with user provenance', async (t) => {
   const f = await fixture(t); await f.apply({ type: 'intake' });

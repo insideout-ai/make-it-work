@@ -202,7 +202,10 @@ test('Mermaid previews embed exact hash-authorized scripts and preserve escaped 
   const { Script } = await import('node:vm');
   const source = 'flowchart LR\n  A["$& </script><script>alert(1)</script>"] --> B["Save"]';
   const html = renderArtifactPreview('```mermaid\n' + source + '\n```\n\n```js\nconst value = 1;\n```', options);
-  assert.match(html, /<details open><summary>Diagram source/);
+  assert.doesNotMatch(html, /<summary>Diagram source/);
+  assert.match(html, /<pre class="diagram-source" hidden>/);
+  assert.match(html, /Diagram preview requires JavaScript/);
+  assert.match(html, /href="Session%20spec.md">Open original Markdown/);
   assert.match(html, /&lt;\/script&gt;&lt;script&gt;alert/);
   assert.match(html, /class="language-js"/);
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
@@ -225,4 +228,70 @@ test('multiple diagrams each retain source and ordinary previews embed no runtim
   assert.equal((html.match(/<script>/g) ?? []).length, 2);
   const ordinary = renderArtifactPreview('```text\nmermaid\n```', options);
   assert.doesNotMatch(ordinary, /<script>|script-src|<figure/);
+});
+
+test('diagram runtime renders each hidden source independently and retains Markdown fallback on failure', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const runtime = await readFile(new URL('./lib/artifact-diagrams-client.txt', import.meta.url), 'utf8');
+  function figure(text) {
+    const source = { textContent: text, hidden: true };
+    const message = { textContent: 'Diagram preview requires JavaScript.' };
+    const fallback = { href: 'source.md' };
+    const status = { hidden: false, querySelector: s => s === 'span' ? message : fallback };
+    const output = { hidden: true, children: [], replaceChildren(...nodes) { this.children = nodes; } };
+    return { source, status, message, fallback, output, querySelector: s => ({ '.diagram-source': source, '.diagram-status': status, '.diagram-status span': message, '.diagram-output': output })[s] };
+  }
+  const good = figure('flowchart LR\n A --> B'), bad = figure('invalid');
+  const figures = [good, bad], calls = [];
+  const root = { localName: 'svg', querySelectorAll: () => [] };
+  const context = {
+    document: { querySelectorAll: () => figures },
+    window: { document: { importNode: node => node } },
+    DOMParser: class { parseFromString() { return { documentElement: root }; } },
+    mermaid: { mermaidAPI: { getConfig: () => ({}) }, initialize() {}, async render(id, source) {
+      calls.push({ id, source }); if (source === 'invalid') throw Error('parse failed'); return { svg: '<svg/>' };
+    } },
+  };
+  await runInNewContext(runtime, context);
+  assert.deepEqual(calls.map(c => c.source), [good.source.textContent, bad.source.textContent]);
+  assert.equal(good.output.hidden, false); assert.equal(good.status.hidden, true);
+  assert.equal(good.output.children[0], root);
+  assert.equal(bad.output.hidden, true); assert.equal(bad.status.hidden, false);
+  assert.equal(bad.message.textContent, 'Diagram could not be rendered.');
+  assert.equal(bad.fallback.href, 'source.md');
+  assert.ok(figures.every(f => f.source.hidden));
+  context.mermaid.initialize = () => { throw Error('runtime failed'); };
+  await runInNewContext(runtime, context);
+  for (const f of figures) assert.equal(f.message.textContent, 'Diagram could not be rendered.');
+});
+
+test('full backlog is a rich table with anchored identities, complete criteria and separate review context', async () => {
+  const { renderSlices } = await import('./slices.mjs');
+  const input = { version: 1, title: 'Review drafts', slices: [
+    { id: 'S-1', title: 'Save a draft', summary: 'Keep work for later',
+      content: '**As a** writer, **I want** to save, **so that** I can return.\n\n- **Given** a draft\n  **When** I save\n  **Then** its text persists\n\n```gherkin\nGiven saved text\nWhen reopened\nThen it is restored\n```\n\n<script>alert(1)</script>',
+      preparation: 'Needs refinement', open_items: ['How long are drafts kept?'], hard: [], recommended: [] },
+    { id: 'S-2', title: 'Measure recovery', summary: 'Recovery evidence', kind: 'spike',
+      content: 'Time-box: one day.\n\nProduce recovery measurements and a go/no-go decision.',
+      hard: ['S-1'], reasons: { 'S-1': 'Provides saved drafts.' } },
+  ] };
+  const result = renderSlices(input, 'review');
+  const html = renderArtifactPreview(result.files[result.overview] + '\n\n## Publication results\n\nStill local.', options);
+  const table = html.match(/<table class="backlog-table">([\s\S]*?)<\/table>/)?.[1];
+  assert.ok(table, 'the full backlog is rendered as a table');
+  const rows = [...table.matchAll(/<tr><td>([\s\S]*?)<\/td><td>([\s\S]*?)<\/td><td>([\s\S]*?)<\/td><\/tr>/g)];
+  assert.equal(rows.length, 2);
+  const [, identity, requirements, context] = rows[0];
+  assert.match(identity, /id="s-1"/); assert.match(identity, /Save a draft/);
+  assert.match(identity, /href="#slice-summary"/); assert.match(identity, /review-S-1-save-a-draft.md/);
+  assert.match(requirements, /<strong>As a<\/strong> writer/);
+  assert.match(requirements, /<ul>[\s\S]*<strong>Given<\/strong>/);
+  assert.match(requirements, /class="language-gherkin"/);
+  assert.match(requirements, /&lt;script&gt;alert/);
+  assert.doesNotMatch(requirements, /<script>|Readiness:|How long are drafts kept/);
+  assert.match(context, /Needs refinement/); assert.match(context, /How long are drafts kept/);
+  assert.match(rows[1][2], /Produce recovery measurements and a go\/no-go decision/);
+  assert.match(rows[1][3], /href="#s-1"/); assert.match(rows[1][3], /Provides saved drafts/);
+  assert.match(html.slice(html.indexOf('</table>', html.indexOf('class="backlog-table"'))), /Publication results/);
+  assert.doesNotMatch(renderArtifactPreview('## Full slice backlog\n\nNo slices saved.', options), /class="backlog-table"/);
 });

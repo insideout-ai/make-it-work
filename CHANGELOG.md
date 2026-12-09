@@ -52,6 +52,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Gather cost, Story Points and evidenced workflow timing during maintainer ZIP reviews, with labeled missing-estimate assumptions, anonymous cumulative statistics and partial-run exclusions. Keep private identity mappings Git-ignored and net time unavailable unless explicitly measured.
 
+### Changed
+
+- Make slicing summaries complete review documents with internal slice navigation,
+  reason-labeled dependency arrows, a compact implementation-flow table and a
+  full-backlog HTML table. Use the available page width, retain complete Markdown
+  handoff files, and remove duplicate preparation sections and diagram-source
+  disclosures from HTML previews.
+
 ### Fixed
 
 - Clarify credential-safe wording in plan prose, execution evidence and scan

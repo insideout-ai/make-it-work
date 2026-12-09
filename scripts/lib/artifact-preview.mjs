@@ -54,7 +54,7 @@ export function renderArtifactPreview(markdown, { filename, dashboardHref, origi
     code(token) {
       if (token.lang?.trim().split(/\s+/)[0].toLowerCase() !== 'mermaid') return this.constructor.prototype.code.call(this, token);
       hasDiagrams = true;
-      return `<figure class="diagram"><p class="diagram-status" role="status">Diagram preview requires JavaScript. Source is available below.</p><div class="diagram-output" role="region" aria-label="Diagram" tabindex="0" hidden></div><details open><summary>Diagram source</summary><pre><code class="language-mermaid">${escape(token.text)}</code></pre></details></figure>\n`;
+      return `<figure class="diagram"><p class="diagram-status" role="status"><span>Diagram preview requires JavaScript.</span> <a href="${escape(originalHref)}">Open original Markdown</a></p><div class="diagram-output" role="region" aria-label="Diagram" tabindex="0" hidden></div><pre class="diagram-source" hidden>${escape(token.text)}</pre></figure>\n`;
     },
     heading({ tokens, depth }) {
       const text = this.parser.parseInline(tokens);
@@ -74,7 +74,43 @@ export function renderArtifactPreview(markdown, { filename, dashboardHref, origi
     },
     table(token) { return `<div class="table-scroll" role="region" aria-label="Document table" tabindex="0">${this.constructor.prototype.table.call(this, token)}</div>`; },
   } });
-  const content = parser.parse(markdown);
+  const tokens = parser.lexer(markdown);
+  const renderTokens = (parts) => {
+    parts.links = tokens.links;
+    return parser.parser(parts);
+  };
+  const backlogStart = tokens.findIndex(t => t.type === 'heading' && t.depth === 2 && t.text === 'Full slice backlog');
+  let content;
+  if (backlogStart < 0) content = renderTokens(tokens);
+  else {
+    let end = tokens.findIndex((t, i) => i > backlogStart && t.type === 'heading' && t.depth <= 2);
+    if (end < 0) end = tokens.length;
+    const starts = tokens.flatMap((t, i) => i > backlogStart && i < end && t.type === 'heading'
+      && t.depth === 3 && /^S-[1-9]\d*$/.test(t.text) ? [i] : []);
+    if (!starts.length) content = renderTokens(tokens);
+    else {
+      const before = renderTokens(tokens.slice(0, starts[0]));
+      const contextHeadings = new Set(['Open items', 'Parallel suitability', 'Architecture context', 'Detailed-design context', 'Hard prerequisites', 'Recommended after']);
+      const rows = starts.map((start, i) => {
+        const section = tokens.slice(start + 1, starts[i + 1] ?? end);
+        const title = section.findIndex(t => t.type !== 'space');
+        const isTitle = section[title]?.type === 'paragraph' && section[title].tokens?.length === 1 && section[title].tokens[0].type === 'strong';
+        const body = section.slice(isTitle ? title + 1 : 0);
+        const nav = body.findIndex(t => t.type === 'paragraph' && t.tokens?.some(x => x.type === 'link' && x.text === 'Back to slice index')
+          && t.tokens.some(x => x.type === 'link' && x.text === 'Open individual Markdown'));
+        const navigation = nav >= 0 ? body.splice(nav, 1) : [];
+        const context = body.findIndex(t => (t.type === 'heading' && t.depth >= 4 && contextHeadings.has(t.text))
+          || (t.type === 'paragraph' && t.tokens?.[0]?.type === 'strong' && t.tokens[0].text === 'Readiness:'));
+        const identity = renderTokens([tokens[start], ...(isTitle ? [section[title]] : []), ...navigation]);
+        const requirements = renderTokens(context < 0 ? body : body.slice(0, context));
+        const review = context < 0 ? '' : renderTokens(body.slice(context));
+        return `<tr><td>${identity}</td><td>${requirements}</td><td>${review}</td></tr>`;
+      });
+      content = before
+        + `<div class="table-scroll" role="region" aria-label="Full slice backlog" tabindex="0"><table class="backlog-table"><colgroup><col class="backlog-identity"><col class="backlog-requirements"><col class="backlog-context"></colgroup><thead><tr><th scope="col">Slice</th><th scope="col">Story / objective and acceptance criteria</th><th scope="col">Readiness and context</th></tr></thead><tbody>${rows.join('\n')}</tbody></table></div>`
+        + renderTokens(tokens.slice(end));
+    }
+  }
   const runtime = hasDiagrams ? diagramRuntime() : null;
   return `<!doctype html>
 <html lang="en">
@@ -90,10 +126,10 @@ export function renderArtifactPreview(markdown, { filename, dashboardHref, origi
   a { color: var(--blue); text-underline-offset: .18em; }
   a:hover { text-decoration-thickness: 2px; }
   :focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
-  .reader-nav { max-width: 1040px; margin: auto; padding: 22px 32px; display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; font-size: 14px; }
+  .reader-nav { padding: 22px 56px; display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; font-size: 14px; }
   .reader-nav .filename { flex: 1; color: var(--muted); overflow-wrap: anywhere; min-width: 140px; }
-  main { max-width: 1040px; margin: 0 auto 48px; padding: 48px 64px 64px; background: var(--paper); border: 1px solid var(--line); border-top: 3px solid var(--blue); border-radius: 4px; }
-  article { max-width: 76ch; margin: auto; overflow-wrap: anywhere; }
+  main { margin: 0 24px 48px; padding: 32px; background: var(--paper); border: 1px solid var(--line); border-top: 3px solid var(--blue); border-radius: 4px; }
+  article { overflow-wrap: anywhere; }
   h1, h2, h3, h4, h5, h6 { line-height: 1.25; scroll-margin-top: 24px; }
   h1 { font-size: 2.05rem; letter-spacing: -.025em; margin: 0 0 1.5rem; }
   h2 { font-size: 1.4rem; margin: 2.5rem 0 1rem; padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
@@ -107,22 +143,25 @@ export function renderArtifactPreview(markdown, { filename, dashboardHref, origi
   .diagram { margin: 1.5rem 0; }
   .diagram-output { overflow-x: auto; padding: 20px; border: 1px solid var(--line); border-radius: 4px; background: #fafcfe; }
   .diagram-output svg { display: block; max-width: none !important; height: auto; margin: auto; }
-  .diagram summary { cursor: pointer; color: var(--muted); margin-top: 12px; }
-  body:has(.diagram) main { max-width: 1640px; }
-  body:has(.diagram) article { max-width: none; }
-  body:has(.diagram) article > p { max-width: 76ch; }
-  @media print { .diagram-output svg { max-width: 100% !important; } .diagram details:not([open]) { display: none; } }
+  .diagram-source[hidden] { display: none; }
+  @media print { .diagram-output svg { max-width: 100% !important; } }
   .table-scroll { overflow-x: auto; margin: 1.5rem 0; }
   table { width: 100%; border-collapse: collapse; font-size: .9rem; line-height: 1.5; }
   th, td { text-align: left; padding: 12px 16px; border: 1px solid var(--line); vertical-align: top; min-width: ${wideTables ? '130px' : '100px'}; }
   ${wideTables ? 'td { white-space: pre-wrap; }' : ''}
   th { background: #edf2f7; font-weight: 600; }
   tr:nth-child(even) td { background: #f8fafc; }
+  .backlog-table { table-layout: fixed; min-width: 900px; }
+  .backlog-identity { width: 18%; }
+  .backlog-requirements { width: 46%; }
+  .backlog-context { width: 36%; }
+  .backlog-table td > :first-child { margin-top: 0; }
+  .backlog-table td > :last-child { margin-bottom: 0; }
   blockquote { border-left: 3px solid var(--blue); padding: .1rem 1.25rem; color: var(--muted); margin-left: 0; }
   img { max-width: 100%; height: auto; }
   hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
   input[type="checkbox"] { accent-color: var(--blue); }
-  @media (max-width: 640px) { body { font-size: 16px; } .reader-nav { padding: 18px 20px; } .filename { order: 3; flex-basis: 100% !important; } main { border-left: 0; border-right: 0; border-radius: 0; padding: 30px 20px 44px; } h1 { font-size: 1.65rem; } pre { padding: 14px; } th, td { padding: 10px; } }
+  @media (max-width: 640px) { body { font-size: 16px; } .reader-nav { padding: 18px 20px; } .filename { order: 3; flex-basis: 100% !important; } main { margin: 0 0 32px; border-left: 0; border-right: 0; border-radius: 0; padding: 30px 20px 44px; } h1 { font-size: 1.65rem; } pre { padding: 14px; } th, td { padding: 10px; } }
   @media print { body { background: white; } .reader-nav { display: none; } main { max-width: none; margin: 0; border: 0; padding: 0; } article { max-width: none; } pre, tr { break-inside: avoid; } }
 </style>
 </head>
