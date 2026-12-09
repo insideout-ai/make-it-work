@@ -316,7 +316,7 @@ test('spike draft is saved and resumable before choice; publication and generic 
   const declined = await f.apply({ type: 'spike-resolution-choice', pending_id: draft.state.pending.id, resolve: false, reference: 'Keep the spikes' });
   assert.equal(declined.state.status, 'Complete'); assert.deepEqual(declined.state.slices, draft.state.slices);
   assert.equal(declined.state.spike_resolution.status, 'declined');
-  assert.match(renderEpicDashboard(declined.state), /Spike Q&A[\s\S]*?Skipped/);
+  assert.match(renderEpicDashboard(declined.state), /Resolve spikes[\s\S]*?Skipped/);
 });
 test('spike Q&A survives stop/resume and replay; retirement and re-slicing preserve evidence-dependent spikes', async t => {
   const f = await fixture(t); const draft = await saveSpikes(f);

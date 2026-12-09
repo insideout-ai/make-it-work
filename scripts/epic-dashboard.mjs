@@ -17,6 +17,16 @@ const PHASES = [
   ['architecture-publication', 'Save / publish', ''], ['lld-choice', 'Detail choice', ''], ['lld', 'Detailed design', 'design-the-details'], ['lld-review', 'Detail review', ''], ['slice', 'Slice', 'slice-the-epic'], ['spike-review', 'Resolve spikes?', ''], ['spike-resolution', 'Spike Q&A', 'architect-the-epic'], ['complete', 'Prepared', ''],
 ];
 const phaseLabel = (phase) => PHASES.find(([id]) => id === phase)?.[1] ?? phase;
+// Presentation groups only: saved phases and audit labels remain unchanged.
+const STAGES = [
+  ['intake', 'Intake', '', ['intake']],
+  ['shape', 'Shape', 'shape-the-epic', ['shape', 'epic-review']],
+  ['architecture', 'Architecture', 'architect-the-epic', ['architecture-choice', 'architecture-repos', 'architecture', 'architecture-review', 'architecture-publication']],
+  ['lld', 'Detailed design', 'design-the-details', ['lld-choice', 'lld', 'lld-review']],
+  ['slice', 'Slice', 'slice-the-epic', ['slice']],
+  ['spikes', 'Resolve spikes', 'architect-the-epic', ['spike-review', 'spike-resolution']],
+  ['complete', 'Prepared', '', ['complete']],
+];
 const NEXT = {
   intake: 'Read the supplied sources.', shape: 'Continue the shaping interview or generate the epic.',
   'epic-review': 'Review the saved epic.', slice: 'Choose an approach and prepare the slices.',
@@ -67,27 +77,26 @@ const EPIC_STYLES = `
 `;
 
 function renderTimeline(state) {
-  const timeline = PHASES.filter(([id]) => !(id.startsWith('lld') && (!state.lld_mode || state.workflow === 'architecture')) && !(state.workflow === 'architecture' && ['shape', 'epic-review', 'architecture-choice', 'slice'].includes(id)) && !(id.startsWith('spike-') && !state.spike_resolution) && !(!state.architecture_mode && id.startsWith('architecture')));
-  const current = timeline.findIndex(([phase]) => phase === state.phase);
-  return timeline.map(([phase, label, skill], i) => {
+  const timeline = STAGES.filter(([id]) => !(id === 'lld' && (!state.lld_mode || state.workflow === 'architecture'))
+    && !(state.workflow === 'architecture' && ['shape', 'slice'].includes(id))
+    && !(id === 'spikes' && !state.spike_resolution)
+    && !(id === 'architecture' && !state.architecture_mode));
+  const current = timeline.findIndex(([, , , phases]) => phases.includes(state.phase));
+  return timeline.map(([stage, label, skill], i) => {
     const active = i === current && state.status !== 'Complete';
     const passed = i < current || state.status === 'Complete'
-      || (phase === 'lld-review' && !state.lld_stale && state.lld?.hash && state.lld_accepted_hash === state.lld.hash)
-      || (phase === 'spike-review' && state.spike_resolution?.status !== 'offered')
-      || (phase.startsWith('lld') && (state.lld_mode === 'skip' || state.architecture_mode === 'skip'))
-      || (phase === 'spike-resolution' && ['reslicing', 'complete'].includes(state.spike_resolution?.status));
-    const skipped = (phase.startsWith('architecture') && state.architecture_mode === 'skip')
-      || (phase.startsWith('lld') && (state.lld_mode === 'skip' || state.architecture_mode === 'skip'))
-      || (phase === 'spike-resolution' && state.spike_resolution?.status === 'declined');
-    const automatic = ['epic-review', 'architecture-review', 'lld-review'].includes(phase) && state.autonomy === 'autopilot';
-    const status = skipped ? 'Skipped' : automatic ? passed ? 'Automatic continuation' : ['architecture-review', 'lld-review'].includes(phase) ? 'Automatic after design' : 'Automatic after shaping'
-      : active ? state.status : passed ? 'Complete' : 'Pending';
-    const dotClass = passed ? 'passed' : active ? state.status === 'Stopped' ? 'failed'
+      || (stage === 'spikes' && ['reslicing', 'complete'].includes(state.spike_resolution?.status));
+    const skipped = (stage === 'architecture' && state.architecture_mode === 'skip')
+      || (stage === 'lld' && (state.lld_mode === 'skip' || state.architecture_mode === 'skip'))
+      || (stage === 'spikes' && state.spike_resolution?.status === 'declined');
+    const automatic = active && ['epic-review', 'architecture-review', 'lld-review'].includes(state.phase) && state.autonomy === 'autopilot';
+    const status = skipped ? 'Skipped' : active ? `${state.status}${automatic ? ' · Automatic continuation' : ''}` : passed ? 'Complete' : 'Pending';
+    const dotClass = skipped ? 'skipped' : passed ? 'passed' : active ? state.status === 'Stopped' ? 'failed'
       : state.status === 'Paused' ? 'current paused' : 'current spinning' : '';
-    const statusClass = active ? `status-${state.status.toLowerCase().replaceAll(' ', '-')}` : passed ? 'status-complete' : '';
+    const statusClass = skipped ? 'muted' : active ? `status-${state.status.toLowerCase().replaceAll(' ', '-')}` : passed ? 'status-complete' : '';
     return `<li class="phase-step"${active ? ' aria-current="step"' : ''}>
-      <span class="line${passed ? ' line-green' : ''}" aria-hidden="true"></span>
-      <span class="phase-dot ${dotClass}" aria-hidden="true">${passed ? '✓' : active && state.status === 'Stopped' ? '!' : i + 1}</span>
+      <span class="line${passed && !skipped ? ' line-green' : ''}" aria-hidden="true"></span>
+      <span class="phase-dot ${dotClass}" aria-hidden="true">${skipped ? '' : passed ? '✓' : active && state.status === 'Stopped' ? '!' : i + 1}</span>
       <span class="phase-label${active ? ' current-label' : ''}">${label}${skill ? `<span class="phase-skill">${skill}</span>` : ''}</span>
       <span class="phase-status ${statusClass}">${escape(status)}</span>
     </li>`;
@@ -159,12 +168,11 @@ ${refresh ? '<meta http-equiv="refresh" content="15">' : ''}
 <title>${escape(state.title)} — ${state.workflow === 'architecture' ? 'architect-the-epic' : 'drive-the-epic'} status</title>
 <style>${WORKFLOW_STYLES}\n${EPIC_STYLES}</style></head><body>
 ${renderWorkflowHeader({ workflow: state.workflow === 'architecture' ? 'Epic Architecture' : 'Epic Workflow', title: state.title, pluginVersion: state.plugin_version, usageSnapshot, logoBase64: logo, badges })}
-<p>${state.workflow === 'architecture' ? 'This dashboard tracks preparation of the technical design for an epic, a larger piece of work.' : 'This dashboard tracks preparation of an epic, a larger piece of work, and its slices, smaller pieces that can be implemented separately.'} Read the status for current activity or a decision needed from you, then open the documents for details. This workflow prepares work for implementation.</p>
 <main><ol class="phase-timeline" tabindex="0" aria-label="Workflow phases">${renderTimeline(state)}</ol>
 <p class="timeline-scroll-hint">Scroll the timeline to see later steps.</p>
 ${renderBanner(state, next)}
-<h2>Artifacts</h2><p>Documents and reports prepared during this workflow. Review their decisions, open questions, and limitations before using them to plan implementation.</p><div class="artifact-grid">${artifacts}</div>
-<h2>Audit log</h2><p>Activity history showing recorded steps and decisions. Reply to requests for input in the workflow conversation.</p>${audit}
+<h2>Artifacts</h2><div class="artifact-grid">${artifacts}</div>
+<h2>Audit log</h2>${audit}
 <p class="session-timing">Started ${timestamp(state.created_at)}. Last saved ${timestamp(state.updated_at)}.</p>
 <section><h2>Open items and blockers</h2>${blockers.length ? `<p>${new Set(blockers).size} open items or prerequisites. ${state.workflow === 'architecture' ? 'See the architecture document for details.' : 'See the requirement, architecture, detailed design, and slicing summary for details.'}</p>` : '<p class="muted">None recorded.</p>'}</section>
 <h2>Publication</h2>${bullets(state.publication.map((p) => p.text), state.autonomy === 'autopilot' ? 'Skipped: autopilot stays local.' : 'No publication recorded. Local deliverables remain available.')}
