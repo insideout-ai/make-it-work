@@ -58,7 +58,7 @@ const EPIC_STYLES = `
   .phase-timeline { list-style: none; padding-left: 0; }
   .phase-dot.paused { border-color: #e65100; box-shadow: 0 0 0 4px rgba(230,81,0,0.12); }
   .table-scroll { width: 100%; overflow-x: auto; }
-  .artifact-grid { grid-template-columns: repeat(2, minmax(0,1fr)); max-width: 720px; }
+  .artifact-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); max-width: none; }
   .artifact-tile .label { text-transform: none; letter-spacing: normal; }
   .audit-table td { overflow-wrap: anywhere; }
   .audit-table { min-width: 700px; }
