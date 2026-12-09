@@ -68,6 +68,8 @@ Read and run `architect-the-epic` inline using [its workflow integration](../arc
 
 Only after the complete design is accepted (or automatically continued with recorded proposals in Autopilot), let the architecture stage offer its save destination and optional Confluence page plus Epic-description link. This scoped offer precedes slicing; later combined Jira backlog publication remains a separate offer after local preparation. Suppress duplicate offers. Autopilot stays local throughout.
 
+Product questions discovered during architecture are handled there through focused close-the-gaps Q&A before design review, not silently parked for post-slicing follow-up. Reuse current evidence and prior answers; explicit user deferral is distinct from non-blocking impact. Apply the architecture contract's question registration and acceptance checks in legacy runs too, without changing their stage routes.
+
 Submit `architecture-ready` after the existing save/publication offer. Follow the returned phase: it may enter the detailed-design choice/stage before slicing. Carry the accepted local HLD, phase definitions, assumptions, decisions, and scoped unresolved items onward. Material repository changes use `revise` scope `repositories`; design changes use `architecture`; product conflicts return to `epic`. Resume from pending checkpoints rather than replaying earlier questions.
 
 ### Design the details

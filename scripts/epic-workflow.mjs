@@ -91,6 +91,15 @@ function sliceDetailsBlockers(state, input, slice, seen = new Set()) {
 function architectureIsAccepted(state) {
   return state.architecture && !state.architecture_stale && state.architecture_accepted_hash === state.architecture.hash && state.architecture_epic_hash === architectureFingerprint(state);
 }
+function validateArchitectureQuestions(state, input) {
+  requireQuestionCoverage(state, (input.open_items ?? []).map(item => item.question));
+  if (state.autonomy === 'autopilot') return;
+  for (const q of unresolvedQuestions(state).filter(q => q.category === 'product')) {
+    if (q.status !== 'deferred' || q.resolution?.source !== 'user') {
+      fail(`Answer or explicitly defer product question ${q.id} before architecture review; non-blocking is not user deferral.`);
+    }
+  }
+}
 function validateArchitectureSlices(state, input) {
   if (!state.architecture || state.architecture_mode === 'skip') return;
   if (!architectureIsAccepted(state)) fail('Accept the current architecture before slicing.');
@@ -159,7 +168,7 @@ export function evolve(previous, event) {
       if (state.refinement_version === 1 && ['product-refinement', 'product-followup', 'architecture-followup'].includes(state.phase) && !event.question_id) fail('Refinement questions require a registered question_id.');
       if (event.question_id) {
         const q = state.questions?.find(q => q.id === event.question_id);
-        if (!q || q.status !== 'open' || q.category !== (['architecture-followup', 'architecture', 'lld'].includes(state.phase) ? 'architecture' : 'product')) fail('Question must be open and belong to the current round.');
+        if (!q || q.status !== 'open' || (state.phase !== 'architecture' && q.category !== (['architecture-followup', 'lld'].includes(state.phase) ? 'architecture' : 'product'))) fail('Question must be open and belong to the current round.');
       }
       pending(state, event.question, state.phase);
       if (event.question_id) state.pending.question_id = event.question_id;
@@ -205,14 +214,14 @@ export function evolve(previous, event) {
     }
     case 'refinement-questions':
       active();
-      if (state.refinement_version !== 1 || !['product-refinement', 'product-followup', 'architecture-followup', 'slice', 'architecture', 'lld'].includes(state.phase)) fail('Questions require an active refinement stage.');
+      if (state.phase !== 'architecture' && (state.refinement_version !== 1 || !['product-refinement', 'product-followup', 'architecture-followup', 'slice', 'lld'].includes(state.phase))) fail('Questions require an active refinement stage.');
       mergeQuestions(state, event.questions); break;
     case 'refinement-result': {
       active();
       const q = state.questions?.find(q => q.id === event.question_id);
       if (!q || !['product-refinement', 'product-followup', 'architecture-followup', 'architecture', 'lld'].includes(state.phase)) fail('No matching active refinement question.');
       const category = ['architecture-followup', 'architecture', 'lld'].includes(state.phase) ? 'architecture' : 'product';
-      if (q.category !== category) fail('Resolve product questions before the architecture round.');
+      if (state.phase !== 'architecture' && q.category !== category) fail('Resolve product questions before the architecture round.');
       if (!['resolved', 'deferred', 'research'].includes(event.disposition)) fail('Invalid question disposition.');
       if (event.disposition === 'resolved' && event.source === 'automatic') fail('Automatic proposals cannot resolve material requirements.');
       prose(event.text, 'Question outcome'); prose(event.reference, 'Question answer/evidence');
@@ -299,6 +308,8 @@ export function evolve(previous, event) {
       if (!state.architecture_supporting_complete) fail('Complete supporting-document intake before saving architecture.');
       validateArchitecture(event.input);
       if (!isDeepStrictEqual(event.input.repositories, state.repositories)) fail('Architecture repositories must match the confirmed set.');
+      mergeQuestions(state, event.questions);
+      validateArchitectureQuestions(state, event.input);
       state.architecture_input = event.input; state.architecture = event.artifact;
       state.architecture_epic_hash = architectureFingerprint(state); state.architecture_stale = false; state.architecture_accepted_hash = null;
       state.architecture_publication = null;
@@ -308,12 +319,13 @@ export function evolve(previous, event) {
         state.phase = 'architecture-publication';
       } else {
         state.phase = 'architecture-review';
-        pending(state, 'Review the complete architecture. Accept it with its recorded open items, request revisions, or pause.', 'architecture-publication', 'architecture-review');
+        pending(state, 'Review the complete architecture, including explicit product deferrals and remaining technical items. Accept it, request revisions, or pause.', 'architecture-publication', 'architecture-review');
       }
       break;
     }
     case 'accept-architecture':
       if (state.phase !== 'architecture-review' || state.status !== 'Paused' || state.pending?.kind !== 'architecture-review' || event.pending_id !== state.pending.id) fail('No matching architecture review.');
+      validateArchitectureQuestions(state, state.architecture_input);
       decision(state, event, 'Accepted the complete architecture with its recorded constraints and open items.');
       state.architecture_accepted_hash = state.architecture.hash; state.pending = null; state.status = 'In Progress'; state.phase = 'architecture-publication'; break;
     case 'architecture-publication': {
@@ -613,7 +625,7 @@ export async function updateEpicRun({ root, run, event }) {
       resolved.input = event.input;
     }
     if (event.type === 'architecture') {
-      const output = await writeArchitecture(dir, event.input);
+      const output = await writeArchitecture(dir, event.input, { questions: proposed.questions });
       resolved.artifact = await artifact(dir, path.basename(output.files[0]));
     }
     if (event.type === 'lld') {

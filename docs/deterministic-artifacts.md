@@ -256,6 +256,21 @@ Version-1 input:
 - Optional `open_items`: `{id,question,blocking,phases:[AP-1]}`. Blocking items require affected phases. Keep deferrable or informational items distinct from blockers.
 - Optional `decisions`: `{topic,decision,rationale,status,source,reference}`. Status is Confirmed, Proposed, or Deferred. For Confirmed, `source` must be the literal string `user` or `project-policy`, and `reference` must identify the actual answer or rule. For automatic recommendations use `status: Proposed` and `source: automatic`; do not substitute descriptive source labels for those exact confirmed-source values.
 
+The architecture workflow additionally requires each explicit open item to be
+covered by a shared question record (`text` or exact `covers` match). Register via
+`refinement-questions` during architecture or the `architecture` event's `questions`
+array. Classify product behavior separately from technical design. Before
+interactive full-document review and acceptance, every registered unresolved
+product question must have an explicit user deferral; otherwise answer it from
+real user input or authoritative evidence and remove the resolved open item.
+`blocking: false` is not consent to defer, and neither policy nor automatic
+deferral satisfies this check. Technical research/blockers may remain. Autopilot
+retains unresolved product questions without a live wait or human-approval claim.
+Standalone and legacy architecture submissions use the same checks; old artifacts
+remain readable and incomplete drafts can use normal architecture revision.
+Workflow-generated HLDs show the matched question's category, disposition and
+recorded outcome/source beside each remaining open item.
+
 The renderer supplies repository and delivery-phase sections, scoped open items and the decision log alongside the HLD prose. Mermaid stays in Markdown fences. The saved workflow records full-document acceptance separately; rendering never manufactures an Approved status.
 
 Slice inputs optionally accept `architecture: {reference,phase_ids:[AP-1,...]}` and per-slice `architecture_phases`. The renderer includes context in overview and individual files. The Epic controller supplies its accepted architecture reference, checks known phases, copies blocking phase questions into affected slices, and propagates unreadiness through hard prerequisites. Architecture questions do not populate global Epic blockers automatically. Existing `stages` remain implementation waves, not architectural delivery phases.

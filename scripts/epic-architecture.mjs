@@ -70,7 +70,7 @@ export function architectureBlockers(input, phaseIds) {
   return (input.open_items ?? []).filter(item => item.blocking && item.phases.some(id => phaseIds.includes(id)))
     .map(item => `${item.id}: ${item.question}`);
 }
-export function renderArchitecture(input) {
+export function renderArchitecture(input, { questions = [] } = {}) {
   validateArchitecture(input);
   const lines = [`# ${input.title} — Epic Architecture`, '', `Epic: ${input.epic_reference}`, '',
     '**Review:** See the saved workflow state for acceptance; automatic continuation is not human approval.', ''];
@@ -86,14 +86,21 @@ export function renderArchitecture(input) {
         `**Compatibility and transition:** ${p.transition}`, '', `**Hard prerequisites:** ${(p.depends_on ?? []).join(', ') || 'None'}`, '',
         `**Progression evidence:** ${p.evidence}`, '');
     }
-    if (id === 'questions') lines.push(...(input.open_items ?? []).map(q => `- **${q.id}** (${q.blocking ? 'Blocking' : 'Deferrable'}; phases: ${q.phases.join(', ') || 'None'}): ${q.question}`), '');
+    if (id === 'questions') {
+      for (const item of input.open_items ?? []) {
+        lines.push(`- **${item.id}** (${item.blocking ? 'Blocking' : 'Deferrable'}; phases: ${item.phases.join(', ') || 'None'}): ${item.question}`);
+        const q = questions.find(q => q.text === item.question || (q.covers ?? []).includes(item.question));
+        if (q) lines.push(`  - **${q.category === 'product' ? 'Product' : 'Architecture'} question — ${q.status}.**${q.resolution ? ` ${q.resolution.text} Source: ${q.resolution.source}; ${q.resolution.reference}` : ''}`);
+      }
+      lines.push('');
+    }
     if (id === 'alternatives') lines.push('### Decision log', '', '| Topic | Decision | Rationale | Status | Source |', '|---|---|---|---|---|',
       ...(input.decisions ?? []).map(d => `| ${cell(d.topic)} | ${cell(d.decision)} | ${cell(d.rationale)} | ${d.status} | ${cell(d.reference ?? d.source ?? 'Not recorded')} |`), '');
   }
   return lines.join('\n');
 }
-export async function writeArchitecture(directory, input) {
-  const markdown = renderArchitecture(input);
+export async function writeArchitecture(directory, input, options) {
+  const markdown = renderArchitecture(input, options);
   return writeSet(directory, 'epic-architecture', prefix => ({ [`${prefix}.md`]: markdown }), { versioned: true });
 }
 export function architectureUrl(value) {

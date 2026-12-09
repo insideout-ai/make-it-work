@@ -14,6 +14,12 @@ flat standalone ticket.
   analysis on the shaped draft. Preserve its structure and selected review scope.
 - In `product-followup`, address only supplied open product gaps and necessary
   follow-ups. Reuse supplied evidence instead of repeating a complete scan.
+- When invoked during `architecture`, address only the supplied product questions
+  discovered in design. Keep the parent's architecture phase and existing run;
+  register and answer/defer each question there. Do not run a new discovery scan,
+  mode selection or `epic-refined` event. Return changed requirements to the
+  parent's existing Epic revision/review route; unchanged answers and explicit
+  deferrals return directly to the architecture interview.
 - Ask one question at a time through the parent's persisted `question` / `answer`
   lifecycle; record stable question IDs and results. Explicit deferrals remain
   unresolved. Technical/how questions return to the architecture queue.

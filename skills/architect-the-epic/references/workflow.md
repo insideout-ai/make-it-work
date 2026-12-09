@@ -19,14 +19,34 @@ All events include a unique `id`. User actions include `reference` pointing to t
 | `confirm-repositories` | Matching `pending_id`, `reference`; confirms exactly the saved set. |
 | `question` | First architecture interview question has `site: supporting-documents`. Its matching `answer` records intake completion; ordinary later questions use the existing format. |
 | `supporting-documents` | Autopilot only: `text` describing available materials and evidence limits; records intake without inventing answers. |
-| `architecture` | `input`: version-1 architecture artifact input. Repositories must exactly match the confirmed set. Saves document and pauses at full review, or automatically continues in Autopilot. |
-| `accept-architecture` | Matching `pending_id`, `reference`; accepts the saved design including recorded open items. |
+| `refinement-questions` | Register stable questions during `architecture`, including standalone and legacy runs. Use the shared question schema below; classify by effect, not discovery stage. |
+| `refinement-result` | During `architecture`, record either product or architecture questions with `question_id`, `disposition: resolved|deferred|research`, outcome `text`, actual `reference`, and `source: user|policy|automatic`. An automatic proposal cannot resolve a question. |
+| `architecture` | `input`: version-1 architecture artifact input; optional `questions` registers additional shared question records. Repositories must exactly match the confirmed set. Every explicit open item needs question coverage. Interactive product questions must be resolved or explicitly user-deferred before this full-review checkpoint. Saves document and pauses at full review, or automatically continues in Autopilot with uncertainties intact. |
+| `accept-architecture` | Matching `pending_id`, `reference`; rechecks question coverage and actual product dispositions before accepting the saved design. Accepting the document is not blanket consent to defer unanswered product questions. |
 | `architecture-publication` | Interactive only: `outcome`: intent, published, failed, uncertain, linked, link-failed, declined; `text`, `reference`, and `url` for verified publication. Journal consent before remote work and outcomes afterward. A new intent after failed/uncertain publication requires `retry_after_reconciliation: true`, with evidence in text that no page was created and actual retry authorization in reference; a known published URL can never be recreated through this retry route. |
 | `epic-link` | Verified published `url`, `reference`; adds the managed link to the local Epic and preserves its existing acceptance for this metadata-only update. Standalone source files are not controller-owned; follow publication's guarded local-update procedure instead. |
 | `architecture-ready` | Continue through the parent’s optional detailed-design stage to slicing, or complete a standalone architecture run. Requires accepted/current design; remote publication is optional. |
 | `revise` | `scope: architecture` reopens design; `scope: repositories` reopens discovery and confirmation. Epic revisions invalidate both. Preserve existing slice identities and previous artifact revisions. |
 
 For automatic choices, use `decision` with `source: automatic`, `stage: architect-the-epic` and the existing `auto_resolution` schema. These go in the parent journal, not a second standalone JSONL log. Source facts and proposed architecture decisions remain in the document too. A saved acceptance fingerprint in Autopilot means permission to continue locally, not human sign-off.
+
+Question records use `id`, `text`, `category: product|architecture`, `origin_stage`,
+and source `reference`; architecture questions also need `design_scope: hld|lld`.
+Optional `covers` lists the exact open-item strings represented by the question.
+Use `refinement-questions` before asking, then the ordinary `question` with its
+`question_id`, matching `answer`, and `refinement-result` with the actual outcome.
+Reuse prior explicit answers or authoritative evidence without asking again;
+record their real reference (`source: user` or `policy`). Status and resolution
+are controller-owned: supplying them in question metadata does not settle it.
+Product research remains unanswered; in interactive mode it needs explicit user
+deferral to proceed. A policy/automatic deferral is not user consent. Technical
+research and scoped blockers may remain open. Autopilot never asks or invents
+user deferral; retain open product questions and proposed answers honestly.
+
+These checks apply to new submissions and pending acceptance in all architecture
+runs. Existing artifacts remain readable. If an older draft lacks classification
+or dispositions, use normal `revise scope: architecture`, reconcile its open items
+and save a new revision; do not reset the run or manufacture historical answers.
 
 ## Slicing handoff
 
@@ -40,4 +60,4 @@ Decision provenance uses exact values: a Confirmed decision needs `source: user`
 
 For focused spike Q&A explicitly invoked by drive-the-epic, use [the focused interview contract](spike-resolution.md). The parent retains its active round while normal architecture revision/review occurs; `architecture-ready` returns to that round before re-slicing. Standalone architecture never offers spike resolution.
 
-For version-1 parent refinement, reconcile carried question IDs as the normal design stage answers them. Use `refinement-result` with the actual answer/evidence and disposition during `architecture` or `lld`; do not leave a previously answered registry item open for a duplicate post-slicing interview. Keep design decisions and registry provenance consistent.
+Reconcile carried question IDs as the normal design stage answers them. Use `refinement-result` with the actual answer/evidence and disposition during `architecture` (or technical questions during `lld` for version-1 parent refinement); do not leave a previously answered registry item open for a duplicate post-slicing interview. Remove resolved items from `open_items` and reconcile the HLD prose with their answers before saving. Keep design decisions and registry provenance consistent.
