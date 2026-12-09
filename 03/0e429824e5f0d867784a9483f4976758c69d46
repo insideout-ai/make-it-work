@@ -1,0 +1,21 @@
+skills/implement/scripts/feedback-handoff.test.mjs
+  s_ab670fc8f33da8::t_c859e2896a4c10 201-204,209,211
+skills/implement/scripts/startup-presentation.test.mjs
+  s_ab670fc8f33da8::t_a7e649eedbea8e 404
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "030e429824e5f0d867784a9483f4976758c69d46",
+  "prompts": {},
+  "sessions": {
+    "s_ab670fc8f33da8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22b31-5a9e-70a0-8e96-2f2ce14dd646",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

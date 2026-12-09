@@ -1,0 +1,119 @@
+evals/write-the-tests/regression-reuse/graders/unchanged-3.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/write-the-tests/regression-reuse/graders/unchanged-4.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/write-the-tests/regression-reuse/fixture.sh
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-5
+skills/plan-the-work/references/plan-template.md
+  s_baa7659a0c6f45::t_effd0d90456e36 147-149
+  s_baa7659a0c6f45::t_18da10def49adb 80
+docs/artifact-quality-review.md
+  s_baa7659a0c6f45::t_effd0d90456e36 101-111,120-124
+evals/plan-the-work/regression-adjacent-gap/fixture.sh
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-5
+evals/write-the-tests/regression-plan-conflict/prompt.md
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-13
+evals/plan-the-work/regression-reuse/case.yaml
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-5
+evals/plan-the-work/regression-adjacent-gap/graders/unchanged-2.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/plan-the-work/regression-focused-gap/graders/unchanged-2.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/plan-the-work/regression-reuse/graders/unchanged-2.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/write-the-tests/regression-plan-conflict/graders/unchanged-1.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/plan-the-work/regression-focused-gap/graders/behavior.md
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-7
+evals/plan-the-work/regression-reuse/prompt.md
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-13
+skills/plan-the-work/SKILL.md
+  s_baa7659a0c6f45::t_effd0d90456e36 191,194,293-294,296-297
+  s_baa7659a0c6f45::t_c1e1679454d292 295
+  s_baa7659a0c6f45::t_4745872826de35 298
+evals/plan-the-work/regression-adjacent-gap/graders/unchanged-3.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/write-the-tests/regression-reuse/graders/unchanged-5.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/plan-the-work/regression-focused-gap/fixture.sh
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-5
+evals/write-the-tests/regression-plan-conflict/fixture.sh
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-5
+evals/plan-the-work/regression-focused-gap/graders/unchanged-1.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/write-the-tests/regression-plan-conflict/case.yaml
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-5
+evals/plan-the-work/regression-reuse/graders/unchanged-4.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/suites.json
+  s_baa7659a0c6f45::t_79339b2949a716 193-198,319-363
+evals/plan-the-work/regression-reuse/graders/behavior.md
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-7
+evals/write-the-tests/regression-reuse/graders/behavior.md
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-7
+skills/write-the-tests/references/authoring.md
+  s_baa7659a0c6f45::t_effd0d90456e36 21-23
+evals/plan-the-work/regression-adjacent-gap/case.yaml
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-5
+evals/plan-the-work/regression-reuse/fixture.sh
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-5
+evals/plan-the-work/regression-adjacent-gap/graders/unchanged-4.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/write-the-tests/regression-plan-conflict/graders/unchanged-2.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/plan-the-work/regression-focused-gap/graders/unchanged-3.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/write-the-tests/regression-plan-conflict/graders/unchanged-4.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/write-the-tests/regression-reuse/graders/unchanged-1.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/write-the-tests/regression-plan-conflict/graders/behavior.md
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-7
+evals/plan-the-work/regression-reuse/graders/unchanged-1.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/write-the-tests/regression-reuse/case.yaml
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-5
+evals/plan-the-work/regression-focused-gap/case.yaml
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-5
+evals/plan-the-work/regression-adjacent-gap/graders/behavior.md
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-7
+evals/write-the-tests/regression-reuse/prompt.md
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-13
+evals/plan-the-work/regression-reuse/graders/unchanged-3.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/plan-the-work/regression-adjacent-gap/prompt.md
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-13
+evals/plan-the-work/regression-adjacent-gap/graders/unchanged-1.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/write-the-tests/regression-plan-conflict/graders/unchanged-5.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/plan-the-work/regression-selection-fixture.mjs
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-14,16-128
+  s_baa7659a0c6f45::t_79339b2949a716 15,129-130
+evals/plan-the-work/regression-focused-gap/graders/unchanged-4.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/plan-the-work/regression-focused-gap/prompt.md
+  s_baa7659a0c6f45::t_22f41f8d0ccd21 1-13
+evals/write-the-tests/regression-plan-conflict/graders/unchanged-3.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/write-the-tests/regression-reuse/graders/unchanged-2.md
+  s_baa7659a0c6f45::t_79339b2949a716 1-6
+evals/regression-selection-fixtures.test.mjs
+  s_baa7659a0c6f45::t_ef472b3593daf8 1-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4ba96c43d56497ea67fb9de219173d0e667d7f91",
+  "prompts": {},
+  "sessions": {
+    "s_baa7659a0c6f45": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22da0-4ff2-7983-bfd2-778f08819bb2",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+scripts/artifact-preview.test.mjs
+  s_420a1e7e513e84::t_5d080a6bb775e2 7-8,103-154
+  s_420a1e7e513e84::t_2fe58d8785e3ab 155
+scripts/json-artifact-preview.test.mjs
+  s_420a1e7e513e84::t_29967b66a0098d 61-62
+  s_420a1e7e513e84::t_de48d78fe5a183 48
+  s_420a1e7e513e84::t_5d080a6bb775e2 68
+  s_420a1e7e513e84::t_5770062c6a3a1a 28
+  s_420a1e7e513e84::t_051569741425cf 1-27,29-31,33-47,49-54,56-60,63-67,69-99
+  s_420a1e7e513e84::t_316248a4cce1ad 32,55
+scripts/epic-workflow.test.mjs
+  s_420a1e7e513e84::t_ee70ebbf9485fc 15-16,19-20
+  s_420a1e7e513e84::t_5d27250902c052 9-14,17-18,21
+skills/implement/scripts/implementation-cost.test.mjs
+  s_420a1e7e513e84::t_31290584d28326 218-219
+docs/artifact-observability.md
+  s_420a1e7e513e84::t_b2f8841904ad66 26-34,45-46
+skills/implement/scripts/render-status.test.mjs
+  s_420a1e7e513e84::t_ee70ebbf9485fc 44,49
+  s_420a1e7e513e84::t_5d27250902c052 23-43,45-48,50-51
+scripts/lib/json-artifact-preview.mjs
+  s_420a1e7e513e84::t_051569741425cf 20,94
+  s_420a1e7e513e84::t_de48d78fe5a183 77-86
+  s_420a1e7e513e84::t_29967b66a0098d 9-10,76
+  s_420a1e7e513e84::t_5770062c6a3a1a 15
+  s_420a1e7e513e84::t_5d080a6bb775e2 111
+  s_420a1e7e513e84::t_316248a4cce1ad 11
+  s_420a1e7e513e84::t_e1a0000f011fb8 1-8,12-14,16-19,21-75,87-93,95-110,112
+scripts/lib/artifact-preview.mjs
+  s_420a1e7e513e84::t_ef3a17aa56e43f 9,130,137-138,140-144,152,157,163-165
+  s_420a1e7e513e84::t_de48d78fe5a183 49,118,139
+  s_420a1e7e513e84::t_316248a4cce1ad 117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2ae369fc2aa8bcc3414de23c4e198b7fc26d20a2",
+  "prompts": {},
+  "sessions": {
+    "s_420a1e7e513e84": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22da8-4903-77b2-8400-521077e7a3fb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

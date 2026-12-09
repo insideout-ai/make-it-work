@@ -1,0 +1,19 @@
+skills/implement/scripts/deliver.test.mjs
+  s_c41b616e171e7e::t_c119fa988a7cb8 114,121,125-126,130-132,221-222,959
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ffd77cf136e11c08fc4ed5dc56fb8d3d138a9429",
+  "prompts": {},
+  "sessions": {
+    "s_c41b616e171e7e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23299-bd03-7ac1-8197-5ff94cb2fbd1",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

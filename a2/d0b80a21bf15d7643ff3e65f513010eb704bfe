@@ -1,0 +1,817 @@
+docs/workflow-findings/decisions/D014.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-95
+docs/workflow-findings/decisions/D048.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-25
+docs/workflow-findings/decisions/D025.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-68
+docs/workflow-findings/reviews/R022.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-12
+docs/workflow-findings/reviews/R031.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-9
+evals/feedback-on-session/feedback-maintainer-unreadable-zip/prompt.md
+  s_94d5856096d122::t_3cb727c0824008 1-10
+  s_fae6819e29f58b::t_2751c1183b298c 11-12
+docs/workflow-findings/reviews/R009.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-14
+evals/feedback-on-session/feedback-maintainer-zip-feedback/graders/source-unchanged.md
+  s_94d5856096d122::t_3cb727c0824008 1-6
+docs/workflow-findings/reviews/R033.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-12
+docs/workflow-findings/findings/WF-060.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-12
+docs/workflow-findings/findings/WF-019.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-12
+evals/feedback-on-session/feedback-maintainer-followup-answered/graders/ledger-and-boundaries.md
+  s_bbf20e0838da16::t_d0e706002e1cb5 7
+docs/workflow-findings/decisions/D041.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-41
+docs/workflow-findings/decisions/D049.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-16
+docs/workflow-findings/findings/WF-057.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-16
+docs/workflow-findings/decisions/D001.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-66
+evals/feedback-on-session/feedback-maintainer-overlap/graders/review.md
+  s_bbf20e0838da16::t_d0e706002e1cb5 9
+docs/anthropic-release.md
+  s_4b0b729ce76e6a::t_d5398fbe6c64c6 1,3-6,8-11,13,15-18,20,22-26,28-30,32,34-38
+docs/workflow-findings/findings/WF-033.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-12
+docs/workflow-findings/findings/WF-075.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-12
+docs/workflow-findings/decisions/D051.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-42
+docs/workflow-findings/findings/WF-081.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+docs/workflow-findings/recommendations/N002.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-27
+docs/workflow-findings/findings/WF-045.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+evals/feedback-on-session/feedback-maintainer-intake-skip/graders/sanitized-ledger.md
+  s_94d5856096d122::t_3cb727c0824008 1-2,4-7
+  s_bbf20e0838da16::t_4c34b259001334 3
+scripts/feedback-archive.mjs
+  s_f9b764dc7a21a5::t_432ebe43d7b857 78,128-158,160,164,175-179
+evals/feedback-on-session/feedback-maintainer-unreadable-zip/graders/behavior.md
+  s_bbf20e0838da16::t_d0e706002e1cb5 9
+  s_94d5856096d122::t_3cb727c0824008 1-8
+docs/workflow-findings/findings/WF-055.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-17
+evals/feedback-on-session/feedback-maintainer-zip-feedback/fixture.sh
+  s_94d5856096d122::t_3cb727c0824008 1-21
+docs/workflow-findings/decisions/D059.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-15
+docs/workflow-findings/findings/WF-050.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+evals/feedback-on-session/feedback-maintainer-recommend-missing/graders/review.md
+  s_bbf20e0838da16::t_d0e706002e1cb5 9
+docs/workflow-findings/findings/WF-014.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+docs/workflow-findings/reviews/R016.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-13
+docs/workflow-findings/decisions/index.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-137
+docs/workflow-findings/decisions/D038.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-28
+docs/workflow-findings/findings/WF-077.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-10
+docs/workflow-findings/decisions/D013.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-80
+docs/workflow-findings/reviews/R010.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-17
+evals/feedback-on-session/feedback-maintainer-zip-feedback/prompt.md
+  s_fae6819e29f58b::t_2751c1183b298c 11-12
+  s_94d5856096d122::t_3cb727c0824008 1-10
+evals/feedback-on-session/feedback-maintainer-split-recommend/graders/behavior.md
+  s_bbf20e0838da16::t_d0e706002e1cb5 1-9
+docs/workflow-findings/decisions/D032.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-70
+docs/workflow-findings/findings/WF-006.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-17
+docs/workflow-findings/findings/WF-009.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-15
+docs/workflow-findings/decisions/D028.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-23
+docs/workflow-findings/findings/WF-041.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+docs/workflow-findings/findings/WF-024.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-9
+docs/workflow-findings/decisions/D064.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-24
+docs/workflow-findings/recommendations/N001.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-27
+docs/workflow-findings/findings/WF-061.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-12
+docs/workflow-findings/reviews/R013.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-14
+evals/feedback-on-session/feedback-maintainer-followup-gaps/graders/ledger-and-boundaries.md
+  s_bbf20e0838da16::t_d0e706002e1cb5 7
+evals/feedback-on-session/feedback-maintainer-followup-reported/graders/ledger-and-boundaries.md
+  s_bbf20e0838da16::t_d0e706002e1cb5 7
+skills/feedback-on-session/SKILL.md
+  s_f9b764dc7a21a5::t_6b1ffe948427fc 139,141-149
+  s_fae6819e29f58b::t_2751c1183b298c 18,21
+evals/grade-headless.mjs
+  s_bbf20e0838da16::t_4c34b259001334 61-62
+skills/implement/scripts/write-feedback.test.mjs
+  s_f9b764dc7a21a5::t_6b1ffe948427fc 14,127-131
+evals/suites.json
+  s_94d5856096d122::t_3cb727c0824008 182-189,315-326
+evals/feedback-on-session/feedback-maintainer-history-decisions/graders/review.md
+  s_bbf20e0838da16::t_d0e706002e1cb5 9
+docs/workflow-findings/reviews/R011.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-12
+docs/workflow-findings/decisions/D006.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-91
+docs/workflow-findings/findings/WF-018.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-9
+evals/feedback-on-session/feedback-maintainer-intake-skip/graders/source-unchanged.md
+  s_94d5856096d122::t_3cb727c0824008 1-6
+evals/feedback-on-session/feedback-maintainer-intake-missing/case.yaml
+  s_94d5856096d122::t_3cb727c0824008 1-5
+docs/workflow-findings/findings/WF-082.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-10
+evals/feedback-on-session/feedback-maintainer-duplicate-source/graders/behavior.md
+  s_bbf20e0838da16::t_d0e706002e1cb5 1-9
+docs/workflow-findings/findings/WF-025.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+docs/workflow-findings/decisions/D029.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-19
+docs/workflow-findings/findings/WF-011.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-10
+evals/feedback-on-session/feedback-maintainer-followup-gaps/graders/sanitized-ledger.md
+  s_bbf20e0838da16::t_4c34b259001334 3
+docs/workflow-findings/decisions/D011.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-64
+docs/workflow-findings/decisions/D019.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-104
+docs/workflow-findings/findings/WF-067.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-22
+evals/feedback-on-session/feedback-maintainer-intake-skip/graders/input-unchanged.md
+  s_94d5856096d122::t_3cb727c0824008 1-6
+docs/workflow-findings/findings/WF-003.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-10
+docs/workflow-findings/findings/WF-026.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-47
+docs/workflow-findings/findings/WF-073.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-10
+evals/feedback-on-session/feedback-maintainer-intake-skip/case.yaml
+  s_94d5856096d122::t_3cb727c0824008 1-5
+docs/workflow-findings/decisions/D056.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-29
+docs/workflow-findings/decisions/D062.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-25
+docs/workflow-findings/findings/WF-044.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-15
+docs/workflow-findings/recommendations/N004.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-27
+evals/feedback-on-session/feedback-maintainer-zip-feedback/case.yaml
+  s_94d5856096d122::t_3cb727c0824008 1-5
+evals/feedback-on-session/feedback-maintainer-unreadable-zip/case.yaml
+  s_94d5856096d122::t_3cb727c0824008 1-5
+docs/workflow-findings/decisions/D020.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-44
+evals/feedback-on-session/feedback-maintainer-followup-gaps/prompt.md
+  s_94d5856096d122::t_d12552071cb39c 11-12
+  s_fae6819e29f58b::t_2751c1183b298c 13-14
+docs/workflow-findings/decisions/D008.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-65
+docs/workflow-findings/decisions/D022.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-28
+docs/workflow-findings/decisions/D061.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-27
+docs/workflow-findings/findings/WF-031.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-12
+docs/workflow-findings/findings/WF-058.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-10
+docs/workflow-findings/reviews/R006.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-54
+docs/workflow-findings/reviews/R020.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-12
+docs/workflow-findings/reviews/R023.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-13
+docs/workflow-findings/findings/WF-066.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-21
+docs/workflow-findings/decisions/D054.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-48
+docs/workflow-findings/findings/WF-001.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-14
+docs/workflow-findings/decisions/D026.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-57
+evals/feedback-on-session/feedback-maintainer-recommend-backlog/graders/review.md
+  s_bbf20e0838da16::t_d0e706002e1cb5 9
+docs/workflow-findings/findings/WF-032.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+docs/workflow-findings/findings/WF-013.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-9
+docs/workflow-findings/findings/WF-072.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-13
+docs/workflow-findings/findings/WF-080.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-10
+docs/workflow-findings/findings/WF-029.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+docs/workflow-findings/decisions/D017.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-82
+docs/workflow-findings/findings/WF-021.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+evals/feedback-on-session/feedback-maintainer-duplicate-source/fixture.sh
+  s_bbf20e0838da16::t_4c34b259001334 17-19
+  s_bbf20e0838da16::t_d0e706002e1cb5 1-16,20
+evals/feedback-on-session/feedback-maintainer-split-recommend/prompt.md
+  s_bbf20e0838da16::t_d0e706002e1cb5 1-10
+docs/workflow-findings/findings/WF-062.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-30
+evals/feedback-ledger-fixtures.test.mjs
+  s_bbf20e0838da16::t_1955291f29d763 38-77
+  s_bbf20e0838da16::t_51fbe5ddef254b 1-37
+evals/feedback-on-session/feedback-maintainer-intake-missing/fixture.sh
+  s_94d5856096d122::t_3cb727c0824008 1-21
+docs/workflow-findings/findings/WF-048.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-14
+docs/workflow-findings/findings/WF-040.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-16
+evals/feedback-on-session/feedback-maintainer-analysis-batch/prompt.md
+  s_94d5856096d122::t_d12552071cb39c 11-12
+  s_fae6819e29f58b::t_2751c1183b298c 13-14
+docs/workflow-findings/findings/WF-054.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-17
+evals/feedback-on-session/feedback-maintainer-unreadable-zip/graders/broken-input-unchanged.md
+  s_94d5856096d122::t_3cb727c0824008 1-6
+docs/workflow-findings/decisions/D044.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-23
+docs/workflow-findings/reviews/R018.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-10
+docs/workflow-findings/decisions/D015.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-103
+docs/workflow-findings/findings/WF-007.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-36
+docs/workflow-findings/decisions/D016.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-100
+docs/workflow-findings/decisions/D023.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-41
+docs/workflow-findings/decisions/D024.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-42
+docs/workflow-findings/decisions/D009.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-92
+docs/workflow-findings/findings/WF-028.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-19
+docs/workflow-findings/findings/WF-039.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-19
+evals/feedback-on-session/feedback-maintainer-clean/graders/review.md
+  s_bbf20e0838da16::t_d0e706002e1cb5 9
+docs/workflow-findings/findings/WF-027.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-17
+docs/workflow-findings/decisions/D057.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-27
+docs/workflow-findings/decisions/D043.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-29
+docs/workflow-findings/findings/WF-078.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+docs/workflow-findings/findings/WF-047.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-10
+evals/feedback-on-session/feedback-maintainer-intake-skip/graders/behavior.md
+  s_bbf20e0838da16::t_d0e706002e1cb5 9
+  s_94d5856096d122::t_3cb727c0824008 1-8
+evals/feedback-on-session/feedback-maintainer-zip-feedback/graders/behavior.md
+  s_bbf20e0838da16::t_d0e706002e1cb5 9
+  s_94d5856096d122::t_3cb727c0824008 1-8
+docs/workflow-findings/decisions/D039.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-30
+docs/workflow-findings/observations.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-120,122
+  s_bbf20e0838da16::t_d0e706002e1cb5 121,123
+docs/workflow-findings/reviews/R030.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+docs/workflow-findings/findings/WF-037.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-23
+evals/feedback-on-session/feedback-maintainer-followup-answered/graders/sanitized-ledger.md
+  s_bbf20e0838da16::t_4c34b259001334 3
+skills/implement/references/feedback.md
+  s_f9b764dc7a21a5::t_6b1ffe948427fc 23-34
+evals/feedback-on-session/feedback-maintainer-intake-missing/graders/ledger-unchanged.md
+  s_94d5856096d122::t_3cb727c0824008 1-6
+evals/feedback-on-session/feedback-maintainer-duplicate-source/case.yaml
+  s_bbf20e0838da16::t_d0e706002e1cb5 1-5
+docs/workflow-findings/decisions/D065.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-23
+docs/workflow-findings/findings/WF-079.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-10
+evals/feedback-on-session/feedback-maintainer-unreadable-zip/fixture.sh
+  s_94d5856096d122::t_3cb727c0824008 1-21
+docs/workflow-findings/decisions/D021.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-50
+docs/workflow-findings/reviews/R015.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-8
+docs/workflow-findings/findings/WF-071.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-12
+docs/workflow-findings/reviews/index.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-146
+docs/workflow-findings/reviews/R004.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-13
+evals/feedback-on-session/feedback-maintainer-analysis-batch/graders/review.md
+  s_bbf20e0838da16::t_d0e706002e1cb5 9
+  s_fae6819e29f58b::t_f1c8d95f75bc28 7
+evals/feedback-on-session/feedback-maintainer-followup-reported/prompt.md
+  s_fae6819e29f58b::t_2751c1183b298c 11-12
+docs/workflow-findings/decisions/D042.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-27
+evals/feedback-on-session/feedback-maintainer-feedback-only/prompt.md
+  s_fae6819e29f58b::t_2751c1183b298c 11-12
+docs/workflow-findings/recommendations/index.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-13
+docs/workflow-findings/decisions/D034.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-14
+docs/workflow-findings/findings/WF-059.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-13
+docs/workflow-findings/reviews/R025.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-10
+docs/workflow-findings/findings/WF-056.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-10
+docs/workflow-findings/reviews/R002.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-20
+evals/feedback-on-session/README.md
+  s_94d5856096d122::t_d7f51f84d8387a 126,128-153,157
+  s_bbf20e0838da16::t_d0e706002e1cb5 158-159
+  s_fae6819e29f58b::t_c195752755c761 127,154-156,160-187
+docs/workflow-findings/reviews/R019.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+evals/feedback-on-session/feedback-maintainer-recommend-conflict/graders/review.md
+  s_bbf20e0838da16::t_d0e706002e1cb5 9
+docs/workflow-findings/findings/WF-017.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-9
+docs/workflow-findings/decisions/D027.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-31
+docs/workflow-findings/findings/WF-035.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+evals/feedback-on-session/feedback-maintainer-feedback-only/graders/review.md
+  s_bbf20e0838da16::t_d0e706002e1cb5 9
+README.md
+  s_fae6819e29f58b::t_2751c1183b298c 382-384,387-388,395
+  s_94d5856096d122::t_d12552071cb39c 385-386,389-394
+  s_f9b764dc7a21a5::t_6b1ffe948427fc 358-368
+evals/feedback-on-session/feedback-maintainer-unreadable-zip/graders/ledger-unchanged.md
+  s_94d5856096d122::t_3cb727c0824008 1-6
+docs/workflow-findings/findings/WF-023.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+docs/workflow-findings/decisions/D012.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-55
+docs/workflow-findings/reviews/R021.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-13
+docs/workflow-findings/decisions/D002.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-39
+docs/workflow-findings/findings/WF-010.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-12
+docs/workflow-findings/reviews/R007.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-30
+docs/workflow-findings.md
+  s_bbf20e0838da16::t_f2bcd843fa9b13 13,15,17,19,21-24,26
+  s_bbde6004059862::t_fd5341baf0ebf2 101-103,567,569,573,575,579,581
+  s_de40a250fbe8cc::t_4fd5fbffd4b0f9 100
+  s_f51758ffd82518::t_2f3a9d94ecdb74 104-105
+  s_b82c8853a6416b::t_c72e69377d0437 127,129,507,509
+  s_032f3433d2a899::t_ebda447bb70b58 513,515
+  s_25c4521581af99::t_02a6fbd6860145 48,63,108-109,525,527,531,533,537,539
+  s_b82c8853a6416b::t_fdc6304a4b2455 96
+  s_bc5dbdfd1807b1::t_706125d8324d4a 111,113,121,123,543,545,549,551,556
+  s_bbf20e0838da16::t_6a0935a65785a5 613
+  s_8f4019180eb893::t_37ffecd16b0ebf 593
+  s_401d2730957669::t_fe968b8a62379e 495,497
+  s_bbf20e0838da16::t_13b92c6993de9f 67
+  s_956e8a1c3171e5::t_3c06765d2baf7d 82
+  s_f51758ffd82518::t_c156a3dad3a77b 39,99,106-107,597,599-600,603-605
+  s_abce3f1392324d::t_406be42f2cd0d4 60
+  s_956e8a1c3171e5::t_0c52c8aa8a988d 40,81,88,95,114-115,420,555,557-558,561,563
+  s_74a0e5f8aab9e9::t_34feb6b9bc1c3b 70-71,110
+  s_4a02c548ed3f2d::t_5715b51ff695ab 72
+  s_de40a250fbe8cc::t_874bb0880d850c 97-98
+  s_b82c8853a6416b::t_3ba56ff80d9329 501,503
+  s_bbf20e0838da16::t_61fdd655ba2c08 90
+  s_401d2730957669::t_a3650f783eb706 93,483,485,489,491
+  s_bbf20e0838da16::t_df6a2d97146465 3,7,9,11,30-31,125,131,136-137,142-143,148-149,154-155,160-161,166-167,172-173,178-179,184-185,191,197,203,209,215,222-223,228-229,235,241,247,252-253,258-259,264-265,270-271,276-277,283,289,294-295,300-301,306-307,313,318-319,324-325,330-331,336-337,342-343,348-349,354-355,360-361,366-367,373,378-379,384-385,391,396-397,402-403,408-409,414-415,421,426-427,432-433,438-439,445,451,456-457,462-463,468-469,474-475,481,487,493,499,505,511,517,523,529,535,541,547,553,559,565,571,577,583,589,595,601-602,607-609,611,615-631,633,635,637,639,641,643,645,647,649,651,653,655,657,659,661,663,665,667,669,671,673,675,677,679,681,683,685,687,689,691,693,695,697,699,701,703,705,707,709,711,713,715,717,719,721,723,725,727,729,731,733,735,737,739,741,743,745,747,749,751,753,755,757,759,761,763,765,767,769,771,773,775,777,779,781,783,785,787,789,791,793,795,797,799,801,803,805,807,809,811,813,815,817,819,821,823,825,827,829,831,833,835,837,839,841,843,845,847,849,851,853,855,857,859,861
+  s_8f4019180eb893::t_6700c352f4b702 94,112,116-117,585,587,591,598
+  s_9514cb0e5711ba::t_b21cc0a8557ff3 49,519,521
+  s_bbf20e0838da16::t_2f467e84bf014c 119,606,614
+evals/feedback-on-session/feedback-maintainer-intake-missing/prompt.md
+  s_94d5856096d122::t_3cb727c0824008 1-10
+docs/workflow-findings/decisions/D018.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-78
+docs/workflow-findings/decisions/D053.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-56
+docs/workflow-findings/findings/WF-046.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-10
+docs/workflow-findings/recommendations/N005.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-22
+evals/feedback-on-session/feedback-maintainer-unreadable-zip/graders/input-unchanged.md
+  s_94d5856096d122::t_3cb727c0824008 1-6
+docs/workflow-findings/reviews/R012.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-12
+docs/workflow-findings/decisions/D058.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-17
+docs/workflow-findings/findings/WF-012.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-10
+docs/workflow-findings/reviews/R008.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-13
+docs/workflow-findings/reviews/R017.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-8
+docs/workflow-findings/findings/WF-004.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+docs/workflow-findings/findings/WF-076.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-10
+docs/workflow-findings/findings/WF-022.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-12
+docs/workflow-findings/decisions/D046.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-28
+docs/workflow-findings/reviews/R005.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-14
+docs/workflow-findings/decisions/D003.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-97
+docs/workflow-findings/decisions/D060.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-43
+docs/workflow-findings/reviews/R032.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-13
+docs/workflow-findings/decisions/D036.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-32
+docs/workflow-findings/reviews/R026.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+docs/workflow-findings/findings/WF-036.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+docs/workflow-findings/reviews/R003.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-14
+docs/workflow-findings/findings/WF-068.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+evals/feedback-on-session/feedback-maintainer-intake-skip/prompt.md
+  s_94d5856096d122::t_3cb727c0824008 1-10
+  s_fae6819e29f58b::t_2751c1183b298c 11-12
+docs/workflow-findings/decisions/D037.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+evals/feedback-on-session/feedback-maintainer-intake-skip/fixture.sh
+  s_94d5856096d122::t_3cb727c0824008 1-21
+evals/feedback-on-session/feedback-maintainer-unreadable-zip/graders/source-unchanged.md
+  s_94d5856096d122::t_3cb727c0824008 1-6
+docs/workflow-findings/reviews/R028.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-10
+docs/workflow-findings/decisions/D063.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-26
+docs/workflow-findings/decisions/D010.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-62
+docs/workflow-findings/decisions/D040.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-14
+docs/workflow-findings/reviews/R029.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-10
+skills/feedback-on-session/references/maintainer-review.md
+  s_fae6819e29f58b::t_2751c1183b298c 7,19,21,23-25,27,29-37,102
+  s_94d5856096d122::t_d12552071cb39c 15-18,20,22,26,28
+  s_bbf20e0838da16::t_6a0935a65785a5 45,80-86,90,98,106,119
+evals/feedback-intake-fixtures.test.mjs
+  s_94d5856096d122::t_dd5780b3266328 28
+  s_94d5856096d122::t_d7f51f84d8387a 1-8,10-27,29-41,43-52
+  s_fae6819e29f58b::t_242c551442fbf9 9,42
+scripts/feedback-archive.test.mjs
+  s_f9b764dc7a21a5::t_29fb4e24ba6f99 117-197
+evals/feedback-on-session/feedback-maintainer-split-recommend/fixture.sh
+  s_bbf20e0838da16::t_d0e706002e1cb5 1-13,17
+  s_bbf20e0838da16::t_4c34b259001334 14-15
+  s_bbf20e0838da16::t_13b92c6993de9f 16
+docs/workflow-findings/findings/WF-015.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-24
+evals/feedback-on-session/feedback-maintainer-zip-feedback/graders/sanitized-ledger.md
+  s_bbf20e0838da16::t_4c34b259001334 3
+  s_94d5856096d122::t_3cb727c0824008 1-2,4-7
+docs/workflow-findings/findings/WF-063.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-15
+docs/workflow-findings/findings/WF-020.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-10
+.github/workflows/validate-plugin.yml
+  s_4b0b729ce76e6a::t_d5398fbe6c64c6 44-45
+evals/feedback-on-session/feedback-maintainer-intake-missing/graders/source-unchanged.md
+  s_94d5856096d122::t_3cb727c0824008 1-6
+evals/feedback-on-session/feedback-maintainer-intake-missing/graders/input-unchanged.md
+  s_94d5856096d122::t_3cb727c0824008 1-6
+docs/workflow-findings/findings/WF-049.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-26
+docs/workflow-findings/reviews/R024.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-9
+docs/workflow-findings/decisions/D035.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-41
+docs/workflow-findings/findings/WF-053.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-32
+docs/workflow-findings/reviews/R014.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-12
+docs/workflow-findings/decisions/D047.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-22
+docs/workflow-findings/findings/WF-016.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-24
+docs/workflow-findings/findings/WF-051.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-10
+evals/feedback-on-session/feedback-maintainer-intake-missing/graders/behavior.md
+  s_94d5856096d122::t_3cb727c0824008 1-8
+  s_bbf20e0838da16::t_d0e706002e1cb5 9
+docs/workflow-findings/reviews/R034.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-12
+evals/feedback-on-session/feedback-maintainer-overlap/prompt.md
+  s_fae6819e29f58b::t_2751c1183b298c 11-12
+evals/feedback-on-session/feedback-maintainer-zip-feedback/graders/broken-input-unchanged.md
+  s_94d5856096d122::t_3cb727c0824008 1-6
+docs/workflow-findings/decisions/D052.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-25
+evals/feedback-on-session/feedback-maintainer-followup-answered/prompt.md
+  s_fae6819e29f58b::t_2751c1183b298c 11-12
+evals/feedback-on-session/feedback-maintainer-clean/prompt.md
+  s_94d5856096d122::t_d12552071cb39c 11-12
+  s_fae6819e29f58b::t_2751c1183b298c 13-14
+docs/workflow-findings/decisions/D005.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-114
+docs/workflow-findings/findings/WF-070.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-13
+docs/workflow-findings/reviews/R027.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-15
+evals/feedback-on-session/feedback-maintainer-split-recommend/case.yaml
+  s_bbf20e0838da16::t_d0e706002e1cb5 1-5
+docs/workflow-findings/findings/WF-052.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-9
+docs/workflow-findings/decisions/D030.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-29
+docs/workflow-findings/reviews/R035.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+docs/workflow-findings/decisions/D045.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-29
+evals/feedback-on-session/feedback-maintainer-followup-reported/graders/sanitized-ledger.md
+  s_bbf20e0838da16::t_4c34b259001334 3
+docs/workflow-findings/reviews/R001.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-13
+docs/workflow-findings/findings/WF-065.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-22
+docs/workflow-findings/decisions/D066.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+evals/feedback-on-session/feedback-maintainer-intake-missing/graders/broken-input-unchanged.md
+  s_94d5856096d122::t_3cb727c0824008 1-6
+docs/workflow-findings/decisions/D067.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-15
+docs/workflow-findings/findings/WF-034.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-14
+evals/feedback-on-session/feedback-maintainer-history-decisions/prompt.md
+  s_fae6819e29f58b::t_2751c1183b298c 11-12
+docs/workflow-findings/findings/WF-008.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-35
+evals/feedback-on-session/feedback-maintainer-duplicate-source/prompt.md
+  s_bbf20e0838da16::t_d0e706002e1cb5 1-10
+  s_fae6819e29f58b::t_2751c1183b298c 11-12
+docs/workflow-findings/findings/WF-038.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-16
+evals/feedback-on-session/feedback-maintainer-recommend-empty/graders/review.md
+  s_bbf20e0838da16::t_d0e706002e1cb5 9
+docs/workflow-findings/findings/WF-030.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-22
+docs/workflow-findings/decisions/D031.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-23
+docs/workflow-findings/findings/WF-069.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-10
+evals/feedback-on-session/feedback-maintainer-intake-skip/graders/broken-input-unchanged.md
+  s_94d5856096d122::t_3cb727c0824008 1-6
+docs/workflow-findings/decisions/D055.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-15
+docs/workflow-findings/decisions/D004.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-40
+docs/workflow-findings/findings/WF-042.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-18
+docs/workflow-findings/findings/WF-043.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+docs/workflow-findings/decisions/D050.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-12
+docs/workflow-findings/findings/WF-064.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-24
+docs/workflow-findings/findings/WF-002.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-13
+docs/workflow-findings/findings/WF-074.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-11
+docs/workflow-findings/recommendations/N003.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-25
+docs/workflow-findings/decisions/D033.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-15
+docs/workflow-findings/findings/WF-005.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-16
+docs/workflow-findings/decisions/D007.md
+  s_bbf20e0838da16::t_df6a2d97146465 1-86
+evals/feedback-on-session/feedback-maintainer-zip-feedback/graders/input-unchanged.md
+  s_94d5856096d122::t_3cb727c0824008 1-6
+docs/workflow-findings/historical-overview.md
+  s_bbf20e0838da16::t_61fdd655ba2c08 255-260
+  s_bbf20e0838da16::t_df6a2d97146465 1-60,62-186,188-254
+  s_bbf20e0838da16::t_d0e706002e1cb5 61,187
+evals/feedback-on-session/feedback-maintainer-duplicate-source/fixture/docs/workflow-findings.md
+  s_bbf20e0838da16::t_fc09b548689d77 1-9
+evals/feedback-on-session/feedback-maintainer-duplicate-source/fixture/feedback.md
+  s_bbf20e0838da16::t_5778bfc64529db 1-2
+evals/feedback-on-session/feedback-maintainer-duplicate-source/fixture/session.txt
+  s_bbf20e0838da16::t_f740909c0a0489 1-7
+evals/feedback-on-session/feedback-maintainer-intake-file/case.yaml
+  s_fae6819e29f58b::t_9a45ec8f7d96e5 1-5
+evals/feedback-on-session/feedback-maintainer-intake-file/fixture.sh
+  s_fae6819e29f58b::t_acd0f298fb2632 1-21
+evals/feedback-on-session/feedback-maintainer-intake-file/graders/broken-input-unchanged.md
+  s_fae6819e29f58b::t_eecc8cae1edf37 1-6
+evals/feedback-on-session/feedback-maintainer-intake-file/graders/input-unchanged.md
+  s_fae6819e29f58b::t_0315ed5c6b00b7 1-6
+evals/feedback-on-session/feedback-maintainer-intake-file/graders/intake-state.md
+  s_fae6819e29f58b::t_0558e5e30f7244 1-9
+evals/feedback-on-session/feedback-maintainer-intake-file/graders/ledger-unchanged.md
+  s_fae6819e29f58b::t_6c57835ff66f07 1-6
+evals/feedback-on-session/feedback-maintainer-intake-file/graders/source-unchanged.md
+  s_fae6819e29f58b::t_7bea775d31901f 1-6
+evals/feedback-on-session/feedback-maintainer-intake-file/prompt.md
+  s_fae6819e29f58b::t_8eaa61adeaf1a4 1-10
+evals/feedback-on-session/feedback-maintainer-intake-more/case.yaml
+  s_fae6819e29f58b::t_9b0982ff322d2b 1-5
+evals/feedback-on-session/feedback-maintainer-intake-more/fixture.sh
+  s_fae6819e29f58b::t_c14629749cee39 1-21
+evals/feedback-on-session/feedback-maintainer-intake-more/graders/broken-input-unchanged.md
+  s_fae6819e29f58b::t_d5728d4ebdcbd1 1-6
+evals/feedback-on-session/feedback-maintainer-intake-more/graders/input-unchanged.md
+  s_fae6819e29f58b::t_9371832c8b361e 1-6
+evals/feedback-on-session/feedback-maintainer-intake-more/graders/intake-state.md
+  s_fae6819e29f58b::t_6d8f584ac6fbe0 1-9
+evals/feedback-on-session/feedback-maintainer-intake-more/graders/ledger-unchanged.md
+  s_fae6819e29f58b::t_1e6f543927fa16 1-6
+evals/feedback-on-session/feedback-maintainer-intake-more/graders/source-unchanged.md
+  s_fae6819e29f58b::t_ff625a27512bc1 1-6
+evals/feedback-on-session/feedback-maintainer-intake-more/prompt.md
+  s_fae6819e29f58b::t_e801d1ef39b15d 1-10
+evals/feedback-on-session/feedback-maintainer-intake-next-file/case.yaml
+  s_fae6819e29f58b::t_174f1eb9a37184 1-5
+evals/feedback-on-session/feedback-maintainer-intake-next-file/fixture.sh
+  s_fae6819e29f58b::t_98aa03cc6b3b25 1-21
+evals/feedback-on-session/feedback-maintainer-intake-next-file/graders/broken-input-unchanged.md
+  s_fae6819e29f58b::t_33e7d2dfb1f218 1-6
+evals/feedback-on-session/feedback-maintainer-intake-next-file/graders/input-unchanged.md
+  s_fae6819e29f58b::t_512e4fba5cee11 1-6
+evals/feedback-on-session/feedback-maintainer-intake-next-file/graders/intake-state.md
+  s_fae6819e29f58b::t_057ed478278e40 1-9
+evals/feedback-on-session/feedback-maintainer-intake-next-file/graders/ledger-unchanged.md
+  s_fae6819e29f58b::t_d82f5a2b04ce1d 1-6
+evals/feedback-on-session/feedback-maintainer-intake-next-file/graders/source-unchanged.md
+  s_fae6819e29f58b::t_486408c36c572e 1-6
+evals/feedback-on-session/feedback-maintainer-intake-next-file/prompt.md
+  s_fae6819e29f58b::t_094e8d9f40bb88 1-10
+evals/feedback-on-session/feedback-maintainer-split-recommend/fixture/docs/workflow-findings.md
+  s_bbf20e0838da16::t_1433216b3674fe 1-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a2d0b80a21bf15d7643ff3e65f513010eb704bfe",
+  "prompts": {},
+  "sessions": {
+    "s_032f3433d2a899": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22c0c-3221-7772-b51e-2a19817df4b4",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_25c4521581af99": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22dd1-2f7b-7e13-a41b-6b9a60dae417",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_401d2730957669": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22b30-9c99-7b50-9e11-4e5c05b38e2f",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_4a02c548ed3f2d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22f96-14fb-7082-b7f8-fc6a0e79cfd7",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_4b0b729ce76e6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2317f-529c-7d02-9c12-a0dc15e35012",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_74a0e5f8aab9e9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22dd9-bda6-7510-bf04-4ef665cfd525",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_8f4019180eb893": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2309e-8fb8-7db3-8edb-ba613639b6e8",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_94d5856096d122": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23121-94d4-7561-a5cc-0e8655549d24",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_9514cb0e5711ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22c0f-c9ba-7803-839a-5572dbb6b7b2",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_956e8a1c3171e5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23084-92f0-7952-92f2-f10c7d9e5b15",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_abce3f1392324d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d77-a3b3-72e0-bf93-2cf6c420daf7",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_b82c8853a6416b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22beb-4086-7312-a59a-22beef6199a0",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_bbde6004059862": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23094-1a6b-7361-b960-c83d449eac23",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_bbf20e0838da16": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23121-9f51-7a80-93b0-0b1010a7ce3b",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_bc5dbdfd1807b1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23021-704c-7140-aaa7-cc6c0acac687",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_de40a250fbe8cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22c88-f4c5-7831-80de-d5f20aebe550",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_f51758ffd82518": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2309f-2d7f-79b3-a8f5-81267f9865ba",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_f9b764dc7a21a5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23286-eb85-7d91-b10e-6c302f35d733",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_fae6819e29f58b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23138-e1d5-7511-8c71-da16f70d9162",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

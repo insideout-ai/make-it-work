@@ -1,0 +1,45 @@
+evals/suites.json
+  s_bc5dbdfd1807b1::t_4c49da7b876f34 25
+README.md
+  s_bc5dbdfd1807b1::t_4c49da7b876f34 285-289,319,331
+skills/implement/references/orchestration/startup.md
+  s_bc5dbdfd1807b1::t_4c49da7b876f34 23,25
+CHANGELOG.md
+  s_bc5dbdfd1807b1::t_4c49da7b876f34 15
+skills/implement/SKILL.md
+  s_bc5dbdfd1807b1::t_4c49da7b876f34 55-59
+evals/implement/README.md
+  s_bc5dbdfd1807b1::t_4c49da7b876f34 309-316
+skills/implement/references/session-worktrees.md
+  s_bc5dbdfd1807b1::t_4c49da7b876f34 10-14,87-92
+skills/implement/references/orchestration/startup-fresh.md
+  s_bc5dbdfd1807b1::t_4c49da7b876f34 95,114,187,193
+evals/implement/worktree-autopilot-default/case.yaml
+  s_bc5dbdfd1807b1::t_27ac80b14340f7 1-5
+evals/implement/worktree-autopilot-default/fixture.sh
+  s_bc5dbdfd1807b1::t_db368da1b776ec 1-5
+evals/implement/worktree-autopilot-default/graders/branch-preview.md
+  s_bc5dbdfd1807b1::t_c231922203d792 1-46
+evals/implement/worktree-autopilot-default/graders/ignore-unchanged.md
+  s_bc5dbdfd1807b1::t_5ce0d72f0a6aa6 1-6
+evals/implement/worktree-autopilot-default/graders/source-unchanged.md
+  s_bc5dbdfd1807b1::t_b9c550c76aedac 1-6
+evals/implement/worktree-autopilot-default/prompt.md
+  s_bc5dbdfd1807b1::t_e98b3bc7f1eb44 1-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "50158b3a31e775490a9f1fd85d9b9b6c895bcdaf",
+  "prompts": {},
+  "sessions": {
+    "s_bc5dbdfd1807b1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23021-704c-7140-aaa7-cc6c0acac687",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

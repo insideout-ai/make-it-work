@@ -1,0 +1,68 @@
+skills/implement/scripts/workspace-scope.test.mjs
+  s_15e5d2d7c09fc0::t_060e6b1fa81c99 78-80
+scripts/change-assessment.mjs
+  s_15e5d2d7c09fc0::t_e08e50e36587f4 112
+scripts/epic-dashboard.test.mjs
+  s_15e5d2d7c09fc0::t_060e6b1fa81c99 15-20
+skills/implement/scripts/acceptance-summary.mjs
+  s_15e5d2d7c09fc0::t_e4e10bc4fe99ad 25
+skills/execute/references/implement-integration.md
+  s_15e5d2d7c09fc0::t_e4e10bc4fe99ad 71-73
+skills/implement/scripts/final-package.mjs
+  s_15e5d2d7c09fc0::t_e08e50e36587f4 65-66
+skills/write-the-tests/scripts/preparation.mjs
+  s_15e5d2d7c09fc0::t_e08e50e36587f4 28
+skills/implement/references/orchestration/lightweight.md
+  s_15e5d2d7c09fc0::t_d5fd3a3604572f 31-33
+skills/implement/scripts/post-package.mjs
+  s_15e5d2d7c09fc0::t_956e25b647df83 257
+  s_15e5d2d7c09fc0::t_324ec1d192fe1a 367
+scripts/lib/report-opening.mjs
+  s_15e5d2d7c09fc0::t_e08e50e36587f4 2,4
+.claude-plugin/plugin.json
+  s_15e5d2d7c09fc0::t_68f7bce3c0d09e 6
+skills/implement/references/testing-readiness.md
+  s_15e5d2d7c09fc0::t_324ec1d192fe1a 164-165
+docs/report-writing.md
+  s_15e5d2d7c09fc0::t_e08e50e36587f4 4-6,9-14,20-21,29-37
+skills/implement/scripts/render-status.test.mjs
+  s_15e5d2d7c09fc0::t_060e6b1fa81c99 522-525
+skills/implement/scripts/write-feedback.mjs
+  s_15e5d2d7c09fc0::t_e08e50e36587f4 354
+scripts/test-map-report.mjs
+  s_15e5d2d7c09fc0::t_e08e50e36587f4 44
+scripts/epic-dashboard.mjs
+  s_15e5d2d7c09fc0::t_e08e50e36587f4 162,166-167
+skills/implement/scripts/workspace-view.mjs
+  s_15e5d2d7c09fc0::t_324ec1d192fe1a 11
+scripts/review-report.mjs
+  s_15e5d2d7c09fc0::t_e08e50e36587f4 62
+scripts/lib/json-artifact-preview.mjs
+  s_15e5d2d7c09fc0::t_bc1da54edd7d3d 53,67,76,100,119
+skills/implement/assets/status-template.html
+  s_15e5d2d7c09fc0::t_e08e50e36587f4 40,61,77
+CHANGELOG.md
+  s_15e5d2d7c09fc0::t_68f7bce3c0d09e 39-47
+skills/implement/scripts/final-package.test.mjs
+  s_15e5d2d7c09fc0::t_b07d1582435840 444-445
+scripts/json-artifact-preview.test.mjs
+  s_15e5d2d7c09fc0::t_bc1da54edd7d3d 30-31,43,54-55,104,112,135
+  s_15e5d2d7c09fc0::t_d5fd3a3604572f 32
+  s_15e5d2d7c09fc0::t_d0d7aa950d383f 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b535531e0bb5c30da151f992087d4afcb181c229",
+  "prompts": {},
+  "sessions": {
+    "s_15e5d2d7c09fc0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25577-176b-7ab0-a204-b7ef7ec99c11",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

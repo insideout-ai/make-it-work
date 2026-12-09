@@ -1,0 +1,19 @@
+docs/workflow-findings.md
+  s_3734ab37798a08::t_70ce5d07d98835 729-743,752-766
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ce1862a2a467d23d3a3051bb0f9fd679f4ce016b",
+  "prompts": {},
+  "sessions": {
+    "s_3734ab37798a08": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2360c-7ee9-7373-b857-1263a8414545",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

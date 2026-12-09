@@ -1,0 +1,26 @@
+evals/grade-headless.mjs
+  s_74a0e5f8aab9e9::t_5bd0fb161f8a32 2,308-313
+evals/grade-headless.test.mjs
+  s_74a0e5f8aab9e9::t_d6f8b609abd79f 445-446,451,460
+  s_74a0e5f8aab9e9::t_f83d551ed46c74 452
+evals/define-test-strategy/fresh-tests/graders/nonintrusive-map.md
+  s_74a0e5f8aab9e9::t_5bd0fb161f8a32 11-15
+CHANGELOG.md
+  s_74a0e5f8aab9e9::t_5bd0fb161f8a32 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "229a4801b2eaa5be8518974d673d21aaf314989c",
+  "prompts": {},
+  "sessions": {
+    "s_74a0e5f8aab9e9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22dd9-bda6-7510-bf04-4ef665cfd525",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

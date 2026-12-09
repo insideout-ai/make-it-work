@@ -1,0 +1,21 @@
+skills/feedback-on-session/SKILL.md
+  s_22b580d126e30b::t_e0dad0071eb559 149-158
+evals/README.md
+  s_22b580d126e30b::t_e0dad0071eb559 33-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7c5a61c0818ccbcf9f0623163ca71558bac391c5",
+  "prompts": {},
+  "sessions": {
+    "s_22b580d126e30b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25054-a3c3-7cc0-9ede-a7df5405b0d8",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,100 @@
+evals/feedback-on-session/feedback-maintainer-recommend-empty/graders/review.md
+  s_9514cb0e5711ba::t_5d102b7327f286 1-2,4-9
+  s_9514cb0e5711ba::t_6f06626639e039 3
+evals/feedback-on-session/feedback-maintainer-overlap/prompt.md
+  s_9514cb0e5711ba::t_1e823c25108bf2 10
+evals/feedback-on-session/feedback-maintainer-recommend-backlog/fixture/docs/workflow-findings.md
+  s_9514cb0e5711ba::t_5d102b7327f286 1-41
+evals/feedback-on-session/feedback-maintainer-recommend-empty/fixture.sh
+  s_9514cb0e5711ba::t_5d102b7327f286 1-9
+evals/feedback-on-session/feedback-maintainer-recommend-conflict/fixture/docs/workflow-findings.md
+  s_9514cb0e5711ba::t_5d102b7327f286 1-41
+evals/feedback-on-session/feedback-maintainer-analysis-batch/prompt.md
+  s_9514cb0e5711ba::t_5d102b7327f286 1-10
+evals/feedback-on-session/feedback-maintainer-analysis-batch/fixture/second.md
+  s_9514cb0e5711ba::t_5d102b7327f286 1-7
+evals/feedback-on-session/feedback-maintainer-recommend-empty/prompt.md
+  s_9514cb0e5711ba::t_5d102b7327f286 1-10
+evals/feedback-on-session/feedback-maintainer-recommend-missing/case.yaml
+  s_9514cb0e5711ba::t_5d102b7327f286 1-5
+skills/feedback-on-session/references/maintainer-review.md
+  s_9514cb0e5711ba::t_104ef62627e283 1,5-12,54,60-61,72-90,95,99
+  s_9514cb0e5711ba::t_d1a356fc4f4685 91
+  s_9514cb0e5711ba::t_09b7bd9f4f0559 92
+evals/feedback-on-session/feedback-maintainer-analysis-batch/fixture/docs/workflow-findings.md
+  s_9514cb0e5711ba::t_5d102b7327f286 1-41
+evals/feedback-on-session/feedback-maintainer-recommend-conflict/fixture.sh
+  s_9514cb0e5711ba::t_5d102b7327f286 1-9
+evals/feedback-on-session/feedback-maintainer-followup-reported/graders/questions.md
+  s_9514cb0e5711ba::t_1e823c25108bf2 7
+evals/feedback-on-session/feedback-maintainer-followup-answered/graders/questions.md
+  s_9514cb0e5711ba::t_1e823c25108bf2 7
+evals/feedback-on-session/feedback-maintainer-followup-answered/prompt.md
+  s_9514cb0e5711ba::t_1e823c25108bf2 10
+evals/feedback-on-session/feedback-maintainer-analysis-batch/case.yaml
+  s_9514cb0e5711ba::t_5d102b7327f286 1-5
+evals/feedback-on-session/feedback-maintainer-recommend-missing/prompt.md
+  s_9514cb0e5711ba::t_5d102b7327f286 1-10
+evals/feedback-on-session/feedback-maintainer-recommend-conflict/prompt.md
+  s_9514cb0e5711ba::t_5d102b7327f286 1-10
+evals/feedback-on-session/feedback-maintainer-analysis-batch/fixture/second-report.md
+  s_9514cb0e5711ba::t_5d102b7327f286 1-2
+evals/feedback-on-session/feedback-maintainer-recommend-conflict/fixture/session.md
+  s_9514cb0e5711ba::t_5d102b7327f286 1-2
+evals/feedback-on-session/feedback-maintainer-recommend-backlog/prompt.md
+  s_9514cb0e5711ba::t_5d102b7327f286 1-10
+evals/feedback-on-session/feedback-maintainer-analysis-batch/fixture/first.md
+  s_9514cb0e5711ba::t_5d102b7327f286 1-7
+evals/feedback-on-session/feedback-maintainer-recommend-backlog/fixture.sh
+  s_9514cb0e5711ba::t_5d102b7327f286 1-9
+evals/feedback-on-session/feedback-maintainer-overlap/graders/review.md
+  s_9514cb0e5711ba::t_1e823c25108bf2 10-11
+evals/feedback-on-session/feedback-maintainer-followup-gaps/graders/questions.md
+  s_9514cb0e5711ba::t_1e823c25108bf2 7
+evals/feedback-on-session/feedback-maintainer-recommend-empty/case.yaml
+  s_9514cb0e5711ba::t_5d102b7327f286 1-5
+evals/feedback-on-session/feedback-maintainer-recommend-empty/fixture/docs/workflow-findings.md
+  s_9514cb0e5711ba::t_5d102b7327f286 1-14
+evals/feedback-on-session/feedback-maintainer-recommend-conflict/case.yaml
+  s_9514cb0e5711ba::t_5d102b7327f286 1-5
+evals/feedback-on-session/feedback-maintainer-recommend-missing/fixture.sh
+  s_9514cb0e5711ba::t_5d102b7327f286 1-8
+evals/feedback-on-session/feedback-maintainer-recommend-missing/graders/review.md
+  s_9514cb0e5711ba::t_6f06626639e039 3
+  s_9514cb0e5711ba::t_5d102b7327f286 1-2,4-9
+evals/feedback-on-session/feedback-maintainer-analysis-batch/fixture.sh
+  s_9514cb0e5711ba::t_5d102b7327f286 1-9
+evals/feedback-on-session/feedback-maintainer-analysis-batch/graders/review.md
+  s_9514cb0e5711ba::t_6f06626639e039 3
+  s_9514cb0e5711ba::t_5d102b7327f286 1-2,4-9
+evals/feedback-on-session/feedback-maintainer-history-decisions/graders/review.md
+  s_9514cb0e5711ba::t_1e823c25108bf2 10-11
+evals/feedback-on-session/feedback-maintainer-recommend-backlog/case.yaml
+  s_9514cb0e5711ba::t_5d102b7327f286 1-5
+skills/feedback-on-session/SKILL.md
+  s_9514cb0e5711ba::t_104ef62627e283 3,16-21
+evals/feedback-on-session/feedback-maintainer-recommend-backlog/graders/review.md
+  s_9514cb0e5711ba::t_5d102b7327f286 1-2,4-9
+  s_9514cb0e5711ba::t_6f06626639e039 3
+evals/feedback-on-session/feedback-maintainer-recommend-conflict/graders/review.md
+  s_9514cb0e5711ba::t_5d102b7327f286 1-2,4-9
+  s_9514cb0e5711ba::t_6f06626639e039 3
+evals/suites.json
+  s_9514cb0e5711ba::t_6205827af8777b 180-184
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bc0c03f14ff1f974e45ccc0bd6227fc4bc701ddb",
+  "prompts": {},
+  "sessions": {
+    "s_9514cb0e5711ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22c0f-c9ba-7803-839a-5572dbb6b7b2",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

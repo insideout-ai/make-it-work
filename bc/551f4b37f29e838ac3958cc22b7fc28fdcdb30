@@ -1,0 +1,36 @@
+scripts/lib/workflow-dashboard.mjs
+  s_1d369a131318c8::t_27a296cf8548a6 77-78,143-160
+  s_13ef2d0adf99a8::t_b39502979f2444 161
+skills/implement/assets/status-template.html
+  s_1d369a131318c8::t_27a296cf8548a6 95
+scripts/lib/workflow-dashboard.test.mjs
+  s_1d369a131318c8::t_73d1e22de549ef 1-64
+skills/implement/scripts/render-status.mjs
+  s_1d369a131318c8::t_27a296cf8548a6 27,1246
+scripts/epic-dashboard.mjs
+  s_1d369a131318c8::t_27a296cf8548a6 2,174
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bc551f4b37f29e838ac3958cc22b7fc28fdcdb30",
+  "prompts": {},
+  "sessions": {
+    "s_13ef2d0adf99a8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "df490040-f68a-426e-a734-c7e70fb7ca38",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_1d369a131318c8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a255c0-55af-79a0-ab6c-b6ce57fe0ef1",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

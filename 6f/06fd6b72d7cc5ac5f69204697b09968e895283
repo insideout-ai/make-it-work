@@ -1,0 +1,92 @@
+evals/execute/execute-credential-reporting/graders/step-report-exists.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-6
+evals/credential-reporting-fixtures.test.mjs
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-62
+evals/plan-the-work/plan-credential-reporting/graders/reporting.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-8
+evals/plan-the-work/plan-credential-reporting/graders/unscanned-note-exists.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-6
+evals/execute/execute-credential-reporting/fixture.sh
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-5
+skills/execute/references/dispatch.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 7-8
+evals/plan-the-work/plan-credential-reporting/fixture.sh
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-5
+docs/workflow-findings/findings/WF-089.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 24-41
+evals/plan-the-work/plan-credential-reporting/case.yaml
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-5
+evals/credential-reporting-fixture.mjs
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-23
+.claude-plugin/plugin.json
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 6
+docs/workflow-findings.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 7-8,203
+evals/execute/execute-credential-reporting/graders/step-report-readback.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-6
+evals/execute/execute-credential-reporting/case.yaml
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-5
+evals/plan-the-work/plan-credential-reporting/graders/no-literal-artifacts.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-8
+evals/execute/execute-credential-reporting/graders/no-literal-handback.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-8
+evals/plan-the-work/plan-credential-reporting/graders/scan-observation.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-8
+evals/README.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 3-19
+skills/execute/SKILL.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 142-143
+evals/execute/execute-credential-reporting/graders/scan-note-exists.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-6
+evals/plan-the-work/plan-credential-reporting/graders/scan-note-readback.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-6
+evals/plan-the-work/plan-credential-reporting/prompt.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-11
+evals/execute/execute-credential-reporting/graders/reporting.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-8
+evals/suites.json
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 256-258,275-290
+evals/plan-the-work/plan-credential-reporting/graders/scan-note-exists.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-6
+evals/execute/execute-credential-reporting/graders/scan-note-readback.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-6
+CHANGELOG.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 49-56
+evals/execute/execute-credential-reporting/graders/unscanned-note-readback.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-6
+skills/plan-the-work/SKILL.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 284-285,369
+  s_6a869a05c4c130::t_d224e0cdebe142 370
+evals/execute/execute-credential-reporting/prompt.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-11
+evals/execute/execute-credential-reporting/graders/scan-observation.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-8
+evals/execute/execute-credential-reporting/graders/unscanned-note-exists.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-6
+evals/plan-the-work/plan-credential-reporting/graders/plan-readback.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-6
+evals/plan-the-work/plan-credential-reporting/graders/unscanned-note-readback.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-6
+evals/execute/execute-credential-reporting/graders/no-literal-artifacts.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-8
+evals/plan-the-work/plan-credential-reporting/graders/no-literal-handback.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-8
+evals/plan-the-work/plan-credential-reporting/graders/plan-exists.md
+  s_6a869a05c4c130::t_2fa1a6692d0bf0 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6f06fd6b72d7cc5ac5f69204697b09968e895283",
+  "prompts": {},
+  "sessions": {
+    "s_6a869a05c4c130": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2595c-41a6-79c0-adf5-463e3231f718",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

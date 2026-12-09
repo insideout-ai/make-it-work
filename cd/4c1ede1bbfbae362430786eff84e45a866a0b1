@@ -1,0 +1,20 @@
+skills/feedback-on-session/SKILL.md
+  s_35b95414b796fb::t_e61cef58881c98 116
+  s_35b95414b796fb::t_a1ef2254b1988e 117-122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cd4c1ede1bbfbae362430786eff84e45a866a0b1",
+  "prompts": {},
+  "sessions": {
+    "s_35b95414b796fb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22245-47f4-7670-ac0c-0d40cdbbd725",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

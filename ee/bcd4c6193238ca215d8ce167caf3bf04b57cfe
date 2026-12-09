@@ -1,0 +1,29 @@
+.claude-plugin/plugin.json
+  s_3874f0b6c4390d::t_55e00cc2a577fb 6
+CHANGELOG.md
+  s_3874f0b6c4390d::t_823a899e54c65f 17-22
+docs/change-assessment.md
+  s_3874f0b6c4390d::t_fc8c459e243230 35-36
+scripts/change-assessment.mjs
+  s_3874f0b6c4390d::t_a60b83fb59d57a 182-201,209
+scripts/change-assessment.test.mjs
+  s_3874f0b6c4390d::t_56af516c203a87 28-116
+skills/implement/scripts/final-package.test.mjs
+  s_3874f0b6c4390d::t_208b768a90593f 545,643-657
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "eebcd4c6193238ca215d8ce167caf3bf04b57cfe",
+  "prompts": {},
+  "sessions": {
+    "s_3874f0b6c4390d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a236cd-c443-7593-993c-5148ac4e58b2",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
