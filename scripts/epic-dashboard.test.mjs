@@ -59,7 +59,7 @@ test('early autopilot and revisions leave later stages pending even with previou
   assert.match(timeline(html), /Prepared<\/span>\s*<span class="phase-status ">Pending/);
   assert.match(timeline(html), /aria-current="step"/);
 });
-test('normal runs have six stages and keep the parent active throughout every underlying checkpoint', () => {
+test('legacy runs have six stages and keep the parent active throughout every underlying checkpoint', () => {
   const groups = [
     ['Intake', ['intake']], ['Shape', ['shape', 'epic-review']],
     ['Architecture', ['architecture-choice', 'architecture-repos', 'architecture', 'architecture-review', 'architecture-publication']],
@@ -184,4 +184,29 @@ test('all statuses remain fully visible without disclosure controls or paragraph
     const banner = html.match(/<div class="(?:current-activity|next-action|complete)" role="status">([\s\S]*?)<\/div>/)[1];
     assert.doesNotMatch(banner, /<p\b/);
   }
+});
+
+test('refinement-enabled runs show Refine separately and retain it through epic approval', () => {
+  const expected = ['Intake', 'Shape', 'Refine', 'Architecture', 'Detailed design', 'Slice', 'Prepared'];
+  for (const [phase, active] of [['shape', 'Shape'], ['product-refinement', 'Refine'], ['epic-review', 'Refine'], ['architecture-repos', 'Architecture']]) {
+    for (const status of ['In Progress', 'Paused', 'Stopped']) {
+      const html = renderEpicDashboard(state({ ...withDesign, refinement_version: 1, phase, status }));
+      assert.deepEqual(steps(html).map(label), expected);
+      assert.equal((timeline(html).match(/aria-current="step"/g) ?? []).length, 1);
+      assert.match(stage(html, active), /aria-current="step"/);
+      assert.match(stage(html, active), new RegExp(`>${status}</span>`));
+      assert.match(stage(html, 'Refine'), /close-the-gaps/);
+      if (active === 'Refine') {
+        assert.match(stage(html, 'Shape'), /phase-dot passed/);
+        assert.match(stage(html, 'Architecture'), />Pending<\/span>/);
+      }
+      if (active === 'Architecture') assert.match(stage(html, 'Refine'), /phase-dot passed/);
+    }
+  }
+  const automatic = renderEpicDashboard(state({ ...withDesign, refinement_version: 1, phase: 'epic-review', autonomy: 'autopilot' }));
+  assert.match(stage(automatic, 'Refine'), /Automatic continuation/);
+  const complete = renderEpicDashboard(state({ ...withDesign, refinement_version: 1, phase: 'complete', status: 'Complete' }));
+  assert.equal(steps(complete).filter(step => step.includes('phase-dot passed')).length, 7);
+  const architecture = renderEpicDashboard(state({ ...withDesign, refinement_version: 1, workflow: 'architecture', phase: 'architecture' }));
+  assert.doesNotMatch(timeline(architecture), />Refine</);
 });

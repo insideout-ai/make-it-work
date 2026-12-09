@@ -21,7 +21,8 @@ const phaseLabel = (phase) => PHASES.find(([id]) => id === phase)?.[1] ?? phase;
 // Presentation groups only: saved phases and audit labels remain unchanged.
 const STAGES = [
   ['intake', 'Intake', '', ['intake']],
-  ['shape', 'Shape', 'shape-the-epic', ['shape', 'product-refinement', 'epic-review']],
+  ['shape', 'Shape', 'shape-the-epic', ['shape']],
+  ['refine', 'Refine', 'close-the-gaps', ['product-refinement', 'epic-review']],
   ['architecture', 'Architecture', 'architect-the-epic', ['architecture-choice', 'architecture-repos', 'architecture', 'architecture-review', 'architecture-publication']],
   ['lld', 'Detailed design', 'design-the-details', ['lld-choice', 'lld', 'lld-review']],
   ['slice', 'Slice', 'slice-the-epic', ['slice']],
@@ -86,12 +87,15 @@ const EPIC_STYLES = `
 `;
 
 function renderTimeline(state) {
+  const hasRefinement = state.refinement_version === 1 || state.phase === 'product-refinement';
   const timeline = STAGES.filter(([id]) => !(id === 'lld' && (!state.lld_mode || state.workflow === 'architecture'))
-    && !(state.workflow === 'architecture' && ['shape', 'slice'].includes(id))
+    && !(state.workflow === 'architecture' && ['shape', 'refine', 'slice'].includes(id))
+    && !(id === 'refine' && !hasRefinement)
     && !(id === 'followup' && !state.followup)
     && !(id === 'spikes' && !state.spike_resolution)
     && !(id === 'architecture' && !state.architecture_mode));
-  const current = timeline.findIndex(([, , , phases]) => phases.includes(state.phase));
+  const current = timeline.findIndex(([id, , , phases]) => !hasRefinement && state.phase === 'epic-review'
+    ? id === 'shape' : phases.includes(state.phase));
   return timeline.map(([stage, label, skill], i) => {
     const active = i === current && state.status !== 'Complete';
     const passed = i < current || state.status === 'Complete'
