@@ -1,6 +1,7 @@
+import { initLegacyEpicRun as initEpicRun } from '../scripts/test-support/legacy-epic.mjs';
 // Called only from guarded disposable eval fixtures.
 import { writeFile } from 'node:fs/promises';
-import { initEpicRun, updateEpicRun } from '../scripts/epic-workflow.mjs';
+import { updateEpicRun } from '../scripts/epic-workflow.mjs';
 const mode = process.argv[2];
 const brief = 'Customer-isolated synchronous CSV exports with header-only empty results; add optional date filtering while preserving unfiltered requests.';
 await writeFile('epic.md', brief);

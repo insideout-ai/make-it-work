@@ -39,3 +39,5 @@ The architecture renderer owns the Involved repositories and Delivery Phases sub
 Decision provenance uses exact values: a Confirmed decision needs `source: user` or `source: project-policy` with a real `reference`; an automatic recommendation uses `status: Proposed` and `source: automatic`. Put descriptive evidence in `reference`, not in the source enum.
 
 For focused spike Q&A explicitly invoked by drive-the-epic, use [the focused interview contract](spike-resolution.md). The parent retains its active round while normal architecture revision/review occurs; `architecture-ready` returns to that round before re-slicing. Standalone architecture never offers spike resolution.
+
+For version-1 parent refinement, reconcile carried question IDs as the normal design stage answers them. Use `refinement-result` with the actual answer/evidence and disposition during `architecture` or `lld`; do not leave a previously answered registry item open for a duplicate post-slicing interview. Keep design decisions and registry provenance consistent.

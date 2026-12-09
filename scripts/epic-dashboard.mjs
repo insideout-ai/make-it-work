@@ -1,3 +1,4 @@
+import { unresolvedQuestions } from './epic-refinement.mjs';
 import { readFileSync } from 'node:fs';
 import { escapeHtml as escape, renderWorkflowHeader, WORKFLOW_STYLES, WORKFLOW_TIMESTAMPS, WORKFLOW_SCROLL_HINTS } from './lib/workflow-dashboard.mjs';
 import { epicAuditMessage, epicDecisionMessage, auditLink } from './lib/audit-presentation.mjs';
@@ -11,24 +12,29 @@ const bullets = (items, empty) => items.length
   : `<p class="muted">${escape(empty)}</p>`;
 const timestamp = (value) => `<span class="ts" data-ts="${escape(value)}">${escape(value)}</span>`;
 const PHASES = [
-  ['intake', 'Intake', ''], ['shape', 'Shape', 'shape-the-epic'], ['epic-review', 'Epic review', ''],
+  ['intake', 'Intake', ''], ['shape', 'Shape', 'shape-the-epic'], ['product-refinement', 'Product refinement', 'close-the-gaps'], ['epic-review', 'Epic review', ''],
   ['architecture-choice', 'Design choice', ''], ['architecture-repos', 'Repositories', 'find-the-repos'],
   ['architecture', 'Architecture', 'architect-the-epic'], ['architecture-review', 'Design review', ''],
-  ['architecture-publication', 'Save / publish', ''], ['lld-choice', 'Detail choice', ''], ['lld', 'Detailed design', 'design-the-details'], ['lld-review', 'Detail review', ''], ['slice', 'Slice', 'slice-the-epic'], ['spike-review', 'Resolve spikes?', ''], ['spike-resolution', 'Spike Q&A', 'architect-the-epic'], ['complete', 'Prepared', ''],
+  ['architecture-publication', 'Save / publish', ''], ['lld-choice', 'Detail choice', ''], ['lld', 'Detailed design', 'design-the-details'], ['lld-review', 'Detail review', ''], ['slice', 'Slice', 'slice-the-epic'], ['spike-review', 'Resolve spikes?', ''], ['spike-resolution', 'Spike Q&A', 'architect-the-epic'], ['followup-review', 'Review questions?', ''], ['product-followup', 'Product questions', 'close-the-gaps'], ['architecture-followup', 'Architecture questions', 'architect-the-epic'], ['complete', 'Prepared', ''],
 ];
 const phaseLabel = (phase) => PHASES.find(([id]) => id === phase)?.[1] ?? phase;
 // Presentation groups only: saved phases and audit labels remain unchanged.
 const STAGES = [
   ['intake', 'Intake', '', ['intake']],
-  ['shape', 'Shape', 'shape-the-epic', ['shape', 'epic-review']],
+  ['shape', 'Shape', 'shape-the-epic', ['shape', 'product-refinement', 'epic-review']],
   ['architecture', 'Architecture', 'architect-the-epic', ['architecture-choice', 'architecture-repos', 'architecture', 'architecture-review', 'architecture-publication']],
   ['lld', 'Detailed design', 'design-the-details', ['lld-choice', 'lld', 'lld-review']],
   ['slice', 'Slice', 'slice-the-epic', ['slice']],
   ['spikes', 'Resolve spikes', 'architect-the-epic', ['spike-review', 'spike-resolution']],
+  ['followup', 'Review questions', '', ['followup-review', 'product-followup', 'architecture-followup']],
   ['complete', 'Prepared', '', ['complete']],
 ];
 const NEXT = {
   intake: 'Read the supplied sources.', shape: 'Continue the shaping interview or generate the epic.',
+  'product-refinement': 'Refine unresolved product behavior through close-the-gaps.',
+  'followup-review': 'Review the draft backlog questions or explicitly defer them.',
+  'product-followup': 'Resolve product questions before reviewing architecture questions.',
+  'architecture-followup': 'Resolve technical tradeoffs using evidence and the current product decisions.',
   'epic-review': 'Review the saved epic.', slice: 'Choose an approach and prepare the slices.',
   'architecture-choice': 'Choose architecture design or direct slicing.',
   'architecture-repos': 'Assess repositories and confirm the proposed set.',
@@ -79,16 +85,19 @@ const EPIC_STYLES = `
 function renderTimeline(state) {
   const timeline = STAGES.filter(([id]) => !(id === 'lld' && (!state.lld_mode || state.workflow === 'architecture'))
     && !(state.workflow === 'architecture' && ['shape', 'slice'].includes(id))
+    && !(id === 'followup' && !state.followup)
     && !(id === 'spikes' && !state.spike_resolution)
     && !(id === 'architecture' && !state.architecture_mode));
   const current = timeline.findIndex(([, , , phases]) => phases.includes(state.phase));
   return timeline.map(([stage, label, skill], i) => {
     const active = i === current && state.status !== 'Complete';
     const passed = i < current || state.status === 'Complete'
+      || (stage === 'followup' && ['reslicing', 'complete'].includes(state.followup?.status))
       || (stage === 'spikes' && ['reslicing', 'complete'].includes(state.spike_resolution?.status));
     const skipped = (stage === 'architecture' && state.architecture_mode === 'skip')
       || (stage === 'lld' && (state.lld_mode === 'skip' || state.architecture_mode === 'skip'))
-      || (stage === 'spikes' && state.spike_resolution?.status === 'declined');
+      || (stage === 'spikes' && state.spike_resolution?.status === 'declined')
+      || (stage === 'followup' && state.followup?.status === 'declined');
     const automatic = active && ['epic-review', 'architecture-review', 'lld-review'].includes(state.phase) && state.autonomy === 'autopilot';
     const status = skipped ? 'Skipped' : active ? `${state.status}${automatic ? ' · Automatic continuation' : ''}` : passed ? 'Complete' : 'Pending';
     const dotClass = skipped ? 'skipped' : passed ? 'passed' : active ? state.status === 'Stopped' ? 'failed'
@@ -156,7 +165,7 @@ export function renderEpicDashboard(state, { usageSnapshot = null } = {}) {
     ['Requirement', localLink(state.epic, state.epic_stale ? 'Requirement (needs revision)' : 'Requirement')],
     ...(state.architecture_mode && state.architecture_mode !== 'skip' ? [['Architecture', localLink(state.architecture, state.architecture_stale ? 'Architecture (needs revision)' : 'Architecture')]] : []),
     ...(state.lld_mode === 'include' && state.architecture_mode !== 'skip' ? [['Detailed design', localLink(state.lld, state.lld_stale ? 'Detailed design (needs revision)' : 'Detailed design')], ...(state.lld_documents ?? []).map(doc => ['Supporting design document', localLink(doc, doc.path)])] : []),
-    ['Slicing summary', localLink(state.overview, state.phase === 'complete' ? 'Slicing summary' : state.overview ? 'Earlier slicing summary' : 'Slicing summary')],
+    ['Slicing summary', localLink(state.overview, state.phase === 'complete' ? 'Slicing summary' : state.overview ? (state.phase === 'followup-review' || state.phase.endsWith('-followup') ? 'Draft slicing summary' : 'Earlier slicing summary') : 'Slicing summary')],
   ].filter(([label]) => state.workflow !== 'architecture' || label === 'Architecture').map(([label, content]) => `<div class="artifact-tile"><div class="label">${label}</div>${content}</div>`).join('\n');
   const blockers = [...state.open_items, ...(state.slice_open_items ?? []), ...(state.architecture_input?.open_items ?? []).map(q => q.question), ...(state.lld_mode === 'include' ? (state.lld_input?.open_items ?? []).map(q => q.question) : []), ...state.slices.flatMap((s) => [
     ...(s.open_items ?? []).map((x) => `${s.id}: ${x}`), ...(s.external ?? []).map((x) => `${s.id} prerequisite: ${x}`),
@@ -174,7 +183,7 @@ ${renderBanner(state, next)}
 <h2>Artifacts</h2><div class="artifact-grid">${artifacts}</div>
 <h2>Audit log</h2>${audit}
 <p class="session-timing">Started ${timestamp(state.created_at)}. Last saved ${timestamp(state.updated_at)}.</p>
-<section><h2>Open items and blockers</h2>${blockers.length ? `<p>${new Set(blockers).size} open items or prerequisites. ${state.workflow === 'architecture' ? 'See the architecture document for details.' : 'See the requirement, architecture, detailed design, and slicing summary for details.'}</p>` : '<p class="muted">None recorded.</p>'}</section>
+<section><h2>Open items and blockers</h2>${state.refinement_version === 1 ? `<p>${unresolvedQuestions(state).filter(q => q.category === 'product').length} product questions; ${unresolvedQuestions(state).filter(q => q.category === 'architecture').length} architecture questions; ${unresolvedQuestions(state).filter(q => q.status === 'research').length} require research.</p>` : ''}${blockers.length ? `<p>${new Set(blockers).size} open items or prerequisites. ${state.workflow === 'architecture' ? 'See the architecture document for details.' : 'See the requirement, architecture, detailed design, and slicing summary for details.'}</p>` : '<p class="muted">None recorded.</p>'}</section>
 <h2>Publication</h2>${bullets(state.publication.map((p) => p.text), state.autonomy === 'autopilot' ? 'Skipped: autopilot stays local.' : 'No publication recorded. Local deliverables remain available.')}
 <p class="future-phase"><strong>Future phase:</strong> ${state.workflow === 'architecture' ? 'Use slice-the-epic with this architecture and the shaped Epic before planning individual stories.' : 'Coordinate separate implement runs for each slice. This preparation workflow has not started implementation.'}</p>
 </main><footer>Saved locally in ${escape(state.run)}. ${refresh ? 'Refreshes every 15 seconds while active or waiting.' : 'Automatic refresh is off.'} Decisions remain in the orchestration conversation.</footer>

@@ -9,7 +9,7 @@ Use the shared [audit-log writing standard](../../docs/audit-log-writing.md) for
 
 For generated files under `make-it-work/`, follow the [artifact naming, Git protection, usage and timing contract](../../docs/artifact-observability.md). Use helper-returned paths; new runs use `miw-` filenames and existing runs retain their saved convention. Before manually writing a new Markdown/JSON artifact, resolve its actual output with `node "<base>/../../scripts/artifact-output.mjs" resolve --root <project-root> --directory <artifact-directory-relative-to-project> --name <logical-filename>` and write/link the returned `file`/`relative`. Literal filenames below identify logical roles; do not bypass this resolver by writing those examples directly.
 
-Act as a thin orchestrator: source intake → `shape-the-epic` → full-epic review → optional `architect-the-epic` with repository confirmation and full-design review → optional `design-the-details` → `slice-the-epic` → prepared handoff. The existing skills own their stage reasoning. This phase prepares work; it does not dispatch `implement`, edit implementation code, or claim delivery. The saved handoff anticipates a later phase coordinating sequential and parallel `implement` runs.
+Act as a thin orchestrator: source intake → `shape-the-epic` → `close-the-gaps` product refinement → full-epic review → optional `architect-the-epic` with repository confirmation and full-design review → optional `design-the-details` → `slice-the-epic` → grouped product/architecture follow-up when needed → prepared handoff. The existing skills own their stage reasoning. This phase prepares work; it does not dispatch `implement`, edit implementation code, or claim delivery. The saved handoff anticipates a later phase coordinating sequential and parallel `implement` runs.
 
 ## Usage
 
@@ -39,6 +39,7 @@ Use the project root explicitly supplied by the user, otherwise the current work
 Resolve and read the sibling skill file **when its stage begins**:
 
 - `<plugin-root>/skills/shape-the-epic/SKILL.md`
+- `<plugin-root>/skills/close-the-gaps/SKILL.md` when product refinement begins
 - `<plugin-root>/skills/architect-the-epic/SKILL.md` when architecture is included
 - `<plugin-root>/skills/design-the-details/SKILL.md` when detailed design is included
 - `<plugin-root>/skills/slice-the-epic/SKILL.md`
@@ -46,6 +47,8 @@ Resolve and read the sibling skill file **when its stage begins**:
 Run them inline with their `When run by drive-the-epic` contracts. Pass the current mode, full source evidence and source references, saved decisions and stage progress, run name and absolute directory, controller path, and latest accepted epic for slicing. Missing stage files stop the workflow with their exact paths; do not substitute the orchestrator's own product reasoning.
 
 ### Shape and review
+
+For `refinement_version: 1`, read [the refinement contract](references/refinement.md). After the shaped draft is saved, invoke close-the-gaps using [its parent integration](../close-the-gaps/references/drive-integration.md) before the complete-epic review. Legacy runs retain their saved route.
 
 Follow `shape-the-epic`'s mode/category selection and discovery interview, reusing supplied answers. Persist substantive decisions and stage questions as they occur. The controller saves the semantic epic through the existing writer and keeps earlier drafts.
 
@@ -77,7 +80,9 @@ Follow `slice-the-epic`'s approach preview and choice, complete story/evidence r
 
 Classify each slice with `kind: story|task|spike`; do not hide research work under a story label. When architecture exists, check that slices jointly cover every intended delivery state, honor real phase prerequisites and transition conditions, and carry applicable constraints onward. Missing phase coverage or conflicts require refinement or architecture revision before handoff; phase labels alone do not prove alignment.
 
-### Resolve spikes before final handoff
+### Resolve pending questions before final handoff
+
+For `refinement_version: 1`, follow [the grouped refinement contract](references/refinement.md): offer review or explicit deferral, run close-the-gaps for product questions first, then architect-the-epic for technical follow-up with design-the-details for existing LLD changes. The combined checkpoint includes spike uncertainties. Apply the legacy spike-only procedure below **only to runs without this marker**.
 
 After the `slices` event, inspect the returned phase/status. For interactive spikes the controller saves the complete draft and pauses at `spike-review`; show its full summary, call it a saved draft, and ask the persisted resolve-or-keep choice. Do not announce preparation complete, suggest starting implementation, or offer backlog publication yet. Save the actual choice with `spike-resolution-choice` and matching `pending_id`, `resolve` boolean and `reference`. Declining completes preparation with the saved spikes.
 

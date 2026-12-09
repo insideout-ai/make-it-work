@@ -1,3 +1,4 @@
+import { initLegacyEpicRun as initEpicRun } from './test-support/legacy-epic.mjs';
 import { artifactJoin } from './lib/artifact-path.mjs';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, readdir, rm, mkdir, writeFile, symlink } from 'node:fs/promises';
@@ -5,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { HLD_SECTIONS, validateArchitecture, renderArchitecture, writeArchitecture, linkArchitecture } from './epic-architecture.mjs';
-import { initEpicRun, updateEpicRun, inspectEpicRun } from './epic-workflow.mjs';
+import { updateEpicRun, inspectEpicRun } from './epic-workflow.mjs';
 import { renderSlices } from './slices.mjs';
 
 const repos = () => [{ name: 'orders', path: '/workspace/orders', available: true, evidence: 'Order controller and export contract.' }];

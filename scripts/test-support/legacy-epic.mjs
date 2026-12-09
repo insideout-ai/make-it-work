@@ -1,0 +1,12 @@
+// Build genuine pre-refinement state for compatibility tests and saved-run evals.
+import { writeFile } from 'node:fs/promises';
+import { artifactJoin } from '../lib/artifact-path.mjs';
+import { initEpicRun as initCurrentEpicRun } from '../epic-workflow.mjs';
+export async function initLegacyEpicRun(options) {
+  const result = await initCurrentEpicRun(options);
+  delete result.state.refinement_version;
+  delete result.state.questions;
+  delete result.state.followup;
+  await writeFile(artifactJoin(result.directory, 'state.json'), JSON.stringify(result.state, null, 2) + '\n');
+  return result;
+}

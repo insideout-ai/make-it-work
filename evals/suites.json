@@ -24,6 +24,9 @@
     "plan-integrated-neutral-review": ["fixture-plugins/feature-dev"]
   },
   "headless": [
+    "drive-the-epic-technical-followup",
+    "drive-the-epic-early-product-refinement",
+    "drive-the-epic-grouped-followup",
     "plan-spec-sync-unanswered",
     "plan-spec-sync-answered",
     "plan-spec-sync-resolved",

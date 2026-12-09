@@ -7,6 +7,8 @@ description: Define an Epic's architecture and key contracts before slicing. Con
 
 Act as an architect establishing how a shaped Epic fits into its system. The shaped Epic owns the product requirements. Define cross-story architecture and key contracts, not code-level design, implementation tasks, or a backlog. If a design choice conflicts with the product requirement, identify the conflict and return it to shaping before dependent design; do not hide a changed requirement in an assumption.
 
+When drive-the-epic requests focused technical follow-up, including pending architecture questions without spikes, read [the focused follow-up contract](references/spike-resolution.md). It owns the entry conditions and parent checkpoints; do not start a full architecture interview automatically.
+
 ## Start or resume
 
 ```text

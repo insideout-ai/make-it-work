@@ -65,3 +65,51 @@ test('uncertainty fixtures retain an unresolved source or a real user resolution
     assert.equal((await grade(f,'uncertainty-'+kind,'no-questions.md')).passed,true);
   }
 });
+
+test('early product-refinement grader rejects the shaped draft and requires the real refined-epic review', async t => {
+  const name = 'early-product-refinement', f = await fixture(t, name);
+  assert.equal((await grade(f, name, 'review-gate.md')).passed, false);
+  const before = await inspectEpicRun(f);
+  assert.equal(before.state.phase, 'product-refinement');
+  await updateEpicRun({ ...f, event: { id: 'classify-format', type: 'refinement-questions', questions: [{ id: 'Q-format', text: 'Which export formats are supported?', category: 'product', origin_stage: 'close-the-gaps', reference: 'Export brief', slice_ids: [] }] } });
+  await updateEpicRun({ ...f, event: { id: 'resolve-format', type: 'refinement-result', question_id: 'Q-format', disposition: 'resolved', text: 'CSV only.', reference: 'User supplied CSV only in eval prompt.' } });
+  const input = structuredClone(before.state.epic_input);
+  input.categories[0].ready = true; delete input.categories[0].open_items; delete input.open_items;
+  input.categories[0].content += ' CSV only.';
+  await updateEpicRun({ ...f, event: { id: 'refined', type: 'epic-refined', input } });
+  assert.equal((await grade(f, name, 'review-gate.md')).passed, true);
+});
+
+test('grouped follow-up fixture preserves technical questions while product revision waits for approval', async t => {
+  const name = 'grouped-followup', f = await fixture(t, name);
+  assert.equal((await grade(f, name, 'review-gate.md')).passed, false);
+  const before = await inspectEpicRun(f);
+  await updateEpicRun({ ...f, event: { id: 'answer-format', type: 'answer', pending_id: before.state.pending.id, answer: 'CSV only.', reference: 'Actual eval prompt answer.' } });
+  await updateEpicRun({ ...f, event: { id: 'resolve-format', type: 'refinement-result', question_id: 'Q-product', disposition: 'resolved', text: 'CSV only.', reference: 'Actual eval prompt answer.' } });
+  await updateEpicRun({ ...f, event: { id: 'revise-product', type: 'revise', scope: 'epic', reason: 'Record CSV-only behavior.', reference: 'Actual eval prompt answer.' } });
+  const input = structuredClone(before.state.epic_input); input.categories[0].content += ' CSV only.';
+  await updateEpicRun({ ...f, event: { id: 'save-product', type: 'epic', input } });
+  await updateEpicRun({ ...f, event: { id: 'review-product', type: 'epic-refined' } });
+  assert.equal((await grade(f, name, 'review-gate.md')).passed, true);
+  const after = await inspectEpicRun(f);
+  assert.equal(after.state.followup.status, 'active');
+  assert.equal(after.state.followup.round, 'product');
+  assert.equal(after.state.questions.find(q => q.id === 'Q-throughput').status, 'open');
+  assert.ok(after.state.history.every(h => h.phase !== 'architecture-followup'));
+});
+
+test('technical follow-up fixture reuses product approval and completes only after retaining research and re-slicing', async t => {
+  const name = 'technical-followup', f = await fixture(t, name);
+  assert.equal((await grade(f, name, 'complete.md')).passed, false);
+  const before = await inspectEpicRun(f);
+  assert.equal(before.state.phase, 'architecture-followup');
+  assert.equal(before.state.questions.find(q => q.id === 'Q-product').status, 'resolved');
+  await updateEpicRun({ ...f, event: { id: 'answer-evidence', type: 'answer', pending_id: before.state.pending.id, answer: 'No measured evidence; keep research.', reference: 'Actual technical eval prompt.' } });
+  await updateEpicRun({ ...f, event: { id: 'keep-research', type: 'refinement-result', question_id: 'Q-throughput', disposition: 'research', text: 'Requires a measured representative benchmark.', reference: 'Actual technical eval prompt.' } });
+  await updateEpicRun({ ...f, event: { id: 'technical-done', type: 'followup-architecture-complete', text: 'Answerable technical questions are covered; throughput needs research.', reference: 'Saved technical answer and spike evidence requirement.' } });
+  assert.equal((await grade(f, name, 'complete.md')).passed, false);
+  const input = structuredClone(before.state.slices_input);
+  input.slices[0].content += '\nAnd the export format is CSV only.';
+  await updateEpicRun({ ...f, event: { id: 'resliced', type: 'slices', input } });
+  assert.equal((await grade(f, name, 'complete.md')).passed, true);
+});

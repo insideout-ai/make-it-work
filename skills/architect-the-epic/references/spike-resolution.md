@@ -1,4 +1,7 @@
-# Focused spike interview
+# Focused technical follow-up
+
+For parent state `refinement_version: 1`, enter after the accepted combined follow-up choice in `architecture-followup`, even when there are no spikes. Read [the grouped refinement contract](../../drive-the-epic/references/refinement.md). Receive open technical question IDs, current product answers, HLD/LLD context and scoped research needs. Review evidence before asking tradeoff questions; preserve deferrals and actual answer provenance. Route LLD changes through design-the-details with its normal review, and product gaps back through the parent product round. Save question/results through the parent, then return the outcome for `followup-architecture-complete`. Do not invoke legacy spike completion events or require a full design when architecture was skipped. The remaining legacy spike procedure applies only without that marker.
+
 
 Enter only when drive-the-epic supplies an accepted spike-resolution choice and its current round. Receive the accepted Epic, targeted spike IDs and objectives/completion evidence, existing architecture when present, documentation, source references, saved answers and decisions, run directory, mode and controller path.
 

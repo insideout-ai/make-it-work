@@ -26,6 +26,8 @@ For generated files under `make-it-work/`, follow the [artifact naming, Git prot
 
 ## Load the applicable guides
 
+- **Drive-the-epic invocation:** read [drive integration](references/drive-integration.md) before any workflow action. Its parent-owned artifact, question, Autopilot and return rules override standalone procedures, including batching and output format.
+
 Resolve links in this entrypoint from this skill’s directory; links inside a guide resolve from that guide. Read only the guides required by the current route, in full before the action they govern; follow linked routes when entered. A missing required guide is a blocker, not permission to improvise.
 
 - **Implement-owned invocation:** read [implement integration](references/implement-integration.md) before any workflow action; its overrides take precedence over standalone procedures below.

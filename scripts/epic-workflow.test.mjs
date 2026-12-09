@@ -1,10 +1,11 @@
+import { initLegacyEpicRun as initEpicRun } from './test-support/legacy-epic.mjs';
 import { artifactJoin } from './lib/artifact-path.mjs';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile, writeFile, readdir, rm, symlink } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { initEpicRun, updateEpicRun, inspectEpicRun, applyEpicEventFile } from './epic-workflow.mjs';
+import { updateEpicRun, inspectEpicRun, applyEpicEventFile } from './epic-workflow.mjs';
 import { renderEpicDashboard } from './epic-dashboard.mjs';
 import { generateArtifactPreviews } from './lib/artifact-preview.mjs';
 import { qualifyAuditLinks } from './lib/audit-presentation.mjs';

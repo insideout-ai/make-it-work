@@ -1,0 +1,40 @@
+# When run by drive-the-epic
+
+This contract overrides standalone and implement-specific mechanics only for
+this invocation. Read the parent's [refinement workflow](../../drive-the-epic/references/refinement.md).
+
+Receive the saved epic and semantic input, selected mode/category scope, current
+sources, available repository context, prior answers and deferrals, question
+registry, autonomy, run directory and controller path. Work inline under the
+parent's checkpoints. Do not initialize another workflow or treat an epic as a
+flat standalone ticket.
+
+- Honor applicable project guidance and its mandatory loading gates. Missing required guidance is a concrete blocker; absent optional go-deep context does not require onboarding.
+- In `product-refinement`, perform relevant context exploration and product gap
+  analysis on the shaped draft. Preserve its structure and selected review scope.
+- In `product-followup`, address only supplied open product gaps and necessary
+  follow-ups. Reuse supplied evidence instead of repeating a complete scan.
+- Ask one question at a time through the parent's persisted `question` / `answer`
+  lifecycle; record stable question IDs and results. Explicit deferrals remain
+  unresolved. Technical/how questions return to the architecture queue.
+- Use the parent's current sources and decisions, not a fresh tracker fetch of
+  an older requirement. Do not restart mode/category selection or re-ask answered
+  questions. Respect explicit unassessed categories and observable technical-debt
+  outcomes without making architecture choices.
+- Return changes to the existing semantic epic, with updated acceptance criteria,
+  readiness, scoped open items and decision provenance. Preserve unrelated prose
+  and sections; do not append standalone refinement headings or replace the epic
+  with the standalone Gherkin template. The parent saves and reviews revisions.
+- Keep required bounded quality review and its record in the parent directory;
+  incomplete attempts resume there. It does not add another user-approval gate.
+- Suppress standalone files, exports, delivery choices, Slack actions, target-repo
+  context writes, tracker publication, handoffs and JSONL logs. The parent's
+  existing context/repository authorization and local-only policy govern.
+- In Autopilot, recommendations are proposals, not resolutions of material
+  requirements. Preserve unknowns with automatic deferral records; only actual
+  evidence resolves a fact. Return to the parent without live waits.
+
+Return the revised semantic epic or a no-change result, question records with
+actual answer/evidence references, remaining deferrals, scoped limitations and
+quality-review record path. The parent alone performs `epic-refined`, upstream
+revision/review transitions and final completion.

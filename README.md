@@ -35,6 +35,8 @@ Build reusable project context, prepare an epic, or implement a story. Choose th
 /make-it-work:drive-the-epic path/to/brief.md
 ```
 
+New epic runs refine the shaped draft with `close-the-gaps` before epic approval. After slicing, an interactive review offer groups pending product questions first, then architecture questions; existing detailed-design questions use `design-the-details`. You can explicitly defer questions, and research needs remain spikes. Answers update the owning documents and affected slices. Autopilot preserves unresolved decisions without live review. Existing saved runs keep their original checkpoints.
+
 **You get:** a prepared epic, design documents when included, ordered story files, and saved progress with an HTML dashboard. Open questions stay visible; affected stories are marked as needing refinement. The workflow ends at preparation. Start a separate `implement` run with the chosen story file when you are ready to build it.
 
 ### Implement: take a story through reviewed changes

@@ -74,9 +74,9 @@ The controller checks graph consistency and protects unaffected slice content du
 
 Dashboard presentation is shared with `implement` through `scripts/lib/workflow-dashboard.mjs` (base styles, branded header, and local timestamp formatting). Keep phase routing and artifact state in their own controllers. The primary dashboard artifacts are Requirement and Slicing summary, plus Architecture when included. The audit immediately follows them and combines decisions with transitions by saved event ID; legacy event order and independent decision timestamps remain supported. Preserve questions and actual answers in history. Full slicing detail is saved in the overview Markdown, with complete slice files linked from it; internal state and logs are supporting files. Show audit entries newest first with descending row numbers. Keep all sections visible without collapse/expand controls so refreshes do not reset disclosure state. Use compact inline status banners for completion, waits, and current activity. The header shows only the title and autonomy badge; omit the goal subtitle, revision/status badges, and Source material section. Keep source evidence in state and the requirement. Audit From/To phase labels never wrap. The saved epic view refreshes every 15 seconds while active or paused and stops refreshing when stopped or complete.
 
-Nested stages do not create their standalone JSONL logs in an orchestrated run. For every auto-resolved stage site, submit an automatic `decision` event with `stage: shape-the-epic|architect-the-epic|slice-the-epic`, human-readable `text`, and `auto_resolution` containing the existing shared decision-log entry (exact question/options/chosen/rationale). The controller validates and preserves it within `state.decisions`, while the dashboard shows the substantive choice. Reuse this journal on resume; do not replay earlier choices. Existing stage logs from older runs remain untouched. Standalone stage invocations retain their original logging behavior.
+Nested stages do not create their standalone JSONL logs in an orchestrated run. For every auto-resolved stage site, submit an automatic `decision` event with `stage: shape-the-epic|close-the-gaps|architect-the-epic|design-the-details|slice-the-epic`, human-readable `text`, and `auto_resolution` containing the existing shared decision-log entry (exact question/options/chosen/rationale). The controller validates and preserves it within `state.decisions`, while the dashboard shows the substantive choice. Reuse this journal on resume; do not replay earlier choices. Existing stage logs from older runs remain untouched. Standalone stage invocations retain their original logging behavior.
 
-A normal fresh completed run retains only the dashboard, state, requirement Markdown, slicing-summary Markdown, and one complete Markdown file per slice (**4 + number of slices** without architecture; add the HLD and the one repository assessment when included). Artifact revisions still preserve earlier Markdown versions. Files do not grow with every interview turn or decision. Helpers such as approach preview may reuse `.event.json` temporarily, then checkpoint their question/choice through the controller; do not retain their intermediate inputs or command results.
+A completed run retains the dashboard, state, requirement Markdown, slicing-summary Markdown, and one complete Markdown file per slice (**4 + number of slices** without architecture; add the HLD and the one repository assessment when included), plus required quality-review records for version-1 refinement. Artifact revisions still preserve earlier Markdown versions. Files do not grow with every interview turn or decision. Helpers such as approach preview may reuse `.event.json` temporarily, then checkpoint their question/choice through the controller; do not retain their intermediate inputs or command results.
 At every blocking stage question: save `question`, present the actual question through the available tool/text, wait, then save `answer` with the matching ID before dependent work. Category-selection batches retain their stage's batching rule; save their complete exact question text together and record each returned selection. Full-epic review already has a persisted pending question: do not create a second `question` event for it.
 
 Compact artifact names: `requirement.md`, `slicing-summary.md`, and `S-1-short-description.md`. Supply an optional 2–5 word `short_title` per slice when its full title is verbose; the writer bounds filename length and keeps the full title in the document. Preserved revisions use `-v2`, `-v3`, etc. Always use returned artifact paths rather than reconstructing names. Standalone stage commands retain their original naming.
@@ -122,3 +122,52 @@ Use the same state and reusable `.event.json`; retain no duplicate journal or in
 Epic/repository/architecture revisions invalidate LLD acceptance. Slice-only revisions retain it. Missing or changed current LLD/supporting files block continuation until reconciled through revision. Earlier artifact versions remain available. Active spike rounds survive design revisions and require current design acceptance before re-slicing.
 
 When included, each slice supplies `lld_sections`: nonempty known section IDs. The controller applies LLD blockers where both phase and section overlap, including to hard dependents. Deferrable uncertainty remains visible in the design and is copied by slicing when it affects a slice; an accepted open proposal is still not a firm acceptance criterion. The writer adds the current design reference to the overview and every complete slice. Detailed-design artifacts add the LLD plus applicable glossary/context/ADR/diagram files to the existing retained-file count; no per-question artifacts are required.
+
+## Refinement events (new Epic runs)
+
+New Epic runs have `refinement_version: 1`, `questions: []` and `followup: null`.
+Standalone architecture and saved runs without that marker retain their existing
+routes. `revise` may explicitly set `enable_refinement: true` to adopt the new
+lifecycle; refresh/show/resume never migrate it. Keep state `version: 1` and all
+legacy event names supported.
+
+| Event | Input and transition |
+|---|---|
+| `epic` | Existing semantic `input`, optional top-level `questions`. Saves shaped draft and enters `product-refinement`, without opening approval yet. |
+| `refinement-questions` | `questions` array; merges metadata in initial refinement, follow-up, normal design stages or slicing. |
+| `refinement-result` | `question_id`, `disposition: resolved|deferred|research`, `text`, actual `reference`, `source: user|policy|automatic` (default user). Valid for the current product/architecture round, or technical questions answered during normal `architecture`/`lld` stages. Automatic results cannot resolve material questions. |
+| `epic-refined` | Optional revised semantic `input` and top-level `questions`; omission reuses the saved epic without another file. Requires product questions answered or explicitly deferred. Saves changed input, then opens the usual consolidated review (Autopilot continues without human approval). |
+| `slices` | Existing `input`, plus `input.questions`. Validates coverage of explicit open items and affected slice IDs. New interactive questions enter `followup-review`; otherwise completion retains scoped unresolved readiness. |
+| `followup-choice` | Matching `pending_id`, `review` boolean, actual user `reference`. True starts `product-followup`; false defers outstanding items, saves updated slice artifacts and completes preparation. |
+| `followup-product-complete` | Outcome `text`, evidence `reference`; requires no open product questions and reviewed current epic. Enters `architecture-followup`. |
+| `followup-return-product` | Outcome `text`; valid in an active architecture round with a new open product question. Returns to product Q&A before dependent technical decisions. |
+| `followup-architecture-complete` | Outcome `text`, evidence `reference`; requires all questions answered/deferred/research and current reviewed designs. Enters re-slicing; affected slices and hard dependents require revision. |
+
+Questions have required `id`, `text`, `category: product|architecture`,
+`origin_stage`, source `reference`; architecture items also require
+`design_scope: hld|lld`. Optional text arrays: `slice_ids`, `sections`, `covers`
+(exact legacy open-item strings represented by this question). Empty slice scope
+means epic-wide. IDs, wording, category and original provenance remain stable;
+update scope/coverage as needed, or introduce a new linked question for materially
+changed evidence. Status (`open|resolved|deferred|research`) and `resolution`
+(text/reference/source) are controller-owned; input cannot manufacture answers.
+
+In refinement phases, `question` requires a registered open `question_id` of the
+current category, plus the existing exact `question`/`options`; `answer` retains
+the existing pending-ID and real user-reference checks. Save a result only after
+that answer, or with actual inspected evidence using policy provenance. Initial
+refinement and follow-up share the parent question/answer journal. The registry
+retains resolved history; open-item strings remain backward compatible.
+
+All explicit current open items must match a non-resolved question's text or
+`covers`; prose-only gaps still require semantic detection by the skill. Supplied
+registry statuses never override recorded outcomes. Slices inherit their scoped
+questions and hard-prerequisite blockers. Deferred and research questions remain
+unresolved, but do not trigger another automatic offer. New material questions
+from re-slicing get a new explicit offer. Normal upstream revisions and their
+acceptance gates preserve the active round and return to it. Publication requires
+final Complete status throughout.
+
+Required close-the-gaps quality-review records are retained inside the run;
+account for these in the earlier retained-artifact count. No standalone refined
+spec, offline questions file, nested run or JSONL log is created.

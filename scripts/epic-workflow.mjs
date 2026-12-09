@@ -14,10 +14,11 @@ import { sliceGraph, writeSlices } from './slices.mjs';
 import { renderEpicDashboard } from './epic-dashboard.mjs';
 import { generateArtifactPreviews } from './lib/artifact-preview.mjs';
 import { qualifyAuditLinks } from './lib/audit-presentation.mjs';
+import { followupPhase, mergeQuestions, requireQuestionCoverage, unresolvedQuestions, openQuestions, offerFollowup } from './epic-refinement.mjs';
 import { normalizeEntry } from './decision-log.mjs';
 
 const prose = (value, name) => { if (typeof value !== 'string' || !value.trim() || value.includes('\0')) fail(`${name} must be nonempty text.`); return value; };
-const phases = ['intake', 'shape', 'epic-review', 'architecture-choice', 'architecture-repos', 'architecture', 'architecture-review', 'architecture-publication', 'lld-choice', 'lld', 'lld-review', 'slice', 'spike-review', 'spike-resolution', 'complete'];
+const phases = ['intake', 'shape', 'product-refinement', 'epic-review', 'architecture-choice', 'architecture-repos', 'architecture', 'architecture-review', 'architecture-publication', 'lld-choice', 'lld', 'lld-review', 'slice', 'spike-review', 'spike-resolution', 'followup-review', 'product-followup', 'architecture-followup', 'complete'];
 const list = (value, name) => {
   if (!Array.isArray(value) || value.some((item) => typeof item !== 'string' || !item.trim())) fail(`${name} must be a text array.`);
   return value;
@@ -37,7 +38,7 @@ function decision(state, event, text, source = 'user') {
   if (!['user', 'automatic', 'policy'].includes(source)) fail('Invalid decision provenance.');
   if (source === 'user') requireText(event.reference, 'User decision reference');
   const stageRecord = event.auto_resolution === undefined ? {} : (() => {
-    if (source !== 'automatic' || !['shape-the-epic', 'slice-the-epic', 'architect-the-epic', 'design-the-details'].includes(event.stage)) fail('Stage auto resolutions require an automatic decision and known stage.');
+    if (source !== 'automatic' || !['shape-the-epic', 'slice-the-epic', 'architect-the-epic', 'design-the-details', 'close-the-gaps'].includes(event.stage)) fail('Stage auto resolutions require an automatic decision and known stage.');
     return { stage: event.stage, auto_resolution: normalizeEntry(event.auto_resolution, event.stage) };
   })();
   state.decisions.push({ ...stageRecord, id: event.id, at: new Date().toISOString(), phase: state.phase,
@@ -49,8 +50,8 @@ function pending(state, question, returnPhase, kind = 'question') {
 }
 const architectureFingerprint = state => digest(JSON.stringify(state.epic_input ?? state.sources));
 function routeArchitecture(state) {
-  if (!state.architecture_mode || state.architecture_mode === 'skip') { state.phase = state.spike_resolution?.status === 'active' ? 'spike-resolution' : 'slice'; return; }
-  state.phase = 'architecture-repos';
+  if (!state.architecture_mode || state.architecture_mode === 'skip') { state.phase = followupPhase(state) ?? (state.spike_resolution?.status === 'active' ? 'spike-resolution' : 'slice'); return; }
+  state.phase = state.followup?.status === 'active' && state.repositories_confirmed_hash && state.repositories_confirmed_hash === state.repository_hash ? 'architecture' : 'architecture-repos';
   if (state.architecture_mode === 'ask') {
     state.phase = 'architecture-choice';
     pending(state, 'Design the Epic architecture before slicing, or continue directly to slicing?', 'architecture-repos', 'architecture-choice');
@@ -61,7 +62,7 @@ function detailsIsAccepted(state) {
   return state.lld && !state.lld_stale && state.lld_accepted_hash === state.lld.hash && state.lld_upstream_hash === detailsFingerprint(state);
 }
 function finishDetails(state) {
-  state.phase = state.spike_resolution?.status === 'active' ? 'spike-resolution' : 'slice';
+  state.phase = followupPhase(state) ?? (state.spike_resolution?.status === 'active' ? 'spike-resolution' : 'slice');
   state.status = 'In Progress';
 }
 function finishArchitecture(state) {
@@ -155,7 +156,13 @@ export function evolve(previous, event) {
       active();
       if (state.autonomy === 'autopilot') fail('Autopilot cannot wait for a question; use stage defaults or stop.');
       if (state.phase === 'architecture' && !state.architecture_supporting_complete && event.site !== 'supporting-documents') fail('The first architecture interview question must request supporting documents.');
+      if (state.refinement_version === 1 && ['product-refinement', 'product-followup', 'architecture-followup'].includes(state.phase) && !event.question_id) fail('Refinement questions require a registered question_id.');
+      if (event.question_id) {
+        const q = state.questions?.find(q => q.id === event.question_id);
+        if (!q || q.status !== 'open' || q.category !== (['architecture-followup', 'architecture', 'lld'].includes(state.phase) ? 'architecture' : 'product')) fail('Question must be open and belong to the current round.');
+      }
       pending(state, event.question, state.phase);
+      if (event.question_id) state.pending.question_id = event.question_id;
       if (event.site) state.pending.site = event.site;
       if (event.options !== undefined) {
         if (!Array.isArray(event.options) || !event.options.length) fail('Question options must be a nonempty array.');
@@ -173,16 +180,85 @@ export function evolve(previous, event) {
     }
     case 'decision':
       active(); prose(event.text, 'Decision text'); decision(state, event, event.text, event.source); break;
-    case 'epic': {
-      active(); if (state.phase !== 'shape') fail('Epic can only be saved during shaping.');
-      renderEpic(event.input);
-      state.epic_input = event.input;
-      state.open_items = [...new Set([...(event.input.open_items ?? []), ...event.input.categories.flatMap((c) => c.open_items ?? [])])];
-      if (event.input.categories.some((c) => c.applicable !== false && (!c.ready || c.unconfirmed)) && !state.open_items.length) state.open_items.push('Epic contains unresolved or unconfirmed requirements; inspect its readiness checklist.');
-      state.epic = event.artifact; state.epic_accepted_hash = null; state.epic_stale = false; state.phase = 'epic-review';
+    case 'epic':
+    case 'epic-refined': {
+      active();
+      const refined = event.type === 'epic-refined';
+      if (refined ? state.phase !== 'product-refinement' : state.phase !== 'shape') fail(refined ? 'Epic refinement requires product-refinement.' : 'Epic can only be saved during shaping.');
+      const input = event.input ?? (refined ? state.epic_input : null);
+      renderEpic(input);
+      if (state.refinement_version === 1) {
+        mergeQuestions(state, event.questions);
+        if (refined && openQuestions(state, 'product').length) fail('Answer or explicitly defer pending product questions before epic review.');
+        if (refined) requireQuestionCoverage(state, [...(input.open_items ?? []), ...input.categories.flatMap(c => c.open_items ?? [])]);
+      }
+      state.epic_input = input;
+      state.open_items = [...new Set([...(input.open_items ?? []), ...input.categories.flatMap(c => c.open_items ?? [])])];
+      if (input.categories.some(c => c.applicable !== false && (!c.ready || c.unconfirmed)) && !state.open_items.length) state.open_items.push('Epic contains unresolved or unconfirmed requirements; inspect its readiness checklist.');
+      state.epic = event.artifact ?? state.epic; state.epic_accepted_hash = null; state.epic_stale = false;
+      if (state.refinement_version === 1 && !refined) { state.phase = 'product-refinement'; break; }
+      state.phase = 'epic-review';
       if (state.autonomy === 'autopilot') {
         decision(state, event, 'Continue preparation under autopilot; epic was not approved by a user.', 'automatic'); routeArchitecture(state);
       } else pending(state, 'Review the complete saved epic. Accept it for slicing, request revisions, or pause.', 'slice', 'epic-review');
+      break;
+    }
+    case 'refinement-questions':
+      active();
+      if (state.refinement_version !== 1 || !['product-refinement', 'product-followup', 'architecture-followup', 'slice', 'architecture', 'lld'].includes(state.phase)) fail('Questions require an active refinement stage.');
+      mergeQuestions(state, event.questions); break;
+    case 'refinement-result': {
+      active();
+      const q = state.questions?.find(q => q.id === event.question_id);
+      if (!q || !['product-refinement', 'product-followup', 'architecture-followup', 'architecture', 'lld'].includes(state.phase)) fail('No matching active refinement question.');
+      const category = ['architecture-followup', 'architecture', 'lld'].includes(state.phase) ? 'architecture' : 'product';
+      if (q.category !== category) fail('Resolve product questions before the architecture round.');
+      if (!['resolved', 'deferred', 'research'].includes(event.disposition)) fail('Invalid question disposition.');
+      if (event.disposition === 'resolved' && event.source === 'automatic') fail('Automatic proposals cannot resolve material requirements.');
+      prose(event.text, 'Question outcome'); prose(event.reference, 'Question answer/evidence');
+      decision(state, event, `${q.id}: ${event.text}`, event.source ?? 'user');
+      q.status = event.disposition; q.resolution = { text: event.text, reference: event.reference, source: event.source ?? 'user' };
+      break;
+    }
+    case 'followup-choice': {
+      if (state.phase !== 'followup-review' || state.status !== 'Paused' || event.pending_id !== state.pending?.id || typeof event.review !== 'boolean') fail('No matching follow-up choice.');
+      decision(state, event, event.review ? 'Review product questions, then architecture questions.' : 'Keep the backlog with its unresolved questions.');
+      state.pending = null;
+      if (event.overview) {
+        state.overview = event.overview;
+        for (const slice of state.slices) slice.artifact = event.artifacts[slice.id];
+      }
+      state.followup.status = event.review ? 'active' : 'declined';
+      state.followup.round = 'product';
+      if (!event.review) {
+        for (const q of openQuestions(state)) { q.status = 'deferred'; q.resolution = { text: 'Explicitly deferred with the backlog.', reference: event.reference, source: 'user' }; }
+      }
+      state.phase = event.review ? 'product-followup' : 'complete';
+      state.status = event.review ? 'In Progress' : 'Complete'; break;
+    }
+    case 'followup-return-product':
+      active();
+      if (state.phase !== 'architecture-followup' || state.followup?.status !== 'active' || !openQuestions(state, 'product').length) fail('Returning to product requires a new open product question in the technical round.');
+      prose(event.text, 'Product follow-up reason'); decision(state, event, event.text, 'policy');
+      state.followup.round = 'product'; state.phase = 'product-followup'; break;
+    case 'followup-product-complete':
+    case 'followup-architecture-complete': {
+      active();
+      const product = event.type === 'followup-product-complete';
+      if (state.phase !== (product ? 'product-followup' : 'architecture-followup') || state.followup?.status !== 'active') fail('No active matching follow-up round.');
+      if (openQuestions(state, product ? 'product' : undefined).length) fail('Resolve or explicitly defer the remaining questions.');
+      if (state.epic_stale || (state.autonomy === 'interactive' && state.epic_accepted_hash !== state.epic.hash)) fail('Review the changed epic before continuing.');
+      if (!product && state.architecture && state.architecture_mode !== 'skip' && !architectureIsAccepted(state)) fail('Review changed architecture before re-slicing.');
+      if (!product && state.lld_mode === 'include' && !detailsIsAccepted(state)) fail('Review changed detailed design before re-slicing.');
+      prose(event.text, 'Follow-up outcome'); prose(event.reference, 'Follow-up evidence');
+      decision(state, event, event.text, 'policy');
+      if (product) { state.followup.round = 'architecture'; state.phase = 'architecture-followup'; }
+      else {
+        state.followup.status = 'reslicing'; state.phase = 'slice';
+        const ids = state.questions.filter(q => state.followup.question_ids.includes(q.id)).flatMap(q => q.slice_ids?.length ? q.slice_ids : state.slices.map(s => s.id));
+        // Upstream revisions already invalidate their complete dependent set.
+        invalidateSlices(state, [...new Set([...(state.affected ?? []), ...ids])]);
+      }
       break;
     }
     case 'accept':
@@ -308,6 +384,21 @@ export function evolve(previous, event) {
     case 'slices': {
       active(); if (state.phase !== 'slice' || !state.epic || (state.autonomy === 'interactive' && state.epic_accepted_hash !== state.epic.hash)) fail('Slices require an accepted epic or autopilot continuation.');
       if (state.spike_resolution?.status === 'active') fail('Complete spike Q&A before re-slicing.');
+      if (state.followup?.status === 'active') fail('Complete follow-up before re-slicing.');
+      if (state.refinement_version === 1) {
+        mergeQuestions(state, event.input.questions);
+        const ids = new Set(event.input.slices.map(s => s.id));
+        if (unresolvedQuestions(state).some(q => (q.slice_ids ?? []).some(id => !ids.has(id)))) fail('Open questions must reference current slices.');
+        const texts = [...state.open_items, ...(event.input.open_items ?? []), ...event.input.slices.flatMap(s => s.open_items ?? []),
+          ...(state.architecture_input?.open_items ?? []).map(q => q.question), ...(state.lld_input?.open_items ?? []).map(q => q.question)];
+        requireQuestionCoverage(state, texts);
+        for (const spike of event.input.slices.filter(s => s.kind === 'spike')) {
+          if (!unresolvedQuestions(state).some(q => (q.slice_ids ?? []).includes(spike.id))) {
+            if (state.questions.some(q => q.status === 'resolved' && (q.slice_ids ?? []).includes(spike.id))) fail(`Retire resolved spike ${spike.id}, or record its remaining uncertainty with a new question.`);
+            mergeQuestions(state, [{ id: `Q-spike-${spike.id}`, text: `Resolve uncertainty for ${spike.id}: ${spike.title}`, category: 'architecture', design_scope: 'hld', origin_stage: 'slice-the-epic', reference: `${spike.id}: ${spike.title}`, slice_ids: [spike.id] }]);
+          }
+        }
+      }
       validateSliceExtras(event.input);
       validateArchitectureSlices(state, event.input);
       validateDetailsSlices(state, event.input);
@@ -315,9 +406,9 @@ export function evolve(previous, event) {
       if (state.slices.length && state.slices.some((old) => !event.input.slices.some((s) => s.id === old.id))) fail('Retain existing IDs; explicitly record removed slices through retire.');
       state.slices = event.input.slices.map((original) => {
         const blockers = state.architecture && state.architecture_mode !== 'skip' ? architectureBlockers(state.architecture_input, original.architecture_phases) : [];
-        const slice = { ...original, open_items: [...new Set([...(original.open_items ?? []), ...blockers, ...sliceDetailsBlockers(state, event.input, original)])] };
+        const slice = { ...original, open_items: [...new Set([...(original.open_items ?? []), ...(state.refinement_version === 1 ? unresolvedQuestions(state).filter(q => !(q.slice_ids ?? []).length || q.slice_ids.includes(original.id)).map(q => q.text) : []), ...blockers, ...sliceDetailsBlockers(state, event.input, original)])] };
         return { ...slice, artifact: event.artifacts?.[slice.id],
-          preparation: state.open_items.length || (event.input.open_items ?? []).length || (slice.open_items ?? []).length || (slice.external ?? []).length ? 'Needs refinement' : 'Prepared',
+          preparation: (state.refinement_version === 1 && unresolvedQuestions(state).some(q => !(q.slice_ids ?? []).length)) || state.open_items.length || (event.input.open_items ?? []).length || (slice.open_items ?? []).length || (slice.external ?? []).length ? 'Needs refinement' : 'Prepared',
           implementation: { status: 'Not started', run: null, dashboard: null, results: [] } };
       });
       let blockedChanged = true;
@@ -332,7 +423,11 @@ export function evolve(previous, event) {
       state.parallel_groups = event.input.parallel_groups ?? [];
       state.phase = 'complete'; state.status = 'Complete'; state.pending = null;
       const spikes = state.slices.filter(s => s.kind === 'spike').map(s => s.id);
-      if (state.spike_resolution?.status === 'reslicing') state.spike_resolution.status = 'complete';
+      if (state.refinement_version === 1) {
+        if (state.followup?.status === 'reslicing') state.followup.status = 'complete';
+        if (openQuestions(state).length && state.autonomy === 'interactive') offerFollowup(state, pending);
+      }
+      else if (state.spike_resolution?.status === 'reslicing') state.spike_resolution.status = 'complete';
       else if (spikes.length && state.autonomy === 'interactive' && state.workflow !== 'architecture') {
         state.spike_resolution = { status: 'offered', spike_ids: spikes, revision: state.revision };
         state.phase = 'spike-review';
@@ -378,15 +473,17 @@ export function evolve(previous, event) {
       if (event.sources && !['epic', 'architecture', 'repositories'].includes(event.scope)) fail('Source changes require upstream revision.');
       if (event.scope === 'lld' && (state.workflow === 'architecture' || !architectureIsAccepted(state) || state.architecture_mode === 'skip')) fail('LLD revision requires current accepted Epic architecture.');
       if (event.sources) state.sources = sources(event.sources);
+      if (event.enable_refinement === true && state.workflow !== 'architecture') { state.refinement_version = 1; state.questions ??= []; state.spike_resolution = null; }
+      if (state.followup && !['active', 'reslicing'].includes(state.followup.status)) state.followup = null;
       state.revision += 1; state.status = 'In Progress'; state.pending = null; state.stop_reason = null;
       if (event.scope === 'epic') { state.epic_stale = true; state.epic_accepted_hash = null; }
       state.phase = !state.sources.some((s) => s.available && s.content.trim()) ? 'intake' : event.scope === 'epic' ? 'shape' : 'slice';
       if (['epic', 'architecture', 'repositories'].includes(event.scope) && (state.architecture_mode || state.architecture)) {
         state.architecture_stale = true; state.architecture_accepted_hash = null; state.architecture_url = null;
-        if (event.scope === 'epic' || event.scope === 'repositories' || !state.repositories_confirmed_hash) {
+        if ((event.scope === 'epic' && state.followup?.status !== 'active') || event.scope === 'repositories' || !state.repositories_confirmed_hash) {
           state.repositories_confirmed_hash = null; state.architecture_supporting_complete = false;
           if (event.scope !== 'epic') state.phase = 'architecture-repos';
-        } else state.phase = 'architecture';
+        } else if (event.scope !== 'epic') state.phase = 'architecture';
         if (event.scope !== 'epic') state.architecture_mode = 'include';
       }
       if (['epic', 'architecture', 'repositories', 'lld'].includes(event.scope)) { state.lld_stale = true; state.lld_accepted_hash = null; }
@@ -396,6 +493,7 @@ export function evolve(previous, event) {
 
       if (!['active', 'reslicing'].includes(state.spike_resolution?.status)) state.spike_resolution = null;
       if (state.spike_resolution?.status === 'active' && state.phase === 'slice') state.phase = 'spike-resolution';
+      if (state.followup?.status === 'active' && state.phase === 'slice') state.phase = followupPhase(state);
       invalidateSlices(state, Array.isArray(event.scope) ? event.scope : state.slices.map(s => s.id));
       decision(state, event, `Revisit ${JSON.stringify(event.scope)}: ${event.reason}`, event.source ?? 'user'); break;
     }
@@ -472,6 +570,7 @@ export async function initEpicRun({ root, input }) {
   await atomicWrite(artifactJoin(dir, 'miw-run.json'), JSON.stringify({ artifact_naming_version: 1 }));
   const state = { version: 1, artifact_naming_version: 1, plugin_version: manifest.version, run, title: input.title, goal: input.goal, autonomy: input.autonomy ?? 'interactive',
     phase: 'intake', status: 'In Progress', revision: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    ...(input.workflow === 'architecture' ? {} : { refinement_version: 1, questions: [], followup: null }),
     workflow: input.workflow ?? 'epic', architecture_mode: input.workflow === 'architecture' ? 'include' : input.architecture ?? (input.lld === 'include' ? 'include' : ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask')),
     lld_mode: input.workflow === 'architecture' || input.architecture === 'skip' ? 'skip' : input.lld ?? ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask'),
     lld: null, lld_input: null, lld_documents: [], lld_stale: false, lld_accepted_hash: null,
@@ -507,7 +606,7 @@ export async function updateEpicRun({ root, run, event }) {
     const proposed = evolve(state, event);
     const resolved = structuredClone(event);
     let summary = null;
-    if (event.type === 'epic') {
+    if (event.type === 'epic' || (event.type === 'epic-refined' && event.input)) {
       const input = { ...event.input, source: state.sources.map((s) => s.reference).join(', ') };
       const output = await writeEpic(dir, input, null, { compact: true });
       resolved.artifact = await artifact(dir, path.basename(output.files[0]));
@@ -533,28 +632,29 @@ export async function updateEpicRun({ root, run, event }) {
         resolved.artifact = await artifact(dir, path.basename(output.files[0]));
       }
     }
-    if (event.type === 'slices') {
-      if (state.retired.some((s) => event.input.slices.some((next) => next.id === s.id))) fail('Retired slice IDs must not be reused.');
+    if (event.type === 'slices' || (event.type === 'followup-choice' && !event.review)) {
+      const sliceInput = event.type === 'slices' ? event.input : state.slices_input;
+      if (state.retired.some((s) => sliceInput.slices.some((next) => next.id === s.id))) fail('Retired slice IDs must not be reused.');
       if (Array.isArray(state.affected) && state.affected.length && state.slices_input) {
         for (const old of state.slices_input.slices.filter((s) => !state.affected.includes(s.id) && !state.retired.some((r) => r.id === s.id))) {
-          const next = event.input.slices.find((s) => s.id === old.id);
+          const next = sliceInput.slices.find((s) => s.id === old.id);
           if (!isDeepStrictEqual(next, old)) fail(`Unchanged slice ${old.id} was modified outside the revision scope.`);
         }
       }
-      const input = { ...event.input, source: [state.epic.path, ...(state.architecture && state.architecture_mode !== 'skip' ? [state.architecture.path] : []), ...(state.lld_mode === 'include' && state.architecture_mode !== 'skip' && state.lld ? [state.lld.path] : []), ...state.sources.map((s) => s.reference)].join(' | '),
+      const input = { ...sliceInput, ...(state.refinement_version === 1 ? { questions: proposed.questions } : {}), source: [state.epic.path, ...(state.architecture && state.architecture_mode !== 'skip' ? [state.architecture.path] : []), ...(state.lld_mode === 'include' && state.architecture_mode !== 'skip' && state.lld ? [state.lld.path] : []), ...state.sources.map((s) => s.reference)].join(' | '),
         ...(state.architecture && state.architecture_mode !== 'skip' ? { architecture: { reference: `[Architecture](<${state.architecture.path}>)`, phase_ids: state.architecture_input.phases.map(p => p.id), phases: state.architecture_input.phases } } : {}),
         ...(state.lld_mode === 'include' && state.architecture_mode !== 'skip' && state.lld ? { details: { reference: `[Detailed design](<${state.lld.path}>)`, section_ids: DETAIL_SECTIONS } } : {}),
-        slices: event.input.slices.map(s => ({ ...s,
+        slices: sliceInput.slices.map(s => ({ ...s,
           preparation: proposed.slices.find(slice => slice.id === s.id).preparation,
           open_items: proposed.slices.find(slice => slice.id === s.id).open_items,
         })),
-        assumptions: event.input.assumptions ?? [],
-        open_items: [...new Set([...state.open_items, ...(event.input.open_items ?? []),
+        assumptions: sliceInput.assumptions ?? [],
+        open_items: [...new Set([...state.open_items, ...(sliceInput.open_items ?? []),
           ...proposed.slices.flatMap((s) => (s.open_items ?? []).map((text) => `${s.id}: ${text}`))])] };
       const output = await writeSlices(dir, input, { compact: true });
       resolved.overview = await artifact(dir, output.overview);
       resolved.artifacts = {};
-      for (const slice of event.input.slices) {
+      for (const slice of sliceInput.slices) {
         resolved.artifacts[slice.id] = await artifact(dir, output.slice_files[slice.id]);
       }
       summary = output.chat_summary;

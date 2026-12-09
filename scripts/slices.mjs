@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { questionLines } from './epic-refinement.mjs';
 import { args, cell, cli, fail, jsonInput, requireText, slug, writeSet } from './lib/artifacts.mjs';
 import { readFile } from 'node:fs/promises';
 import { Marked } from './vendor/marked/marked.mjs';
@@ -136,6 +137,7 @@ export function renderSlices(input, prefix, { compact = false } = {}) {
   const reference = (id) => `[${id}](${names[id]})`;
   const reviewLink = (id) => `[${id}](#${id.toLowerCase()})`;
   const files = {};
+  const groupedQuestions = questionLines(input.questions);
   const phaseContext = phase => [
     `**${phase.id}: ${phase.title}**`, `Intended state: ${phase.state}`,
     `Phase prerequisites: ${(phase.depends_on ?? []).join(', ') || 'None'}`,
@@ -206,6 +208,7 @@ export function renderSlices(input, prefix, { compact = false } = {}) {
     slice.content.trim(), '',
     ...(slice.preparation ? [`**Readiness:** ${slice.preparation}`, ''] : []),
     ...(slice.open_items?.length ? ['## Open items', '', ...slice.open_items.map(q => `- ${q}`), ''] : []),
+    ...questionLines(input.questions, slice.id),
     ...(slice.parallel ? ['## Parallel suitability', '', `${slice.parallel.suitability}: ${slice.parallel.reason}`, ''] : []),
     ...(input.architecture ? ['## Architecture context', '', `Architecture: ${input.architecture.reference}`, `Delivery phases: ${slice.architecture_phases.join(', ')}`, '', ...(input.architecture.phases ?? []).filter(p => slice.architecture_phases.includes(p.id)).flatMap(p => [phaseContext(p), ''])] : []),
     ...(input.details ? ['## Detailed-design context', '', input.details.reference, `Applicable sections: ${slice.lld_sections.join(', ')}`, '', 'Read the linked design and supporting decisions before planning. Proposed answers remain unconfirmed.', ''] : []),
@@ -233,7 +236,7 @@ export function renderSlices(input, prefix, { compact = false } = {}) {
     ...(input.open_items?.length ? ['Review the [open questions](#open-questions) before starting; the proposed outcomes remain subject to those decisions.', ''] : []),
     ...flow,
     '### Dependency-only concurrency check', '', parallelAssessment, '',
-    ...(input.open_items?.length ? ['## Open questions', '', ...input.open_items.map(item => `- ${item}`), ''] : []),
+    ...(groupedQuestions.length ? [...groupedQuestions, ...(input.open_items?.length ? ['### Other open items', '', ...input.open_items.map(item => `- ${item}`), ''] : [])] : (input.open_items?.length ? ['## Open questions', '', ...input.open_items.map(item => `- ${item}`), ''] : [])),
     '## Full slice backlog', '', ...backlog,
   ].join('\n');
   for (const slice of input.slices) files[names[slice.id]] = [
