@@ -281,6 +281,8 @@ If no gap rises to this bar, say "No open planning questions — proceeding to d
 
 ## Step 5 — Draft the plan
 
+**Credential references:** When referring to a credential, use its descriptive name, never its value, including in assumptions, examples and scan summaries. If reporting a credential scan, state the inspected scope and observed match count without quoting the searched value. If no scan was performed, do not imply one was. This reporting rule does not require retrieving credentials or running a scan.
+
 **Under Implement:** Announce drafting now and checkpoint the identical sentence with `--planning-activity drafting` in a separate Bash call before resolving or writing the plan. Narrating that you are reading this skill does not announce the later drafting work.
 
 **Progress:** narrate drafting or amendment before fleshing out the steps and coverage, following Planning progress above.
@@ -363,6 +365,8 @@ Before handing off, use these checks in the integrated review below:
 Follow [bounded artifact quality review](../../docs/artifact-quality-review.md) for the plan before completion/approval. Use a fresh read-only reviewer, with the documented self-review fallback, one correction round and one confirmation review. Retain existing validation and authorization. Return unresolved blockers through the existing routes; do not emit a successful plan handoff.
 
 Reopen the saved plan and authoritative inputs before review; computing their hashes alone is not inspection. A small remaining budget does not make an exposed `Agent` or `Task` tool unavailable. If the required fresh review cannot be completed within the available budget, save the candidate as review-incomplete and stop without claiming CLEAN or emitting a completed handoff.
+
+During that existing saved-plan readback, check that explanatory text and scan summaries have not introduced a credential value. Reopen the saved artifact after its final write, including any scan summary; rereading mentally while composing is not saved-file readback. Keep this check within the current artifact; do not retrieve credentials, inspect historical transcripts or add another scan or approval step.
 
 ---
 

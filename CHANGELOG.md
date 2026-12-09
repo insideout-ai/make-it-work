@@ -46,6 +46,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Automatically attempt cost estimation after feedback and transcript collection, with a ten-second limit and nonblocking failure warnings; reuse saved results and retain existing locks and delivery cutoffs.
 - Reject unfinished refresh commands in saved test strategies before pointer registration; retain report links and resolved commands.
 
+## [5.21.4] — 2026-12-09
+
+### Fixed
+
+- Clarify credential-safe wording in plan prose, execution evidence and scan
+  summaries, with final-text checking during existing readbacks and truthful
+  scope/counts without adding scans or approval steps.
+
 ## [5.21.3] — 2026-12-08
 
 ### Changed

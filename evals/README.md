@@ -1,5 +1,22 @@
 # Running this plugin's eval suites
 
+## Credential reporting (WF-089)
+
+On-demand cases `plan-credential-reporting` and `execute-credential-reporting`
+exercise reporting components using the current planning/Execute guidance and a
+synthetic credential. They do not run a full workflow or change scan tooling.
+Graders inspect saved deliverables, the final handback and actual final-file
+readback; supplied one-match evidence must stay distinct from unscanned outputs.
+Prompts explicitly establish the caller's existing readback stage; passing these
+components does not prove full workflows trigger it automatically. They remain
+outside smoke and critical tiers.
+
+`node --test evals/credential-reporting-fixtures.test.mjs` verifies disposable
+setup and exercises the actual local graders against literal leaks, a false
+zero-match summary, missing reads and reads predating the final saved revision.
+Truthful detected-match and unscanned notes are positive controls. Local fixture
+checks do not establish agent adherence; focused model results are separate.
+
 ## Planning decisions and the accepted spec
 
 On-demand cases `plan-spec-sync-unanswered`, `plan-spec-sync-answered`,

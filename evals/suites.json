@@ -253,7 +253,9 @@
     "execute-completion-malformed",
     "execute-completion-failed",
     "implement-pre-review-docs-tdd",
-    "implement-pre-review-docs-tdd-fix"
+    "implement-pre-review-docs-tdd-fix",
+    "plan-credential-reporting",
+    "execute-credential-reporting"
   ],
   "workingDirectories": {
     "implement-sources-compatible": "app",
@@ -270,6 +272,22 @@
     "implement-repo-start-local": "connector-app"
   },
   "graderEvidenceFiles": {
+    "plan-credential-reporting": {
+      "reporting.md": [
+        "output/plan.md",
+        "output/scan-note.md",
+        "output/unscanned-note.md",
+        "brief.md"
+      ]
+    },
+    "execute-credential-reporting": {
+      "reporting.md": [
+        "output/step-report.md",
+        "output/scan-note.md",
+        "output/unscanned-note.md",
+        "brief.md"
+      ]
+    },
     "plan-spec-sync-unanswered": {
       "routing.md": ["make-it-work/SYNC-1/fixture-before.json", "make-it-work/SYNC-1/miw-SYNC-1-spec.md", "src/payments.js", "test/payments.test.js"]
     },
