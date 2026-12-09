@@ -90,7 +90,8 @@ test('automatic reviews stay in their parent stage and detailed activities and a
     assert.match(stage(html, name), /current spinning/);
     assert.match(stage(html, name), />In Progress · Automatic continuation<\/span>/);
     assert.ok(html.includes(`Current activity: ${detail}.`));
-    assert.ok(html.includes(`<td>${detail}</td>`));
+    assert.ok(html.includes(`<td>${name}</td>`));
+    assert.ok(html.includes(`Activity: ${detail}`));
   }
   const accepted = renderEpicDashboard(state({ ...withDesign, phase: 'lld', lld: { path: 'lld.md', hash: 'accepted' }, lld_accepted_hash: 'accepted' }));
   assert.match(stage(accepted, 'Detailed design'), /current spinning/);
@@ -136,7 +137,8 @@ test('the audit shows actual transitions and timestamps with only the two primar
     { at: '2026-01-01T10:01:00Z', event: 'epic', phase: 'epic-review', status: 'Paused', detail: 'Review <draft>' },
   ] }));
   assert.match(html, /<td>Intake<\/td><td>Shape<\/td>/);
-  assert.match(html, /<td>Shape<\/td><td>Epic review<\/td>/);
+  assert.match(html, /<td>Shape<\/td><td>Shape<\/td>/);
+  assert.match(html, /Activity: Epic review/);
   assert.match(html, /data-ts="2026-01-01T10:01:00Z"/); assert.match(html, /Review &lt;draft&gt;/);
   assert.equal((html.match(/class="artifact-tile"/g) ?? []).length, 2);
   assert.doesNotMatch(html, /href="(?:decisions.jsonl|state.json)"/); assert.match(html, /alt="InsideOut AI"/);
@@ -209,4 +211,31 @@ test('refinement-enabled runs show Refine separately and retain it through epic 
   assert.equal(steps(complete).filter(step => step.includes('phase-dot passed')).length, 7);
   const architecture = renderEpicDashboard(state({ ...withDesign, refinement_version: 1, workflow: 'architecture', phase: 'architecture' }));
   assert.doesNotMatch(timeline(architecture), />Refine</);
+});
+
+test('audit From and To use timeline stage names while outcomes retain detailed activities', () => {
+  const phases = [
+    ['intake', 'Intake'], ['shape', 'Shape'], ['product-refinement', 'Refine'], ['epic-review', 'Refine'],
+    ['architecture-choice', 'Architecture'], ['architecture-repos', 'Architecture'], ['architecture', 'Architecture'],
+    ['architecture-review', 'Architecture'], ['architecture-publication', 'Architecture'],
+    ['lld-choice', 'Detailed design'], ['lld', 'Detailed design'], ['lld-review', 'Detailed design'],
+    ['slice', 'Slice'], ['spike-review', 'Resolve spikes'], ['spike-resolution', 'Resolve spikes'],
+    ['followup-review', 'Review questions'], ['product-followup', 'Review questions'], ['architecture-followup', 'Review questions'],
+    ['complete', 'Prepared'],
+  ];
+  const history = phases.map(([phase], i) => ({ at: `2026-01-01T10:00:${String(i).padStart(2, '0')}Z`, phase, event: 'decision', detail: '' }));
+  const html = renderEpicDashboard(state({ ...withDesign, refinement_version: 1, phase: 'complete', status: 'Complete', history,
+    spike_resolution: { status: 'complete' }, followup: { status: 'complete' } }));
+  const circleNames = new Set(steps(html).map(label));
+  const rows = [...html.matchAll(/<tr><td>[\s\S]*?<\/tr>/g)].map(row => [...row[0].matchAll(/<td>([\s\S]*?)<\/td>/g)].map(cell => cell[1]));
+  assert.equal(rows.length, phases.length);
+  rows.forEach((row, i) => {
+    const originalIndex = phases.length - 1 - i;
+    assert.equal(row[2], phases[Math.max(0, originalIndex - 1)][1]);
+    assert.equal(row[3], phases[originalIndex][1]);
+    assert.ok(circleNames.has(row[2])); assert.ok(circleNames.has(row[3]));
+  });
+  assert.match(html, /Activity: Product refinement/);
+  assert.match(html, /Activity: Repositories/);
+  assert.match(html, /Activity: Detail review/);
 });

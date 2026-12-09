@@ -30,6 +30,9 @@ const STAGES = [
   ['followup', 'Review questions', '', ['followup-review', 'product-followup', 'architecture-followup']],
   ['complete', 'Prepared', '', ['complete']],
 ];
+const refinementEnabled = state => state.refinement_version === 1 || state.phase === 'product-refinement';
+const stageForPhase = (state, phase) => STAGES.find(([id, , , phases]) => !refinementEnabled(state) && phase === 'epic-review'
+  ? id === 'shape' : phases.includes(phase));
 const NEXT = {
   intake: 'Read the supplied sources.', shape: 'Continue the shaping interview or generate the epic.',
   'product-refinement': 'Refine unresolved product behavior through close-the-gaps.',
@@ -87,15 +90,14 @@ const EPIC_STYLES = `
 `;
 
 function renderTimeline(state) {
-  const hasRefinement = state.refinement_version === 1 || state.phase === 'product-refinement';
+  const hasRefinement = refinementEnabled(state);
   const timeline = STAGES.filter(([id]) => !(id === 'lld' && (!state.lld_mode || state.workflow === 'architecture'))
     && !(state.workflow === 'architecture' && ['shape', 'refine', 'slice'].includes(id))
     && !(id === 'refine' && !hasRefinement)
     && !(id === 'followup' && !state.followup)
     && !(id === 'spikes' && !state.spike_resolution)
     && !(id === 'architecture' && !state.architecture_mode));
-  const current = timeline.findIndex(([id, , , phases]) => !hasRefinement && state.phase === 'epic-review'
-    ? id === 'shape' : phases.includes(state.phase));
+  const current = timeline.findIndex(([id]) => id === stageForPhase(state, state.phase)?.[0]);
   return timeline.map(([stage, label, skill], i) => {
     const active = i === current && state.status !== 'Complete';
     const passed = i < current || state.status === 'Complete'
@@ -137,6 +139,7 @@ function renderBanner(state, next) {
 }
 
 function renderAudit(state) {
+  const stageLabel = phase => stageForPhase(state, phase)?.[1] ?? phaseLabel(phase);
   const consumed = new Set();
   const decisions = state.decisions ?? [];
   const entries = state.history.map((h, i) => {
@@ -157,7 +160,7 @@ function renderAudit(state) {
   return `<div class="table-scroll" tabindex="0" aria-label="Process history"><table class="audit-table">
     <thead><tr><th>#</th><th>Time</th><th>From</th><th>To</th><th>Outcome / reason</th></tr></thead><tbody>
     ${entries.map((e, i) => `<tr><td>${entries.length - i}</td><td>${e.at ? timestamp(e.at) : 'Not captured'}</td>
-      <td>${escape(phaseLabel(e.from))}</td><td>${escape(phaseLabel(e.to))}</td><td>${escape(e.outcome)}
+      <td>${escape(stageLabel(e.from))}</td><td>${escape(stageLabel(e.to))}</td><td>${escape(e.outcome)}${phaseLabel(e.to) !== stageLabel(e.to) ? `<small class="audit-phase">Activity: ${escape(phaseLabel(e.to))}</small>` : ''}
       ${e.decisions.map((d) => `<div class="audit-decision">${escape(epicDecisionMessage(d))}${d.reference ? ` <small>${auditLink(d.reference, 'View decision details', state.run) || escape(d.reference)}</small>` : ''}</div>`).join('')}
       </td></tr>`).join('')}
     </tbody></table></div>`;
