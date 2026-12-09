@@ -5,7 +5,9 @@ import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import { assess, captureScope, saveAssessment, readAssessment, unavailable, assessmentSummary, assessmentMarkdown } from './change-assessment.mjs';
+import { createHash } from 'node:crypto';
+import { ensureArtifactIgnored } from './lib/artifact-git.mjs';
+import { assess, captureScope, saveAssessment, readAssessment, unavailable, assessmentSummary, assessmentMarkdown, prepareAssessment, compactAssessment } from './change-assessment.mjs';
 
 async function fixture(t) {
   const root = await mkdtemp(artifactJoin(os.tmpdir(), 'assessment-'));
@@ -302,4 +304,138 @@ test('exact PR identity and head changes bind the report even when the net diff 
   assert.equal(next.repos[0].diff_sha256,snapshot.repos[0].diff_sha256);
   assert.notEqual(next.snapshot_id,snapshot.snapshot_id);
   assert.equal((await readAssessment(root,'PR-42')).stale,true);
+});
+
+test('Implement preparation saves binary-safe full diffs and an unfilled evidence input for every repository', async t => {
+  const a = await fixture(t), b = await fixture(t);
+  const aPath = a.snapshot.repos[0].path, bPath = b.snapshot.repos[0].path;
+  await implementState(a.root);
+  a.git('add', 'code.py');
+  await writeFile(path.join(a.repo, 'code.py'), 'def run():\n    return 3\n');
+  await writeFile(path.join(a.repo, 'new.bin'), Buffer.from([0, 255, 1, 0]));
+  b.git('rm', '-f', 'code.py');
+  const scope = { ...a.scope, repos: [...a.scope.repos, ...b.scope.repos, { path: path.join(a.root, 'missing'), base: 'main' }] };
+  const result = await prepareAssessment(a.root, 'DEMO', scope);
+  assert.equal(result.status, 'prepared');
+  const snapshot = JSON.parse(await readFile(path.join(a.root, result.snapshot), 'utf8'));
+  assert.deepEqual(snapshot, await captureScope(scope));
+  assert.deepEqual(JSON.parse(await readFile(path.join(a.root, result.scope), 'utf8')), { label: snapshot.label, reference: snapshot.reference, repos: snapshot.repos.map(({path, base}) => ({path, base})) });
+  for (const repo of snapshot.repos) {
+    const saved = result.diffs.find(diff => diff.path === repo.path);
+    if (repo.error) { assert.equal(saved.error, repo.error); continue; }
+    const diff = await readFile(path.join(a.root, saved.file));
+    assert.equal(createHash('sha256').update(diff).digest('hex'), repo.diff_sha256);
+    if (repo.path === aPath) { assert.match(diff.toString(), /GIT binary patch/); assert.match(diff.toString(), /return 3/); }
+    if (repo.path === bPath) assert.match(diff.toString(), /deleted file mode/);
+  }
+  const input = JSON.parse(await readFile(path.join(a.root, result.input), 'utf8'));
+  assert.throws(() => assess(snapshot, input), /coverage status|dependencies|rationale/i);
+  assert.equal(input.repos.find(repo => repo.path === aPath).coverage[0].status, null);
+  await writeFile(path.join(a.root, result.input), 'retained work');
+  const again = JSON.parse(execFileSync(process.execPath, [path.resolve('scripts/change-assessment.mjs'), 'prepare', '--root', a.root, '--ticket', 'DEMO', '--scope', path.join(a.root, result.scope)], { encoding: 'utf8' }));
+  assert.notEqual(again.input, result.input);
+  assert.equal(await readFile(path.join(a.root, result.input), 'utf8'), 'retained work');
+});
+
+test('preparation reuses matching reports without rewriting and rejects changed request identity or content', async t => {
+  const {root, scope, snapshot, repo} = await fixture(t);
+  await implementState(root);
+  const saved = await saveAssessment(root, 'DEMO', assess(snapshot, evidence(snapshot)));
+  const before = await readFile(path.join(root, saved.reports.json), 'utf8');
+  const reused = await prepareAssessment(root, 'DEMO', scope);
+  assert.equal(reused.status, 'reused');
+  assert.deepEqual(reused.reports, saved.reports);
+  assert.equal(await readFile(path.join(root, saved.reports.json), 'utf8'), before);
+  for (const changed of [
+    { ...scope, label: 'different delivery' },
+    { ...scope, reference: 'different reference' },
+    { ...scope, repos: [{path: repo, base: snapshot.repos[0].base_sha}] },
+    { ...scope, repos: [...scope.repos, {path: path.join(root, 'missing'), base: 'main'}] },
+  ]) assert.equal((await prepareAssessment(root, 'DEMO', changed)).status, 'prepared');
+  await writeFile(path.join(repo, 'caller.py'), 'from code import run\nassert run() == 1\n');
+  const changed = await prepareAssessment(root, 'DEMO', scope);
+  assert.equal(changed.status, 'prepared');
+  assert.notEqual(changed.snapshot_id, snapshot.snapshot_id);
+  const next = JSON.parse(await readFile(path.join(root, changed.snapshot), 'utf8'));
+  assert.throws(() => assess(next, evidence(snapshot)), /snapshot/);
+});
+
+test('Implement preparation requires startup artifact protection and never repairs source after capture', async t => {
+  const {repo, scope} = await fixture(t);
+  await implementState(repo);
+  await assert.rejects(prepareAssessment(repo, 'DEMO', scope), /protection is missing/);
+  await assert.rejects(readFile(path.join(repo, '.gitignore')), /ENOENT/);
+  await ensureArtifactIgnored(path.join(repo, 'make-it-work'));
+  const before = await readFile(path.join(repo, '.gitignore'), 'utf8');
+  const prepared = await prepareAssessment(repo, 'DEMO', scope);
+  const snapshot = JSON.parse(await readFile(path.join(repo, prepared.snapshot), 'utf8'));
+  assert.ok(snapshot.repos[0].paths.includes('.gitignore'));
+  await saveAssessment(repo, 'DEMO', assess(snapshot, evidence(snapshot)));
+  assert.equal((await readAssessment(repo, 'DEMO')).scope.snapshot_id, snapshot.snapshot_id);
+  assert.equal(await readFile(path.join(repo, '.gitignore'), 'utf8'), before);
+});
+
+test('preparation never reuses unavailable or damaged reports and requires an enabled Implement state', async t => {
+  const {root, scope, snapshot} = await fixture(t);
+  await assert.rejects(prepareAssessment(root, 'DEMO', scope), /ENOENT/);
+  await implementState(root, false);
+  await assert.rejects(prepareAssessment(root, 'DEMO', scope), /assessment-enabled/);
+  await implementState(root);
+  const saved = await saveAssessment(root, 'DEMO', unavailable(snapshot, 'Source unavailable'));
+  assert.equal((await prepareAssessment(root, 'DEMO', scope)).status, 'prepared');
+  await saveAssessment(root, 'DEMO', assess(snapshot, evidence(snapshot)));
+  await writeFile(path.join(root, saved.reports.markdown), 'corrupt');
+  assert.equal((await prepareAssessment(root, 'DEMO', scope)).status, 'prepared');
+});
+
+test('compact CLI output retains conclusions, gaps and links without changing saved evidence or default output', async t => {
+  const {root, scope, snapshot} = await fixture(t);
+  const scopePath = path.join(root, 'scope.json'), inputPath = path.join(root, 'input.json');
+  await writeFile(scopePath, JSON.stringify(scope));
+  await writeFile(inputPath, JSON.stringify(evidence(snapshot)));
+  const cli = (...args) => JSON.parse(execFileSync(process.execPath, [path.resolve('scripts/change-assessment.mjs'), ...args], {encoding:'utf8'}));
+  const result = cli('write', '--root', root, '--ticket', 'DEMO', '--scope', scopePath, '--input', inputPath, '--compact');
+  const full = cli('check', '--root', root, '--ticket', 'DEMO');
+  assert.deepEqual(result, compactAssessment(full));
+  t.diagnostic(`CLI result bytes: full=${Buffer.byteLength(JSON.stringify(full))}, compact=${Buffer.byteLength(JSON.stringify(result))}`);
+  assert.ok(full.repos.length);
+  assert.equal(result.repos, undefined);
+  assert.ok(result.limitations.some(value => value.includes('Analyzer unavailable')));
+  const before = await readFile(path.join(root, result.reports.json), 'utf8');
+  assert.deepEqual(cli('check', '--root', root, '--ticket', 'DEMO', '--compact'), result);
+  assert.equal(await readFile(path.join(root, result.reports.json), 'utf8'), before);
+  await writeFile(path.join(root, result.reports.markdown), 'drift');
+  const damaged = cli('check', '--root', root, '--ticket', 'DEMO', '--compact');
+  assert.equal(damaged.complexity, null);
+  assert.equal(damaged.completeness, 'unavailable');
+  assert.match(damaged.reason, /disagree/);
+});
+
+test('prepared CLI evidence writes a current report, reuses it, and rejects subsequent source drift', async t => {
+  const {root, scope, repo} = await fixture(t);
+  await implementState(root);
+  const scopePath = path.join(root, 'scope.json');
+  await writeFile(scopePath, JSON.stringify(scope));
+  const run = (...args) => execFileSync(process.execPath, [path.resolve('scripts/change-assessment.mjs'), ...args], {encoding:'utf8', stdio:['ignore','pipe','pipe']});
+  const prepared = JSON.parse(run('prepare', '--root', root, '--ticket', 'DEMO', '--scope', scopePath));
+  const snapshot = JSON.parse(await readFile(path.join(root, prepared.snapshot), 'utf8'));
+  await writeFile(path.join(root, prepared.input), JSON.stringify(evidence(snapshot, {risk:'High'})));
+  const writeArgs = ['write', '--root', root, '--ticket', 'DEMO', '--scope', path.join(root, prepared.scope), '--input', path.join(root, prepared.input), '--compact'];
+  const written = JSON.parse(run(...writeArgs));
+  assert.equal(written.risk, 'High');
+  assert.equal(written.completeness, 'partial');
+  const reused = JSON.parse(run('prepare', '--root', root, '--ticket', 'DEMO', '--scope', scopePath));
+  assert.equal(reused.status, 'reused');
+  assert.equal(reused.snapshot_id, snapshot.snapshot_id);
+  const original = await readFile(path.join(root, written.reports.json), 'utf8');
+  await writeFile(path.join(repo, 'code.py'), 'def run():\n    return 99\n');
+  assert.throws(() => run(...writeArgs), error => /does not match.*snapshot/.test(error.stderr));
+  assert.equal(await readFile(path.join(root, written.reports.json), 'utf8'), original);
+  const stale = JSON.parse(run('check', '--root', root, '--ticket', 'DEMO', '--compact'));
+  assert.equal(stale.stale, true);
+  assert.equal(stale.risk, null);
+  const failed = JSON.parse(run('fail', '--root', root, '--ticket', 'DEMO', '--scope', scopePath, '--reason', 'Assessment could not finish', '--compact'));
+  assert.equal(failed.completeness, 'unavailable');
+  assert.equal(failed.reason, 'Assessment could not finish');
+  assert.ok(failed.stale_history);
 });

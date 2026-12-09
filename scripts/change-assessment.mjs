@@ -8,6 +8,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { snapshotDeliveryRepo } from './lib/delivery-scope.mjs';
 import { reportOpening } from './lib/report-opening.mjs';
+import { assertArtifactIgnored } from './lib/artifact-git.mjs';
+import { writeSet } from './lib/artifacts.mjs';
 
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const fail = message => { throw new Error(message); };
@@ -16,9 +18,13 @@ const max = values => values.some(v => v == null) || !values.length ? null : lev
 const text = (value, label) => { if (typeof value !== 'string' || !value.trim()) fail(`${label} requires evidence.`); return value; };
 export const RUBRIC = 'conservative-v1';
 export async function captureScope(scope) {
+  return (await captureScopeWithDiffs(scope)).snapshot;
+}
+async function captureScopeWithDiffs(scope, retainDiffs = false) {
   text(scope.label, 'Scope label');
   if (!Array.isArray(scope.repos) || !scope.repos.length) fail('Explicit repository and base scope required.');
   const repos = [];
+  const diffs = new Map();
   const seen = new Set();
   for (const item of scope.repos) {
     const root = artifactResolve(text(item.path, 'Repository'));
@@ -28,11 +34,66 @@ export async function captureScope(scope) {
     try {
       const { diff, ...snapshot } = await snapshotDeliveryRepo(root, item.base);
       repos.push(snapshot);
+      if (retainDiffs) diffs.set(snapshot.path, diff);
     } catch (error) { repos.push({ path: root, base: item.base, error: error.message }); }
   }
   repos.sort((a, b) => a.path.localeCompare(b.path));
   const snapshot = { label: scope.label, reference: scope.reference ?? null, repos };
-  return { ...snapshot, snapshot_id: hash(snapshot) };
+  return { snapshot: { ...snapshot, snapshot_id: hash(snapshot) }, diffs };
+}
+
+// Preparation is for initialized Implement runs only. Standalone/PR commands
+// retain their existing behavior; never repair source ignore rules this late.
+export async function prepareAssessment(root, ticket, scope) {
+  const files = await assessmentPaths(root, ticket);
+  const { parseState } = await import('../skills/implement/scripts/render-status.mjs');
+  const statePath = artifactOutputJoin(files.dir, `${ticket}-state.md`);
+  const { fields } = parseState(await readFile(statePath, 'utf8'), statePath);
+  if (fields.ticket !== ticket || fields.change_assessment_version !== '1') fail('Preparation requires an assessment-enabled Implement run.');
+  await assertArtifactIgnored(path.join(root, 'make-it-work'));
+  const { snapshot, diffs } = await captureScopeWithDiffs(scope, true);
+  const current = await readAssessment(root, ticket, snapshot.repos);
+  const sameRequest = current.scope?.label === snapshot.label && hash(current.scope?.reference ?? null) === hash(snapshot.reference);
+  if (sameRequest && current.completeness !== 'unavailable') return { status: 'reused', ...compactAssessment(current) };
+
+  // Deliberately invalid until the agent supplies inspection and measurements.
+  // In particular, no path is pre-labelled assessed and no rating defaults Low.
+  const input = { snapshot_id: snapshot.snapshot_id, rationale: '', limitations: [], repos: snapshot.repos.map(repo => repo.error
+    ? { path: repo.path, assessed: false, reason: repo.error }
+    : { path: repo.path, assessed: true, full_scope: false,
+      coverage: repo.paths.map(file => ({ file, status: null, evidence: '' })),
+      dependencies: '', verification: '', complexity_dimensions: [], risk_dimensions: [],
+      measurements: null, metrics: [], measurement_limitation: '' }) };
+  let outputs;
+  const allocation = await writeSet(files.dir, `${ticket}-assessment-inputs-${snapshot.snapshot_id.slice(0, 12)}`, name => {
+    outputs = { scope: `${name}-scope.json`, snapshot: `${name}-snapshot.json`, input: `${name}-evidence.json`,
+      diffs: snapshot.repos.map((repo, i) => ({ path: repo.path, ...(repo.error ? { error: repo.error } : { file: `${name}-repo-${i + 1}.diff` }) })) };
+    return {
+      [outputs.scope]: JSON.stringify({ label: snapshot.label, reference: snapshot.reference, repos: snapshot.repos.map(repo => ({ path: repo.path, base: repo.base })) }, null, 2) + '\n',
+      [outputs.snapshot]: JSON.stringify(snapshot, null, 2) + '\n',
+      [outputs.input]: JSON.stringify(input, null, 2) + '\n',
+      ...Object.fromEntries(outputs.diffs.filter(repo => repo.file).map(repo => [repo.file, diffs.get(repo.path)])),
+    };
+  });
+  const relative = file => path.relative(root, path.join(path.dirname(allocation.files[0]), file));
+  return { status: 'prepared', snapshot_id: snapshot.snapshot_id,
+    scope: relative(outputs.scope), snapshot: relative(outputs.snapshot), input: relative(outputs.input),
+    diffs: outputs.diffs.map(repo => repo.file ? { ...repo, file: relative(repo.file) } : repo) };
+}
+
+export function compactAssessment(report) {
+  const result = {};
+  for (const key of ['complexity', 'risk', 'completeness', 'rationale', 'reason', 'stale', 'stale_history', 'reports', 'audit_warning']) {
+    if (report[key] !== undefined) result[key] = report[key];
+  }
+  if (report.scope) result.snapshot_id = report.scope.snapshot_id;
+  result.limitations = [...new Set([...(report.limitations ?? []), ...(report.repos ?? []).flatMap(repo => [
+    ...(repo.reason ? [`${repo.path}: ${repo.reason}`] : []),
+    ...(repo.measurement_limitation && repo.measurements === 'missing' ? [`${repo.path}: ${repo.measurement_limitation}`] : []),
+    ...(repo.full_scope === false ? [`${repo.path}: relevant scope was not fully assessed.`] : []),
+    ...(repo.coverage ?? []).filter(item => item.status === 'unsupported').map(item => `${repo.path} / ${item.file}: ${item.evidence}`),
+  ])])];
+  return result;
 }
 function dimensions(items, name) {
   if (!Array.isArray(items) || !items.length) fail(`${name} dimensions required.`);
@@ -222,15 +283,22 @@ async function main(args) {
   const command = args.shift(), options = {};
   while (args.length) {
     const key = args.shift();
+    if (key === '--compact') { options.compact = true; continue; }
     if (!['--scope', '--input', '--root', '--ticket', '--reason'].includes(key) || !args.length) fail('Invalid assessment option.');
     options[key.slice(2)] = args.shift();
   }
-  if (!['snapshot', 'write', 'fail', 'check'].includes(command)) fail('Use snapshot|write|fail|check.');
-  if (command === 'check') return readAssessment(options.root, options.ticket);
+  if (!['prepare', 'snapshot', 'write', 'fail', 'check'].includes(command)) fail('Use prepare|snapshot|write|fail|check.');
+  if (options.compact && !['write', 'fail', 'check'].includes(command)) fail('--compact applies to write|fail|check.');
+  if (command === 'check') {
+    const result = await readAssessment(options.root, options.ticket);
+    return options.compact ? compactAssessment(result) : result;
+  }
   const scope = JSON.parse(await readFile(options.scope, 'utf8'));
+  if (command === 'prepare') return prepareAssessment(options.root, options.ticket, scope);
   const snapshot = await captureScope(scope);
   if (command === 'snapshot') return snapshot;
   const report = command === 'fail' ? unavailable(snapshot, text(options.reason, 'Failure reason')) : assess(snapshot, JSON.parse(await readFile(options.input, 'utf8')));
-  return saveAssessment(options.root, options.ticket, report);
+  const result = await saveAssessment(options.root, options.ticket, report);
+  return options.compact ? compactAssessment(result) : result;
 }
 if (process.argv[1] && artifactResolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).then(r => console.log(JSON.stringify(r))).catch(e => { console.error(e.message); process.exitCode = 1; });

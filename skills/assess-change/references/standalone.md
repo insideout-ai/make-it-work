@@ -1,0 +1,7 @@
+# Standalone and PR scope
+
+Read this before resolving standalone, PR, or historical-delivery assessment scope. Implement-owned assessment uses its controller scope and does not need this reference.
+
+- Standalone: require an explicit delivery, repository/base change scope, or PR reference. Ask for clarification before assessing ambiguous scope, including under Autopilot. Do not infer a delivery from whichever repository happens to be open.
+- PR: use an available authenticated GitHub tool or `gh` to resolve repository, PR number, base and head SHAs. Inspect the full diff and relevant source/dependencies at that head, preferably in a disposable worktree on a temporary branch; do not change the user's checkout. Include the PR URL and fetched base/head SHAs in `reference`, and use the PR merge base as the explicit base. The snapshot's HEAD must equal the resolved PR head. If access fails, state the concrete limitation and that the PR was **not assessed**; save an unavailable report identifying the requested PR when possible. Never substitute a local checkout or truncated API diff for inaccessible PR content.
+- Explicit assessment of an older run or completed delivery: create a fresh identifier such as `<TICKET>-assessment-<timestamp>`; do not edit its state, dashboard, package, approval, or original artifacts. Without a ticket use `assessment-<timestamp>`. Report paths remain clearly associated with `scope.label` and `reference`.
