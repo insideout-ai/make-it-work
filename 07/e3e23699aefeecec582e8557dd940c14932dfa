@@ -1,0 +1,19 @@
+evals/drive-the-epic/autopilot/prompt.md
+  s_b898ca95f79b8b::t_a5a91da4d755c9 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "07e3e23699aefeecec582e8557dd940c14932dfa",
+  "prompts": {},
+  "sessions": {
+    "s_b898ca95f79b8b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25fb2-9f45-7882-b0d4-98dbbd1f25a0",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
