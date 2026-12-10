@@ -42,7 +42,13 @@ When invoked with `--autopilot`, resolve necessary clarification without calling
 
 Field shape follows `docs/autopilot-log-schema.md`. Every entry includes `phase`, `site`, `kind`, `chosen`, and a one-sentence `rationale`. Clarification uses `phase: "Understand the request"`, `site: "missing-fact-clarification"`, `kind: "open_text"`, and a free-text `chosen` prefixed `[autopilot best-guess]`; omit question/options fields. Approach selection uses `phase: "Choose an approach"`, `site: "slicing-approach"`, `kind: "askUserQuestion"`, the exact constructed `question` and `options`, `multiSelect: false`, and the chosen Recommended label. It produces a log entry even when no clarification was needed. If the user already supplied a definite approach, do not invent an auto-resolved choice or log entry. This skill uses no `checkpoint` or `chosen: null` branch; a run with no auto-resolved sites writes an empty log.
 
-When Bash is permitted, use the shared writer in `docs/autopilot-log-schema.md` for the post-deliverable flush only, in its own Bash tool call; never use it to bypass a denied log write.
+When Bash is permitted, flush through the shared writer after delivery, in its own Bash tool call:
+
+```sh
+node "<base>/../../scripts/decision-log.mjs" write slice-the-epic --root "<absolute-project-root>" --input "<absolute-decisions-input.json>"
+```
+
+Resolve `<base>` from the loaded skill directory and use the same absolute project root as the saved deliverables, regardless of the shell's working directory. Supply the actual accumulated decision object/array (or `[]`) through a temporary JSON input file, which the writer consumes and deletes, or stdin as documented in [the shared log contract](../../docs/autopilot-log-schema.md). Do not hand-build the JSONL with shell commands, `node -e`, or another serializer. If Bash is unavailable, the contract's Write/Edit fallback remains available. A denied log write remains non-fatal and must not be retried or bypassed through another tool or path.
 
 **Resolution table:**
 
