@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.22.0] — 2026-12-10
+
 ### Added
 
 - Review new orchestrated HLD, LLD and backlog candidates through bounded, revision-bound semantic QA before existing approval or handoff gates, retaining records and explicit deferrals.
@@ -25,6 +27,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Break down new implementation cost estimates by dashboard phase, including repeated rounds, launching-phase agent costs and an Unattributed bucket; preserve existing totals and older saved records.
 - Support Draft / Ready for review choices in optional delivery, including an Adjust PR readiness question, approval-bound previews and verified GitHub/Bitbucket creation. Preserve existing PR readiness and historical delivery plans.
+
+- Gather cost, Story Points and evidenced workflow timing during maintainer ZIP reviews, with labeled missing-estimate assumptions, anonymous cumulative statistics and partial-run exclusions. Keep private identity mappings Git-ignored and net time unavailable unless explicitly measured.
+
+### Changed
+
+- Make slicing summaries complete review documents with internal slice navigation,
+  reason-labeled dependency arrows, a compact implementation-flow table and a
+  full-backlog HTML table. Use the available page width, retain complete Markdown
+  handoff files, and remove duplicate preparation sections and diagram-source
+  disclosures from HTML previews.
 
 ### Fixed
 
@@ -57,22 +69,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Preserve final spec-review coverage and require actual reviewer discovery before test self-review; reject slice stages that reverse their own recommended sequence.
 - Automatically attempt cost estimation after feedback and transcript collection, with a ten-second limit and nonblocking failure warnings; reuse saved results and retain existing locks and delivery cutoffs.
 - Reject unfinished refresh commands in saved test strategies before pointer registration; retain report links and resolved commands.
-
-## [5.21.4] — 2026-12-09
-
-### Added
-
-- Gather cost, Story Points and evidenced workflow timing during maintainer ZIP reviews, with labeled missing-estimate assumptions, anonymous cumulative statistics and partial-run exclusions. Keep private identity mappings Git-ignored and net time unavailable unless explicitly measured.
-
-### Changed
-
-- Make slicing summaries complete review documents with internal slice navigation,
-  reason-labeled dependency arrows, a compact implementation-flow table and a
-  full-backlog HTML table. Use the available page width, retain complete Markdown
-  handoff files, and remove duplicate preparation sections and diagram-source
-  disclosures from HTML previews.
-
-### Fixed
 
 - Clarify credential-safe wording in plan prose, execution evidence and scan
   summaries, with final-text checking during existing readbacks and truthful
