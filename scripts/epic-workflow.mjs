@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { beginQuality, applyQualityResult, qualityAction } from './epic-quality.mjs';
 import { saveEpicTiming, timingBinding } from './epic-timing.mjs';
 import { epicStageBinding, stageBindingResult, STAGE_WRITES } from './epic-stage-binding.mjs';
 import { validateEpicEvidence, epicEvidenceAction } from './epic-evidence-state.mjs';
@@ -145,6 +146,39 @@ function validateSliceExtras(input) {
       if (group.some((other) => ancestors(id).has(other))) fail('Parallel group contains a hard prerequisite.');
     }
   }
+}
+function finishArchitectureReview(state,event) {
+      if (state.autonomy === 'autopilot') {
+        state.architecture_accepted_hash = state.architecture?.hash;
+        decision(state, event, 'Continue with proposed architecture under autopilot; no human design approval.', 'automatic');
+        state.phase = 'architecture-publication';
+      } else {
+        state.phase = 'architecture-review';
+        pending(state, 'Review the complete architecture, including explicit product deferrals and remaining technical items. Accept it, request revisions, or pause.', 'architecture-publication', 'architecture-review');
+      }
+}
+function finishLldReview(state,event) {
+      if (state.autonomy === 'autopilot') {
+        state.lld_accepted_hash = state.lld?.hash;
+        decision(state, event, 'Continue with proposed design details under autopilot; no human approval.', 'automatic');
+      } else {
+        state.phase = 'lld-review';
+        pending(state, 'Review the complete detailed design. Accept with recorded open items, request revisions, or pause.', 'lld', 'lld-review');
+      }
+}
+function finishSlicesReview(state) {
+      state.phase = 'complete'; state.status = 'Complete'; state.pending = null;
+      const spikes = state.slices.filter(s => s.kind === 'spike').map(s => s.id);
+      if (state.refinement_version === 1) {
+        if (state.followup?.status === 'reslicing') state.followup.status = 'complete';
+        if (openQuestions(state).length && state.autonomy === 'interactive') offerFollowup(state, pending);
+      }
+      else if (state.spike_resolution?.status === 'reslicing') state.spike_resolution.status = 'complete';
+      else if (spikes.length && state.autonomy === 'interactive' && state.workflow !== 'architecture') {
+        state.spike_resolution = { status: 'offered', spike_ids: spikes, revision: state.revision };
+        state.phase = 'spike-review';
+        pending(state, 'Resolve the spike uncertainties through Q&A before re-slicing, or keep this backlog?', 'spike-resolution', 'spike-review');
+      }
 }
 export function evolve(previous, event) {
   const state = structuredClone(previous);
@@ -323,14 +357,7 @@ export function evolve(previous, event) {
       state.architecture_input = event.input; state.architecture = event.artifact;
       state.architecture_epic_hash = architectureFingerprint(state); state.architecture_stale = false; state.architecture_accepted_hash = null;
       state.architecture_publication = null;
-      if (state.autonomy === 'autopilot') {
-        state.architecture_accepted_hash = event.artifact?.hash;
-        decision(state, event, 'Continue with proposed architecture under autopilot; no human design approval.', 'automatic');
-        state.phase = 'architecture-publication';
-      } else {
-        state.phase = 'architecture-review';
-        pending(state, 'Review the complete architecture, including explicit product deferrals and remaining technical items. Accept it, request revisions, or pause.', 'architecture-publication', 'architecture-review');
-      }
+      if (!beginQuality(state, 'hld')) finishArchitectureReview(state, event);
       break;
     }
     case 'accept-architecture':
@@ -386,13 +413,7 @@ export function evolve(previous, event) {
       state.lld_input = event.input; state.lld = event.artifact; state.lld_documents = event.documents ?? [];
       state.lld_upstream_hash = detailsFingerprint(state); state.lld_stale = false; state.lld_accepted_hash = null;
       state.lld_complete = event.complete;
-      if (event.complete && state.autonomy === 'autopilot') {
-        state.lld_accepted_hash = event.artifact?.hash;
-        decision(state, event, 'Continue with proposed design details under autopilot; no human approval.', 'automatic');
-      } else if (event.complete) {
-        state.phase = 'lld-review';
-        pending(state, 'Review the complete detailed design. Accept with recorded open items, request revisions, or pause.', 'lld', 'lld-review');
-      }
+      if (event.complete && !beginQuality(state, 'lld')) finishLldReview(state, event);
       break;
     }
     case 'accept-lld':
@@ -443,18 +464,8 @@ export function evolve(previous, event) {
       state.slice_open_items = event.input.open_items ?? [];
       state.slices_input = event.input; state.graph = sliceGraph(event.input); state.overview = event.overview;
       state.parallel_groups = event.input.parallel_groups ?? [];
-      state.phase = 'complete'; state.status = 'Complete'; state.pending = null;
-      const spikes = state.slices.filter(s => s.kind === 'spike').map(s => s.id);
-      if (state.refinement_version === 1) {
-        if (state.followup?.status === 'reslicing') state.followup.status = 'complete';
-        if (openQuestions(state).length && state.autonomy === 'interactive') offerFollowup(state, pending);
-      }
-      else if (state.spike_resolution?.status === 'reslicing') state.spike_resolution.status = 'complete';
-      else if (spikes.length && state.autonomy === 'interactive' && state.workflow !== 'architecture') {
-        state.spike_resolution = { status: 'offered', spike_ids: spikes, revision: state.revision };
-        state.phase = 'spike-review';
-        pending(state, 'Resolve the spike uncertainties through Q&A before re-slicing, or keep this backlog?', 'spike-resolution', 'spike-review');
-      }
+      state.slices_chat_summary = event.chat_summary ?? state.slices_chat_summary;
+      if (!beginQuality(state, 'backlog')) finishSlicesReview(state);
       break;
     }
     case 'spike-resolution-choice': {
@@ -486,6 +497,12 @@ export function evolve(previous, event) {
       state.retired.push({ id: event.slice_id, reason: event.reason }); state.slices = state.slices.filter((s) => s.id !== event.slice_id);
       decision(state, event, `Retire ${event.slice_id}: ${event.reason}`); break;
     case 'revise': {
+      if(state.quality_pending?.status==='exhausted'&&(event.source??'user')!=='user') fail('Exhausted quality review requires actual user direction.');
+      if(state.quality_review_version===1) {
+        state.quality_pending=null;
+        const clear=event.scope==='epic'||event.scope==='repositories'?['hld','lld','backlog']:event.scope==='architecture'?['hld','lld','backlog']:event.scope==='lld'?['lld','backlog']:['backlog'];
+        for(const key of clear) delete state.quality_accepted?.[key];
+      }
       requireText(event.reason, 'Revision reason');
       if (!['epic', 'slices', 'architecture', 'repositories', 'lld'].includes(event.scope) && !Array.isArray(event.scope)) fail('Revision scope must be epic, architecture, repositories, lld, slices, or slice IDs.');
       if (!['epic', 'architecture', 'repositories'].includes(event.scope) && (!state.epic || (state.autonomy === 'interactive' && state.epic_accepted_hash !== state.epic.hash))) fail('Accept the epic before a slice-only revision.');
@@ -524,6 +541,15 @@ export function evolve(previous, event) {
     case 'resume':
       if (state.status !== 'Stopped') fail('Only stopped runs need resume; paused runs need their pending answer.');
       state.pending = state.suspended_pending ?? null; state.suspended_pending = null; state.status = state.pending ? 'Paused' : 'In Progress'; state.stop_reason = null; break;
+    case 'quality-result': {
+      active();
+      const completed = applyQualityResult(state,event);
+      decision(state,event,`Artifact quality review: ${event.outcome} (${event.inspector}).`,'policy');
+      if(completed==='hld') finishArchitectureReview(state,event);
+      if(completed==='lld') finishLldReview(state,event);
+      if(completed==='backlog') finishSlicesReview(state);
+      break;
+    }
     case 'evidence': {
       const checked = validateEpicEvidence(state, event.outcome);
       state.evidence_history ??= [];
@@ -602,7 +628,7 @@ export async function initEpicRun({ root, input }) {
   await atomicWrite(artifactJoin(dir, 'miw-run.json'), JSON.stringify({ artifact_naming_version: 1 }));
   const state = { version: 1, artifact_naming_version: 1, plugin_version: manifest.version, run, title: input.title, goal: input.goal, autonomy: input.autonomy ?? 'interactive',
     phase: 'intake', status: 'In Progress', revision: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-    ...(input.workflow === 'architecture' ? {} : { refinement_version: 1, questions: [], followup: null, evidence_version: 1, evidence_history: [], activity_version: 1, activity: null, stage_binding_version: 1, timing_version: 1 }),
+    ...(input.workflow === 'architecture' ? {} : { refinement_version: 1, questions: [], followup: null, evidence_version: 1, evidence_history: [], activity_version: 1, activity: null, stage_binding_version: 1, timing_version: 1, quality_review_version: 1, quality_pending: null, quality_history: [], quality_accepted: {} }),
     workflow: input.workflow ?? 'epic', architecture_mode: input.workflow === 'architecture' ? 'include' : input.architecture ?? (input.lld === 'include' ? 'include' : ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask')),
     lld_mode: input.workflow === 'architecture' || input.architecture === 'skip' ? 'skip' : input.lld ?? ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask'),
     lld: null, lld_input: null, lld_documents: [], lld_stale: false, lld_accepted_hash: null,
@@ -621,11 +647,11 @@ export async function inspectEpicRun({ root, run }) {
   const state = JSON.parse(await readFile(statePath, 'utf8'));
   if (state.version !== 1 || state.run !== run) fail('Unsupported or mismatched run state.');
   const problems = [];
-  for (const item of [state.epic_stale ? null : state.epic, state.architecture_stale ? null : state.architecture, ...(state.lld_stale ? [] : [state.lld, ...(state.lld_documents ?? [])]), state.slices.some(s => s.preparation === 'Needs revision') ? null : state.overview, ...state.slices.filter((s) => s.preparation !== 'Needs revision').map((s) => s.artifact)].filter(Boolean)) {
+  for (const item of [state.epic_stale ? null : state.epic, state.architecture_stale ? null : state.architecture, ...(state.lld_stale ? [] : [state.lld, ...(state.lld_documents ?? [])]), state.slices.some(s => s.preparation === 'Needs revision') ? null : state.overview, ...state.slices.filter((s) => s.preparation !== 'Needs revision').map((s) => s.artifact), ...Object.values(state.quality_accepted??{}).map(r=>r.report)].filter(Boolean)) {
     try { if ((await artifact(dir, item.path)).hash !== item.hash) problems.push(`Changed artifact: ${item.path}`); }
     catch (error) { problems.push(`Unavailable artifact ${item.path}: ${error.message}`); }
   }
-  return { directory: dir, state, problems, ...epicEvidenceAction(state, root), ...stageBindingResult(state) };
+  return { directory: dir, state, problems, ...epicEvidenceAction(state, root), ...stageBindingResult(state), ...qualityAction(state) };
 }
 export async function updateEpicRun({ root, run, event }) {
   const dir = await directory(root, run);
@@ -633,11 +659,17 @@ export async function updateEpicRun({ root, run, event }) {
     const { state, problems } = await inspectEpicRun({ root, run });
     if (problems.length && !['revise', 'stop'].includes(event.type)) fail(`${problems.join('; ')}. Reconcile through revise before continuing.`);
     const prior = state.events.find((item) => item.id === event.id);
-    if (prior) { evolve(state, event); await checkpoint(dir, state); return { directory: dir, state, ...epicEvidenceAction(state, root), ...stageBindingResult(state) }; }
+    if (prior) { evolve(state, event); await checkpoint(dir, state); return { directory: dir, state, ...epicEvidenceAction(state, root), ...stageBindingResult(state), ...qualityAction(state) }; }
     // Validate all semantics and the transition before creating deliverables.
     const proposed = evolve(state, event);
     const resolved = structuredClone(event);
     let summary = null;
+    if(event.type==='quality-result') {
+      const file=await within(dir,event.reference);
+      if(state.quality_history?.some(r=>r.report?.path===path.basename(file))) fail('Use a new immutable review record for each pass.');
+      resolved.review_report=await artifact(dir,path.basename(file));
+      if(event.outcome==='clean'&&state.quality_pending?.stage==='backlog') summary=state.slices_chat_summary;
+    }
     if (event.type === 'epic' || (event.type === 'epic-refined' && event.input)) {
       const input = { ...event.input, source: state.sources.map((s) => s.reference).join(', ') };
       const output = await writeEpic(dir, input, null, { compact: true });
@@ -689,7 +721,7 @@ export async function updateEpicRun({ root, run, event }) {
       for (const slice of sliceInput.slices) {
         resolved.artifacts[slice.id] = await artifact(dir, output.slice_files[slice.id]);
       }
-      summary = output.chat_summary;
+      summary = output.chat_summary; resolved.chat_summary = summary;
     }
     const next = evolve(state, resolved);
     // Idempotency binds the caller's event, not the controller's generated artifact paths.
@@ -698,7 +730,7 @@ export async function updateEpicRun({ root, run, event }) {
       try { await saveEpicTiming(dir, next); } catch { next.timing = { binding: timingBinding(next), status: 'unavailable', reason: 'Timing report could not be saved.' }; }
     }
     await checkpoint(dir, next);
-    return { directory: dir, state: next, ...epicEvidenceAction(next, root), ...stageBindingResult(next), ...(summary ? { chat_summary: summary } : {}) };
+    return { directory: dir, state: next, ...epicEvidenceAction(next, root), ...stageBindingResult(next), ...qualityAction(next), ...(summary ? { chat_summary: summary } : {}) };
   });
 }
 // Only this controller-owned scratch filename is consumed. Source documents and

@@ -5,7 +5,7 @@ import { readPhaseBreakdown } from './lib/cost-phases.mjs';
 
 export function epicEvidenceBinding(state) {
   if (state.evidence_version !== 1 || state.workflow !== 'epic' || state.status !== 'Complete' || state.phase !== 'complete') return null;
-  const terminal = state.history.findLast(row => row.status === 'Complete' && ['slices', 'followup-choice', 'spike-resolution-choice'].includes(row.event));
+  const terminal = state.history.findLast(row => row.status === 'Complete' && ['slices', 'followup-choice', 'spike-resolution-choice', 'quality-result'].includes(row.event));
   if (!terminal || !Number.isFinite(Date.parse(state.created_at))) return null;
   const artifacts = [state.epic, state.architecture, state.lld, state.overview, ...state.slices.map(s => s.artifact)].filter(Boolean);
   const stateHash = digest(JSON.stringify([state.run, state.created_at, state.revision, terminal.id, artifacts]));

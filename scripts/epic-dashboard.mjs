@@ -176,7 +176,7 @@ function renderAudit(state) {
 }
 
 export function renderEpicDashboard(state, { usageSnapshot = null } = {}) {
-  const next = state.pending?.question ?? state.stop_reason ?? (state.phase === 'slice' && state.spike_resolution?.status === 'reslicing'
+  const next = state.pending?.question ?? state.stop_reason ?? (state.quality_pending ? `Saved ${state.quality_pending.stage} candidate: ${state.quality_pending.status === 'pending' ? 'artifact quality review pending' : 'review corrections required'}.` : null) ?? (state.phase === 'slice' && state.spike_resolution?.status === 'reslicing'
     ? 'Re-slice using the resolved spike decisions and latest reviewed architecture.' : NEXT[state.phase]);
   const savedEvidence = currentEpicEvidence(state);
   const pendingCost = savedEvidence?.cost?.status === 'calculating' && Date.now() - Date.parse(savedEvidence.cost.startedAt) < 10000;

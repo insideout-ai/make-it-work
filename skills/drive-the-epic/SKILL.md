@@ -50,6 +50,10 @@ For `stage_binding_version: 1`, pass the latest returned `stage_binding` on ever
 
 For `activity_version: 1`, before substantial investigation, drafting, review or verification, narrate one concise work description and save an `activity` event with that exact `text` before beginning. Use one checkpoint per meaningful chunk, including nested stages. Only the parent writes activity. Preserve outstanding assignments when delegating; a timestamp is a last observation, not a heartbeat or evidence of completion. Reuse the same event ID on retry. Phase changes, revisions and waits clear current activity but preserve its audit history. Terminal evidence uses its own informational events.
 
+## Artifact quality review
+
+For `quality_review_version: 1`, read [the bounded quality-review integration](references/quality-review.md) before saving complete HLD, LLD or backlog candidates. Follow the returned review action before user acceptance or final handoff. Source decisions and explicit deferrals control corrections; do not silently settle requirements or auto-claim CLEAN.
+
 ## Run the stages
 
 Resolve and read the sibling skill file **when its stage begins**:

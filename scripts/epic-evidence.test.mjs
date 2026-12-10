@@ -31,7 +31,7 @@ async function fixture(t, complete = true, extra = {}) {
     if (review.state.pending) await f.apply({ type: 'accept', pending_id: review.state.pending.id, reference: 'Accept refined epic.' });
     await f.apply({ type: 'slices', input: slices() });
     const { state } = await f.show(); state.created_at = at(.2);
-    state.history.forEach((row, i) => row.at = at(i + 1));
+    state.history.forEach((row, i) => row.at = at(row.phase === 'complete' ? 4 : Math.min(i + 1, 3.9)));
     await writeFile(artifactJoin(f.directory, 'state.json'), JSON.stringify(state));
   }
   return f;

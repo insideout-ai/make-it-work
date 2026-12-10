@@ -1,6 +1,6 @@
 # Bounded artifact quality review
 
-Read this procedure when refinement, planning or test preparation calls it. This
+Read this procedure when refinement, planning, test preparation or versioned Epic artifact review calls it. This
 is part of the producing skill, not a workflow phase or final code review.
 Standalone calls review their output. Implement calls review TDD artifacts only;
 Lightweight skips it. Follow the caller's explicit artifact root, approved source
@@ -8,7 +8,7 @@ roots, activity ownership, authorization and accepted decisions.
 
 ## Inputs and ownership
 
-Supply the stage (`spec`, `plan`, or `tests`), exact current spec/plan/preparation
+Supply the stage (`spec`, `plan`, `tests`, or Epic `hld`, `lld`, `backlog`), exact current spec/plan/preparation
 paths as applicable, relevant loaded project rules, coverage policy, prior review
 record and any explicit retry direction. The accepted spec controls requirements;
 the plan cannot amend it. Read actual assertions for test review. Pass retained
@@ -224,3 +224,25 @@ Only explicit user authorization of another attempt resets the local allowance;
 a retry request must supply corrective direction or resolve the named blocker.
 Retain previous findings and reuse valid work. No generic continue-anyway waiver
 or automatic upstream retry loop is added.
+
+### HLD (Epic integration)
+
+- Consistency with accepted product behavior, scope, business rules and recorded decisions.
+- Grounded system boundaries/contracts, viable delivery states, real prerequisites and explicit transition/evidence limits.
+- Source-supported assertions versus proposals; uncertainty stays visible and scoped rather than becoming an unconditional contract.
+- No silent requirement changes, invented feasibility or mandatory ownership questions. Missing code access is disclosed.
+
+### LLD (Epic integration)
+
+- Consistency with accepted Epic and HLD, shared interfaces/data/security behavior and delivery phases.
+- Supporting documents agree with the main design and decision provenance.
+- Open proposals and research retain their qualifications; a concrete conflict returns to the owning upstream stage.
+
+### Backlog (Epic integration)
+
+- Intended requirement/design coverage, independently useful boundaries, complete criteria or spike completion evidence.
+- Summaries match full slice content; graph reasons, stage ordering, MVP and parallel assessments are consistent.
+- Stable slice IDs, explicit retirements and preserved unrelated content.
+- Deferred questions remain scoped and outside firm criteria; dependency independence alone does not establish parallel implementation safety.
+
+These Epic checklists use [the parent quality integration](../skills/drive-the-epic/references/quality-review.md). They do not create Implement gates or alter standalone skills.
