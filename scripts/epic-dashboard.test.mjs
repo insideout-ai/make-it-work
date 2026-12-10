@@ -131,7 +131,41 @@ test('completion is preparation only, surfaces unresolved slices, and retains a 
   const html = renderEpicDashboard(state({ phase: 'complete', status: 'Complete', slices: [slice] }));
   assert.match(html, /<div class="complete"[^>]*><strong>Preparation complete/);
   assert.match(html, /1 need refinement before implementation/); assert.match(html, /Implementation has not started/);
-  assert.match(html, /Future phase/); assert.match(html, /1 open items or prerequisites/); assert.doesNotMatch(html, /current spinning/);
+  assert.match(html, /Future phase/); assert.match(html, /<li>S-1: Timezone TBD<\/li>/); assert.doesNotMatch(html, /current spinning/);
+});
+test('readiness summary shows actual open items before artifacts and omits empty sections', () => {
+  const html = renderEpicDashboard(state({ open_items: ['Confirm <retention>'], slice_open_items: ['Confirm <retention>'],
+    architecture_input: { open_items: [{ question: 'Choose storage' }] },
+    questions: [{ text: 'Schedule research', status: 'research' }, { text: 'Answered question', status: 'resolved' }],
+    lld_mode: 'include', lld_input: { open_items: [{ question: 'Choose retry policy' }] },
+    slices: [{ id: 'S-1', open_items: ['Confirm timezone'], external: ['Provision bucket'] }] }));
+  const summary = html.match(/<div class="readiness-summary">([\s\S]*?)<\/div>/)[1];
+  for (const item of ['Confirm &lt;retention&gt;', 'Choose storage', 'Schedule research', 'Choose retry policy', 'S-1: Confirm timezone', 'S-1 prerequisite: Provision bucket']) {
+    assert.ok(summary.includes(`<li>${item}</li>`));
+  }
+  assert.equal((summary.match(/Confirm &lt;retention&gt;/g) ?? []).length, 1);
+  assert.doesNotMatch(summary, /Answered question/);
+  assert.ok(html.indexOf('readiness-summary') < html.indexOf('<h2>Artifacts'));
+  assert.doesNotMatch(html, /Open items and blockers|open items or prerequisites|product questions;/);
+  for (const autonomy of ['interactive', 'autopilot']) {
+    const empty = renderEpicDashboard(state({ autonomy }));
+    assert.doesNotMatch(empty, /readiness-summary|<h2>Publication|No publication recorded|Skipped: autopilot stays local|None recorded/);
+  }
+});
+test('publication shows unique published links and hides unpublished or unsafe records', () => {
+  const html = renderEpicDashboard(state({ publication: [
+    { outcome: 'intent', text: 'Publish later', reference: 'https://example.com/planned' },
+    { outcome: 'declined', text: 'Declined', reference: 'chat' },
+    { outcome: 'failed', text: 'Failed', reference: 'https://example.com/failed' },
+    { outcome: 'published', text: 'Design <page>', url: 'https://example.com/design?a=1&b=2', reference: 'chat' },
+    { outcome: 'linked', text: 'Linked design', url: 'https://example.com/design?a=1&b=2' },
+    { text: 'Created ticket', reference: 'https://example.com/ticket' },
+    { text: 'Unsafe link', reference: 'javascript:alert(1)' },
+    { text: 'Local only', reference: 'architecture.md' },
+  ] }));
+  assert.match(html, /<h2>Publication<\/h2><ul><li><a href="https:\/\/example.com\/design\?a=1&amp;b=2">Design &lt;page&gt;<\/a><\/li>/);
+  assert.match(html, /<a href="https:\/\/example.com\/ticket">Created ticket<\/a>/);
+  assert.doesNotMatch(html, /Publish later|Declined|Linked design|Unsafe link|Local only|example.com\/failed/);
 });
 test('the audit shows actual transitions and timestamps with only the two primary artifacts', () => {
   const html = renderEpicDashboard(state({ history: [

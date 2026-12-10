@@ -61,7 +61,9 @@ test('autopilot records automatic continuation without manufacturing approval an
   const f = await fixture(t, 'autopilot'); const result = await prepare(f);
   assert.equal(result.state.decisions[0].source, 'automatic'); assert.match(result.state.decisions[0].text, /not approved/);
   await assert.rejects(f.apply({ type: 'publication', text: 'Created ticket', reference: 'chat' }), /stays local/);
-  assert.match(await readFile(artifactJoin(f.directory, 'dashboard.html'), 'utf8'), /autopilot stays local/);
+  const html = await readFile(artifactJoin(f.directory, 'dashboard.html'), 'utf8');
+  assert.match(html, /Autonomy: autopilot/);
+  assert.doesNotMatch(html, /<h2>Publication<\/h2>/);
 });
 test('Jira-only inaccessible input pauses interactive runs and stops autopilot without an invented epic', async (t) => {
   for (const autonomy of ['interactive', 'autopilot']) {

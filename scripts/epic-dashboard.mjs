@@ -11,9 +11,7 @@ const logo = readFileSync(new URL('../skills/implement/assets/insideout-ai-logo-
 const localLink = (artifact, label) => artifact
   ? `<a href="${escape(encodeURIComponent(artifact.path))}">${escape(label)}</a>`
   : `<span class="none">${escape(label)} pending</span>`;
-const bullets = (items, empty) => items.length
-  ? `<ul>${items.map((item) => `<li>${escape(item)}</li>`).join('')}</ul>`
-  : `<p class="muted">${escape(empty)}</p>`;
+const bullets = (items) => `<ul>${items.map((item) => `<li>${escape(item)}</li>`).join('')}</ul>`;
 const timestamp = (value) => `<span class="ts" data-ts="${escape(value)}">${escape(value)}</span>`;
 const PHASES = [
   ['intake', 'Intake', ''], ['shape', 'Shape', 'shape-the-epic'], ['product-refinement', 'Product refinement', 'close-the-gaps'], ['epic-review', 'Epic review', ''],
@@ -177,6 +175,19 @@ function renderAudit(state) {
     </tbody></table></div>`;
 }
 
+function renderPublication(state) {
+  const links = new Map();
+  for (const publication of state.publication ?? []) {
+    if (publication.outcome && !['published', 'linked', 'link-failed'].includes(publication.outcome)) continue;
+    try {
+      const url = new URL(publication.url ?? publication.reference);
+      if (!['http:', 'https:'].includes(url.protocol) || links.has(url.href)) continue;
+      links.set(url.href, `<li><a href="${escape(url.href)}">${escape(publication.text)}</a></li>`);
+    } catch { /* Records without a published URL stay in the audit log. */ }
+  }
+  return links.size ? `<h2>Publication</h2><ul>${[...links.values()].join('')}</ul>` : '';
+}
+
 export function renderEpicDashboard(state, { usageSnapshot = null } = {}) {
   const next = state.pending?.question ?? state.stop_reason ?? (state.quality_pending ? `Saved ${state.quality_pending.stage} candidate: ${state.quality_pending.status === 'pending' ? 'artifact quality review pending' : 'review corrections required'}.` : null) ?? (state.phase === 'slice' && state.spike_resolution?.status === 'reslicing'
     ? 'Re-slice using the resolved spike decisions and latest reviewed architecture.' : NEXT[state.phase]);
@@ -192,7 +203,7 @@ export function renderEpicDashboard(state, { usageSnapshot = null } = {}) {
   ].filter(([label]) => state.workflow !== 'architecture' || label === 'Architecture').map(([label, content]) => `<div class="artifact-tile"><div class="label">${label}</div>${content}</div>`).join('\n');
   const blockers = [...state.open_items, ...(state.slice_open_items ?? []), ...(state.architecture_input?.open_items ?? []).map(q => q.question), ...(state.lld_mode === 'include' ? (state.lld_input?.open_items ?? []).map(q => q.question) : []), ...state.slices.flatMap((s) => [
     ...(s.open_items ?? []).map((x) => `${s.id}: ${x}`), ...(s.external ?? []).map((x) => `${s.id} prerequisite: ${x}`),
-  ]), ...(state.stop_reason ? [state.stop_reason] : [])];
+  ]), ...unresolvedQuestions(state).map(q => q.text)];
   const audit = renderAudit(state);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -203,11 +214,11 @@ ${renderWorkflowHeader({ workflow: state.workflow === 'architecture' ? 'Epic Arc
 <main><ol class="phase-timeline" tabindex="0" aria-label="Workflow phases">${renderTimeline(state)}</ol>
 <p class="timeline-scroll-hint">Scroll the timeline to see later steps.</p>
 ${renderBanner(state, next)}
+${blockers.length ? `<div class="readiness-summary"><strong>Before implementation:</strong>${bullets([...new Set(blockers)])}</div>` : ''}
 <h2>Artifacts</h2><div class="artifact-grid">${artifacts}</div>
 <h2>Audit log</h2>${audit}
 <p class="session-timing">Started ${timestamp(state.created_at)}. Last saved ${timestamp(state.updated_at)}.</p>
-<section><h2>Open items and blockers</h2>${state.refinement_version === 1 ? `<p>${unresolvedQuestions(state).filter(q => q.category === 'product').length} product questions; ${unresolvedQuestions(state).filter(q => q.category === 'architecture').length} architecture questions; ${unresolvedQuestions(state).filter(q => q.status === 'research').length} require research.</p>` : ''}${blockers.length ? `<p>${new Set(blockers).size} open items or prerequisites. ${state.workflow === 'architecture' ? 'See the architecture document for details.' : 'See the requirement, architecture, detailed design, and slicing summary for details.'}</p>` : '<p class="muted">None recorded.</p>'}</section>
-<h2>Publication</h2>${bullets(state.publication.map((p) => p.text), state.autonomy === 'autopilot' ? 'Skipped: autopilot stays local.' : 'No publication recorded. Local deliverables remain available.')}
+${renderPublication(state)}
 <p class="future-phase"><strong>Future phase:</strong> ${state.workflow === 'architecture' ? 'Use slice-the-epic with this architecture and the shaped Epic before planning individual stories.' : 'Coordinate separate implement runs for each slice. This preparation workflow has not started implementation.'}</p>
 </main><footer>Saved locally in ${escape(state.run)}. ${refresh ? 'Refreshes every 15 seconds while active or waiting.' : 'Automatic refresh is off.'} Decisions remain in the orchestration conversation.</footer>
 ${WORKFLOW_TIMESTAMPS}

@@ -285,7 +285,7 @@ test('stop/resume and dashboard recovery preserve the actual pending follow-up q
   assert.deepEqual(resumed.state.pending, q.state.pending);
   assert.equal(resumed.state.followup.round, 'product');
   const html = await readFile(artifactJoin(f.directory, 'dashboard.html'), 'utf8');
-  assert.match(html, /Choose format/); assert.match(html, /1 product questions/);
+  assert.match(html, /Choose format/); assert.match(html, /<li>S-1: Which export format\?<\/li>/);
   assert.doesNotMatch(html, /Preparation complete\./);
 });
 
