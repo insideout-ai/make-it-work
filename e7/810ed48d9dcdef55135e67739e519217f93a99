@@ -1,0 +1,35 @@
+skills/drive-the-epic/references/controller.md
+  s_b2f8276695f1c3::t_b2755eb2b3b153 6,12-14
+scripts/epic-startup.mjs
+  s_b2f8276695f1c3::t_b2755eb2b3b153 1-15
+skills/drive-the-epic/SKILL.md
+  s_b2f8276695f1c3::t_b2755eb2b3b153 5-16,19-21,57,60
+scripts/epic-evidence-hook.mjs
+  s_b2f8276695f1c3::t_b2755eb2b3b153 8,30-32
+scripts/epic-workflow.mjs
+  s_b2f8276695f1c3::t_b2755eb2b3b153 23,759-760,762-766,777
+scripts/lib/startup-link.mjs
+  s_b2f8276695f1c3::t_b2755eb2b3b153 1-8
+scripts/epic-startup.test.mjs
+  s_b2f8276695f1c3::t_b2755eb2b3b153 1-121
+scripts/epic-startup-hook.mjs
+  s_b2f8276695f1c3::t_b2755eb2b3b153 1-126
+skills/implement/scripts/startup-confirmation.mjs
+  s_b2f8276695f1c3::t_b2755eb2b3b153 10,16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e7810ed48d9dcdef55135e67739e519217f93a99",
+  "prompts": {},
+  "sessions": {
+    "s_b2f8276695f1c3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25f19-5b91-7bb0-b299-cc79414d93d0",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
