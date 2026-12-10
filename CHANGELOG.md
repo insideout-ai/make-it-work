@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Capture local session evidence for new completed Epic runs and show partial preparation costs by dashboard stage, with bound revision snapshots, replay-safe finalization and non-blocking failure handling.
+
 - Refine new orchestrated epic drafts with close-the-gaps before approval; offer grouped product and architecture follow-up after slicing, with source-tracked questions, explicit deferrals, resumable document review and scoped re-slicing. Legacy runs and standalone skills retain their existing routes.
 
 - Accept natural-language lists of requirement sources in Implement, retaining

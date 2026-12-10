@@ -1,3 +1,6 @@
+import { currentEpicEvidence } from './epic-evidence-state.mjs';
+import { readPhaseBreakdown } from './lib/cost-phases.mjs';
+import { EPIC_STAGES as STAGES, refinementEnabled, stageForPhase } from './lib/epic-stages.mjs';
 import { unresolvedQuestions } from './epic-refinement.mjs';
 import { readFileSync } from 'node:fs';
 import { escapeHtml as escape, renderWorkflowHeader, WORKFLOW_STYLES, WORKFLOW_TIMESTAMPS, WORKFLOW_SCROLL_HINTS } from './lib/workflow-dashboard.mjs';
@@ -19,20 +22,6 @@ const PHASES = [
 ];
 const phaseLabel = (phase) => PHASES.find(([id]) => id === phase)?.[1] ?? phase;
 // Presentation groups only: saved phases and audit labels remain unchanged.
-const STAGES = [
-  ['intake', 'Intake', '', ['intake']],
-  ['shape', 'Shape', 'shape-the-epic', ['shape']],
-  ['refine', 'Refine', 'close-the-gaps', ['product-refinement', 'epic-review']],
-  ['architecture', 'Architecture', 'architect-the-epic', ['architecture-choice', 'architecture-repos', 'architecture', 'architecture-review', 'architecture-publication']],
-  ['lld', 'Detailed design', 'design-the-details', ['lld-choice', 'lld', 'lld-review']],
-  ['slice', 'Slice', 'slice-the-epic', ['slice']],
-  ['spikes', 'Resolve spikes', 'architect-the-epic', ['spike-review', 'spike-resolution']],
-  ['followup', 'Review questions', '', ['followup-review', 'product-followup', 'architecture-followup']],
-  ['complete', 'Prepared', '', ['complete']],
-];
-const refinementEnabled = state => state.refinement_version === 1 || state.phase === 'product-refinement';
-const stageForPhase = (state, phase) => STAGES.find(([id, , , phases]) => !refinementEnabled(state) && phase === 'epic-review'
-  ? id === 'shape' : phases.includes(phase));
 const NEXT = {
   intake: 'Read the supplied sources.', shape: 'Continue the shaping interview or generate the epic.',
   'product-refinement': 'Refine unresolved product behavior through close-the-gaps.',
@@ -98,6 +87,7 @@ function renderTimeline(state) {
     && !(id === 'spikes' && !state.spike_resolution)
     && !(id === 'architecture' && !state.architecture_mode));
   const current = timeline.findIndex(([id]) => id === stageForPhase(state, state.phase)?.[0]);
+  const costs = new Map((readPhaseBreakdown(currentEpicEvidence(state)?.cost)?.rows ?? []).map(row => [row.phase, row]));
   return timeline.map(([stage, label, skill], i) => {
     const active = i === current && state.status !== 'Complete';
     const passed = i < current || state.status === 'Complete'
@@ -117,15 +107,28 @@ function renderTimeline(state) {
       <span class="phase-dot ${dotClass}" aria-hidden="true">${skipped ? '' : passed ? '✓' : active && state.status === 'Stopped' ? '!' : i + 1}</span>
       <span class="phase-label${active ? ' current-label' : ''}">${label}${skill ? `<span class="phase-skill">${skill}</span>` : ''}</span>
       <span class="phase-status ${statusClass}">${escape(status)}</span>
+      ${costs.has(stage) && !skipped ? `<div class="phase-cost" aria-label="Estimated preparation cost, partial coverage">~$${costs.get(stage).usd.toFixed(4)}<span class="phase-cost-rounds">all rounds</span></div>` : ''}
     </li>`;
   }).join('\n');
+}
+function renderEvidence(state) {
+  const evidence = currentEpicEvidence(state);
+  if (!evidence) return '';
+  const archive = evidence.archive;
+  const cost = evidence.cost;
+  const download = archive.status === 'saved'
+    ? `<a download href="${escape(encodeURIComponent(archive.path))}">Local transcript ZIP</a><small>Raw, potentially sensitive data. Review before deliberately sharing.</small>`
+    : archive.status === 'capturing' ? 'Preparing local transcript ZIP…' : `Local transcript ZIP unavailable: ${escape(archive.reason ?? 'Capture failed.')}`;
+  const details = cost.path ? ` · ${localLink({ path: cost.path }, 'Cost details')}` : '';
+  const amount = cost.status === 'partial' ? `~$${cost.usd.toFixed(2)} (partial)` : cost.status === 'calculating' ? 'Calculating cost…' : cost.status === 'disabled' ? 'Disabled' : cost.status === 'pending' ? 'Pending' : 'Unavailable';
+  return `<p>${download}</p><p><strong>Estimated preparation cost:</strong> ${amount}${details}</p>${cost.status === 'partial' ? '<small>Current captured session only; excludes earlier resumed sessions and work after capture. API-equivalent estimate, not a bill.</small>' : cost.reason ? `<small>${escape(cost.reason)}</small>` : ''}`;
 }
 function renderBanner(state, next) {
   if (state.status === 'Complete' && state.workflow === 'architecture') return '<div class="complete" role="status"><strong>Architecture saved.</strong> See the document for decisions, evidence limitations, and open items. Implementation has not started.</div>';
   if (state.status === 'Complete') {
     const unresolved = state.slices.filter((s) => s.preparation !== 'Prepared').length;
     return `<div class="complete" role="status"><strong>Preparation complete.</strong>
-      ${state.slices.length} slices saved.${unresolved ? ` ${unresolved} need refinement before implementation.` : ''} Implementation has not started.</div>`;
+      ${state.slices.length} slices saved.${unresolved ? ` ${unresolved} need refinement before implementation.` : ''} Implementation has not started.${renderEvidence(state)}</div>`;
   }
   if (state.pending || state.status === 'Paused' || state.status === 'Stopped') {
     const options = state.pending?.options?.map((o) => typeof o === 'string' ? o : `${o.label}${o.description ? `: ${o.description}` : ''}`) ?? [];
@@ -169,7 +172,9 @@ function renderAudit(state) {
 export function renderEpicDashboard(state, { usageSnapshot = null } = {}) {
   const next = state.pending?.question ?? state.stop_reason ?? (state.phase === 'slice' && state.spike_resolution?.status === 'reslicing'
     ? 'Re-slice using the resolved spike decisions and latest reviewed architecture.' : NEXT[state.phase]);
-  const refresh = ['In Progress', 'Paused'].includes(state.status);
+  const savedEvidence = currentEpicEvidence(state);
+  const pendingCost = savedEvidence?.cost?.status === 'calculating' && Date.now() - Date.parse(savedEvidence.cost.startedAt) < 10000;
+  const refresh = ['In Progress', 'Paused'].includes(state.status) || Boolean(pendingCost);
   const badges = `<span class="pill autonomy-pill" title="${state.autonomy === 'autopilot' ? 'Unattended Epic preparation; all outputs stay local.' : 'Interactive Epic preparation with repository and design review when architecture is included.'}">Autonomy: ${escape(state.autonomy)}</span>`;
   const artifacts = [
     ['Requirement', localLink(state.epic, state.epic_stale ? 'Requirement (needs revision)' : 'Requirement')],
@@ -186,7 +191,7 @@ export function renderEpicDashboard(state, { usageSnapshot = null } = {}) {
 ${refresh ? '<meta http-equiv="refresh" content="15">' : ''}
 <title>${escape(state.title)} — ${state.workflow === 'architecture' ? 'architect-the-epic' : 'drive-the-epic'} status</title>
 <style>${WORKFLOW_STYLES}\n${EPIC_STYLES}</style></head><body>
-${renderWorkflowHeader({ workflow: state.workflow === 'architecture' ? 'Epic Architecture' : 'Epic Workflow', title: state.title, pluginVersion: state.plugin_version, usageSnapshot, logoBase64: logo, badges })}
+${renderWorkflowHeader({ workflow: state.workflow === 'architecture' ? 'Epic Architecture' : 'Epic Workflow', title: state.title, pluginVersion: state.plugin_version, usageSnapshot: state.evidence_version === 1 && usageSnapshot ? { ...usageSnapshot, estimated_cost_usd: null } : usageSnapshot, logoBase64: logo, badges })}
 <main><ol class="phase-timeline" tabindex="0" aria-label="Workflow phases">${renderTimeline(state)}</ol>
 <p class="timeline-scroll-hint">Scroll the timeline to see later steps.</p>
 ${renderBanner(state, next)}

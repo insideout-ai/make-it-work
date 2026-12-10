@@ -2,7 +2,8 @@ import { feedbackArchiveName } from '../../../scripts/lib/feedback-archive-name.
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { open, rename, unlink, lstat } from 'node:fs/promises';
-import { Worker } from 'node:worker_threads';
+import { computeCost } from '../../../scripts/lib/cost-runner.mjs';
+export { computeCost } from '../../../scripts/lib/cost-runner.mjs';
 import { readFile, writeFile } from '../../../scripts/lib/artifact-io.mjs';
 import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 import { feedbackEligible, feedbackStateHash } from './feedback-handoff.mjs';
@@ -39,18 +40,6 @@ async function save(file, value) {
   const temporary = `${file}.${randomUUID()}.tmp`;
   try { await writeFile(temporary, JSON.stringify(value, null, 2) + '\n', { flag: 'wx', mode: 0o600 }); await rename(temporary, file); }
   finally { await unlink(temporary).catch(() => {}); }
-}
-
-export function computeCost(input, timeout = 8000) {
-  return new Promise(resolve => {
-    const worker = new Worker(new URL('../../../scripts/lib/cost-worker.mjs', import.meta.url), { workerData: input, resourceLimits: { maxOldGenerationSizeMb: 512 } });
-    let done = false;
-    const finish = result => { if (done) return; done = true; clearTimeout(timer); void worker.terminate(); resolve(result); };
-    const timer = setTimeout(() => finish({ status: 'unavailable', usd: null, reason: 'Cost calculation timed out.' }), timeout);
-    worker.once('message', finish);
-    worker.once('error', () => finish({ status: 'unavailable', usd: null, reason: 'Cost calculator failed.' }));
-    worker.once('exit', () => finish({ status: 'unavailable', usd: null, reason: 'Cost calculator exited without a result.' }));
-  });
 }
 
 // Called by the bounded finalization adapter or the explicit CLI after feedback

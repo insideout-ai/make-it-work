@@ -76,7 +76,7 @@ Dashboard presentation is shared with `implement` through `scripts/lib/workflow-
 
 Nested stages do not create their standalone JSONL logs in an orchestrated run. For every auto-resolved stage site, submit an automatic `decision` event with `stage: shape-the-epic|close-the-gaps|architect-the-epic|design-the-details|slice-the-epic`, human-readable `text`, and `auto_resolution` containing the existing shared decision-log entry (exact question/options/chosen/rationale). The controller validates and preserves it within `state.decisions`, while the dashboard shows the substantive choice. Reuse this journal on resume; do not replay earlier choices. Existing stage logs from older runs remain untouched. Standalone stage invocations retain their original logging behavior.
 
-A completed run retains the dashboard, state, requirement Markdown, slicing-summary Markdown, and one complete Markdown file per slice (**4 + number of slices** without architecture; add the HLD and the one repository assessment when included), plus required quality-review records for version-1 refinement. Artifact revisions still preserve earlier Markdown versions. Files do not grow with every interview turn or decision. Helpers such as approach preview may reuse `.event.json` temporarily, then checkpoint their question/choice through the controller; do not retain their intermediate inputs or command results.
+A completed run retains the dashboard, state, requirement Markdown, slicing-summary Markdown, and one complete Markdown file per slice (**4 + number of slices** without architecture; add the HLD and the one repository assessment when included), plus required quality-review records for version-1 refinement and per-completion ZIP/receipt/cost records when session evidence is enabled. Artifact revisions still preserve earlier Markdown versions. Files do not grow with every interview turn or decision. Helpers such as approach preview may reuse `.event.json` temporarily, then checkpoint their question/choice through the controller; do not retain their intermediate inputs or command results.
 At every blocking stage question, follow [question presentation](../../../docs/question-presentation.md): save `question`, show supporting context in chat, present the saved question and choices through `AskUserQuestion` or the available equivalent, wait, then save `answer` with the matching ID before dependent work. Text choices are a fallback only when the tool is unavailable or actually fails. Category-selection batches retain their stage's batching rule; save their complete exact question text together and record each returned selection. Full-epic review already has a persisted pending question: do not create a second `question` event for it.
 
 Compact artifact names: `requirement.md`, `slicing-summary.md`, and `S-1-short-description.md`. Supply an optional 2–5 word `short_title` per slice when its full title is verbose; the writer bounds filename length and keeps the full title in the document. Preserved revisions use `-v2`, `-v3`, etc. Always use returned artifact paths rather than reconstructing names. Standalone stage commands retain their original naming.
@@ -171,3 +171,33 @@ final Complete status throughout.
 Required close-the-gaps quality-review records are retained inside the run;
 account for these in the earlier retained-artifact count. No standalone refined
 spec, offline questions file, nested run or JSONL log is created.
+
+## Session evidence extension
+
+New Epic initialization adds `evidence_version: 1` and `evidence_history: []`,
+independent of refinement. Standalone architecture and older runs omit the marker.
+Completed versioned runs return `next_action.commands.capture` from event/show
+until a capture outcome settles. Refresh/render never run capture or pricing.
+
+Run `node <plugin-root>/scripts/epic-evidence.mjs --root PROJECT --run RUN
+[--transcript ACTUAL_JSONL]`. It reuses the shared archive/pricing/worker helpers
+and writes one `miw-epic-evidence-r<revision>-<boundary>.json` receipt and
+`miw-epic-cost-r<revision>-<boundary>.json` report per completion boundary.
+Archives retain the shared timestamp/unique-suffix naming. Earlier snapshots
+remain available, but the latest estimate is not added to earlier totals.
+
+The internal `evidence` event takes an `outcome` bound to `runId` (creation time),
+`workflow: drive-the-epic`, revision, terminal event ID and `stateHash` derived
+from those identities and current artifacts. It records archive/cost progress
+and outcomes in `evidence_history`, with informational audit text/reference.
+It cannot grant completion or change the workflow phase, consent, artifacts or
+readiness. Later evidence/publication events do not change the terminal binding;
+revision and a new completion do. Malformed or stale outcomes are rejected.
+
+Receipt statuses cover archive capturing/saved/unavailable and cost
+pending/calculating/partial/unavailable/disabled. Saved paths must be run-local.
+Failures and interrupted attempts remain best effort; recovered receipts are
+projected without creating another ZIP or recalculating. The shared phase-cost
+shape and total-reconciliation rules apply. The skill's scoped Stop hook uses
+only paired real controller results from the provided runtime transcript;
+unsupported runtimes use the explicit command. No global history scan is added.

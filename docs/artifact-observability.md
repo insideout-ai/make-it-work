@@ -95,9 +95,9 @@ entries unchanged.
 
 ## Version and optional usage
 
-Both dashboards show the plugin version captured at run creation; legacy attribution remains Unknown. Upgrades do not relabel an existing run. Context usage is shown when available. Epic dashboards additionally retain optional estimated session cost; implementation dashboards omit session cost and use the separate end-of-workflow estimate below. A capture timestamp appears only when a usage value is shown.
+Both dashboards show the plugin version captured at run creation; legacy attribution remains Unknown. Upgrades do not relabel an existing run. Context usage is shown when available. Legacy Epic dashboards additionally retain optional estimated session cost; new evidence-enabled Epic runs show a separate partial preparation estimate instead; implementation dashboards omit session cost and use the separate end-of-workflow estimate below. A capture timestamp appears only when a usage value is shown.
 
-Claude Code's optional status-line integration supplies context percentage/capacity and, for epic dashboards, estimated session cost. No token pricing table, network request or transcript collection is needed for these status-line metrics. Session cost can include work outside a workflow; it is not a subscription charge or a per-ticket bill.
+Claude Code's optional status-line integration supplies context percentage/capacity and, for legacy Epic dashboards, estimated session cost. No token pricing table, network request or transcript collection is needed for these status-line metrics. Session cost can include work outside a workflow; it is not a subscription charge or a per-ticket bill.
 
 Configure a status-line command to pass its stdin JSON to:
 
@@ -225,3 +225,15 @@ Explicit Paused intervals count as waiting; resumed or interrupted work remains 
 On each successful Lightweight/Execute handoff to Review, the controller writes one Result line listing category totals and a supporting interval JSON artifact. Later fix passes get separate entries. It uses host timestamps and stable phase-entry IDs so replay does not duplicate a result. Zero categories are omitted; unknown time is disclosed rather than invented. This informational result changes no readiness gate, approval, status or retry counter.
 
 Evaluation file targets resolve the same saved naming formats; wildcard evidence preserves actual filenames, checks marker-backed logical aliases, and still rejects ambiguity and symlink escapes. Exact prefix assertions are covered separately by literal on-disk inventory tests.
+
+## Epic preparation evidence and costs
+
+New drive-the-epic runs capture a local transcript/artifact ZIP after final
+preparation, before optional backlog publication, and estimate partial API cost
+from that current-session archive. See [the Epic evidence contract](../skills/drive-the-epic/references/session-evidence.md).
+Costs follow current dashboard stage groups, combine repeated rounds, retain
+launching-stage attribution for verified child agents, and preserve Unattributed
+coverage. Versioned per-completion receipts/reports keep prior revisions without
+summing overlapping estimates. Existing runs and standalone architecture are not
+backfilled. Capture, pricing and technical failures never change preparation
+readiness or grant publication permission; refresh only reads saved outcomes.

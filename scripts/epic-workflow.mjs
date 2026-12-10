@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { validateEpicEvidence, epicEvidenceAction } from './epic-evidence-state.mjs';
 import { captureUsage, readUsage } from './usage.mjs';
 import { ensureArtifactIgnored } from './lib/artifact-git.mjs';
 import { artifactJoin, artifactResolve } from './lib/artifact-path.mjs';
@@ -514,6 +515,15 @@ export function evolve(previous, event) {
     case 'resume':
       if (state.status !== 'Stopped') fail('Only stopped runs need resume; paused runs need their pending answer.');
       state.pending = state.suspended_pending ?? null; state.suspended_pending = null; state.status = state.pending ? 'Paused' : 'In Progress'; state.stop_reason = null; break;
+    case 'evidence': {
+      const checked = validateEpicEvidence(state, event.outcome);
+      state.evidence_history ??= [];
+      const index = state.evidence_history.findIndex(item => item.stateHash === checked.stateHash);
+      if (index < 0) state.evidence_history.push(checked); else state.evidence_history[index] = checked;
+      prose(event.text, 'Evidence activity');
+      decision(state, event, event.text, 'policy');
+      break;
+    }
     case 'publication':
       if (state.status !== 'Complete') fail('Save the local deliverables before publication.');
       if (state.autonomy === 'autopilot') fail('Autopilot stays local.');
@@ -582,7 +592,7 @@ export async function initEpicRun({ root, input }) {
   await atomicWrite(artifactJoin(dir, 'miw-run.json'), JSON.stringify({ artifact_naming_version: 1 }));
   const state = { version: 1, artifact_naming_version: 1, plugin_version: manifest.version, run, title: input.title, goal: input.goal, autonomy: input.autonomy ?? 'interactive',
     phase: 'intake', status: 'In Progress', revision: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-    ...(input.workflow === 'architecture' ? {} : { refinement_version: 1, questions: [], followup: null }),
+    ...(input.workflow === 'architecture' ? {} : { refinement_version: 1, questions: [], followup: null, evidence_version: 1, evidence_history: [] }),
     workflow: input.workflow ?? 'epic', architecture_mode: input.workflow === 'architecture' ? 'include' : input.architecture ?? (input.lld === 'include' ? 'include' : ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask')),
     lld_mode: input.workflow === 'architecture' || input.architecture === 'skip' ? 'skip' : input.lld ?? ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask'),
     lld: null, lld_input: null, lld_documents: [], lld_stale: false, lld_accepted_hash: null,
@@ -605,7 +615,7 @@ export async function inspectEpicRun({ root, run }) {
     try { if ((await artifact(dir, item.path)).hash !== item.hash) problems.push(`Changed artifact: ${item.path}`); }
     catch (error) { problems.push(`Unavailable artifact ${item.path}: ${error.message}`); }
   }
-  return { directory: dir, state, problems };
+  return { directory: dir, state, problems, ...epicEvidenceAction(state, root) };
 }
 export async function updateEpicRun({ root, run, event }) {
   const dir = await directory(root, run);
@@ -613,7 +623,7 @@ export async function updateEpicRun({ root, run, event }) {
     const { state, problems } = await inspectEpicRun({ root, run });
     if (problems.length && !['revise', 'stop'].includes(event.type)) fail(`${problems.join('; ')}. Reconcile through revise before continuing.`);
     const prior = state.events.find((item) => item.id === event.id);
-    if (prior) { evolve(state, event); await checkpoint(dir, state); return { directory: dir, state }; }
+    if (prior) { evolve(state, event); await checkpoint(dir, state); return { directory: dir, state, ...epicEvidenceAction(state, root) }; }
     // Validate all semantics and the transition before creating deliverables.
     const proposed = evolve(state, event);
     const resolved = structuredClone(event);
@@ -675,7 +685,7 @@ export async function updateEpicRun({ root, run, event }) {
     // Idempotency binds the caller's event, not the controller's generated artifact paths.
     next.events.at(-1).hash = digest(JSON.stringify(event));
     await checkpoint(dir, next);
-    return { directory: dir, state: next, ...(summary ? { chat_summary: summary } : {}) };
+    return { directory: dir, state: next, ...epicEvidenceAction(next, root), ...(summary ? { chat_summary: summary } : {}) };
   });
 }
 // Only this controller-owned scratch filename is consumed. Source documents and

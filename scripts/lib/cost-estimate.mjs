@@ -13,7 +13,7 @@ const attributionCommand = event => {
   return name === 'compact' ? null : name;
 };
 
-export function estimateArchive({ files, manifest }, { runId, pricing, ticket = null, phaseIntervals = [] }) {
+export function estimateArchive({ files, manifest }, { runId, pricing, ticket = null, phaseIntervals = [], workflow = 'implement', runReferences = [] }) {
   const gaps = new Set([
     'Snapshot ends at transcript collection; later feedback readback, finalization and delivery are excluded.',
     'Transcript token records do not certify complete output usage or unseen requests; this is a partial API-equivalent token estimate, excluding external service fees.',
@@ -31,11 +31,21 @@ export function estimateArchive({ files, manifest }, { runId, pricing, ticket = 
   if (!mainEntry) throw new Error('Main transcript missing');
   const main = parse(mainEntry);
   const belongsToRun = event => {
-    if (command(event) !== 'implement') return false;
+    if (command(event) !== workflow) return false;
     const args = text(event).match(/<command-args>([^<]*)<\/command-args>/)?.[1] ??
-      text(event).match(/^\/(?:make-it-work:)?implement(?:\s+([^\n]*))?$/m)?.[1] ?? '';
+      text(event).split('\n').find(line => /^\/(?:make-it-work:)?[\w:-]+(?:\s|$)/.test(line))?.replace(/^\/[^\s]+\s*/, '') ?? '';
     const positional = args.split(/\s+/).filter(s => s && !s.startsWith('--'));
-    return !ticket || !positional.length || positional.includes(ticket);
+    if (workflow === 'implement') return !ticket || !positional.length || positional.includes(ticket);
+    if (workflow !== 'drive-the-epic') return false;
+    const unquote = value => value.replace(/^(['"])(.*)\1$/, '$2');
+    const words = (args.match(/"[^"]*"|'[^']*'|\S+/g) ?? []).map(unquote);
+    const resume = words.indexOf('--resume');
+    if (resume >= 0) {
+      const normalize = value => typeof value === 'string' ? value.replace(/^\.\//, '').replace(/\/$/, '') : value;
+      return runReferences.some(ref => normalize(ref) === normalize(words[resume + 1]));
+    }
+    // Only the invocation before this run's creation is eligible for startup.
+    return Date.parse(event.timestamp) <= Date.parse(runId);
   };
   const start = Date.parse(runId), end = Date.parse(manifest.capturedAt);
   if (!Number.isFinite(start) || end < start) throw new Error('Archive predates this run');
@@ -43,7 +53,13 @@ export function estimateArchive({ files, manifest }, { runId, pricing, ticket = 
   const priorCommand = main.findLast(e => Date.parse(e.timestamp) <= start && attributionCommand(e));
   const invocation = priorCommand && belongsToRun(priorCommand) ? priorCommand : null;
   if (invocation && Number.isFinite(Date.parse(invocation.timestamp))) from = Date.parse(invocation.timestamp);
-  else gaps.add('Invocation startup boundary unavailable; usage before the saved workflow start is excluded.');
+  else {
+    gaps.add('Invocation startup boundary unavailable; usage before the saved workflow start is excluded.');
+    if (workflow === 'drive-the-epic') {
+      const resume = main.find(e => Date.parse(e.timestamp) >= start && belongsToRun(e));
+      if (resume) from = Date.parse(resume.timestamp);
+    }
+  }
   if (main.find(e => Date.parse(e.timestamp) > start)?.timestamp &&
       !main.some(e => Date.parse(e.timestamp) <= start)) gaps.add('Earlier session history is missing; resumed work may be excluded.');
   gaps.add('Only this archived session is available. Earlier resumed sessions and unmarked interleaved conversation cannot be fully reconciled.');
@@ -65,7 +81,7 @@ export function estimateArchive({ files, manifest }, { runId, pricing, ticket = 
   }
   const requests = new Map(), wanted = new Map(), visited = new Set(), parents = new Map();
   function scan(events, lower, parent = true, owner = null) {
-    let active = true;
+    let active = workflow === 'implement' || Boolean(invocation) || !priorCommand;
     const calls = new Map();
     for (const event of events) {
       const at = Date.parse(event.timestamp);

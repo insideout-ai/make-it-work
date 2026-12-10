@@ -1,6 +1,12 @@
 ---
 name: drive-the-epic
 description: "Orchestrate an idea, documents, or Jira ticket into a shaped epic, optional phased architecture and detailed design, and ordered slices, with resumable progress and an HTML dashboard. Use for the full shaping-to-slicing workflow and its revisions; individual slice implementation remains a separate implement run."
+hooks:
+  Stop:
+    - hooks:
+        - type: command
+          command: 'node "${CLAUDE_PLUGIN_ROOT}/scripts/epic-evidence-hook.mjs"'
+          timeout: 20
 ---
 
 # Drive the Epic
@@ -128,6 +134,10 @@ Persist every blocking question **before** asking it, with its exact text and st
 When input or feedback changes, assess its semantic impact. Issue `revise` with an explained scope: `epic`, `architecture`, `repositories`, `slices`, or affected slice IDs. Record changed source evidence when relevant. Epic changes reopen full-epic review in interactive mode and revisit downstream slices. Slice-only changes preserve the epic and unaffected slice content; hard dependents are invalidated transitively. Do not recycle retired IDs or silently remove a slice. Retain prior artifacts as history; newly derived overview/slice versions may be regenerated with unchanged content preserved. Do not restart or silently adopt altered files: `show` reports artifact integrity problems, which must be reconciled by an explicit revision.
 
 If a helper/file write fails, report what is saved, preserve the latest recoverable checkpoint, and provide unsaved content in chat where possible. Do not report the run Complete or publish an incomplete local set. Resume does not require git branches or a clean implementation worktree; this workflow writes preparation artifacts only.
+
+## Session evidence and preparation cost
+
+For `evidence_version: 1`, read [session evidence](references/session-evidence.md) after final preparation completes. Run the returned capture command (or reuse the Stop hook outcome), link the local ZIP and partial cost details, and invite optional comments once outside Autopilot. This deterministic, non-blocking step precedes the optional backlog-publication offer. Do not start a retrospective or share raw data automatically.
 
 ## Optional Jira publication
 

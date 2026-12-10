@@ -1,0 +1,55 @@
+#!/usr/bin/env node
+import path from 'node:path';
+import { constants } from 'node:fs';
+import { open } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { captureEpicEvidence } from './epic-evidence.mjs';
+import { runtimeObjects } from '../skills/implement/scripts/runtime-output.mjs';
+
+const controller = fileURLToPath(new URL('./epic-workflow.mjs', import.meta.url));
+export function epicHookTarget(events) {
+  const calls = new Map(); let target = null, epoch = 0;
+  for (const event of events) {
+    if (event.isMeta || event.isSynthetic || event.isSidechain || event.parent_tool_use_id || event.parentToolUseId) continue;
+    if (event.type === 'user' && typeof event.message?.content === 'string') {
+      const command = event.message.content.match(/^(?:<command-name>)?\/(?:make-it-work:)?([\w:-]+)/m)?.[1];
+      if (command && command !== 'compact') { target = null; epoch++; }
+    }
+    for (const block of Array.isArray(event.message?.content) ? event.message.content : []) {
+      if (event.type === 'assistant' && block.type === 'tool_use' && typeof block.id === 'string' && block.id && ['Bash', 'exec_command'].includes(block.name)) {
+        const command = block.input?.command ?? block.input?.cmd;
+        if (typeof command !== 'string' || /[;|&<>`$\r\n]/.test(command)) continue;
+        const words = command.match(/"[^"]*"|'[^']*'|\S+/g)?.map(s => s.replace(/^(['"])(.*)\1$/, '$2')) ?? [];
+        if (path.basename(words[0] ?? '') === 'node' && words[1] === controller && ['init', 'event', 'show', 'refresh'].includes(words[2])) calls.set(block.id, epoch);
+      }
+      if (event.type === 'user' && block.type === 'tool_result' && !block.is_error && calls.get(block.tool_use_id) === epoch) {
+        const output = typeof block.content === 'string' ? block.content : (block.content ?? []).filter(p => p.type === 'text').map(p => p.text).join('\n');
+        for (const result of runtimeObjects(output)) {
+          if (result.state?.workflow === 'epic' && typeof result.directory === 'string' && path.basename(result.directory) === result.state.run) target = { root: path.dirname(path.dirname(result.directory)), run: result.state.run };
+        }
+      }
+    }
+  }
+  return target;
+}
+export async function epicEvidenceHook(input, { capture = captureEpicEvidence } = {}) {
+  if (input.hook_event_name !== 'Stop' || !input.transcript_path) return {};
+  let handle;
+  try {
+    handle = await open(input.transcript_path, constants.O_RDONLY | constants.O_NOFOLLOW);
+    const stat = await handle.stat();
+    if (!stat.isFile() || stat.size > 256 * 1024 * 1024) return {};
+    const events = (await handle.readFile('utf8')).split('\n').flatMap(line => { try { return [JSON.parse(line)]; } catch { return []; } });
+    const target = epicHookTarget(events);
+    if (!target) return {};
+    const result = await capture({ ...target, transcriptPath: input.transcript_path });
+    if (result.status === 'not-eligible' || result.reused) return {};
+    return { systemMessage: `Epic session evidence outcome: ${JSON.stringify(result)}. Link any saved Local transcript ZIP with a raw-data review reminder and disclose partial/unavailable costs. Do not block completion or upload/analyze feedback. Invite optional comments once unless Autopilot; reuse saved outcomes.` };
+  } catch { return { systemMessage: 'Optional Epic session evidence could not be captured. Disclose unavailable evidence; preparation remains unchanged.' }; }
+  finally { await handle?.close(); }
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  let input = ''; for await (const part of process.stdin) input += part;
+  try { process.stdout.write(JSON.stringify(await epicEvidenceHook(JSON.parse(input || '{}'))) + '\n'); }
+  catch { process.stdout.write('{}\n'); }
+}

@@ -113,3 +113,22 @@ test('technical follow-up fixture reuses product approval and completes only aft
   await updateEpicRun({ ...f, event: { id: 'resliced', type: 'slices', input } });
   assert.equal((await grade(f, name, 'complete.md')).passed, true);
 });
+
+for (const name of ['session-evidence', 'revised-session-evidence', 'missing-session-evidence']) {
+  test(`Epic ${name} grader requires a real bound archive and cost outcome`, async t => {
+    const f = await fixture(t, name);
+    assert.equal((await grade(f, name, 'captured.md')).passed, false);
+    const { captureEpicEvidence } = await import('../scripts/epic-evidence.mjs');
+    const { computeCost } = await import('../scripts/lib/cost-runner.mjs');
+    const { BUNDLED_PRICING } = await import('../scripts/lib/cost-pricing.mjs');
+    const before = await inspectEpicRun(f);
+    const r = await captureEpicEvidence({ ...f, ...(name !== 'missing-session-evidence' ? { transcriptPath: path.join(f.root, 'recorded-session.jsonl') } : {}), compute: input => computeCost({ ...input, pricing: BUNDLED_PRICING }) });
+    assert.equal(r.archive.status, 'saved');
+    assert.equal(r.cost.status, name === 'missing-session-evidence' ? 'unavailable' : 'partial');
+    assert.equal((await grade(f, name, 'captured.md')).passed, true);
+    const after = await inspectEpicRun(f); assert.equal(after.state.status, 'Complete');
+    assert.equal(after.state.revision, before.state.revision);
+    assert.equal(after.state.evidence_history.length, name === 'revised-session-evidence' ? 2 : 1);
+    const replay = await captureEpicEvidence({ ...f }); assert.equal(replay.reused, true);
+  });
+}

@@ -222,3 +222,20 @@ test('official pricing parser accepts the documented table only and fallback ret
   const fallback = await loadPricing(async () => { throw new Error('offline'); });
   assert.equal(fallback.origin, 'bundled'); assert.equal(fallback.verifiedAt, '2026-11-28'); assert.ok(fallback.fallbackReason);
 });
+
+test('Epic invocation scope excludes other workflows and other Epic runs while retaining compaction and quoted resume', () => {
+  const a = archive([user(1, '/make-it-work:drive-the-epic brief.md'), assistant('startup', 2), assistant('own', 6),
+    user(7, '/compact'), assistant('after-compact', 8), user(9, '/implement OTHER'), assistant('other-workflow', 10),
+    user(11, '/drive-the-epic other-brief.md'), assistant('other-epic', 12),
+    user(13, '/drive-the-epic --resume "./make-it-work/drive-example/"'), assistant('resumed', 14)]);
+  const r = estimateArchive(a, { runId: at(5), pricing: BUNDLED_PRICING, workflow: 'drive-the-epic', runReferences: ['make-it-work/drive-example'], phaseIntervals });
+  assert.equal(r.pricedRequests, 4); assert.ok(readPhaseBreakdown(r));
+});
+
+test('Epic resumed sessions exclude work before the actual matching resume and disclose missing earlier sessions', () => {
+  const a = archive([assistant('unrelated-introduction', 10), user(11, '/drive-the-epic --resume other-run'), assistant('wrong-run', 12),
+    user(13, '<command-name>/make-it-work:drive-the-epic</command-name>\n<command-args>--resume /workspace/make-it-work/drive-example/miw-state.json</command-args>'), assistant('own-resumed-work', 14)]);
+  const r = estimateArchive(a, { runId: at(5), pricing: BUNDLED_PRICING, workflow: 'drive-the-epic', runReferences: ['/workspace/make-it-work/drive-example/miw-state.json'] });
+  assert.equal(r.pricedRequests, 1);
+  assert.ok(r.limitations.some(s => /Earlier resumed sessions/.test(s)));
+});

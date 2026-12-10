@@ -24,6 +24,9 @@
     "plan-integrated-neutral-review": ["fixture-plugins/feature-dev"]
   },
   "headless": [
+    "drive-the-epic-session-evidence",
+    "drive-the-epic-revised-session-evidence",
+    "drive-the-epic-missing-session-evidence",
     "drive-the-epic-technical-followup",
     "drive-the-epic-early-product-refinement",
     "drive-the-epic-grouped-followup",
