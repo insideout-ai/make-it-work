@@ -75,9 +75,51 @@ export function renderArtifactPreview(markdown, { filename, dashboardHref, origi
     table(token) { return `<div class="table-scroll" role="region" aria-label="Document table" tabindex="0">${this.constructor.prototype.table.call(this, token)}</div>`; },
   } });
   const tokens = parser.lexer(markdown);
-  const renderTokens = (parts) => {
+  const renderPlain = (parts) => {
     parts.links = tokens.links;
     return parser.parser(parts);
+  };
+  const renderInline = token => renderPlain([{ type: 'paragraph', tokens: token.tokens }]).replace(/^<p>|<\/p>\n$/g, '');
+  const renderTokens = (parts) => {
+    const start = parts.findIndex(t => t.type === 'heading' && t.depth === 2 && t.text === 'Use Cases & Requirements');
+    if (start < 0) return renderPlain(parts);
+    let end = parts.findIndex((t, i) => i > start && t.type === 'heading' && t.depth <= 2);
+    if (end < 0) end = parts.length;
+    const cases = [];
+    const groups = new Map();
+    for (let i = start + 1; i < end; i += 1) {
+      const token = parts[i];
+      if (token.type !== 'heading') continue;
+      if (!/^UC[-\u2011\u2013]?\d+\b/i.test(token.text.replace(/\*|`/g, ''))) {
+        groups.set(token.depth, token);
+        for (const depth of groups.keys()) if (depth > token.depth) groups.delete(depth);
+        continue;
+      }
+      let stop = parts.findIndex((t, index) => index > i && index < end && t.type === 'heading' && t.depth <= token.depth);
+      if (stop < 0) stop = end;
+      const group = [...groups].filter(([depth]) => depth < token.depth).sort((a, b) => b[0] - a[0])[0]?.[1];
+      cases.push({ start: i, end: stop, group });
+      i = stop - 1;
+    }
+    if (!cases.length) return renderPlain(parts);
+    const before = renderPlain(parts.slice(0, start + 1));
+    let cursor = start + 1;
+    const rows = [], details = [];
+    for (const entry of cases) {
+      details.push(renderPlain(parts.slice(cursor, entry.start)));
+      const heading = renderPlain([parts[entry.start]]);
+      const id = heading.match(/ id="([^"]+)"/)[1];
+      const title = renderInline(parts[entry.start]);
+      const body = parts.slice(entry.start + 1, entry.end);
+      const first = body.find(t => t.type !== 'space');
+      const summary = first?.type === 'paragraph' && !/^\*\*Acceptance Criteria/i.test(first.text) ? renderPlain([first]) : '—';
+      const group = entry.group ? renderInline(entry.group) : '—';
+      rows.push(`<tr><td><a href="#${id}">${title}</a></td><td>${group}</td><td>${summary}</td></tr>`);
+      details.push(`<details class="use-case" id="${id}"><summary>${heading.replace(/ id="[^"]+"/, '').trim()}</summary>${renderPlain(body)}</details>`);
+      cursor = entry.end;
+    }
+    const table = `<div class="table-scroll" role="region" aria-label="Use case summary" tabindex="0"><table class="use-case-table"><thead><tr><th scope="col">Use case</th><th scope="col">Group</th><th scope="col">Summary</th></tr></thead><tbody>${rows.join('\n')}</tbody></table></div>`;
+    return before + table + details.join('\n') + renderPlain(parts.slice(cursor, end)) + renderTokens(parts.slice(end));
   };
   const backlogStart = tokens.findIndex(t => t.type === 'heading' && t.depth === 2 && t.text === 'Full slice backlog');
   let content;
@@ -157,6 +199,12 @@ export function renderArtifactPreview(markdown, { filename, dashboardHref, origi
   .backlog-context { width: 36%; }
   .backlog-table td > :first-child { margin-top: 0; }
   .backlog-table td > :last-child { margin-bottom: 0; }
+  .use-case-table td > p { margin: 0; }
+  .use-case { margin: 1rem 0; padding: 16px 20px; border: 1px solid var(--line); border-radius: 4px; scroll-margin-top: 24px; }
+  .use-case summary { cursor: pointer; color: var(--blue); }
+  .use-case summary > :is(h3, h4, h5, h6) { display: inline; margin: 0; font-size: 1.1rem; }
+  .use-case:target { border-color: var(--blue); }
+  @media print { .use-case::details-content { display: block; } }
   blockquote { border-left: 3px solid var(--blue); padding: .1rem 1.25rem; color: var(--muted); margin-left: 0; }
   img { max-width: 100%; height: auto; }
   hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }

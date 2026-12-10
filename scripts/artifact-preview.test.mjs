@@ -8,6 +8,80 @@ import { createHash } from 'node:crypto';
 import { auditLink, qualifyAuditLinks } from './lib/audit-presentation.mjs';
 
 const options = { filename: 'Session spec.md', originalHref: 'Session%20spec.md', dashboardHref: 'status.html' };
+test('requirements preview summarizes every use case and preserves complete criteria in closed disclosures', () => {
+  const markdown = `# Drafts
+
+## Use Cases & Requirements
+
+Keep this introduction.
+
+### Happy-path flows
+
+#### UC-1: Save a draft
+**As a** writer, **I want** to save, **so that** I can return.
+
+**Acceptance Criteria:**
+
+\`\`\`gherkin
+Given a draft
+When I save
+Then its text persists
+\`\`\`
+
+##### Constraints
+Keep all saved text.
+
+### Edge and error cases
+
+#### UC-2: Recover **unsaved** work
+**As a** writer, I want [recovery](javascript:alert%281%29).
+
+<script>alert(1)</script>
+
+#### UC-3: Empty draft
+\`\`\`gherkin
+Then show an empty draft
+\`\`\`
+
+### Cross-Use-Case Acceptance Criteria
+Shared checks remain visible.
+
+## Rollout Plan
+Release to writers.
+`;
+  const html = renderArtifactPreview(markdown, options);
+  const table = html.match(/<table class="use-case-table">([\s\S]*?)<\/table>/)[1];
+  assert.equal((table.match(/<tr><td>/g) ?? []).length, 3);
+  assert.match(table, /href="#uc-1-save-a-draft"/);
+  assert.match(table, /Happy-path flows/);
+  assert.match(table, /Edge and error cases/);
+  assert.match(table, /<strong>As a<\/strong> writer/);
+  assert.doesNotMatch(table, /Then its text persists|Keep all saved text/);
+  const details = [...html.matchAll(/<details class="use-case"([^>]*)>([\s\S]*?)<\/details>/g)];
+  assert.equal(details.length, 3);
+  for (const [, attributes] of details) assert.doesNotMatch(attributes, /\bopen\b/);
+  assert.match(details[0][2], /<summary><h4>UC-1: Save a draft<\/h4><\/summary>/);
+  assert.match(details[0][2], /language-gherkin/);
+  assert.match(details[0][2], /Then its text persists/);
+  assert.match(details[0][2], /Keep all saved text/);
+  assert.match(details[1][2], /&lt;script&gt;/);
+  assert.match(details[2][2], /Then show an empty draft/);
+  assert.doesNotMatch(details.at(-1)[2], /Shared checks|Rollout Plan/);
+  assert.ok(html.indexOf('class="use-case-table"') < html.indexOf('Keep this introduction.'));
+  assert.match(html, /Shared checks remain visible/);
+  assert.match(html, /Release to writers/);
+  assert.doesNotMatch(html, /<script>|href="javascript:/);
+  assert.equal(new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1])).size, [...html.matchAll(/\bid="([^"]+)"/g)].length);
+});
+
+test('use-case formatting is scoped to the requirements section and falls back when no use cases exist', () => {
+  for (const markdown of ['## Other section\n\n### UC-1: Save\n\nSave text.', '## Use Cases & Requirements\n\nGiven a draft\nWhen saved\nThen it persists.']) {
+    const html = renderArtifactPreview(markdown, options);
+    assert.doesNotMatch(html, /<table class="use-case-table"|<details class="use-case"/);
+    assert.match(html, /Save text|Then it persists/);
+  }
+});
+
 const example = `# Add payment details to the session line
 
 Show the **payment date** in each session row. An ordinary paragraph should wrap naturally within the reader.
