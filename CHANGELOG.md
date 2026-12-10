@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Bind new Epic stage submissions to their revision and semantic inputs; reject stale work before writing artifacts while preserving informational updates and exact retries.
+
 - Persist meaningful Epic activity descriptions and last-update timestamps without changing workflow gates or approvals.
 
 - Capture local session evidence for new completed Epic runs and show partial preparation costs by dashboard stage, with bound revision snapshots, replay-safe finalization and non-blocking failure handling.

@@ -1,7 +1,8 @@
+import { applyBoundEpicEvent as updateEpicRun } from '../../scripts/test-support/bound-epic.mjs';
 // Called only by guarded disposable eval fixtures.
 import path from 'node:path';
 import { writeFile } from 'node:fs/promises';
-import { initEpicRun, updateEpicRun, inspectEpicRun } from '../../scripts/epic-workflow.mjs';
+import { initEpicRun, inspectEpicRun } from '../../scripts/epic-workflow.mjs';
 import { captureEpicEvidence } from '../../scripts/epic-evidence.mjs';
 import { artifactJoin } from '../../scripts/lib/artifact-path.mjs';
 const mode = process.argv[2], root = process.cwd();

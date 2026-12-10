@@ -44,6 +44,8 @@ Follow [question presentation](../../docs/question-presentation.md) at the exist
 4. **Intake gate:** Save the available source content and reference in state, then apply `intake`. If nothing usable is available, interactive pauses for pasted/missing content; autopilot stops with remediation. Do not let the slicing skill's best-guess policy fabricate an inaccessible Jira requirement. If sufficient other evidence exists, proceed and preserve the missing supporting evidence as an open item.
 5. Show the dashboard link. Never claim a write or retrieval succeeded unless it did.
 
+For `stage_binding_version: 1`, pass the latest returned `stage_binding` on every semantic stage save. Reconcile changes before regenerating affected work; never attach a fresh token to an old result without checking its inputs. Keep the original event/token for exact retries. Forward this contract to nested stages.
+
 ## Activity checkpoints
 
 For `activity_version: 1`, before substantial investigation, drafting, review or verification, narrate one concise work description and save an `activity` event with that exact `text` before beginning. Use one checkpoint per meaningful chunk, including nested stages. Only the parent writes activity. Preserve outstanding assignments when delegating; a timestamp is a last observation, not a heartbeat or evidence of completion. Reuse the same event ID on retry. Phase changes, revisions and waits clear current activity but preserve its audit history. Terminal evidence uses its own informational events.

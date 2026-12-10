@@ -205,3 +205,7 @@ unsupported runtimes use the explicit command. No global history scan is added.
 ## Activity checkpoints
 
 New Epic runs have `activity_version: 1` and `activity: null`. Event `activity` requires an In Progress run, unique `id` and exact narrated `text`; it records `{text,at}` using the host clock and an informational audit row. The same event retry preserves the timestamp and repairs rendering. It changes no phase, approval, readiness or artifact identity. Phase changes, revisions, user waits, stops and completion clear activity. Render/refresh and decisions never advance its timestamp. Existing runs are not opted in on resume.
+
+## Revision-bound stage writes
+
+New Epic runs have `stage_binding_version: 1`. `show` and event responses return `stage_binding`. Supply that exact value when submitting `epic`, `epic-refined`, `architecture`, `lld` or `slices`; reload it after interview answers or upstream changes and work from those current inputs. Missing/stale bindings fail before artifact writes. Exact event retries retain the originally submitted binding and remain idempotent even after the stage advances. The token covers run/stage/revision, source hashes, current semantic documents, repository scope, questions and substantive decisions. Activity, rendering, evidence and decisions explicitly marked `informational: true` do not change it. Do not mark requirement decisions informational to avoid invalidation. Existing saved artifacts outside revision scope are preserved. Legacy and standalone architecture routes keep their existing contract.

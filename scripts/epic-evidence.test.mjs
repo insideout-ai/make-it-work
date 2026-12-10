@@ -1,10 +1,11 @@
+import { applyBoundEpicEvent as updateEpicRun } from './test-support/bound-epic.mjs';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, writeFile, readdir, rm, mkdir, symlink } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { initEpicRun, inspectEpicRun, updateEpicRun } from './epic-workflow.mjs';
+import { initEpicRun, inspectEpicRun } from './epic-workflow.mjs';
 import { captureEpicEvidence } from './epic-evidence.mjs';
 import { epicEvidenceBinding, currentEpicEvidence } from './epic-evidence-state.mjs';
 import { epicCostIntervals, stageForPhase } from './lib/epic-stages.mjs';

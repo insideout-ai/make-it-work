@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { epicStageBinding, stageBindingResult, STAGE_WRITES } from './epic-stage-binding.mjs';
 import { validateEpicEvidence, epicEvidenceAction } from './epic-evidence-state.mjs';
 import { captureUsage, readUsage } from './usage.mjs';
 import { ensureArtifactIgnored } from './lib/artifact-git.mjs';
@@ -43,7 +44,7 @@ function decision(state, event, text, source = 'user') {
     return { stage: event.stage, auto_resolution: normalizeEntry(event.auto_resolution, event.stage) };
   })();
   state.decisions.push({ ...stageRecord, id: event.id, at: new Date().toISOString(), phase: state.phase,
-    scope: event.scope ?? 'epic', source, text, reference: event.reference ?? null });
+    scope: event.scope ?? 'epic', source, text, ...(event.informational === true ? { informational: true } : {}), reference: event.reference ?? null });
 }
 function pending(state, question, returnPhase, kind = 'question') {
   prose(question, 'Pending question');
@@ -153,6 +154,7 @@ export function evolve(previous, event) {
     if (prior.hash !== hash) fail('Event ID reused with different content.');
     return state;
   }
+  if (state.stage_binding_version === 1 && STAGE_WRITES.has(event.type) && event.stage_binding !== epicStageBinding(previous)) fail('Stale or missing stage_binding. Inspect the current run, reconcile changed upstream inputs and regenerate affected work before saving.');
   const active = () => { if (state.status !== 'In Progress') fail('Resolve the pending input or resume before continuing.'); };
   switch (event.type) {
     case 'intake':
@@ -599,7 +601,7 @@ export async function initEpicRun({ root, input }) {
   await atomicWrite(artifactJoin(dir, 'miw-run.json'), JSON.stringify({ artifact_naming_version: 1 }));
   const state = { version: 1, artifact_naming_version: 1, plugin_version: manifest.version, run, title: input.title, goal: input.goal, autonomy: input.autonomy ?? 'interactive',
     phase: 'intake', status: 'In Progress', revision: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-    ...(input.workflow === 'architecture' ? {} : { refinement_version: 1, questions: [], followup: null, evidence_version: 1, evidence_history: [], activity_version: 1, activity: null }),
+    ...(input.workflow === 'architecture' ? {} : { refinement_version: 1, questions: [], followup: null, evidence_version: 1, evidence_history: [], activity_version: 1, activity: null, stage_binding_version: 1 }),
     workflow: input.workflow ?? 'epic', architecture_mode: input.workflow === 'architecture' ? 'include' : input.architecture ?? (input.lld === 'include' ? 'include' : ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask')),
     lld_mode: input.workflow === 'architecture' || input.architecture === 'skip' ? 'skip' : input.lld ?? ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask'),
     lld: null, lld_input: null, lld_documents: [], lld_stale: false, lld_accepted_hash: null,
@@ -622,7 +624,7 @@ export async function inspectEpicRun({ root, run }) {
     try { if ((await artifact(dir, item.path)).hash !== item.hash) problems.push(`Changed artifact: ${item.path}`); }
     catch (error) { problems.push(`Unavailable artifact ${item.path}: ${error.message}`); }
   }
-  return { directory: dir, state, problems, ...epicEvidenceAction(state, root) };
+  return { directory: dir, state, problems, ...epicEvidenceAction(state, root), ...stageBindingResult(state) };
 }
 export async function updateEpicRun({ root, run, event }) {
   const dir = await directory(root, run);
@@ -630,7 +632,7 @@ export async function updateEpicRun({ root, run, event }) {
     const { state, problems } = await inspectEpicRun({ root, run });
     if (problems.length && !['revise', 'stop'].includes(event.type)) fail(`${problems.join('; ')}. Reconcile through revise before continuing.`);
     const prior = state.events.find((item) => item.id === event.id);
-    if (prior) { evolve(state, event); await checkpoint(dir, state); return { directory: dir, state, ...epicEvidenceAction(state, root) }; }
+    if (prior) { evolve(state, event); await checkpoint(dir, state); return { directory: dir, state, ...epicEvidenceAction(state, root), ...stageBindingResult(state) }; }
     // Validate all semantics and the transition before creating deliverables.
     const proposed = evolve(state, event);
     const resolved = structuredClone(event);
@@ -692,7 +694,7 @@ export async function updateEpicRun({ root, run, event }) {
     // Idempotency binds the caller's event, not the controller's generated artifact paths.
     next.events.at(-1).hash = digest(JSON.stringify(event));
     await checkpoint(dir, next);
-    return { directory: dir, state: next, ...epicEvidenceAction(next, root), ...(summary ? { chat_summary: summary } : {}) };
+    return { directory: dir, state: next, ...epicEvidenceAction(next, root), ...stageBindingResult(next), ...(summary ? { chat_summary: summary } : {}) };
   });
 }
 // Only this controller-owned scratch filename is consumed. Source documents and

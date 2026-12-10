@@ -1,9 +1,10 @@
+import { applyBoundEpicEvent as updateEpicRun } from './test-support/bound-epic.mjs';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { initEpicRun, updateEpicRun, inspectEpicRun } from './epic-workflow.mjs';
+import { initEpicRun, inspectEpicRun } from './epic-workflow.mjs';
 import { HLD_SECTIONS } from './epic-architecture.mjs';
 import { DETAIL_SECTIONS } from './epic-details.mjs';
 import { artifactJoin } from './lib/artifact-path.mjs';

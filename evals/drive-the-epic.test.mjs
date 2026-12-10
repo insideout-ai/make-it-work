@@ -1,3 +1,4 @@
+import { applyBoundEpicEvent as updateEpicRun } from '../scripts/test-support/bound-epic.mjs';
 import { artifactJoin } from '../scripts/lib/artifact-path.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -7,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { gradeHeadlessLocal, parseGrader, transcriptContext } from './grade-headless.mjs';
-import { inspectEpicRun, updateEpicRun } from '../scripts/epic-workflow.mjs';
+import { inspectEpicRun } from '../scripts/epic-workflow.mjs';
 const base = artifactJoin(path.dirname(fileURLToPath(import.meta.url)), 'drive-the-epic');
 async function fixture(t, name) {
   const root = await mkdtemp(artifactJoin(os.tmpdir(), 'drive-epic-eval-')); t.after(() => rm(root, { recursive: true, force: true }));

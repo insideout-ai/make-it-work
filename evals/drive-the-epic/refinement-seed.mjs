@@ -1,6 +1,7 @@
+import { applyBoundEpicEvent as updateEpicRun } from '../../scripts/test-support/bound-epic.mjs';
 // Invoked only by guarded disposable fixtures.
 import { writeFile } from 'node:fs/promises';
-import { initEpicRun, updateEpicRun } from '../../scripts/epic-workflow.mjs';
+import { initEpicRun } from '../../scripts/epic-workflow.mjs';
 const mode = process.argv[2];
 const created = await initEpicRun({ root: process.cwd(), input: { title: 'Order exports', goal: 'Reconcile purchases', architecture: 'skip', sources: [{ id: 'brief', reference: 'Export brief', available: true, content: 'Customers export only their own orders. Export format needs a product decision. Throughput needs a measured benchmark; no measurements exist. No checked-out implementation repository is available.' }] } });
 let n = 0;
