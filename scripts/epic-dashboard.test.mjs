@@ -23,11 +23,13 @@ test('dashboard refreshes active and paused runs but leaves completed and stoppe
     assert.doesNotMatch(architecture, /This dashboard tracks preparation|Read the status for current activity/);
   }
 });
-test('epic review presents the saved question and choices in a waiting banner without an active spinner', () => {
+test('epic review keeps the saved question and choices in collapsed details without an active spinner', () => {
   const html = renderEpicDashboard(state({ status: 'Paused', phase: 'epic-review', pending: {
     question: 'Accept <this> epic?\nReview its requirements.', options: [{ label: 'Accept', description: 'Continue to slicing' }, 'Revise'],
   } }));
-  assert.match(html, /Waiting for you/); assert.match(html, /Accept &lt;this&gt; epic\?\nReview/);
+  assert.match(html, /Epic preparation is waiting for your input/); assert.match(html, /Accept &lt;this&gt; epic\?\nReview/);
+  assert.match(html, /<details class="pending-details"><summary>View question<\/summary>/);
+  assert.doesNotMatch(html, /<details[^>]*\bopen\b/);
   assert.match(html, /Accept: Continue to slicing/); assert.match(html, /phase-dot current paused/);
   assert.doesNotMatch(timeline(html), /current spinning/); assert.doesNotMatch(html, /<div class="complete"/);
 });
@@ -179,12 +181,32 @@ test('audit displays latest first with descending stable row numbers and reverse
   const body = html.match(/<table class="audit-table">[\s\S]*?<tbody>([\s\S]*?)<\/tbody>/)[1];
   assert.deepEqual([...body.matchAll(/<tr><td>(\d+)<\/td>/g)].map((m) => Number(m[1])), [3, 2, 1]);
 });
-test('all statuses remain fully visible without disclosure controls or paragraph-stacked banners', () => {
-  for (const status of ['In Progress', 'Paused', 'Stopped', 'Complete']) {
+test('active and completed status banners stay visible without disclosure controls', () => {
+  for (const status of ['In Progress', 'Complete']) {
     const html = renderEpicDashboard(state({ status, phase: status === 'Complete' ? 'complete' : 'shape' }));
     assert.doesNotMatch(html, /<details\b|<summary\b/);
     const banner = html.match(/<div class="(?:current-activity|next-action|complete)" role="status">([\s\S]*?)<\/div>/)[1];
     assert.doesNotMatch(banner, /<p\b/);
+  }
+});
+
+test('pending, paused and stopped runs use the implement waiting card with all detail collapsed', () => {
+  for (const workflow of [undefined, 'architecture']) for (const status of ['In Progress', 'Paused', 'Stopped']) {
+    const html = renderEpicDashboard(state({ workflow, status, stop_reason: status === 'Stopped' ? 'Missing <source>' : null,
+      pending: status === 'In Progress' ? { question: 'Choose <scope>', options: ['Keep', { label: 'Change', description: 'Review & revise' }] } : null }));
+    const card = html.match(/<section class="next-action pending-input"[^>]*>([\s\S]*?)<\/section>/)[1];
+    const [title, details] = card.split('<details');
+    assert.match(title, /class="pending-title"/);
+    assert.match(title, new RegExp(`${workflow ? 'Architecture' : 'Epic preparation'} ${status === 'Stopped' ? 'is stopped — action needed' : 'is waiting for your input'}`));
+    assert.doesNotMatch(title, /Choose|Missing|Continue the shaping/);
+    assert.match(details, new RegExp(`<summary>View ${status === 'Stopped' ? 'details' : 'question'}</summary>`));
+    assert.doesNotMatch(details, /^[^>]*\bopen\b/);
+    assert.match(details, /Reply in the orchestration conversation/);
+    if (status === 'In Progress') {
+      assert.match(details, /Choose &lt;scope&gt;/);
+      assert.match(details, /<li>Keep<\/li>/);
+      assert.match(details, /Change: Review &amp; revise/);
+    } else assert.match(details, status === 'Stopped' ? /Missing &lt;source&gt;/ : /Continue the shaping interview/);
   }
 });
 

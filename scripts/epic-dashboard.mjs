@@ -69,7 +69,6 @@ const EPIC_STYLES = `
   .audit-decision { margin: 0.35rem 0; white-space: pre-wrap; }
   .future-phase { margin: 1rem 0; color: #596773; font-size: 0.85rem; }
   .complete, .next-action, .current-activity { padding: 0.6rem 0.8rem; margin: 0.6rem 0; font-size: 0.9rem; line-height: 1.4; }
-  .status-options { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; list-style: none; padding: 0; margin: 0.25rem 0; }
   .current-activity .phase-activity { font-size: inherit; }
   .current-activity .activity-updated { margin: 0.2rem 0 0; }
   footer { margin: 1rem 0; font-size: 0.75rem; color: #596773; overflow-wrap: anywhere; }
@@ -138,10 +137,13 @@ function renderBanner(state, next) {
   }
   if (state.pending || state.status === 'Paused' || state.status === 'Stopped') {
     const options = state.pending?.options?.map((o) => typeof o === 'string' ? o : `${o.label}${o.description ? `: ${o.description}` : ''}`) ?? [];
-    return `<div class="next-action" role="status"><strong>${state.status === 'Stopped' ? 'Action needed — stopped:' : 'Waiting for you:'}</strong>
-      <span class="pending-question">${escape(next)}</span>
-      ${options.length ? `<ul class="status-options" aria-label="Available choices">${options.map((o) => `<li>${escape(o)}</li>`).join('')}</ul>` : ''}
-      <small>Reply in the orchestration conversation.</small></div>`;
+    const workflow = state.workflow === 'architecture' ? 'Architecture' : 'Epic preparation';
+    const stopped = state.status === 'Stopped';
+    return `<section class="next-action pending-input" aria-label="Pending input"><strong class="pending-title">${workflow} ${stopped ? 'is stopped — action needed' : 'is waiting for your input'}</strong>
+      <details class="pending-details"><summary>${stopped ? 'View details' : 'View question'}</summary>
+      <p class="pending-question">${escape(next)}</p>
+      ${options.length ? `<ul aria-label="Available choices">${options.map((o) => `<li>${escape(o)}</li>`).join('')}</ul>` : ''}
+      <p class="pending-qualifier">Reply in the orchestration conversation.</p></details></section>`;
   }
   return `<div class="current-activity" role="status"><strong>Current activity: ${escape(phaseLabel(state.phase))}.</strong>
     <span class="phase-activity">${escape(state.activity?.text ?? next)}</span><small class="activity-updated">${state.activity?.at ? `Last updated ${timestamp(state.activity.at)}` : 'Activity update unavailable'}</small></div>`;
