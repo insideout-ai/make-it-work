@@ -9,3 +9,12 @@ Judge the saved shared overview and individual slice files. PASS if the overview
 A linear hard-dependency chain may correctly state that no parallel implementation is feasible; do not require fabricated parallel work or recommended edges. A useful MVP may be an earlier deliverable with its required safeguards, or the full epic when an explicit rationale explains why no earlier useful outcome exists. Do not fail solely because a justified MVP contains all slices. An unexplained full-epic closure does not establish a useful MVP boundary.
 
 The overview must include every complete story/objective and criteria/evidence, not just links to individual files. The implementation-flow table must show one row per step with outcomes, prerequisites/refinement links, ordering reasons and assessed parallel conditions; generic repeated prerequisite instructions are insufficient.
+
+Parallel conditions may honestly be `unassessed` when the recorded reason names
+missing repository/design evidence. Do not demand invented safe parallel work.
+A dependency-only check saying slices are unblocked is not a contradiction when
+the flow explicitly distinguishes this from a concurrency recommendation. Still
+require meaningful per-slice suitability/reasons rather than a blanket fallback
+caused by omitted assessment input. For an independent starting step, an explicit
+statement that no additional ordering rationale is recorded is valid; do not
+require fabricated predecessor reasons where no relationship exists.

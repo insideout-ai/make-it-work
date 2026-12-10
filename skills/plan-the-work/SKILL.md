@@ -11,7 +11,9 @@ disable-model-invocation: true
 
 **Completion contract:** before claiming successful plan completion, reopen the
 saved candidate and perform [bounded artifact quality review](../../docs/artifact-quality-review.md),
-then save and link its review record in the final response. This applies in
+then save and link its review record in the final response. Read that procedure
+in full before drafting so the required inspection and review fit within the
+available budget. This applies in
 Autopilot too; structural validation, writing the artifact and remembering its
 contents do not substitute for review. For Implement-owned refinement only, the
 parent defers spec review until TDD mode selection; Lightweight skips it. Existing
@@ -391,7 +393,12 @@ Write the updates directly, without a confirmation step. Most plans will have no
 
 ## Step 6 — Final output
 
-After saving and self-reviewing, respond with:
+After the saved-artifact quality review completes CLEAN, respond with the
+following handoff and link the actual review record. A saved candidate with an
+unfinished review remains review-incomplete: report that status and the remaining
+review work without a completed handoff or recommendation to start the next stage.
+
+For a completed plan, respond with:
 
 ```
 Ticket: <TICKET>
