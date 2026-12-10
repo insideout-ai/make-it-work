@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Report Epic preparation elapsed time, recorded user waits and stops by dashboard stage, excluding completed-to-revision gaps and preserving timing coverage limitations.
+
 - Bind new Epic stage submissions to their revision and semantic inputs; reject stale work before writing artifacts while preserving informational updates and exact retries.
 
 - Persist meaningful Epic activity descriptions and last-update timestamps without changing workflow gates or approvals.

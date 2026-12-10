@@ -37,6 +37,8 @@ Build reusable project context, prepare an epic, or implement a story. Choose th
 
 New epic runs refine the shaped draft with `close-the-gaps` before epic approval. After slicing, an interactive review offer groups pending product questions first, then architecture questions; existing detailed-design questions use `design-the-details`. You can explicitly defer questions, and research needs remain spikes. Answers update the owning documents and affected slices. Autopilot preserves unresolved decisions without live review. Existing saved runs keep their original checkpoints.
 
+New runs report preparation elapsed time and recorded user waits by dashboard stage, excluding idle gaps between completed revisions. These are elapsed durations, not measured processing time.
+
 New runs also capture a local transcript/artifact ZIP after preparation and show a partial preparation cost estimate by dashboard stage. Each completed revision retains its own snapshot; overlapping estimates are not summed. Capture and cost failures do not block handoff. Raw ZIPs require review before deliberate sharing.
 
 **You get:** a prepared epic, design documents when included, ordered story files, and saved progress with an HTML dashboard. Open questions stay visible; affected stories are marked as needing refinement. The workflow ends at preparation. Start a separate `implement` run with the chosen story file when you are ready to build it.

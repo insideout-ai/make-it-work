@@ -1,3 +1,4 @@
+import { currentEpicTiming } from './epic-timing.mjs';
 import { currentEpicEvidence } from './epic-evidence-state.mjs';
 import { readPhaseBreakdown } from './lib/cost-phases.mjs';
 import { EPIC_STAGES as STAGES, refinementEnabled, stageForPhase } from './lib/epic-stages.mjs';
@@ -111,6 +112,11 @@ function renderTimeline(state) {
     </li>`;
   }).join('\n');
 }
+function renderTiming(state) {
+ const value=currentEpicTiming(state);if(!value)return '';
+ const elapsed=value.status==='measured'?`${(value.totalMs/60000).toFixed(1)} min; recorded user waits ${(value.waitMs/60000).toFixed(1)} min; recorded stops ${(value.stoppedMs/60000).toFixed(1)} min`:'Unavailable';
+ return `<p><strong>Preparation elapsed:</strong> ${elapsed}${value.path ? ` · ${localLink({path:value.path},'Time details')}` : ''}</p><small>Elapsed includes recorded waits and stops; it does not measure processing time.</small>`;
+}
 function renderEvidence(state) {
   const evidence = currentEpicEvidence(state);
   if (!evidence) return '';
@@ -128,7 +134,7 @@ function renderBanner(state, next) {
   if (state.status === 'Complete') {
     const unresolved = state.slices.filter((s) => s.preparation !== 'Prepared').length;
     return `<div class="complete" role="status"><strong>Preparation complete.</strong>
-      ${state.slices.length} slices saved.${unresolved ? ` ${unresolved} need refinement before implementation.` : ''} Implementation has not started.${renderEvidence(state)}</div>`;
+      ${state.slices.length} slices saved.${unresolved ? ` ${unresolved} need refinement before implementation.` : ''} Implementation has not started.${renderTiming(state)}${renderEvidence(state)}</div>`;
   }
   if (state.pending || state.status === 'Paused' || state.status === 'Stopped') {
     const options = state.pending?.options?.map((o) => typeof o === 'string' ? o : `${o.label}${o.description ? `: ${o.description}` : ''}`) ?? [];

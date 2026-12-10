@@ -113,6 +113,7 @@ export function jsonArtifactMarkdown(source, filename) {
     if (/-verification-v\d+\.json$/.test(name) && Array.isArray(value.acceptance) && value.acceptance.every(object) &&
         Array.isArray(value.steps) && value.steps.every(step => object(step) && Array.isArray(step.checks) && step.checks.every(object)) && object(value.gate)) markdown = verification(value);
     else if (/^(?:miw-)?time-breakdown-(?:execute|lightweight)-\d+\.json$/.test(name) && object(value.totals) && Array.isArray(value.intervals)) markdown = timing(value);
+    else if (/^(?:miw-)?epic-time-r\d+-[a-f0-9]{16}\.json$/.test(name)) markdown = '# Epic preparation time\n\nElapsed time includes recorded waits and stops; it is not processing time.\n\n' + (Array.isArray(value.rows) ? table(['Stage','Elapsed seconds','User-wait seconds','Stopped seconds'],value.rows.map(r=>[r.label,r.elapsedMs/1000,r.waitMs/1000,r.stoppedMs/1000])) : '') + structured(value);
     else if (/^(?:miw-)?(?:implementation-cost|epic-cost-r\d+-[a-f0-9]{16})\.json$/.test(name) && typeof value.status === 'string') markdown = cost(value, value.workflow === 'drive-the-epic');
     else if (/-delivery-progress\.json$/.test(name) && object(value.repos)) markdown = delivery(value);
   }

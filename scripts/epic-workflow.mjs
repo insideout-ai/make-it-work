@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { saveEpicTiming, timingBinding } from './epic-timing.mjs';
 import { epicStageBinding, stageBindingResult, STAGE_WRITES } from './epic-stage-binding.mjs';
 import { validateEpicEvidence, epicEvidenceAction } from './epic-evidence-state.mjs';
 import { captureUsage, readUsage } from './usage.mjs';
@@ -601,7 +602,7 @@ export async function initEpicRun({ root, input }) {
   await atomicWrite(artifactJoin(dir, 'miw-run.json'), JSON.stringify({ artifact_naming_version: 1 }));
   const state = { version: 1, artifact_naming_version: 1, plugin_version: manifest.version, run, title: input.title, goal: input.goal, autonomy: input.autonomy ?? 'interactive',
     phase: 'intake', status: 'In Progress', revision: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-    ...(input.workflow === 'architecture' ? {} : { refinement_version: 1, questions: [], followup: null, evidence_version: 1, evidence_history: [], activity_version: 1, activity: null, stage_binding_version: 1 }),
+    ...(input.workflow === 'architecture' ? {} : { refinement_version: 1, questions: [], followup: null, evidence_version: 1, evidence_history: [], activity_version: 1, activity: null, stage_binding_version: 1, timing_version: 1 }),
     workflow: input.workflow ?? 'epic', architecture_mode: input.workflow === 'architecture' ? 'include' : input.architecture ?? (input.lld === 'include' ? 'include' : ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask')),
     lld_mode: input.workflow === 'architecture' || input.architecture === 'skip' ? 'skip' : input.lld ?? ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask'),
     lld: null, lld_input: null, lld_documents: [], lld_stale: false, lld_accepted_hash: null,
@@ -693,6 +694,9 @@ export async function updateEpicRun({ root, run, event }) {
     const next = evolve(state, resolved);
     // Idempotency binds the caller's event, not the controller's generated artifact paths.
     next.events.at(-1).hash = digest(JSON.stringify(event));
+    if (next.status === 'Complete' && state.status !== 'Complete' && next.timing_version === 1) {
+      try { await saveEpicTiming(dir, next); } catch { next.timing = { binding: timingBinding(next), status: 'unavailable', reason: 'Timing report could not be saved.' }; }
+    }
     await checkpoint(dir, next);
     return { directory: dir, state: next, ...epicEvidenceAction(next, root), ...stageBindingResult(next), ...(summary ? { chat_summary: summary } : {}) };
   });
