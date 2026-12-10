@@ -55,6 +55,10 @@ Save the complete Markdown through the required architecture writer and controll
 
 During that saved-document check, reconcile diagrams with the inspected source
 and prose, including node labels, edges, parameters and output annotations.
+Check that **Use cases and flows** covers the principal flows with the HLD
+reference's Mermaid guidance (or explains why no meaningful flow applies),
+and that diagrams and supporting rules agree with accepted requirements and
+recorded decisions, including material branches, outcomes and open questions.
 Calling a diagram "current" does not establish that its contents are observed.
 Keep proposed capabilities out of the observed state; label genuinely unknown
 boundaries as unknown rather than filling them with the target design. A combined
