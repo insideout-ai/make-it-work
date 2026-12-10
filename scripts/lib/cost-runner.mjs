@@ -11,4 +11,3 @@ export function computeCost(input, timeout = 8000) {
     worker.once('exit', () => finish({ status: 'unavailable', usd: null, reason: 'Cost calculator exited without a result.' }));
   });
 }
-
