@@ -56,7 +56,7 @@ test('initial product questions must be answered or deferred and the refined epi
   await f.apply({ type: 'refinement-questions', questions: [question()] });
   await assert.rejects(f.apply({ type: 'epic-refined' }), /defer pending/);
   await f.apply(outcome('Q-1'));
-  await assert.rejects(f.apply({ type: 'epic-refined' }), /Classify unresolved/);
+  await assert.rejects(f.apply({ type: 'epic-refined' }), /Remove resolved question Q-1/);
   const revised = await f.apply({ type: 'epic-refined', input: epic() });
   assert.notEqual(revised.state.epic.path, r.state.epic.path);
   assert.match(await readFile(artifactJoin(f.directory, r.state.epic.path), 'utf8'), /Which export format/);
@@ -68,7 +68,7 @@ test('initial explicit deferrals survive review without manufacturing readiness'
   const input = epic(); input.open_items = ['Which export format?'];
   await f.apply({ type: 'epic', input });
   await f.apply({ type: 'refinement-questions', questions: [question()] });
-  await f.apply(outcome('Q-1', 'deferred'));
+  await f.apply({ ...outcome('Q-1', 'deferred'), source: 'user' });
   const r = await f.apply({ type: 'epic-refined' });
   await f.apply({ type: 'accept', pending_id: r.state.pending.id, reference: 'Accepted with deferred question.' });
   const saved = await draft(f, [question()]);
@@ -86,6 +86,83 @@ test('all open items require classification, including duplicate representations
   const r = await f.apply({ type: 'slices', input });
   assert.equal(r.state.questions.length, 1);
   assert.equal(r.state.phase, 'followup-review');
+});
+
+test('mixed open items cannot retain an answered clause through unresolved technical coverage', async t => {
+  const f = await fixture(t); await f.apply({ type: 'intake' });
+  const mixed = 'Confirm the invoice amount basis and choose its record source.';
+  const technical = 'Which records supply issued invoices?';
+  const missingDate = 'How should an invoiced session without an issue date appear?';
+  const input = epic(); input.categories[0].ready = false; input.categories[0].open_items = [mixed, missingDate];
+  const original = await f.apply({ type: 'epic', input });
+  const originalBytes = await readFile(artifactJoin(f.directory, original.state.epic.path), 'utf8');
+  const amount = { ...question('Q-amount'), text: 'Which amount basis should invoices use?', covers: [mixed], slice_ids: [] };
+  const source = { ...question('Q-source', 'architecture'), text: technical, covers: [mixed], slice_ids: [] };
+  const missing = { ...question('Q-missing'), text: missingDate, slice_ids: [] };
+  await f.apply({ type: 'refinement-questions', questions: [amount, source] });
+  await f.apply({ ...outcome(amount.id), source: 'user', text: 'Use session_price for both paid and unpaid portions.' });
+  const before = await f.show();
+  await assert.rejects(f.apply({ type: 'epic-refined' }), /Remove resolved question Q-amount/);
+  assert.deepEqual((await f.show()).state, before.state, 'rejection leaves the draft and question outcomes intact');
+
+  const reconciled = epic();
+  reconciled.categories[0].content += ' Invoice portions use session_price.';
+  reconciled.categories[0].ready = false;
+  reconciled.categories[0].open_items = [technical, missingDate];
+  await f.apply({ type: 'refinement-questions', questions: [{ ...source, covers: [technical] }, missing] });
+  await assert.rejects(f.apply({ type: 'epic-refined', input: reconciled }), /defer pending product question Q-missing/);
+  const pending = await f.apply({ type: 'question', question_id: missing.id, question: missingDate, options: ['Exclude and warn', 'Defer'] });
+  await f.apply({ type: 'answer', pending_id: pending.state.pending.id, answer: 'Exclude and warn.', reference: 'Actual user answer.' });
+  await f.apply({ ...outcome(missing.id), source: 'user', text: 'Exclude sessions missing an issue date and show a warning.', reference: 'Actual user answer.' });
+  reconciled.categories[0].content += ' Exclude sessions missing an issue date and show a warning.';
+  reconciled.categories[0].open_items = [technical];
+  const currentContent = reconciled.categories[0].content;
+  reconciled.categories[0].content += '\n\n> Open item: ' + mixed;
+  await assert.rejects(f.apply({ type: 'epic-refined', input: reconciled }), /Remove resolved question Q-amount/);
+  reconciled.categories[0].content = currentContent;
+  const reviewed = await f.apply({ type: 'epic-refined', input: reconciled });
+  assert.equal(reviewed.state.phase, 'epic-review');
+  assert.deepEqual(reviewed.state.open_items, [technical]);
+  const markdown = await readFile(artifactJoin(f.directory, reviewed.state.epic.path), 'utf8');
+  assert.match(markdown, /Invoice portions use session_price/);
+  assert.match(markdown, /Exclude sessions missing an issue date and show a warning/);
+  assert.doesNotMatch(markdown, /Confirm the invoice amount basis/);
+  assert.match(markdown, /\[ \] What & Why/);
+  assert.equal(await readFile(artifactJoin(f.directory, original.state.epic.path), 'utf8'), originalBytes);
+  assert.equal(reviewed.state.questions.find(q => q.id === source.id).status, 'open');
+});
+
+test('inline open items require reconciliation even without structured lists; fenced examples do not', async t => {
+  const f = await fixture(t); await f.apply({ type: 'intake' });
+  const input = epic();
+  input.categories[0].content += '\n\n```markdown\n> Open item: This is a literal example.\n```\n\n> Open item: Which export format?';
+  const shaped = await f.apply({ type: 'epic', input });
+  assert.deepEqual(shaped.state.open_items, ['Which export format?']);
+  await assert.rejects(f.apply({ type: 'epic-refined' }), /Classify unresolved item/);
+  await f.apply({ type: 'refinement-questions', questions: [question()] });
+  await f.apply(outcome('Q-1'));
+  await assert.rejects(f.apply({ type: 'epic-refined' }), /Remove resolved question Q-1/);
+  input.categories[0].content = input.categories[0].content.replace('\n\n> Open item: Which export format?', '\n\nExport format: CSV.');
+  const reviewed = await f.apply({ type: 'epic-refined', input });
+  assert.equal(reviewed.state.phase, 'epic-review');
+  assert.deepEqual(reviewed.state.open_items, []);
+});
+
+test('interactive refinement and follow-up require user deferral, not a research or policy label', async t => {
+  for (const followup of [false, true]) {
+    const f = await fixture(t);
+    if (followup) { await preparedEpic(f); await enterFollowup(f, [question()]); }
+    else { await f.apply({ type: 'intake' }); await f.apply({ type: 'epic', input: epic() }); await f.apply({ type: 'refinement-questions', questions: [question()] }); }
+    const finish = followup ? complete(true) : { type: 'epic-refined' };
+    for (const [disposition, source] of [['deferred', 'policy'], ['deferred', 'automatic'], ['research', 'policy'], ['research', 'user']]) {
+      await f.apply({ ...outcome('Q-1', disposition), source });
+      await assert.rejects(f.apply(finish), /not user deferral/);
+    }
+    await f.apply({ ...outcome('Q-1', 'deferred'), source: 'user' });
+    const done = await f.apply(finish);
+    assert.equal(done.state.phase, followup ? 'architecture-followup' : 'epic-review');
+    assert.equal(done.state.questions[0].status, 'deferred');
+  }
 });
 
 test('mixed questions run product first, preserve pending input on reload and finish only after re-slicing', async t => {
@@ -182,7 +259,7 @@ test('question identity, scope and event idempotency are validated before writes
   await assert.rejects(f.apply({ ...event, input: backlog() }), /different content/);
   await f.apply({ type: 'followup-choice', pending_id: a.state.pending.id, review: true, reference: 'Review.' });
   await assert.rejects(f.apply({ type: 'refinement-questions', questions: [{ ...question(), category: 'architecture', design_scope: 'hld' }] }), /identity/);
-  await f.apply(outcome('Q-1', 'deferred')); await f.apply(complete(true)); await f.apply(complete(false));
+  await f.apply({ ...outcome('Q-1', 'deferred'), source: 'user' }); await f.apply(complete(true)); await f.apply(complete(false));
   await assert.rejects(draft(f, [question('Q-new', 'architecture', ['S-99'])]), /current slices/);
 });
 
@@ -192,7 +269,7 @@ test('technical discovery can return to the product round without losing the tec
   await f.apply({ type: 'refinement-questions', questions: [question()] });
   await assert.rejects(f.apply(complete(false)), /remaining questions/);
   await f.apply({ type: 'followup-return-product', text: 'Retention policy must precede storage selection.' });
-  await f.apply(outcome('Q-1', 'deferred'));
+  await f.apply({ ...outcome('Q-1', 'deferred'), source: 'user' });
   await f.apply(complete(true));
   await f.apply(outcome('Q-2', 'research')); await f.apply(complete(false));
   const r = await draft(f, [question(), question('Q-2', 'architecture')]);

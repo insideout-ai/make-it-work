@@ -298,7 +298,7 @@ test('evidence-backed product answers are reused without a question and stale op
   const f = await fixture(t, { workflow: 'architecture' }); await start(f); await discover(f); await documents(f);
   await f.apply({ type: 'refinement-questions', questions: [...technicalQuestions(design()), productQuestion()] });
   await f.apply(productOutcome('resolved', 'policy'));
-  await assert.rejects(f.apply({ type: 'architecture', input: productDesign() }), /Classify unresolved item/);
+  await assert.rejects(f.apply({ type: 'architecture', input: productDesign() }), /Remove resolved question OI-customers/);
   const saved = await f.apply({ type: 'architecture', input: design() });
   await f.apply({ type: 'accept-architecture', pending_id: saved.state.pending.id, reference: 'Accept the design using the cited policy.' });
   assert.equal((await f.show()).state.questions.find(q => q.id === productQuestion().id).status, 'resolved');

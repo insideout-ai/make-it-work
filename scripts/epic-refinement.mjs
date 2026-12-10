@@ -1,4 +1,20 @@
 import { fail, requireText } from './lib/artifacts.mjs';
+import { Marked } from './vendor/marked/marked.mjs';
+
+const markdown = new Marked();
+export function epicOpenItems(input) {
+  const items = [...(input.open_items ?? []), ...input.categories.flatMap(c => c.open_items ?? [])];
+  for (const category of input.categories) {
+    markdown.walkTokens(markdown.lexer(category.content ?? ''), token => {
+      if (token.type !== 'blockquote') return;
+      for (const paragraph of token.tokens) {
+        const match = paragraph.type === 'paragraph' && paragraph.text.match(/^Open item:\s+([\s\S]+)$/i);
+        if (match) items.push(match[1].replace(/\n/g, ' ').trim());
+      }
+    });
+  }
+  return [...new Set(items)];
+}
 
 export const unresolvedQuestions = state => (state.questions ?? []).filter(q => q.status !== 'resolved');
 export const openQuestions = (state, category) => unresolvedQuestions(state).filter(q => q.status === 'open' && (!category || q.category === category));
@@ -30,7 +46,17 @@ export function mergeQuestions(state, questions = []) {
 
 export function requireQuestionCoverage(state, texts) {
   for (const text of new Set(texts)) {
+    const resolved = (state.questions ?? []).find(q => q.status === 'resolved' && (q.text === text || (q.covers ?? []).includes(text)));
+    if (resolved) fail(`Remove resolved question ${resolved.id} from current open items; rewrite mixed items to retain only the unanswered decision, with matching question coverage.`);
     if (!unresolvedQuestions(state).some(q => q.text === text || (q.covers ?? []).includes(text))) fail(`Classify unresolved item in questions before continuing: ${text}`);
+  }
+}
+
+export function requireProductDecisions(state, stage) {
+  for (const q of unresolvedQuestions(state).filter(q => q.category === 'product')) {
+    if (q.status === 'open' || (state.autonomy !== 'autopilot' && (q.status !== 'deferred' || q.resolution?.source !== 'user'))) {
+      fail(`Answer or explicitly defer pending product question ${q.id} before ${stage}; research or policy/automatic deferral is not user deferral.`);
+    }
   }
 }
 

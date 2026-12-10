@@ -142,6 +142,17 @@ Do not reopen recorded decisions without changed evidence or invent requirements
 A draft with unresolved in-scope decisions retains the existing draft/wait route;
 review cannot bless TBDs or supply unapproved product answers.
 
+For drive-the-epic product refinement, reconcile the saved epic's acceptance
+criteria, inline/consolidated open items, readiness and decision log with current
+answers and question outcomes. Confirmed answers must not remain assumptions or
+TBDs. Split mixed items: record/data-source mechanics may be technical, while
+missing-data inclusion, fallback and visible error behavior are product decisions.
+Every remaining product gap must be answered or explicitly user-deferred before
+interactive epic review; a technical/research label cannot substitute for this.
+Keep genuine technical uncertainty visible without inventing implementation
+answers or reopening already settled product decisions. This check is part of
+the existing spec review, not an additional pass or user approval gate.
+
 ### Plan
 
 Check [verification feasibility](../skills/plan-the-work/references/verification-feasibility.md)

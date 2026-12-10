@@ -15,6 +15,23 @@ or mode/category selection. Reuse prior answers and evidence. Inspect only
 relevant available code/docs; unavailable context is an explicit limitation,
 not a reason to force repository onboarding or invent findings.
 
+Before registering questions, reconcile every open item (including inline TBDs)
+against recorded answers and source evidence. Remove answered clauses from the
+current unknowns and put their confirmed behavior in the affected requirements
+and acceptance criteria. Keep the answer/provenance in the decision history;
+do not ask it again. A compound item must be rewritten to describe only its
+remaining uncertainty, rather than carrying confirmed facts as assumptions.
+
+Classify each remaining decision by its effect **during this early refinement**,
+using the rules below, not only after slicing. Split mixed product/technical items
+before routing: choosing which records to read is technical, but deciding what
+the user sees when records or dates are missing is product behavior. Resolve the
+product part first or obtain the user's explicit deferral; calling the whole item
+architecture, research or non-blocking must not postpone an unasked product
+decision. Inspect available code/docs for technical facts before asking the user
+to choose implementation mechanics. Keep genuinely unresolved technical choices
+scoped for the technical round without forcing a full architecture stage.
+
 Close-the-gaps owns product gap detection and Q&A. Ask one question at a time.
 Save question records with `refinement-questions`, then checkpoint each exact
 question/options with `question` before asking and save its real `answer` before
@@ -34,6 +51,19 @@ never approve the unrefined draft first. If quality review finds a blocker,
 remain in refinement and use the ordinary question/revision path. Deferral may
 produce an honestly incomplete epic; it is not a zero-TBD successful spec claim.
 
+Before `epic-refined`, reopen the saved candidate and compare its criteria, inline
+open items, consolidated TBDs, readiness and decision log against the current
+question outcomes. Include this reconciliation in the existing bounded spec
+review, not an additional review pass. Each remaining product gap needs an answer
+or explicit user deferral (automatic deferrals remain allowed in Autopilot).
+Every current open-item string must describe an unanswered decision and match an
+unresolved registry question. `covers` identifies current unanswered text, not a
+way to retain a stale compound item after part of it is resolved; retain original
+wording in source references/history. Reject a CLEAN result when a confirmed
+answer remains an assumption/TBD or a product clause is hidden in a technical item.
+At consolidated review, link the current helper-returned requirement/preview and
+briefly distinguish explicit product deferrals from remaining technical work.
+
 ## Classify questions before handoff
 
 Slicing reconciles the latest epic, HLD, LLD, inline TBDs, decisions, slice open
@@ -50,7 +80,9 @@ Classify by the answer's effect, not where the gap was discovered:
   design. Architect-the-epic leads; use `design_scope: lld` for decisions belonging
   to an existing detailed design and delegate those changes to design-the-details.
 
-Split mixed decisions into linked product-policy and technical-design questions.
+Apply the same early-refinement reconciliation here. Split mixed decisions into
+linked product-policy and technical-design questions, retaining their common
+source reference and identifying the related question IDs in that reference.
 Deduplicate equivalent gaps across sources using one ID with multiple `covers`.
 Keep original discovery/source references; affected slice IDs and sections may
 be expanded as understanding improves. Do not change an existing question's

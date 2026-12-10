@@ -18,7 +18,7 @@ import { sliceGraph, writeSlices } from './slices.mjs';
 import { renderEpicDashboard } from './epic-dashboard.mjs';
 import { generateArtifactPreviews } from './lib/artifact-preview.mjs';
 import { qualifyAuditLinks } from './lib/audit-presentation.mjs';
-import { followupPhase, mergeQuestions, requireQuestionCoverage, unresolvedQuestions, openQuestions, offerFollowup } from './epic-refinement.mjs';
+import { followupPhase, mergeQuestions, requireQuestionCoverage, requireProductDecisions, epicOpenItems, unresolvedQuestions, openQuestions, offerFollowup } from './epic-refinement.mjs';
 import { normalizeEntry } from './decision-log.mjs';
 import { epicStartup } from './epic-startup.mjs';
 
@@ -243,11 +243,12 @@ export function evolve(previous, event) {
       renderEpic(input);
       if (state.refinement_version === 1) {
         mergeQuestions(state, event.questions);
-        if (refined && openQuestions(state, 'product').length) fail('Answer or explicitly defer pending product questions before epic review.');
-        if (refined) requireQuestionCoverage(state, [...(input.open_items ?? []), ...input.categories.flatMap(c => c.open_items ?? [])]);
+        if (refined) requireProductDecisions(state, 'epic review');
+        if (refined) requireQuestionCoverage(state, epicOpenItems(input));
       }
       state.epic_input = input;
-      state.open_items = [...new Set([...(input.open_items ?? []), ...input.categories.flatMap(c => c.open_items ?? [])])];
+      state.open_items = state.refinement_version === 1 ? epicOpenItems(input)
+        : [...new Set([...(input.open_items ?? []), ...input.categories.flatMap(c => c.open_items ?? [])])];
       if (input.categories.some(c => c.applicable !== false && (!c.ready || c.unconfirmed)) && !state.open_items.length) state.open_items.push('Epic contains unresolved or unconfirmed requirements; inspect its readiness checklist.');
       state.epic = event.artifact ?? state.epic; state.epic_accepted_hash = null; state.epic_stale = false;
       if (state.refinement_version === 1 && !refined) { state.phase = 'product-refinement'; break; }
@@ -301,6 +302,7 @@ export function evolve(previous, event) {
       const product = event.type === 'followup-product-complete';
       if (state.phase !== (product ? 'product-followup' : 'architecture-followup') || state.followup?.status !== 'active') fail('No active matching follow-up round.');
       if (openQuestions(state, product ? 'product' : undefined).length) fail('Resolve or explicitly defer the remaining questions.');
+      if (product) requireProductDecisions(state, 'architecture follow-up');
       if (state.epic_stale || (state.autonomy === 'interactive' && state.epic_accepted_hash !== state.epic.hash)) fail('Review the changed epic before continuing.');
       if (!product && state.architecture && state.architecture_mode !== 'skip' && !architectureIsAccepted(state)) fail('Review changed architecture before re-slicing.');
       if (!product && state.lld_mode === 'include' && !detailsIsAccepted(state)) fail('Review changed detailed design before re-slicing.');

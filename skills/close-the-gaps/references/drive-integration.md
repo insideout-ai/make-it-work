@@ -12,6 +12,13 @@ flat standalone ticket.
 - Honor applicable project guidance and its mandatory loading gates. Missing required guidance is a concrete blocker; absent optional go-deep context does not require onboarding.
 - In `product-refinement`, perform relevant context exploration and product gap
   analysis on the shaped draft. Preserve its structure and selected review scope.
+  First reconcile open items with prior answers: write confirmed behavior into
+  the relevant criteria and remove stale assumptions from inline and consolidated
+  TBDs. Split compound product/technical decisions before classifying them. Data
+  access mechanics are technical; missing-data inclusion, fallback and visible
+  error behavior are product decisions, even when discovered while reading code.
+  Ask only the unanswered product part or obtain an explicit user deferral before
+  returning the epic for approval. Keep unresolved technical work scoped separately.
 - In `product-followup`, address only supplied open product gaps and necessary
   follow-ups. Reuse supplied evidence instead of repeating a complete scan.
 - When invoked during `architecture`, address only the supplied product questions
@@ -33,6 +40,10 @@ flat standalone ticket.
   with the standalone Gherkin template. The parent saves and reviews revisions.
 - Keep required bounded quality review and its record in the parent directory;
   incomplete attempts resume there. It does not add another user-approval gate.
+  In that same review, compare the saved candidate's criteria, open items,
+  readiness and decisions with actual answers and question dispositions. A stale
+  answered TBD or an unasked product clause routed as technical is a blocker;
+  do not treat a writer pass or a resolved registry status as proof of reconciliation.
 - Suppress standalone files, exports, delivery choices, Slack actions, target-repo
   context writes, tracker publication, handoffs and JSONL logs. The parent's
   existing context/repository authorization and local-only policy govern.

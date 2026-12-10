@@ -138,10 +138,10 @@ legacy event names supported.
 | `epic` | Existing semantic `input`, optional top-level `questions`. Saves shaped draft and enters `product-refinement`, without opening approval yet. |
 | `refinement-questions` | `questions` array; merges metadata in initial refinement, follow-up, normal design stages or slicing. |
 | `refinement-result` | `question_id`, `disposition: resolved|deferred|research`, `text`, actual `reference`, `source: user|policy|automatic` (default user). Valid for the current product/architecture round, either category during normal `architecture`, or technical questions during `lld`. Architecture registration/results also work in standalone and legacy architecture runs. Automatic results cannot resolve material questions. Interactive architecture review requires product answers or explicit user deferrals; non-blocking/research status alone is insufficient. |
-| `epic-refined` | Optional revised semantic `input` and top-level `questions`; omission reuses the saved epic without another file. Requires product questions answered or explicitly deferred. Saves changed input, then opens the usual consolidated review (Autopilot continues without human approval). |
+| `epic-refined` | Optional revised semantic `input` and top-level `questions`; omission reuses the saved epic without another file. Requires product questions answered or explicitly user-deferred in interactive runs; research or policy/automatic deferral is insufficient. Current open items cannot retain resolved question text/coverage. Saves changed input, then opens the usual consolidated review (Autopilot continues without human approval). |
 | `slices` | Existing `input`, plus `input.questions`. Validates coverage of explicit open items and affected slice IDs. New interactive questions enter `followup-review`; otherwise completion retains scoped unresolved readiness. |
 | `followup-choice` | Matching `pending_id`, `review` boolean, actual user `reference`. True starts `product-followup`; false defers outstanding items, saves updated slice artifacts and completes preparation. |
-| `followup-product-complete` | Outcome `text`, evidence `reference`; requires no open product questions and reviewed current epic. Enters `architecture-followup`. |
+| `followup-product-complete` | Outcome `text`, evidence `reference`; requires product questions resolved or explicitly user-deferred in interactive runs, and reviewed current epic. Enters `architecture-followup`. |
 | `followup-return-product` | Outcome `text`; valid in an active architecture round with a new open product question. Returns to product Q&A before dependent technical decisions. |
 | `followup-architecture-complete` | Outcome `text`, evidence `reference`; requires all questions answered/deferred/research and current reviewed designs. Enters re-slicing; affected slices and hard dependents require revision. |
 
@@ -161,8 +161,14 @@ that answer, or with actual inspected evidence using policy provenance. Initial
 refinement and follow-up share the parent question/answer journal. The registry
 retains resolved history; open-item strings remain backward compatible.
 
-All explicit current open items must match a non-resolved question's text or
-`covers`; prose-only gaps still require semantic detection by the skill. Supplied
+All explicit current open items (including Markdown `> Open item:` paragraphs
+inside epic category content, excluding fenced examples) must match a non-resolved question's text or
+`covers` and must not also match a resolved question's text/coverage. Rewrite
+compound items to retain only unanswered clauses and update current `covers`;
+keep original wording in source references/history. Split mixed product and
+technical decisions before initial refinement routing as well as during slicing.
+Prose-only gaps and partially answered clauses still require semantic detection
+and reconciliation in the existing spec review. Supplied
 registry statuses never override recorded outcomes. Slices inherit their scoped
 questions and hard-prerequisite blockers. Deferred and research questions remain
 unresolved, but do not trigger another automatic offer. New material questions

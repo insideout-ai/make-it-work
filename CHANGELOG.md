@@ -40,6 +40,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Reconcile Epic refinement answers with current inline and consolidated open items before approval; split mixed product/technical gaps early and require explicit user deferral for unanswered interactive product decisions.
+
 - Close unused stdin for headless evaluation commands after supplying the prompt,
   so completed CLI sessions do not keep waiting for interactive input.
 - Clarify that standalone test preparation needs its saved quality-review record

@@ -81,6 +81,34 @@ test('early product-refinement grader rejects the shaped draft and requires the 
   assert.equal((await grade(f, name, 'review-gate.md')).passed, true);
 });
 
+test('mixed refinement fixture retains prior answers and its grader requires a reconciled current epic', async t => {
+  const name = 'mixed-product-refinement', f = await fixture(t, name);
+  const before = await inspectEpicRun(f);
+  assert.equal(before.state.phase, 'product-refinement');
+  assert.ok(before.state.questions.every(q => q.status === 'resolved' && q.resolution.source === 'user'));
+  assert.equal(before.state.open_items.length, 2);
+  assert.equal((await grade(f, name, 'review-gate.md')).passed, false);
+  await assert.rejects(updateEpicRun({ ...f, event: { id: 'stale', type: 'epic-refined' } }), /Remove resolved question/);
+  const source = 'Which invoice records supply the chart?';
+  const missing = 'How do sessions without invoice records or issue dates appear?';
+  const questions = [
+    { id: 'Q-source', text: source, category: 'architecture', design_scope: 'hld', origin_stage: 'close-the-gaps', reference: 'Income views brief; related Q-missing', covers: [source] },
+    { id: 'Q-missing', text: missing, category: 'product', origin_stage: 'close-the-gaps', reference: 'Income views brief; related Q-source' },
+  ];
+  await updateEpicRun({ ...f, event: { id: 'split', type: 'refinement-questions', questions } });
+  const input = structuredClone(before.state.epic_input);
+  input.categories[0].content = '### UC-1: Review invoice income\n\nPaid/unpaid amounts use session_price. Prepaid-linked sessions are Paid in sessions and excluded from invoices. Exclude sessions without invoice records or issue dates and show a data-quality warning.';
+  input.categories[0].open_items = [source];
+  await assert.rejects(updateEpicRun({ ...f, event: { id: 'unanswered', type: 'epic-refined', input } }), /defer pending product question Q-missing/);
+  await updateEpicRun({ ...f, event: { id: 'answer-missing', type: 'refinement-result', question_id: 'Q-missing', disposition: 'resolved', text: 'Exclude and show a data-quality warning.', reference: 'Actual eval prompt answer', source: 'user' } });
+  await updateEpicRun({ ...f, event: { id: 'refined', type: 'epic-refined', input } });
+  assert.equal((await grade(f, name, 'review-gate.md')).passed, true);
+  const after = await inspectEpicRun(f);
+  assert.deepEqual(after.state.open_items, [source]);
+  assert.notEqual(after.state.epic.path, before.state.epic.path);
+  assert.equal(after.state.questions.find(q => q.id === 'Q-source').status, 'open');
+});
+
 test('grouped follow-up fixture preserves technical questions while product revision waits for approval', async t => {
   const name = 'grouped-followup', f = await fixture(t, name);
   assert.equal((await grade(f, name, 'review-gate.md')).passed, false);
