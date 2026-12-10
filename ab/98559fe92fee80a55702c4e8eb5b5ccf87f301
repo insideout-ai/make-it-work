@@ -1,0 +1,21 @@
+skills/drive-the-epic/SKILL.md
+  s_de40a250fbe8cc::t_93baaf551012e1 25
+skills/write-the-tests/SKILL.md
+  s_de40a250fbe8cc::t_a0dbc7f47ddfca 48-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ab98559fe92fee80a55702c4e8eb5b5ccf87f301",
+  "prompts": {},
+  "sessions": {
+    "s_de40a250fbe8cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22c88-f4c5-7831-80de-d5f20aebe550",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

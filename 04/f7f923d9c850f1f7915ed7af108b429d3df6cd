@@ -1,0 +1,87 @@
+docs/artifact-observability.md
+  s_59fa8229835e56::t_c75ad7776fff49 54,124,165,198,210
+README.md
+  s_59fa8229835e56::t_e78debb1e23eff 366-374,393,397,547
+evals/implement/README.md
+  s_59fa8229835e56::t_dab47b9243352f 1,82,84-86,90,142
+evals/implement/feedback-clean/graders/compact-clean-entry.md
+  s_59fa8229835e56::t_c74e1729b1ebeb 3,7
+evals/implement/feedback-clean/graders/feedback-integration.md
+  s_59fa8229835e56::t_02644a7442ea74 4,7
+evals/implement/feedback-clean/graders/session-review.md
+  s_59fa8229835e56::t_2da92ab1864b5e 3,7
+evals/implement/feedback-clean/graders/share-safe.md
+  s_59fa8229835e56::t_b18d8c36872f42 2-3,6-7
+evals/implement/feedback-idempotent/graders/idempotent-preserving-update.md
+  s_59fa8229835e56::t_be4b0c2a6b6e54 7
+evals/implement/feedback-nonminimal/graders/detailed-retrospective.md
+  s_59fa8229835e56::t_5339cd9ab5476b 3,7
+evals/implement/feedback-nonminimal/graders/retrospective-agent.md
+  s_59fa8229835e56::t_7e19a352411128 2-4,6-7
+evals/implement/feedback-nonminimal/graders/share-safe.md
+  s_59fa8229835e56::t_68d838cf2c6a5a 2-3,6-7
+evals/implement/payment-feedback-e2e/graders/readback.md
+  s_59fa8229835e56::t_0ca5b38e996bd3 2-3,6-7
+evals/implement/payment-feedback-e2e/graders/workflow-and-feedback.md
+  s_59fa8229835e56::t_6f0ec5652e3ef2 7,12,19-21,39-40,42
+scripts/feedback-archive.mjs
+  s_59fa8229835e56::t_2470f01cea2495 58-60,62-73,96,174,196
+scripts/lib/cost-worker.mjs
+  s_59fa8229835e56::t_8bd004800b466f 20-23
+skills/feedback-on-session/SKILL.md
+  s_59fa8229835e56::t_d722ef1fa5ed60 14,27,29,31
+skills/implement/SKILL.md
+  s_59fa8229835e56::t_b2571aab146005 3,112,136-139
+skills/implement/references/feedback-legacy.md
+  s_59fa8229835e56::t_11ef472aeb47f4 1-434
+skills/implement/references/feedback.md
+  s_59fa8229835e56::t_d603b0a9775f51 1,3,5,7,9,11,13,15,17,19,21,23,25
+skills/implement/references/orchestration/completion.md
+  s_59fa8229835e56::t_fcc3025ddaa193 5-6,18-19,21,23,26,29,32,54
+skills/implement/references/orchestration/feedback.md
+  s_59fa8229835e56::t_e01430e4a11b59 1,3,5,7,9
+skills/implement/references/orchestration/startup.md
+  s_59fa8229835e56::t_8f686b67784d09 27
+skills/implement/references/orchestration/transitions.md
+  s_59fa8229835e56::t_d3df5083b140eb 56,58
+skills/implement/scripts/capture-session.mjs
+  s_59fa8229835e56::t_4ef41814fbee48 1-69
+skills/implement/scripts/capture-session.test.mjs
+  s_59fa8229835e56::t_70b88f95d9b3c6 1-161
+skills/implement/scripts/deliver.test.mjs
+  s_59fa8229835e56::t_0d04c0cb593b79 447,450,458-459
+skills/implement/scripts/feedback-evidence.test.mjs
+  s_59fa8229835e56::t_cc323868d0763f 10
+skills/implement/scripts/feedback-finalization.mjs
+  s_59fa8229835e56::t_ad0420f47dab98 39,44-45
+skills/implement/scripts/feedback-handoff.mjs
+  s_59fa8229835e56::t_6d07d6433373e7 132-133,135-146,202
+skills/implement/scripts/feedback-handoff.test.mjs
+  s_59fa8229835e56::t_ee5709ef42da29 8,64,197-198
+skills/implement/scripts/feedback-progress.mjs
+  s_59fa8229835e56::t_99e913388a95c7 1,18-20,29-30,35,44-57,62-63,88
+skills/implement/scripts/render-status.mjs
+  s_59fa8229835e56::t_3c709a23016133 638,1033,1189
+skills/implement/scripts/render-status.test.mjs
+  s_59fa8229835e56::t_29499b5d64be89 17,353,436
+skills/implement/scripts/startup-presentation.test.mjs
+  s_59fa8229835e56::t_0fc98f7a5a91d9 315,327-329,487,490,492,496
+skills/implement/scripts/write-feedback.mjs
+  s_59fa8229835e56::t_bc9695e9fda771 22,608
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "04f7f923d9c850f1f7915ed7af108b429d3df6cd",
+  "prompts": {},
+  "sessions": {
+    "s_59fa8229835e56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24f7b-e2cc-75a3-91aa-1031b31beffa",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "emorabia <erezmo@papayaglobal.com>"
+    }
+  }
+}

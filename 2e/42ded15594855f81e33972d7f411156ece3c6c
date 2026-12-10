@@ -1,0 +1,19 @@
+scripts/epic-dashboard.mjs
+  s_4f94eb039c6ebd::t_eb7d86659743e0 61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2e42ded15594855f81e33972d7f411156ece3c6c",
+  "prompts": {},
+  "sessions": {
+    "s_4f94eb039c6ebd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25bec-3db9-7272-89ef-2b4b68d9626f",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "emorabia <erezmo@papayaglobal.com>"
+    }
+  }
+}

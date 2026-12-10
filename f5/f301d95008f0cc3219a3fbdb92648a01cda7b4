@@ -1,0 +1,45 @@
+.claude-plugin/plugin.json
+  s_84566169e6c17d::t_c9d48b730d9e62 6
+CHANGELOG.md
+  s_84566169e6c17d::t_cb4b578625e9f8 39-48
+docs/workflow-findings.md
+  s_84566169e6c17d::t_0c94aba38aeacc 7-14,72,100,173,185,260,266-267,678-680,968-973,976-978,982-987
+docs/workflow-findings/decisions/D090.md
+  s_84566169e6c17d::t_0e0b89811df03e 1-13
+docs/workflow-findings/decisions/D091.md
+  s_84566169e6c17d::t_72c6b92b60d4a5 1-13
+docs/workflow-findings/decisions/D092.md
+  s_84566169e6c17d::t_d9470baf638d0d 1-21
+docs/workflow-findings/decisions/index.md
+  s_84566169e6c17d::t_229486f6f193c7 206-219
+docs/workflow-findings/findings/WF-066.md
+  s_84566169e6c17d::t_1dd67fb1e7cc65 5-6,13,66-76
+docs/workflow-findings/findings/WF-071.md
+  s_84566169e6c17d::t_0e648064b0bfa5 5-6,24-34
+docs/workflow-findings/findings/WF-133.md
+  s_84566169e6c17d::t_b308e1cc2a6ac5 1-23
+docs/workflow-findings/reviews/R046.md
+  s_84566169e6c17d::t_c8932c79f38e83 1-67
+docs/workflow-findings/reviews/index.md
+  s_84566169e6c17d::t_ec56a097568ad0 236-240
+evals/implement/README.md
+  s_84566169e6c17d::t_ad9ca8b62a7740 361-369
+evals/implement/worktree-autopilot-default/graders/chat-preview-order.md
+  s_84566169e6c17d::t_71d7646a5c7223 1-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f5f301d95008f0cc3219a3fbdb92648a01cda7b4",
+  "prompts": {},
+  "sessions": {
+    "s_84566169e6c17d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25459-f554-72f3-9116-adda8cee1a2f",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

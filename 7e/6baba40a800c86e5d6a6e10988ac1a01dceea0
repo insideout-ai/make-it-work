@@ -1,0 +1,33 @@
+evals/execute/completion-valid/graders/completion-sequence.md
+  s_55247e66bd04f4::t_799206fef24bb1 7-9
+evals/execute/completion-valid/prompt.md
+  s_55247e66bd04f4::t_8003f09693ae95 13
+skills/execute/references/step-control.md
+  s_55247e66bd04f4::t_8003f09693ae95 11-12
+evals/execute/completion-malformed/graders/completion-sequence.md
+  s_55247e66bd04f4::t_799206fef24bb1 7-9
+evals/execute/completion-failed/graders/completion-sequence.md
+  s_55247e66bd04f4::t_799206fef24bb1 7-9
+evals/execute/completion-malformed/prompt.md
+  s_55247e66bd04f4::t_8003f09693ae95 13
+evals/execute/completion-failed/prompt.md
+  s_55247e66bd04f4::t_8003f09693ae95 13
+evals/completion-fixtures.test.mjs
+  s_55247e66bd04f4::t_ce3509d1cb2583 3,10,56-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7e6baba40a800c86e5d6a6e10988ac1a01dceea0",
+  "prompts": {},
+  "sessions": {
+    "s_55247e66bd04f4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24274-9747-7893-90e5-ff6b66cba6a0",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

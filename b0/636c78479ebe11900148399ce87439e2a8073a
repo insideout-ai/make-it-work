@@ -1,0 +1,29 @@
+skills/execute/scripts/step-control.test.mjs
+  s_74a0e5f8aab9e9::t_edb20c2f3296c9 9,134-163
+  s_74a0e5f8aab9e9::t_e6309ee48c538b 164
+CHANGELOG.md
+  s_74a0e5f8aab9e9::t_11e1ad3ebe8230 9-18
+skills/implement/scripts/write-feedback.test.mjs
+  s_74a0e5f8aab9e9::t_aa9536b9a7a4c5 539-540,557-583
+  s_74a0e5f8aab9e9::t_96280d17f3f74b 584-585
+skills/implement/scripts/write-feedback.mjs
+  s_74a0e5f8aab9e9::t_aad5f2f700cbf7 47-48
+.claude-plugin/plugin.json
+  s_74a0e5f8aab9e9::t_11e1ad3ebe8230 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b0636c78479ebe11900148399ce87439e2a8073a",
+  "prompts": {},
+  "sessions": {
+    "s_74a0e5f8aab9e9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22dd9-bda6-7510-bf04-4ef665cfd525",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

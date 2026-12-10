@@ -1,0 +1,32 @@
+docs/artifact-observability.md
+  s_abce3f1392324d::t_b5b89c1a8153ad 17
+skills/implement/scripts/deliver.test.mjs
+  s_abce3f1392324d::t_69ee69f1934da4 90,155-207,213,215-222,224,226
+  s_abce3f1392324d::t_8c3f5ab9b73575 4,208-209,211-212,214,223,225
+  s_abce3f1392324d::t_9c26508afe30af 37-40,50,61-67,97,114
+  s_abce3f1392324d::t_ae4eea6f66bcf3 210
+  s_abce3f1392324d::t_c33f10d6db452f 227
+scripts/artifact-observability.test.mjs
+  s_abce3f1392324d::t_77322d5691b4f7 3,8,50-61,68-101
+  s_abce3f1392324d::t_8c3f5ab9b73575 62-67
+skills/implement/scripts/deliver.mjs
+  s_abce3f1392324d::t_b5b89c1a8153ad 2,180-181
+scripts/lib/artifact-git.mjs
+  s_abce3f1392324d::t_b5b89c1a8153ad 9,19,49,56-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "51accd889e56402d89b78731c73b5d0569827adb",
+  "prompts": {},
+  "sessions": {
+    "s_abce3f1392324d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d77-a3b3-72e0-bf93-2cf6c420daf7",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

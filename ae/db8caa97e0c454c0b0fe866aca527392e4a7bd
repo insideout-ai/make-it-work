@@ -1,0 +1,22 @@
+scripts/lib/workflow-dashboard.mjs
+  s_1d369a131318c8::t_99050e2ec3831e 150-163,171-173
+scripts/lib/workflow-dashboard.test.mjs
+  s_1d369a131318c8::t_0bbefa1a96b317 68
+  s_1d369a131318c8::t_99050e2ec3831e 16,66-67,69-115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aedb8caa97e0c454c0b0fe866aca527392e4a7bd",
+  "prompts": {},
+  "sessions": {
+    "s_1d369a131318c8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a255c0-55af-79a0-ab6c-b6ce57fe0ef1",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

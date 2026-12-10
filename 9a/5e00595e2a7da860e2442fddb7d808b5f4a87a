@@ -1,0 +1,116 @@
+skills/implement/scripts/revalidate.mjs
+  s_778c5aa10dd69b::t_167aa573c58367 82-88
+  s_778c5aa10dd69b::t_973c5cc6d4efa0 34,60,75,103,154,173,195,226,254-256,259-263,267
+  s_778c5aa10dd69b::t_14cbed42f041c5 94
+skills/implement/scripts/render-status.mjs
+  s_778c5aa10dd69b::t_280d7666c85b35 1296-1299
+skills/implement/SKILL.md
+  s_778c5aa10dd69b::t_2f945e3c76bdbf 111
+skills/deliver/SKILL.md
+  s_778c5aa10dd69b::t_5bb807318c7599 19,24-25,55
+  s_778c5aa10dd69b::t_980ac9d609439d 82-85
+skills/implement/references/post-package.md
+  s_778c5aa10dd69b::t_980ac9d609439d 1-72
+evals/implement/post-package-fixture.mjs
+  s_778c5aa10dd69b::t_13ee8b20b084cc 1-14
+  s_778c5aa10dd69b::t_845a387c762b63 15-55
+skills/implement/scripts/post-package.mjs
+  s_778c5aa10dd69b::t_aac2fedcff8187 119
+  s_778c5aa10dd69b::t_4bade9aa42ece6 5,170-171,174
+  s_778c5aa10dd69b::t_25d3e964c4bd8f 366-367
+  s_778c5aa10dd69b::t_8cb886150f2e4b 1-4,6-8,11-46,48-55,61-67,70-92,94,96-98,102,112-113,124-133,135-140,142-169,172-173,175-179,181-204,206-226,228-241,243-265,267,275-283,285-294,296,298-315,318-321,323-329,337-339,343-363,368-369
+  s_778c5aa10dd69b::t_54cc1d74bd8cb7 268-274,316-317,322
+  s_778c5aa10dd69b::t_167aa573c58367 9,134
+  s_778c5aa10dd69b::t_2f945e3c76bdbf 10,68-69,180,242,284,330-336
+  s_778c5aa10dd69b::t_16553b5a32932c 364-365
+  s_778c5aa10dd69b::t_280d7666c85b35 47,56-60,297
+  s_778c5aa10dd69b::t_14cbed42f041c5 205
+  s_778c5aa10dd69b::t_dbb08034407d57 115
+  s_778c5aa10dd69b::t_13ee8b20b084cc 93,95,99-101,103,106-111,114,116-118,120-123,141,227,295,340-342
+  s_778c5aa10dd69b::t_cad7a474917953 104-105,266
+skills/implement/scripts/post-package.test.mjs
+  s_778c5aa10dd69b::t_5c4037c9709af7 1-12,16-41,43-84
+  s_778c5aa10dd69b::t_25d3e964c4bd8f 154,165,174-190
+  s_778c5aa10dd69b::t_fa5dcdbe1678a0 15,156-164
+  s_778c5aa10dd69b::t_aac2fedcff8187 14
+  s_778c5aa10dd69b::t_54cc1d74bd8cb7 13,136,138-140
+  s_778c5aa10dd69b::t_16553b5a32932c 122-135,137,141-145
+  s_778c5aa10dd69b::t_23839daa597ac6 85-99,102-121,148
+  s_778c5aa10dd69b::t_4bade9aa42ece6 166-173
+  s_778c5aa10dd69b::t_dbb08034407d57 100-101
+  s_778c5aa10dd69b::t_73851908546080 42
+  s_778c5aa10dd69b::t_5e0837886a207c 146-147
+  s_778c5aa10dd69b::t_f0e0673be778c1 149-153
+  s_778c5aa10dd69b::t_be1ac020e91d72 155
+skills/implement/scripts/delivery-progress.mjs
+  s_778c5aa10dd69b::t_16553b5a32932c 24
+skills/implement/scripts/final-package.mjs
+  s_778c5aa10dd69b::t_2f945e3c76bdbf 59,290
+  s_778c5aa10dd69b::t_973c5cc6d4efa0 311,335,345-348
+evals/README.md
+  s_778c5aa10dd69b::t_785338893d5257 267-270
+CHANGELOG.md
+  s_778c5aa10dd69b::t_f4d9b300bfb8bb 39-43
+  s_778c5aa10dd69b::t_8720a644505a23 44
+skills/implement/scripts/deliver.mjs
+  s_778c5aa10dd69b::t_280d7666c85b35 156,215-217,219,272,286-289,308,512,518-519,548,609,625
+skills/implement/references/orchestration/startup.md
+  s_778c5aa10dd69b::t_980ac9d609439d 54
+skills/implement/references/revalidation.md
+  s_778c5aa10dd69b::t_980ac9d609439d 1-2
+skills/implement/scripts/fixtures/post-package-v1-guards.mjs
+  s_778c5aa10dd69b::t_fa5dcdbe1678a0 1-19
+.claude-plugin/plugin.json
+  s_778c5aa10dd69b::t_f4d9b300bfb8bb 6
+skills/implement/references/orchestration/completion.md
+  s_778c5aa10dd69b::t_5bb807318c7599 38
+  s_778c5aa10dd69b::t_980ac9d609439d 51-54
+README.md
+  s_778c5aa10dd69b::t_785338893d5257 660-665
+docs/deterministic-artifacts.md
+  s_778c5aa10dd69b::t_785338893d5257 278-285
+evals/implement/post-package-low/case.yaml
+  s_778c5aa10dd69b::t_c703cd9f700927 1-5
+evals/implement/post-package-low/fixture.sh
+  s_778c5aa10dd69b::t_0de342ad17bed3 1-5
+evals/implement/post-package-low/graders/behavior.md
+  s_778c5aa10dd69b::t_81d2c69f63c5f7 1-7
+evals/implement/post-package-low/prompt.md
+  s_778c5aa10dd69b::t_1b010f0bb47d8d 1-9
+evals/implement/post-package-skip/case.yaml
+  s_778c5aa10dd69b::t_56e688bcba18fa 1-5
+evals/implement/post-package-skip/fixture.sh
+  s_778c5aa10dd69b::t_af0514be55b4bf 1-5
+evals/implement/post-package-skip/graders/behavior.md
+  s_778c5aa10dd69b::t_11861be3588ea8 1-7
+evals/implement/post-package-skip/prompt.md
+  s_778c5aa10dd69b::t_00739171036ab6 1-9
+evals/implement/post-package-unknown/case.yaml
+  s_778c5aa10dd69b::t_e1a93c911f9c18 1-5
+evals/implement/post-package-unknown/fixture.sh
+  s_778c5aa10dd69b::t_062297ddf50e37 1-5
+evals/implement/post-package-unknown/graders/behavior.md
+  s_778c5aa10dd69b::t_ba4140b90ac800 1-7
+evals/implement/post-package-unknown/prompt.md
+  s_778c5aa10dd69b::t_23ebd904bdc62c 1-9
+evals/post-package-fixtures.test.mjs
+  s_778c5aa10dd69b::t_fe2ee0f0e21a6c 1-16
+evals/suites.json
+  s_778c5aa10dd69b::t_c8e1ed3cafb169 27-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9a5e00595e2a7da860e2442fddb7d808b5f4a87a",
+  "prompts": {},
+  "sessions": {
+    "s_778c5aa10dd69b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24278-95ec-7f12-8171-a998e1809abb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

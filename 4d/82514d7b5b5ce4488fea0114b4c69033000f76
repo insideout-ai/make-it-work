@@ -1,0 +1,42 @@
+skills/architect-the-epic/references/workflow.md
+  s_4f94eb039c6ebd::t_91a1d9ad56935c 22-25,33-50,63
+skills/drive-the-epic/references/controller.md
+  s_4f94eb039c6ebd::t_91a1d9ad56935c 138
+skills/drive-the-epic/SKILL.md
+  s_4f94eb039c6ebd::t_8fc21638da01a0 71-72
+scripts/epic-architecture.mjs
+  s_4f94eb039c6ebd::t_aec051a747b43d 73,89-96,102-103
+scripts/epic-architecture.test.mjs
+  s_4f94eb039c6ebd::t_8b59ade6847043 9,26-27,35,266-267
+  s_4f94eb039c6ebd::t_aec051a747b43d 276-277,325
+  s_4f94eb039c6ebd::t_dd1e022bce020b 19-20,51,78,90,95,149,156,225
+  s_4f94eb039c6ebd::t_9e9ffcd073c9c4 247-265,268-275,278-324,326-327
+skills/architect-the-epic/SKILL.md
+  s_4f94eb039c6ebd::t_8fc21638da01a0 40-43,66
+skills/close-the-gaps/references/drive-integration.md
+  s_4f94eb039c6ebd::t_8fc21638da01a0 17-22
+docs/deterministic-artifacts.md
+  s_4f94eb039c6ebd::t_91a1d9ad56935c 259-270
+  s_4f94eb039c6ebd::t_aec051a747b43d 271-272
+  s_4f94eb039c6ebd::t_b6f97411bd178e 273
+scripts/epic-workflow.mjs
+  s_4f94eb039c6ebd::t_8b59ade6847043 322
+  s_4f94eb039c6ebd::t_2905632fdb3183 94-102,171,217,224,311-312,328
+  s_4f94eb039c6ebd::t_aec051a747b43d 628
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4d82514d7b5b5ce4488fea0114b4c69033000f76",
+  "prompts": {},
+  "sessions": {
+    "s_4f94eb039c6ebd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25bec-3db9-7272-89ef-2b4b68d9626f",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "emorabia <erezmo@papayaglobal.com>"
+    }
+  }
+}

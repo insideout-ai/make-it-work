@@ -1,0 +1,19 @@
+skills/write-the-tests/SKILL.md
+  s_befc01848c07fc::t_d50c11c4e5102f 113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e3b1997a684bc3d80f064b26ba3930e705b8d2fe",
+  "prompts": {},
+  "sessions": {
+    "s_befc01848c07fc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2552d-48a3-7c91-ad32-7a9ee34cdf0d",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

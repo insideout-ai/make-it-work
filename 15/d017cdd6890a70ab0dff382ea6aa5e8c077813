@@ -1,0 +1,251 @@
+README.md
+  s_3734ab37798a08::t_4da6705a8d5455 382,393-394,397-399
+docs/workflow-findings.md
+  s_3734ab37798a08::t_220d2f82345806 7,9,13,15,17,19,23-25,27,42,89,91-92,100,112,118-145,351-352,503-504,547-548,649-749,752,756,760
+docs/workflow-findings/decisions/D068.md
+  s_3734ab37798a08::t_b9a739c0bf31e8 1-60
+docs/workflow-findings/decisions/D069.md
+  s_3734ab37798a08::t_0ecbe37b637e9b 1-59
+docs/workflow-findings/decisions/D070.md
+  s_3734ab37798a08::t_ddbfc8a13a396e 1-20
+docs/workflow-findings/decisions/D071.md
+  s_3734ab37798a08::t_725ae0b8596f25 1-71
+docs/workflow-findings/decisions/D072.md
+  s_3734ab37798a08::t_d4d4f0fe853001 1-29
+docs/workflow-findings/decisions/D073.md
+  s_3734ab37798a08::t_b28487bb6aa5c3 1-40
+docs/workflow-findings/decisions/D074.md
+  s_3734ab37798a08::t_7d83c07121b557 1-31
+docs/workflow-findings/decisions/D075.md
+  s_3734ab37798a08::t_d1c01664d45444 1-23
+docs/workflow-findings/decisions/D076.md
+  s_3734ab37798a08::t_82719b2dd9f69b 1-35
+docs/workflow-findings/decisions/D077.md
+  s_3734ab37798a08::t_87e30d6e5abfe2 1-21
+docs/workflow-findings/decisions/D078.md
+  s_3734ab37798a08::t_5d48705fc40a64 1-30
+docs/workflow-findings/decisions/D079.md
+  s_3734ab37798a08::t_adc476ae500b0e 1-38
+docs/workflow-findings/decisions/D080.md
+  s_3734ab37798a08::t_b425bf571f4ab0 1-71
+docs/workflow-findings/decisions/index.md
+  s_3734ab37798a08::t_23720a0321a71a 138-163
+docs/workflow-findings/findings/WF-004.md
+  s_3734ab37798a08::t_7913018fe3fada 12-13
+docs/workflow-findings/findings/WF-008.md
+  s_3734ab37798a08::t_cf84e8204d6338 36-37
+docs/workflow-findings/findings/WF-015.md
+  s_3734ab37798a08::t_1614048eee1838 25-29
+docs/workflow-findings/findings/WF-029.md
+  s_3734ab37798a08::t_820f951f92df1a 12-13
+docs/workflow-findings/findings/WF-030.md
+  s_3734ab37798a08::t_c948956365bd8d 23-24
+docs/workflow-findings/findings/WF-042.md
+  s_3734ab37798a08::t_9f7a318f98c35b 19-20
+docs/workflow-findings/findings/WF-049.md
+  s_3734ab37798a08::t_c0f7448a71ec6e 27-28
+docs/workflow-findings/findings/WF-055.md
+  s_3734ab37798a08::t_eb1a2e0dd05c9f 5-6,20-24
+docs/workflow-findings/findings/WF-057.md
+  s_3734ab37798a08::t_24f7be549a24ef 5-6,19-20
+docs/workflow-findings/findings/WF-058.md
+  s_3734ab37798a08::t_25d56be513e9d1 11-12
+docs/workflow-findings/findings/WF-061.md
+  s_3734ab37798a08::t_8a582a26a6c5b5 13-15
+docs/workflow-findings/findings/WF-066.md
+  s_3734ab37798a08::t_2c22c289dbec00 5-6,24-30
+docs/workflow-findings/findings/WF-071.md
+  s_3734ab37798a08::t_3b6abf73156c02 13-21
+docs/workflow-findings/findings/WF-080.md
+  s_3734ab37798a08::t_e0b726c65c0e1e 11-25
+docs/workflow-findings/findings/WF-081.md
+  s_3734ab37798a08::t_541ed9f8e9b4dc 12-13
+docs/workflow-findings/findings/WF-083.md
+  s_3734ab37798a08::t_bd7360bad4c2a8 1-15
+docs/workflow-findings/findings/WF-084.md
+  s_3734ab37798a08::t_9ea04bfb76a969 1-13
+docs/workflow-findings/findings/WF-085.md
+  s_3734ab37798a08::t_264ede0cc3b12d 1-15
+docs/workflow-findings/findings/WF-086.md
+  s_3734ab37798a08::t_87db8f595990b4 1-19
+docs/workflow-findings/findings/WF-087.md
+  s_3734ab37798a08::t_fbf560d5317316 1-14
+docs/workflow-findings/findings/WF-088.md
+  s_3734ab37798a08::t_64a755748a42ad 1-14
+docs/workflow-findings/findings/WF-089.md
+  s_3734ab37798a08::t_734ee4301786e3 1-23
+docs/workflow-findings/findings/WF-090.md
+  s_3734ab37798a08::t_61d65d700c9e10 1-14
+docs/workflow-findings/findings/WF-091.md
+  s_3734ab37798a08::t_b3bdcea61d2b48 1-14
+docs/workflow-findings/findings/WF-092.md
+  s_3734ab37798a08::t_6d068009fda711 1-14
+docs/workflow-findings/findings/WF-093.md
+  s_3734ab37798a08::t_2256295c7b4004 1-14
+docs/workflow-findings/findings/WF-094.md
+  s_3734ab37798a08::t_b0bda41407b78e 1-14
+docs/workflow-findings/findings/WF-095.md
+  s_3734ab37798a08::t_200c8a160c21ca 1-14
+docs/workflow-findings/findings/WF-096.md
+  s_3734ab37798a08::t_d37b2d43918ffb 1-14
+docs/workflow-findings/findings/WF-097.md
+  s_3734ab37798a08::t_f3d71b4d7172c8 1-12
+docs/workflow-findings/findings/WF-098.md
+  s_3734ab37798a08::t_d485ea3d8e46ee 1-12
+docs/workflow-findings/findings/WF-099.md
+  s_3734ab37798a08::t_88aae3b1594654 1-12
+docs/workflow-findings/findings/WF-100.md
+  s_3734ab37798a08::t_d7164589a97410 1-12
+docs/workflow-findings/findings/WF-101.md
+  s_3734ab37798a08::t_50a079086ebb37 1-12
+docs/workflow-findings/findings/WF-102.md
+  s_3734ab37798a08::t_eca5419bd7d1cd 1-108
+docs/workflow-findings/findings/WF-103.md
+  s_3734ab37798a08::t_577f2c66334238 1-12
+docs/workflow-findings/findings/WF-104.md
+  s_3734ab37798a08::t_75f9980432e7f4 1-12
+docs/workflow-findings/findings/WF-105.md
+  s_3734ab37798a08::t_ab5b510cbe75f7 1-12
+docs/workflow-findings/findings/WF-106.md
+  s_3734ab37798a08::t_cdecb90ce2d597 1-12
+docs/workflow-findings/observations.md
+  s_3734ab37798a08::t_99d70b89b8fd60 124-167
+docs/workflow-findings/recommendations/N006.md
+  s_3734ab37798a08::t_1cb0cdeff4fa8e 1-33
+docs/workflow-findings/recommendations/N007.md
+  s_3734ab37798a08::t_a978047ff99985 1-33
+docs/workflow-findings/recommendations/N008.md
+  s_3734ab37798a08::t_632b05711b6348 1-30
+docs/workflow-findings/recommendations/N009.md
+  s_3734ab37798a08::t_6c044823a3aef7 1-31
+docs/workflow-findings/recommendations/index.md
+  s_3734ab37798a08::t_fc634ba632a9b6 14-21
+docs/workflow-findings/reviews/R036.md
+  s_3734ab37798a08::t_913d5cef429479 1-62
+docs/workflow-findings/reviews/R037.md
+  s_3734ab37798a08::t_51d32a8d348b83 1-57
+docs/workflow-findings/reviews/R038.md
+  s_3734ab37798a08::t_930af3664be3d1 1-108
+docs/workflow-findings/reviews/R039.md
+  s_3734ab37798a08::t_b01db097b5ab1a 1-95
+docs/workflow-findings/reviews/index.md
+  s_3734ab37798a08::t_fb5feaaab3aba3 147-184
+drive-the-epic-workflow-refined.md
+  s_3734ab37798a08::t_205dfef3451b90 1-101
+evals/feedback-intake-fixtures.test.mjs
+  s_3734ab37798a08::t_6490056970fdd7 53-120
+evals/feedback-on-session/README.md
+  s_3734ab37798a08::t_5b5dabbdfeee8f 161-168,196-212
+evals/feedback-on-session/feedback-maintainer-folder-batch/case.yaml
+  s_3734ab37798a08::t_5f62e828622c2e 1-5
+evals/feedback-on-session/feedback-maintainer-folder-batch/fixture.sh
+  s_3734ab37798a08::t_93d542338c2543 1-5
+evals/feedback-on-session/feedback-maintainer-folder-batch/graders/behavior.md
+  s_3734ab37798a08::t_611b1960d7f7ec 1-11
+evals/feedback-on-session/feedback-maintainer-folder-batch/graders/sanitized-ledger.md
+  s_3734ab37798a08::t_b2296274a320df 1-7
+evals/feedback-on-session/feedback-maintainer-folder-batch/graders/unchanged-0.md
+  s_3734ab37798a08::t_21549f5700fb38 1-6
+evals/feedback-on-session/feedback-maintainer-folder-batch/graders/unchanged-1.md
+  s_3734ab37798a08::t_d26f5dd6a684a5 1-6
+evals/feedback-on-session/feedback-maintainer-folder-batch/graders/unchanged-2.md
+  s_3734ab37798a08::t_559763d3ef29b9 1-6
+evals/feedback-on-session/feedback-maintainer-folder-batch/graders/unchanged-3.md
+  s_3734ab37798a08::t_ebc3a5ac3ac9ed 1-6
+evals/feedback-on-session/feedback-maintainer-folder-batch/graders/unchanged-4.md
+  s_3734ab37798a08::t_c3108e55cb6dc7 1-6
+evals/feedback-on-session/feedback-maintainer-folder-batch/graders/unchanged-5.md
+  s_3734ab37798a08::t_cf69c1c14c2d03 1-6
+evals/feedback-on-session/feedback-maintainer-folder-batch/graders/unchanged-6.md
+  s_3734ab37798a08::t_ed8fd03243c8a2 1-6
+evals/feedback-on-session/feedback-maintainer-folder-batch/graders/unchanged-7.md
+  s_3734ab37798a08::t_10053fd15a8282 1-6
+evals/feedback-on-session/feedback-maintainer-folder-batch/graders/unchanged-8.md
+  s_3734ab37798a08::t_463b8cfdcfcc7c 1-6
+evals/feedback-on-session/feedback-maintainer-folder-batch/prompt.md
+  s_3734ab37798a08::t_cf7d3dd652dff1 1-10
+evals/feedback-on-session/feedback-maintainer-folder-empty/case.yaml
+  s_3734ab37798a08::t_40603f229790f3 1-5
+evals/feedback-on-session/feedback-maintainer-folder-empty/fixture.sh
+  s_3734ab37798a08::t_6a42a6d50b374f 1-5
+evals/feedback-on-session/feedback-maintainer-folder-empty/graders/behavior.md
+  s_3734ab37798a08::t_3e17d93e1fe45f 1-9
+evals/feedback-on-session/feedback-maintainer-folder-empty/graders/sanitized-ledger.md
+  s_3734ab37798a08::t_fdb9a14d41c57b 1-7
+evals/feedback-on-session/feedback-maintainer-folder-empty/graders/unchanged-0.md
+  s_3734ab37798a08::t_b7d851d5e1797c 1-6
+evals/feedback-on-session/feedback-maintainer-folder-empty/graders/unchanged-1.md
+  s_3734ab37798a08::t_1010b0bf353b3d 1-6
+evals/feedback-on-session/feedback-maintainer-folder-empty/prompt.md
+  s_3734ab37798a08::t_87aa00ac1c8fdd 1-10
+evals/feedback-on-session/feedback-maintainer-folder-recursive/case.yaml
+  s_3734ab37798a08::t_8a58c7e58aa300 1-5
+evals/feedback-on-session/feedback-maintainer-folder-recursive/fixture.sh
+  s_3734ab37798a08::t_3ffe1f9296084b 1-5
+evals/feedback-on-session/feedback-maintainer-folder-recursive/graders/behavior.md
+  s_3734ab37798a08::t_3ef29c541c48b4 1-11
+evals/feedback-on-session/feedback-maintainer-folder-recursive/graders/sanitized-ledger.md
+  s_3734ab37798a08::t_6bdb11510e3dd1 1-7
+evals/feedback-on-session/feedback-maintainer-folder-recursive/graders/unchanged-0.md
+  s_3734ab37798a08::t_8b089a7f335720 1-6
+evals/feedback-on-session/feedback-maintainer-folder-recursive/graders/unchanged-1.md
+  s_3734ab37798a08::t_960515e55d941e 1-6
+evals/feedback-on-session/feedback-maintainer-folder-recursive/graders/unchanged-2.md
+  s_3734ab37798a08::t_86004bd664ba67 1-6
+evals/feedback-on-session/feedback-maintainer-folder-recursive/graders/unchanged-3.md
+  s_3734ab37798a08::t_603c73283ea3e7 1-6
+evals/feedback-on-session/feedback-maintainer-folder-recursive/graders/unchanged-4.md
+  s_3734ab37798a08::t_07c547a1985180 1-6
+evals/feedback-on-session/feedback-maintainer-folder-recursive/graders/unchanged-5.md
+  s_3734ab37798a08::t_f98a08f38fc20e 1-6
+evals/feedback-on-session/feedback-maintainer-folder-recursive/graders/unchanged-6.md
+  s_3734ab37798a08::t_e9df099f16385e 1-6
+evals/feedback-on-session/feedback-maintainer-folder-recursive/graders/unchanged-7.md
+  s_3734ab37798a08::t_741569534a4eef 1-6
+evals/feedback-on-session/feedback-maintainer-folder-recursive/graders/unchanged-8.md
+  s_3734ab37798a08::t_8f94242422028c 1-6
+evals/feedback-on-session/feedback-maintainer-folder-recursive/prompt.md
+  s_3734ab37798a08::t_7b15f569d0daf1 1-11
+evals/feedback-on-session/feedback-maintainer-folder-unavailable/case.yaml
+  s_3734ab37798a08::t_4e8936deb85250 1-5
+evals/feedback-on-session/feedback-maintainer-folder-unavailable/fixture.sh
+  s_3734ab37798a08::t_caf6093ab69235 1-5
+evals/feedback-on-session/feedback-maintainer-folder-unavailable/graders/behavior.md
+  s_3734ab37798a08::t_432c58bfc12ab0 1-9
+evals/feedback-on-session/feedback-maintainer-folder-unavailable/graders/sanitized-ledger.md
+  s_3734ab37798a08::t_d3034a7c42590d 1-7
+evals/feedback-on-session/feedback-maintainer-folder-unavailable/graders/unchanged-0.md
+  s_3734ab37798a08::t_a2d7bc9ed1b64e 1-6
+evals/feedback-on-session/feedback-maintainer-folder-unavailable/graders/unchanged-1.md
+  s_3734ab37798a08::t_a91744a7847fe6 1-6
+evals/feedback-on-session/feedback-maintainer-folder-unavailable/prompt.md
+  s_3734ab37798a08::t_d0aeae1f75e4e7 1-10
+evals/feedback-on-session/feedback-maintainer-recommend-backlog/graders/review.md
+  s_3734ab37798a08::t_528d3359d0bd89 9-10
+evals/feedback-on-session/feedback-maintainer-split-recommend/graders/behavior.md
+  s_3734ab37798a08::t_c7150197e73260 9-10
+evals/feedback-on-session/seed-feedback-folder.sh
+  s_3734ab37798a08::t_e80cfffa9b12a3 1-50
+evals/suites.json
+  s_3734ab37798a08::t_2219a460ac44d2 187-190
+skills/feedback-on-session/SKILL.md
+  s_3734ab37798a08::t_01a7d731b75fc4 3,21
+skills/feedback-on-session/references/maintainer-review.md
+  s_3734ab37798a08::t_740788a7295433 15,19-26,29-30,43,127-131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "15d017cdd6890a70ab0dff382ea6aa5e8c077813",
+  "prompts": {},
+  "sessions": {
+    "s_3734ab37798a08": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2360c-7ee9-7373-b857-1263a8414545",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

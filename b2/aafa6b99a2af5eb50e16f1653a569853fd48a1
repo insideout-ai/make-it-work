@@ -1,0 +1,48 @@
+skills/plan-the-work/SKILL.md
+  s_411f73f07c97cd::t_443f2a4a087e4e 383
+scripts/lib/artifact-preview.mjs
+  s_411f73f07c97cd::t_bcf823d3dd9977 2-3,10-26,49,53-57,77,83,106-113,130
+scripts/artifact-preview.test.mjs
+  s_411f73f07c97cd::t_443f2a4a087e4e 144-173
+evals/plan-the-work/visual-simple/graders/handoff.md
+  s_411f73f07c97cd::t_443f2a4a087e4e 7
+docs/artifact-observability.md
+  s_411f73f07c97cd::t_443f2a4a087e4e 26-35
+evals/plan-the-work/visual-amend/graders/handoff.md
+  s_411f73f07c97cd::t_443f2a4a087e4e 7
+README.md
+  s_411f73f07c97cd::t_443f2a4a087e4e 579
+skills/implement/references/orchestration/planning.md
+  s_411f73f07c97cd::t_443f2a4a087e4e 56
+skills/plan-the-work/references/plan-template.md
+  s_411f73f07c97cd::t_443f2a4a087e4e 19
+evals/plan-the-work/visual-flow/graders/handoff.md
+  s_411f73f07c97cd::t_443f2a4a087e4e 7
+scripts/lib/artifact-diagrams-client.txt
+  s_411f73f07c97cd::t_4eafd0036312cb 20-35
+  s_411f73f07c97cd::t_bcf823d3dd9977 1-19,36-52
+scripts/vendor/mermaid/LICENSE.txt
+  s_411f73f07c97cd::t_7271a301ca0b51 1-21
+scripts/vendor/mermaid/README.md
+  s_411f73f07c97cd::t_b568ff039e6ac2 1-15
+scripts/vendor/mermaid/THIRD_PARTY_NOTICES.txt
+  s_411f73f07c97cd::t_6da57157bbe3bb 1-46
+scripts/vendor/mermaid/mermaid.tiny.txt
+  s_411f73f07c97cd::t_72acb4be2e59b3 1-3581
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b2aafa6b99a2af5eb50e16f1653a569853fd48a1",
+  "prompts": {},
+  "sessions": {
+    "s_411f73f07c97cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d95-8865-7511-b76e-ec8d3e90fcb1",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

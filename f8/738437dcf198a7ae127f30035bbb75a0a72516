@@ -1,0 +1,25 @@
+.claude-plugin/plugin.json
+  s_79c97e7057f126::t_09ac777c2f78b0 6
+README.md
+  s_79c97e7057f126::t_09ac777c2f78b0 318
+CHANGELOG.md
+  s_79c97e7057f126::t_09ac777c2f78b0 9-10,14
+skills/implement/references/orchestration/startup-fresh.md
+  s_79c97e7057f126::t_09ac777c2f78b0 185,191-192,196
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f8738437dcf198a7ae127f30035bbb75a0a72516",
+  "prompts": {},
+  "sessions": {
+    "s_79c97e7057f126": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2302e-fc39-7ff1-b049-ce5a8bfdbccc",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

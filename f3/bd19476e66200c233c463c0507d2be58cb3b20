@@ -1,0 +1,27 @@
+docs/workflow-findings.md
+  s_55247e66bd04f4::t_38e72c5edd38c7 7
+  s_55247e66bd04f4::t_16e90af949b9ed 120
+docs/workflow-findings/findings/WF-066.md
+  s_55247e66bd04f4::t_38e72c5edd38c7 5-6,43-46
+  s_55247e66bd04f4::t_ec6726756b31b4 7
+docs/workflow-findings/decisions/D088.md
+  s_55247e66bd04f4::t_38e72c5edd38c7 25,31,34-70
+docs/workflow-findings/decisions/index.md
+  s_55247e66bd04f4::t_38e72c5edd38c7 184-185
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f3bd19476e66200c233c463c0507d2be58cb3b20",
+  "prompts": {},
+  "sessions": {
+    "s_55247e66bd04f4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24274-9747-7893-90e5-ff6b66cba6a0",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

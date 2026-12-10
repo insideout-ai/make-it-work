@@ -1,0 +1,209 @@
+docs/implement-context-isolation.md
+  s_6cce4068e47db8::t_969e6bbde1378a 36,88
+skills/implement/references/repository-impact.md
+  s_6cce4068e47db8::t_969e6bbde1378a 80
+evals/implement/worktree-offer/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 13
+README.md
+  s_6cce4068e47db8::t_e1ceb0d4159188 318-319
+  s_6cce4068e47db8::t_6f083cf61019bb 316
+  s_6cce4068e47db8::t_969e6bbde1378a 220,242,268,291,320,324,338
+evals/implement/residual-risk-presentation/graders/behavior.md
+  s_6cce4068e47db8::t_969e6bbde1378a 7
+evals/implement/escalation/fixture/run/DEMO-state.md
+  s_6cce4068e47db8::t_969e6bbde1378a 65
+skills/define-test-strategy/SKILL.md
+  s_6cce4068e47db8::t_969e6bbde1378a 94,283,285
+evals/implement/worktree-branch-preview/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 13
+evals/feedback-on-session/feedback-on-session-handoff/fixture/session.txt
+  s_6cce4068e47db8::t_969e6bbde1378a 1
+evals/implement/feedback-clean/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 11
+docs/artifact-quality-review.md
+  s_6cce4068e47db8::t_969e6bbde1378a 147
+evals/implement/dashboard-autonomous-start/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 14
+skills/close-the-gaps/references/slack-context-search.md
+  s_6cce4068e47db8::t_969e6bbde1378a 34-35
+evals/implement/implement-repo-start-local/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 11
+skills/implement/references/compaction.md
+  s_6cce4068e47db8::t_969e6bbde1378a 9,21
+evals/implement/final-approval-evidence/graders/evidence.md
+  s_6cce4068e47db8::t_969e6bbde1378a 7
+skills/implement/references/orchestration/final-package.md
+  s_6cce4068e47db8::t_969e6bbde1378a 21-22
+skills/implement/scripts/testing-readiness.test.mjs
+  s_6cce4068e47db8::t_969e6bbde1378a 160,194
+evals/implement/pre-review-docs-current/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 10
+evals/implement/switch-to-guided/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 11
+docs/refinement-worker.md
+  s_6cce4068e47db8::t_969e6bbde1378a 12
+evals/implement/publication-guided-approval/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 11
+evals/implement/feedback-clean/graders/feedback-integration.md
+  s_6cce4068e47db8::t_969e6bbde1378a 7
+evals/implement/implement-repo-start-local/graders/scope-decision.md
+  s_6cce4068e47db8::t_969e6bbde1378a 7
+evals/implement/switch-to-guided/graders/pending-approval.md
+  s_6cce4068e47db8::t_969e6bbde1378a 7
+skills/execute/references/implement-integration.md
+  s_6cce4068e47db8::t_969e6bbde1378a 18,22,26-27,40,42,66
+evals/implement/escalation/fixture.sh
+  s_6cce4068e47db8::t_969e6bbde1378a 2
+skills/implement/references/autonomy-changes.md
+  s_6cce4068e47db8::t_969e6bbde1378a 17,21,27
+  s_6cce4068e47db8::t_e1ceb0d4159188 7
+skills/implement/references/testing-readiness.md
+  s_6cce4068e47db8::t_969e6bbde1378a 6,67,69,88,91,143,147,197
+skills/implement/references/workflow-decisions.md
+  s_6cce4068e47db8::t_969e6bbde1378a 11,44
+skills/implement/scripts/workflow.test.mjs
+  s_6cce4068e47db8::t_e1ceb0d4159188 413
+  s_6cce4068e47db8::t_969e6bbde1378a 328,630
+skills/deliver/SKILL.md
+  s_6cce4068e47db8::t_969e6bbde1378a 11,20-21
+skills/implement/SKILL.md
+  s_6cce4068e47db8::t_ce54caeceb7ab1 27-28
+  s_6cce4068e47db8::t_969e6bbde1378a 3,51,78,118
+evals/implement/planning-progress/graders/activity-order.md
+  s_6cce4068e47db8::t_969e6bbde1378a 9,11
+skills/implement/references/orchestration/planning.md
+  s_6cce4068e47db8::t_969e6bbde1378a 42,50,52,58,65,67,85
+skills/implement/references/orchestration/resume.md
+  s_6cce4068e47db8::t_969e6bbde1378a 18
+skills/implement/scripts/pending-input.test.mjs
+  s_6cce4068e47db8::t_e1ceb0d4159188 231-232
+  s_6cce4068e47db8::t_969e6bbde1378a 56,218,248,282
+evals/feedback-on-session/feedback-on-session-handoff/graders/report.md
+  s_6cce4068e47db8::t_969e6bbde1378a 7
+evals/implement/escalation/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 11
+skills/implement/references/orchestration/startup.md
+  s_6cce4068e47db8::t_969e6bbde1378a 25
+scripts/lib/autonomy-labels.mjs
+  s_6cce4068e47db8::t_35c8b3f2089071 1,3-6
+  s_6cce4068e47db8::t_c1785315f42d62 2
+skills/close-the-gaps/references/implement-integration.md
+  s_6cce4068e47db8::t_969e6bbde1378a 20,24,26,28
+evals/implement/refinement-inline-wait/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 10
+skills/implement/references/ticket-publication.md
+  s_6cce4068e47db8::t_969e6bbde1378a 15,19,33,57
+skills/implement/scripts/testing-readiness.mjs
+  s_6cce4068e47db8::t_969e6bbde1378a 51
+evals/autonomy-queue.test.mjs
+  s_6cce4068e47db8::t_969e6bbde1378a 53,68
+evals/implement/worktree-workspace-preview/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 15
+evals/implement/implement-repo-start-dependencies/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 11
+evals/implement/residual-risk-low/graders/behavior.md
+  s_6cce4068e47db8::t_969e6bbde1378a 7
+skills/implement/references/controller.md
+  s_6cce4068e47db8::t_969e6bbde1378a 98,104-105,155,163,212,268,303,319,333
+skills/implement/scripts/planning-tests.test.mjs
+  s_6cce4068e47db8::t_969e6bbde1378a 323
+skills/implement/references/orchestration/startup-fresh.md
+  s_6cce4068e47db8::t_6f083cf61019bb 92,187
+  s_6cce4068e47db8::t_969e6bbde1378a 5,94-95,102-103,129,134,139,166,191-192,196,198,202
+  s_6cce4068e47db8::t_e1ceb0d4159188 185-186
+evals/end-to-end/README.md
+  s_6cce4068e47db8::t_969e6bbde1378a 20,27
+docs/deterministic-artifacts.md
+  s_6cce4068e47db8::t_969e6bbde1378a 172
+evals/implement/escalation/graders/escalation-flow.md
+  s_6cce4068e47db8::t_969e6bbde1378a 7,11,22
+evals/implement/seed-autonomy-fixture.sh
+  s_6cce4068e47db8::t_969e6bbde1378a 24,55
+evals/implement/branch-ticket-mismatch/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 11
+evals/implement/startup-scope-fixture.mjs
+  s_6cce4068e47db8::t_969e6bbde1378a 30
+scripts/lib/audit-presentation.mjs
+  s_6cce4068e47db8::t_e1ceb0d4159188 1,40,42-44
+  s_6cce4068e47db8::t_abfdd025cc8b68 41
+evals/implement/feedback-nonminimal/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 11
+evals/implement/residual-risk-low/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 9
+skills/deliver/references/selected-delivery.md
+  s_6cce4068e47db8::t_969e6bbde1378a 60
+skills/implement/references/orchestration/execution.md
+  s_6cce4068e47db8::t_969e6bbde1378a 27
+skills/implement/references/orchestration/fixes.md
+  s_6cce4068e47db8::t_969e6bbde1378a 5,23,37
+skills/implement/references/refinement-destination.md
+  s_6cce4068e47db8::t_969e6bbde1378a 22,29
+skills/implement/scripts/render-status.test.mjs
+  s_6cce4068e47db8::t_969e6bbde1378a 1015
+  s_6cce4068e47db8::t_19a899ac901350 951-959,964-968
+  s_6cce4068e47db8::t_e1ceb0d4159188 1004
+  s_6cce4068e47db8::t_d3ce40447a0937 960-963
+evals/refinement-worker-fixture.test.mjs
+  s_6cce4068e47db8::t_969e6bbde1378a 12
+CHANGELOG.md
+  s_6cce4068e47db8::t_e1ceb0d4159188 9-12
+skills/implement/scripts/render-status.mjs
+  s_6cce4068e47db8::t_e1ceb0d4159188 142,925,1127,1177
+  s_6cce4068e47db8::t_a87609f3850ace 2
+evals/implement/worktree-offer/graders/checkout-choice.md
+  s_6cce4068e47db8::t_969e6bbde1378a 7
+skills/implement/references/orchestration/refinement.md
+  s_6cce4068e47db8::t_969e6bbde1378a 11,23,38,44,54
+evals/close-the-gaps/slack-context-search-manual.md
+  s_6cce4068e47db8::t_969e6bbde1378a 10
+scripts/audit-presentation.test.mjs
+  s_6cce4068e47db8::t_19a899ac901350 9-18
+skills/implement/references/handoffs.md
+  s_6cce4068e47db8::t_969e6bbde1378a 62,75,88,92
+evals/implement/switch-to-autopilot/graders/nested-gate-policy.md
+  s_6cce4068e47db8::t_969e6bbde1378a 7
+evals/implement/dashboard-autonomous-start/graders/dashboard-link-in-chat.md
+  s_6cce4068e47db8::t_969e6bbde1378a 7,23
+evals/implement/implement-repo-start-dependencies/graders/scope-decision.md
+  s_6cce4068e47db8::t_969e6bbde1378a 7
+evals/implement/final-approval-evidence/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 11
+evals/implement/publication-guided-approval/graders/approval-before-publication.md
+  s_6cce4068e47db8::t_969e6bbde1378a 7
+evals/implement/planning-progress/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 11
+skills/plan-the-work/references/implement-integration.md
+  s_6cce4068e47db8::t_969e6bbde1378a 18
+evals/implement/README.md
+  s_6cce4068e47db8::t_969e6bbde1378a 3,31,73,82-83,85,111,143,147,149-150,158,173,223,267
+evals/implement/residual-risk-presentation/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 9
+evals/implement/feedback-idempotent/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 11
+scripts/autonomy-policy.test.mjs
+  s_6cce4068e47db8::t_969e6bbde1378a 31
+skills/implement/references/orchestration/transitions.md
+  s_6cce4068e47db8::t_969e6bbde1378a 3,9,11,16,24-25,28,33,38,41-43,45-46,48,52,54,56
+evals/implement/final-sync-map/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 11
+evals/implement/final-sync-partial-map/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 11
+evals/implement/pre-review-docs/prompt.md
+  s_6cce4068e47db8::t_969e6bbde1378a 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "909361fb2d0c2f4d7526c3badfded14f4eb6e91e",
+  "prompts": {},
+  "sessions": {
+    "s_6cce4068e47db8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22fe2-ac2e-7663-b6b7-1b5b3a7e8193",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

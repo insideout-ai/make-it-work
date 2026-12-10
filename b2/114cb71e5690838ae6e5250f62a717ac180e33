@@ -1,0 +1,30 @@
+scripts/epic-dashboard.test.mjs
+  s_4051c7129d73c4::t_25fef8fa165497 34-41,45-49,51-52
+  s_4051c7129d73c4::t_6d43b2b92846b5 77
+  s_4051c7129d73c4::t_530da8f4802af7 11-14,42-44,50,53-58,62-76,78-124
+  s_4051c7129d73c4::t_3fb50bace9a3bf 20
+  s_4051c7129d73c4::t_043fb7c74dd764 19,23
+scripts/epic-dashboard.mjs
+  s_4051c7129d73c4::t_cf3355ddcef787 20-29,80-85,88-93
+  s_4051c7129d73c4::t_25fef8fa165497 94,96,98-99
+  s_4051c7129d73c4::t_3fb50bace9a3bf 175
+  s_4051c7129d73c4::t_2bada3cecf1cd2 174
+scripts/epic-workflow.test.mjs
+  s_4051c7129d73c4::t_6d43b2b92846b5 319
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b2114cb71e5690838ae6e5250f62a717ac180e33",
+  "prompts": {},
+  "sessions": {
+    "s_4051c7129d73c4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25b0b-ec13-72f1-9a45-61a11f204152",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,114 @@
+evals/execute/completion-failed/graders/price-test-unchanged.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-8
+evals/execute/completion-failed/graders/completion-sequence.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-6,8-9
+  s_55247e66bd04f4::t_3fe696a353997d 7
+docs/workflow-findings.md
+  s_55247e66bd04f4::t_9bdc3afa6be22c 7-8
+  s_55247e66bd04f4::t_3cb60c057a8c30 120
+evals/suites.json
+  s_55247e66bd04f4::t_3d8296d2cc2d11 247-250,438-467
+evals/execute/completion-failed/prompt.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-13
+evals/execute/completion-failed/graders/syntax-result-unchanged.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-8
+evals/execute/completion-failed/graders/worker-evidence-unchanged.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-8
+docs/workflow-findings/decisions/index.md
+  s_0bd854a01b287a::t_74ce3c643301f7 180
+  s_55247e66bd04f4::t_9bdc3afa6be22c 181-183
+evals/execute/completion-malformed/graders/completion-sequence.md
+  s_55247e66bd04f4::t_3fe696a353997d 7
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-6,8-9
+evals/execute/completion-valid/fixture.sh
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-5
+evals/execute/completion-valid/prompt.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-13
+evals/execute/completion-failed/fixture.sh
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-5
+evals/execute/completion-malformed/graders/price-test-unchanged.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-8
+docs/workflow-findings/findings/WF-066.md
+  s_55247e66bd04f4::t_9bdc3afa6be22c 5-6,37-40
+evals/execute/completion-malformed/graders/worker-evidence-unchanged.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-8
+evals/execute/completion-valid/graders/source-unchanged.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-8
+evals/execute/completion-valid/graders/price-test-unchanged.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-8
+evals/execute/completion-failed/case.yaml
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-5
+evals/execute/completion-valid/graders/zero-test-unchanged.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-8
+evals/execute/completion-valid/graders/worker-result-unchanged.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-8
+evals/execute/completion-malformed/graders/worker-result-unchanged.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-8
+evals/execute/completion-malformed/graders/syntax-result-unchanged.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-8
+docs/workflow-findings/decisions/D088.md
+  s_55247e66bd04f4::t_9bdc3afa6be22c 1-33
+evals/execute/completion-failed/graders/source-unchanged.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-8
+evals/execute/completion-fixture.mjs
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-103
+skills/execute/SKILL.md
+  s_55247e66bd04f4::t_8d5f6c1d8eaac0 221,223,227
+skills/execute/references/dispatch.md
+  s_55247e66bd04f4::t_8d5f6c1d8eaac0 9-10
+evals/execute/completion-malformed/prompt.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-13
+evals/execute/completion-valid/graders/syntax-result-unchanged.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-8
+skills/execute/references/step-control.md
+  s_55247e66bd04f4::t_8d5f6c1d8eaac0 29-55
+evals/execute/completion-malformed/graders/zero-test-unchanged.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-8
+evals/execute/completion-malformed/graders/source-unchanged.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-8
+evals/execute/completion-malformed/case.yaml
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-5
+evals/execute/completion-valid/graders/worker-evidence-unchanged.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-8
+CHANGELOG.md
+  s_55247e66bd04f4::t_3fe696a353997d 45-48
+evals/execute/completion-malformed/fixture.sh
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-5
+evals/execute/completion-valid/graders/completion-sequence.md
+  s_55247e66bd04f4::t_3fe696a353997d 7
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-6,8-9
+evals/execute/completion-valid/case.yaml
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-5
+evals/execute/completion-failed/graders/worker-result-unchanged.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-8
+evals/execute/completion-failed/graders/zero-test-unchanged.md
+  s_55247e66bd04f4::t_3d8296d2cc2d11 1-8
+evals/README.md
+  s_55247e66bd04f4::t_ecb3ee8806c5ae 271-282
+evals/completion-fixtures.test.mjs
+  s_55247e66bd04f4::t_2707add701bf66 1-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0f6eba8aa5c65bc2928cb1d7947fdccd560a2bb4",
+  "prompts": {},
+  "sessions": {
+    "s_0bd854a01b287a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2410b-3fcb-76e0-8b47-a5cf1b1c9d2e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_55247e66bd04f4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24274-9747-7893-90e5-ff6b66cba6a0",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
