@@ -6,7 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { HLD_SECTIONS, validateArchitecture, renderArchitecture, writeArchitecture, linkArchitecture } from './epic-architecture.mjs';
-import { initEpicRun as initCurrentEpicRun, updateEpicRun, inspectEpicRun, evolve } from './epic-workflow.mjs';
+import { applyBoundEpicEvent as updateEpicRun } from './test-support/bound-epic.mjs';
+import { initEpicRun as initCurrentEpicRun, inspectEpicRun, evolve } from './epic-workflow.mjs';
 import { renderSlices } from './slices.mjs';
 
 const repos = () => [{ name: 'orders', path: '/workspace/orders', available: true, evidence: 'Order controller and export contract.' }];
