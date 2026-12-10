@@ -95,6 +95,24 @@ test('literal here-doc events and compact initialization output identify the run
   assert.equal((await f.check()).decision, 'block');
 });
 
+test('relative controller paths after a literal cd keep the initialized run active', async t => {
+  const f = await fixture(t, 'autopilot');
+  const pluginRoot = path.dirname(path.dirname(controller));
+  const startup = epicStartup({ run: f.run, directory: f.directory, state: { workflow: 'epic' } });
+  f.events.splice(0, f.events.length,
+    call('init', `cd '${pluginRoot}' && ls; cat > /tmp/input.json <<'EOF'\n{}\nEOF\nnode scripts/epic-workflow.mjs init --root '${f.root}' --input /tmp/input.json --output startup`),
+    result('init', `files\n${JSON.stringify(startup)}`), assistant(text(startup.startup_message)));
+  assert.equal((await f.check()).decision, 'block', 'dashboard chat must continue intake without a user reply');
+  for (const command of [
+    `node scripts/epic-workflow.mjs init --root '${f.root}' --input /tmp/input.json`,
+    `cd '${pluginRoot}' && node other/epic-workflow.mjs init --root '${f.root}' --input /tmp/input.json`,
+    `node "$PLUGIN_ROOT/scripts/epic-workflow.mjs" init --root '${f.root}' --input /tmp/input.json`,
+  ]) {
+    f.events[0] = call('init', command);
+    assert.deepEqual(await f.check(), {}, 'unresolved or different controller paths must not bind the run');
+  }
+});
+
 test('a successful new workflow call replaces the association, including tool-invoked workflows', async t => {
   const f = await fixture(t), other = await fixture(t);
   f.events.push(...other.events.slice(1));

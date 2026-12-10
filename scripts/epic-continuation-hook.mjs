@@ -74,7 +74,8 @@ function controllerCalls(command, cwd) {
   const calls = [];
   for (const words of shellCommands(command)) {
     if (words[0] === 'cd' && words.length === 2 && words[1]) { cwd = path.resolve(cwd ?? '.', words[1]); continue; }
-    if (!words[0] || path.basename(words[0]) !== 'node' || words[1] !== controller || !['init', 'event', 'show', 'refresh'].includes(words[2])) continue;
+    const script = typeof words[1] === 'string' && (path.isAbsolute(words[1]) || cwd) ? path.resolve(cwd ?? '.', words[1]) : null;
+    if (!words[0] || path.basename(words[0]) !== 'node' || script !== controller || !['init', 'event', 'show', 'refresh'].includes(words[2])) continue;
     const redirect = words.findIndex((w, i) => i > 2 && ['<', '>'].includes(w));
     const args = words.slice(3, redirect < 0 ? undefined : redirect);
     const rootValue = args.includes('--root') ? args[args.indexOf('--root') + 1] : cwd;
