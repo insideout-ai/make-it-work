@@ -1,0 +1,2478 @@
+{
+  "version": 1,
+  "storeId": "f056df6a-9860-4a06-a77f-67b2666bdfb6",
+  "pricing": {
+    "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31": {
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing.md",
+      "verifiedAt": "2026-11-28",
+      "origin": "bundled",
+      "models": {
+        "claude-opus-4-5": {
+          "input": 5,
+          "output": 25,
+          "write5m": 6.25,
+          "write1h": 10,
+          "read": 0.5
+        },
+        "claude-opus-4-6": {
+          "input": 5,
+          "output": 25,
+          "write5m": 6.25,
+          "write1h": 10,
+          "read": 0.5
+        },
+        "claude-opus-4-7": {
+          "input": 5,
+          "output": 25,
+          "write5m": 6.25,
+          "write1h": 10,
+          "read": 0.5
+        },
+        "claude-opus-4-8": {
+          "input": 5,
+          "output": 25,
+          "write5m": 6.25,
+          "write1h": 10,
+          "read": 0.5
+        },
+        "claude-opus-5": {
+          "input": 5,
+          "output": 25,
+          "write5m": 6.25,
+          "write1h": 10,
+          "read": 0.5
+        },
+        "claude-opus-5-5": {
+          "input": 4,
+          "output": 20,
+          "write5m": 5,
+          "write1h": 8,
+          "read": 0.2
+        },
+        "claude-opus-4": {
+          "input": 15,
+          "output": 75,
+          "write5m": 18.75,
+          "write1h": 30,
+          "read": 1.5
+        },
+        "claude-opus-4-1": {
+          "input": 15,
+          "output": 75,
+          "write5m": 18.75,
+          "write1h": 30,
+          "read": 1.5
+        },
+        "claude-sonnet-4": {
+          "input": 3,
+          "output": 15,
+          "write5m": 3.75,
+          "write1h": 6,
+          "read": 0.3
+        },
+        "claude-sonnet-4-5": {
+          "input": 3,
+          "output": 15,
+          "write5m": 3.75,
+          "write1h": 6,
+          "read": 0.3
+        },
+        "claude-sonnet-4-6": {
+          "input": 3,
+          "output": 15,
+          "write5m": 3.75,
+          "write1h": 6,
+          "read": 0.3
+        },
+        "claude-sonnet-5": {
+          "input": 2,
+          "output": 10,
+          "write5m": 2.5,
+          "write1h": 4,
+          "read": 0.2
+        },
+        "claude-sonnet-5-5": {
+          "input": 2,
+          "output": 10,
+          "write5m": 2.5,
+          "write1h": 4,
+          "read": 0.1
+        },
+        "claude-haiku-4-5": {
+          "input": 1,
+          "output": 5,
+          "write5m": 1.25,
+          "write1h": 2,
+          "read": 0.1
+        },
+        "claude-fable-5": {
+          "input": 10,
+          "output": 50,
+          "write5m": 12.5,
+          "write1h": 20,
+          "read": 1
+        },
+        "claude-fable-5-1": {
+          "input": 10,
+          "output": 50,
+          "write5m": 12.5,
+          "write1h": 20,
+          "read": 0.25
+        },
+        "claude-fable-5-2": {
+          "input": 8,
+          "output": 40,
+          "write5m": 10,
+          "write1h": 16,
+          "read": 0.2
+        },
+        "claude-mythos-5": {
+          "input": 10,
+          "output": 50,
+          "write5m": 12.5,
+          "write1h": 20,
+          "read": 1
+        },
+        "claude-mythos-5-1": {
+          "input": 10,
+          "output": 50,
+          "write5m": 12.5,
+          "write1h": 20,
+          "read": 0.25
+        },
+        "claude-mythos-5-2": {
+          "input": 8,
+          "output": 40,
+          "write5m": 10,
+          "write1h": 16,
+          "read": 0.2
+        }
+      }
+    }
+  },
+  "tickets": [],
+  "sessions": [
+    {
+      "id": "c67aa6e4-a3cd-4c26-9e2d-d6fdb95c6d95",
+      "ticketId": null,
+      "requests": [
+        {
+          "id": "d5ef13d77268292a7d3e18d16ba72f31c8e0a92c9f12f7e5c59cf102a62f9faa",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 272,
+            "read": 26353,
+            "write1h": 65591,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 39
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 40
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 41
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 45
+            }
+          ]
+        },
+        {
+          "id": "bc53dfd9578ebb1ecb6fe87c9008f890d1922ff898f7a0477b407088d6d18f09",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 572,
+            "read": 91944,
+            "write1h": 13070,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 66
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 67
+            }
+          ]
+        },
+        {
+          "id": "e820f3ba99604c9902c2dab2183f8af9f9420d0ac6686ef41b532bf4f8f77070",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 231,
+            "read": 105014,
+            "write1h": 669,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 74
+            }
+          ]
+        },
+        {
+          "id": "f476cf5b0757a4c02c028ddf5686996eb186f8693bd7fff5f9d7c2892d5d28b8",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 371,
+            "read": 105683,
+            "write1h": 1090,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 80
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 81
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 82
+            }
+          ]
+        },
+        {
+          "id": "9691d3b0c519a5eb80fcc091c73947d3892d9c8ddbad406a4a90b7a8561dc6a2",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 597,
+            "read": 106773,
+            "write1h": 7981,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 94
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 95
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 96
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 97
+            }
+          ]
+        },
+        {
+          "id": "fafbbfc0bd9747b4cc82f050eb81d10dd2d56ba8a7efcd599e6a56d1f8dc7a69",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 1131,
+            "read": 114754,
+            "write1h": 16472,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 110
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 111
+            }
+          ]
+        },
+        {
+          "id": "2278bea8c050c7d331d0cd8cb29e43b582b6fe50dedb9bcacbe976665a585f72",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 517,
+            "read": 131226,
+            "write1h": 1324,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 119
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 120
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 121
+            }
+          ]
+        },
+        {
+          "id": "427e0b10850145a1c8fee8bb4ff1b1e9e5a3382b6ba8031b20499ac17e391e82",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 436,
+            "read": 132550,
+            "write1h": 653,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 130
+            }
+          ]
+        },
+        {
+          "id": "ce7287d7e3ca882397ba7642766f73eb2e4b0f6d398ed2ee039502b7f1871765",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 929,
+            "read": 133203,
+            "write1h": 445,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 135
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 136
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 137
+            }
+          ]
+        },
+        {
+          "id": "4b112fbe3b9357a24e11900b3cc4fcb03871e6f17a8b5d506cf497ff48c488ca",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 1246,
+            "read": 133648,
+            "write1h": 1084,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 149
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 150
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 151
+            }
+          ]
+        },
+        {
+          "id": "4742bab3c020f88e9f45526565d6cce593ba5102482d8e857b5085001d31bc99",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 4,
+            "output": 593,
+            "read": 134732,
+            "write1h": 1531,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 161
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 162
+            }
+          ]
+        },
+        {
+          "id": "3b67145badf80ddd62f4c398fa7d0af13a1d7c358ebe630e746307b75eb6db6b",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 296,
+            "read": 136263,
+            "write1h": 705,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 171
+            }
+          ]
+        },
+        {
+          "id": "f5cc4f4cbf231a94c5b424e4026cd4686ff085a87ba63acd83d34743cd3984a3",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 4,
+            "output": 901,
+            "read": 136968,
+            "write1h": 306,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 179
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 180
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 181
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 182
+            }
+          ]
+        },
+        {
+          "id": "eb517793e7e679f327848ef466bae34c2b1a656ad3fea6f1b3a6f2440de35327",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 562,
+            "read": 137274,
+            "write1h": 1057,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 194
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 195
+            }
+          ]
+        },
+        {
+          "id": "da2d794322bafbd459cb02c48797dd3e0fa3300a1e87240013494c74a2698d43",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 247,
+            "read": 138331,
+            "write1h": 4867,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 206
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 207
+            }
+          ]
+        },
+        {
+          "id": "5a4a79f395a6459ce38c1fff3508dad3fcc97b99b40a6f66d5478e3e1fc48c26",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 4517,
+            "read": 143198,
+            "write1h": 400,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 212
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 213
+            }
+          ]
+        },
+        {
+          "id": "defe67b1096b02658e8b6ed44e743a135cdcad7fc5371290c59ae177d5953d6e",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 215,
+            "read": 143598,
+            "write1h": 4614,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 223
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 224
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 226
+            }
+          ]
+        },
+        {
+          "id": "61e242229aed3820423a31ab0cd1ccb4ad27af8118ade65fea1a5441c840244d",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 849,
+            "read": 148212,
+            "write1h": 4072,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 237
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 238
+            }
+          ]
+        },
+        {
+          "id": "932cf82978d64537727a9b5639f80c65129dd5de93d90bb72d3e4f908336a8fc",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 673,
+            "read": 152284,
+            "write1h": 1485,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 252
+            }
+          ]
+        },
+        {
+          "id": "01b623c2786edbb2b4711295030867bad12cb718636db83b10e95bf33a10cd98",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 780,
+            "read": 153769,
+            "write1h": 804,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 256
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 257
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 258
+            }
+          ]
+        },
+        {
+          "id": "1c22254ad4818a4edb4d0d52b3eac04f33444e18cdd6951f997cfce7951cdd45",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 1253,
+            "read": 154573,
+            "write1h": 935,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 264
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 265
+            }
+          ]
+        },
+        {
+          "id": "34e04644d19efd2e6e52e7253c6eb77aa7466bb3d00533e5d41d15a522f6d497",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 710,
+            "read": 155508,
+            "write1h": 1400,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 277
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 278
+            }
+          ]
+        },
+        {
+          "id": "832dc48f78a6ed31aec13a89d02ad8d4eefd43ce0405da309f5a2de916129dc3",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 1070,
+            "read": 156908,
+            "write1h": 764,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 283
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 284
+            }
+          ]
+        },
+        {
+          "id": "75438946f323e31f15e52b5245e856ddf420d079ad9104ef4714c4d7c1693976",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 158,
+            "read": 157672,
+            "write1h": 1226,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 295
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 296
+            }
+          ]
+        },
+        {
+          "id": "baf21eb31d9e8433e929e2a9f10da631ff77e822216d661acfc067f6f1ba7d0c",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 692,
+            "read": 158898,
+            "write1h": 3476,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 305
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 306
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 307
+            }
+          ]
+        },
+        {
+          "id": "5ee4dc12fcb90a00bf1e5b56aa44f326867f3052b53f242c15616ddd7c4e0823",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 339,
+            "read": 162374,
+            "write1h": 767,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 310
+            }
+          ]
+        },
+        {
+          "id": "718922a84947127ac11550a3ebe35674bb0e728208cfe247e2ce087841350178",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 238,
+            "read": 163141,
+            "write1h": 422,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 315
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 316
+            }
+          ]
+        },
+        {
+          "id": "0df78692bc87eae5188d521002ea2fdbce8ce7de6c1281fce08ea30bbbfaad36",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 522,
+            "read": 163563,
+            "write1h": 308,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 325
+            }
+          ]
+        },
+        {
+          "id": "8d1df90aabd94b9e5c5065cc41757791cd8d6a27357e206db13537a4bb57fb3c",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 1588,
+            "read": 163871,
+            "write1h": 9553,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 338
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 339
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 340
+            }
+          ]
+        },
+        {
+          "id": "24e2090b76484ee8fb7b2bf94f9e5bc2c608c98fc47d5695f761895827397ef3",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 299,
+            "read": 173424,
+            "write1h": 1644,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 343
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 344
+            }
+          ]
+        },
+        {
+          "id": "851d25b81ba0d6d1ebfb85fd5010418a0517a8d0eddeb26426f09b124c631a43",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 3199,
+            "read": 175068,
+            "write1h": 2731,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 353
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 354
+            }
+          ]
+        },
+        {
+          "id": "2dfe282d78bcb2383e66f26043ceae864d0b0a7996bccfb8c7d691e11129d5f9",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 520,
+            "read": 177799,
+            "write1h": 3382,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 357
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 358
+            }
+          ]
+        },
+        {
+          "id": "9c41a9dae3ad3185508ed106b76648ae6f5fbb6e89b8c9903e5b1f8ab642fd7a",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 348,
+            "read": 181181,
+            "write1h": 1016,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 369
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 370
+            }
+          ]
+        },
+        {
+          "id": "8d0e65aea1f817928a00a8ed4fa01846a56511e9d64da118c3be9cf77ac6aafe",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 243,
+            "read": 182197,
+            "write1h": 2193,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 374
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 375
+            }
+          ]
+        },
+        {
+          "id": "11e493e5f0bd5dbd62eb3aa954bbff6f7aea8e821755b8614132acff0c54d368",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 463,
+            "read": 184390,
+            "write1h": 5850,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 385
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 386
+            }
+          ]
+        },
+        {
+          "id": "4590a4d5ec1825edd8b2cc2315bdaa7ba9c12200db47138046c935ad84659091",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 952,
+            "read": 190240,
+            "write1h": 1263,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 392
+            }
+          ]
+        },
+        {
+          "id": "534d3fc11ac685e409cb419eec1df902f5ec9550cc81d48e208c240d70bb334a",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 46,
+            "read": 191503,
+            "write1h": 1335,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 395
+            }
+          ]
+        },
+        {
+          "id": "8f83df3f1bd2bfb4731ed1afe22641210754e78da86cd68f11a64016583d71ba",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 4,
+            "output": 1521,
+            "read": 192838,
+            "write1h": 3169,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 411
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 412
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 413
+            }
+          ]
+        },
+        {
+          "id": "c2a53d32858a428531175acb018ef5618aaccbe2df158156e44effb6fa1e2875",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 1403,
+            "read": 196007,
+            "write1h": 2291,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 426
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 427
+            }
+          ]
+        },
+        {
+          "id": "58471c1279454fe63b87a5305d024c9a39fc7ecf334248267f1958654d051757",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 497,
+            "read": 198298,
+            "write1h": 2060,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 438
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 439
+            }
+          ]
+        },
+        {
+          "id": "e9b3a0cb3165c0db256e99ddca1fabe4ceb303235e9c501a9aad5efb728a29ad",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 935,
+            "read": 200358,
+            "write1h": 708,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 442
+            }
+          ]
+        },
+        {
+          "id": "f487cda3ba443f7243750e68871dc9fea3b794b315fbf0caeed1950304a97847",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 99,
+            "read": 201066,
+            "write1h": 1318,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 445
+            }
+          ]
+        },
+        {
+          "id": "8b2f9d1f8efbea97dc229bcf1729fc21a00445dba48989515c67072ba2707401",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 4,
+            "output": 1284,
+            "read": 202384,
+            "write1h": 2225,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 460
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 461
+            }
+          ]
+        },
+        {
+          "id": "97c9b2baadfbfabc9ccde83f762709b7befad373c8bba5b86372f21a55fa8701",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 906,
+            "read": 204609,
+            "write1h": 1944,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 469
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 470
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 471
+            }
+          ]
+        },
+        {
+          "id": "8f13f31b07ee4419b08f866b1bdbf6f6ad6edfaf74033791cd189c95643cbaee",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 515,
+            "read": 206553,
+            "write1h": 996,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 480
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 481
+            }
+          ]
+        },
+        {
+          "id": "7574681ff3c61a8a2540bf9f85e71117ad2c82c9c66c91b1d72c277d0037f145",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 415,
+            "read": 207549,
+            "write1h": 692,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 486
+            }
+          ]
+        },
+        {
+          "id": "4063bc5c6cb6e094d6de04390e239862b996708e852b7340603b8dbdf4682dcf",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 222,
+            "read": 208241,
+            "write1h": 516,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 491
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 492
+            }
+          ]
+        },
+        {
+          "id": "5f7ee33bb78779286047f3469e39233d26f22ae85c2023d927b3593976d84476",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 84,
+            "read": 208757,
+            "write1h": 795,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 501
+            }
+          ]
+        },
+        {
+          "id": "aeab8c9d54b1762294c05089fd518b58b8a3a0b3a9decd4b31a302c7fa745568",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 450,
+            "read": 209552,
+            "write1h": 1129,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 504
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 505
+            }
+          ]
+        },
+        {
+          "id": "944ede99f20009bb5868c6f070f096005fd35cd05274c4af50f50c639502f4f7",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 1485,
+            "read": 210681,
+            "write1h": 1877,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 510
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 511
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 512
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 513
+            }
+          ]
+        },
+        {
+          "id": "7aab03c73d6f485156e5fb42bc7424693365f79b3f5bc82c3e06f788a25aa60a",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 1194,
+            "read": 212558,
+            "write1h": 1711,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 524
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 525
+            }
+          ]
+        },
+        {
+          "id": "ab0b9db79c569cc76b3dfbfe7b8e158f5c6fb38d719169d3d9227afecf0851e8",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 1139,
+            "read": 214269,
+            "write1h": 1377,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 530
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 531
+            }
+          ]
+        },
+        {
+          "id": "af8a787918baead31eede4010edc02b6687bedab4246e6b8237aeacabe647733",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 850,
+            "read": 215646,
+            "write1h": 1189,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 542
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 543
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 544
+            }
+          ]
+        },
+        {
+          "id": "88f021c07b37730dd7aa77aa578732cf2b0acb6da8c440c1cf66bc1649aecb80",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 1011,
+            "read": 216835,
+            "write1h": 905,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 549
+            }
+          ]
+        },
+        {
+          "id": "95fc69bda74f24d8b7a4ac648dd21e63189f1dfc26552464749101d50586cc7d",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 413,
+            "read": 217740,
+            "write1h": 1154,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 561
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 562
+            }
+          ]
+        },
+        {
+          "id": "3c9a7d9a271f446638e942efeda383c1d20ede44662725dafff94c421199b924",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 394,
+            "read": 218894,
+            "write1h": 657,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 566
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 567
+            }
+          ]
+        },
+        {
+          "id": "0c3f45475edec2a75839dfe24425a737b8a8e60d411ea0fef12e78f1257ee40c",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 136,
+            "read": 219551,
+            "write1h": 465,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 570
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 571
+            }
+          ]
+        },
+        {
+          "id": "08ac96cc522eff491ae461d350ebb3218235ec16ab25a45869931184c8478aa9",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 4,
+            "output": 717,
+            "read": 220152,
+            "write1h": 23,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 578
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 579
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 580
+            }
+          ]
+        },
+        {
+          "id": "2980a94dfa581b3569df9fb9c0b6e048d60ec3609b34828dd0f95752fb56bac9",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2051,
+            "read": 220175,
+            "write1h": 787,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 589
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 590
+            }
+          ]
+        },
+        {
+          "id": "8b025eaef5a6fce46ee321a99428cc833c99aaeacffa07f6a6ee6be90c93cb2c",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 394,
+            "read": 220962,
+            "write1h": 2117,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 596
+            }
+          ]
+        },
+        {
+          "id": "4cdccd4317057037dcbcbf86e24b9a521d8637637523e91eb60ceb66924e592a",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 463,
+            "read": 223079,
+            "write1h": 1007,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 607
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 608
+            }
+          ]
+        },
+        {
+          "id": "2de4a7fed1018618d4aaf144b8516228d03afdffdc6d8dbc3655ffd17db54ff9",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 462,
+            "read": 224086,
+            "write1h": 536,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 611
+            }
+          ]
+        },
+        {
+          "id": "bcd6608c318bf37a62699359c5413c276e124377a6b936bf2da76e0df62cc6d5",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2505,
+            "read": 224622,
+            "write1h": 536,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 616
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 617
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 618
+            }
+          ]
+        },
+        {
+          "id": "5590507d3e76412b1a8bd5ef7945fea09d4a3515cfd003aea46450bc405045bb",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 268,
+            "read": 225158,
+            "write1h": 2557,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 629
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 630
+            }
+          ]
+        },
+        {
+          "id": "5f383c8dd53c61da6d2f4a4d5e47f83105710cf0edd2ad11ab690d9acac9226a",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 1393,
+            "read": 227715,
+            "write1h": 518,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 635
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 636
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 637
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 638
+            }
+          ]
+        },
+        {
+          "id": "31c528cf716b254a2da791dbde71ac97ac34c21e9f5876f1b5093263a681880c",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 810,
+            "read": 228233,
+            "write1h": 1522,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 650
+            }
+          ]
+        },
+        {
+          "id": "9df585dc28820fc126945252e255efb68c8e660fade2927394f1f095fd0d0cf4",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 1058,
+            "read": 229755,
+            "write1h": 1533,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 655
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 656
+            }
+          ]
+        },
+        {
+          "id": "985a6a311c44d423e7418f5ffd0b5ec3c21874cd8d90e2b168c5443f0607f623",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 390,
+            "read": 231288,
+            "write1h": 1118,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 667
+            }
+          ]
+        },
+        {
+          "id": "227b6e761da33b4d9c2120a2e073a5fe3b82d4b9e2467ecf06d03321535daae5",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 315,
+            "read": 232406,
+            "write1h": 633,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 672
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 673
+            }
+          ]
+        },
+        {
+          "id": "655291ecf2b1439a6784d2832e55c09c3bd11fbf5c21e77139113d256f1fa0c5",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2338,
+            "read": 233039,
+            "write1h": 392,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 676
+            }
+          ]
+        },
+        {
+          "id": "6c1eb3192dffe7b721e03d0a5f93b229559f402ee46e2044690477fdbe99a40d",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 547,
+            "read": 233431,
+            "write1h": 2394,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 687
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 688
+            }
+          ]
+        },
+        {
+          "id": "78bddecf190062d7e24784a9ce0199809deaf9c66506d68d501c37e03f2b6f8d",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 1358,
+            "read": 235825,
+            "write1h": 970,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 692
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 693
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 694
+            }
+          ]
+        },
+        {
+          "id": "cdfe6f8e7c6737ceca344e1f731117778f5011c0dd3b25ebabed23c87ab75133",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 462,
+            "read": 236795,
+            "write1h": 1504,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 704
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 705
+            }
+          ]
+        },
+        {
+          "id": "7f986153f9ea132e6a3cfeedc5a5ca85cfe49dee66807f5047a436be40d33ae1",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 282,
+            "read": 238299,
+            "write1h": 506,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 710
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 711
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 712
+            }
+          ]
+        },
+        {
+          "id": "c79a6159d23f5e12a444a74ef1339bdf191b5a431752abc9f86f6db9d38b1e8f",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2347,
+            "read": 238805,
+            "write1h": 350,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 715
+            }
+          ]
+        },
+        {
+          "id": "d22a4676ed9cf76bafda6a67a218a7a8835c30bf3f019d938475540672cdd3a0",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 544,
+            "read": 239155,
+            "write1h": 2894,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 726
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 727
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 728
+            }
+          ]
+        },
+        {
+          "id": "a4a13805b327cc96f3e81bf24d3524136ed74e2c295fd477be82bfa9b0d06929",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 970,
+            "read": 242049,
+            "write1h": 1117,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 731
+            }
+          ]
+        },
+        {
+          "id": "7623bf0ebd68ec415585ac8dd3e1d000bb29609830f1e188236121b68b33b675",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 44,
+            "read": 243166,
+            "write1h": 1352,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 740
+            }
+          ]
+        },
+        {
+          "id": "b2f816d3a11e79719ee42bc5006ff10e443a31abaa10918acf1af18777a4e887",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 4,
+            "output": 1393,
+            "read": 244562,
+            "write1h": 2241,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 755
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 756
+            }
+          ]
+        },
+        {
+          "id": "469b12a10714711301bbebd3ff76e7ffce08d77be6b9f480618d376f5403df3a",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 337,
+            "read": 246803,
+            "write1h": 2149,
+            "write5m": 0,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 764
+            },
+            {
+              "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+              "line": 765
+            }
+          ]
+        },
+        {
+          "id": "5a451e6633f6808e565bf4b032e0d04905eae1422a8d45a5d7c96d7a77a0d91e",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 492,
+            "read": 0,
+            "write1h": 0,
+            "write5m": 74136,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "5ffe21d08eb3a7c290f28867f110f1ccd36c7bd801c8fd4abb85015eafa034c0",
+              "line": 18
+            },
+            {
+              "sha256": "5ffe21d08eb3a7c290f28867f110f1ccd36c7bd801c8fd4abb85015eafa034c0",
+              "line": 20
+            },
+            {
+              "sha256": "5ffe21d08eb3a7c290f28867f110f1ccd36c7bd801c8fd4abb85015eafa034c0",
+              "line": 22
+            },
+            {
+              "sha256": "5ffe21d08eb3a7c290f28867f110f1ccd36c7bd801c8fd4abb85015eafa034c0",
+              "line": 24
+            },
+            {
+              "sha256": "5ffe21d08eb3a7c290f28867f110f1ccd36c7bd801c8fd4abb85015eafa034c0",
+              "line": 26
+            }
+          ]
+        },
+        {
+          "id": "2dd75207531919fdef8650b4e3b2a2f33134eae65d0bf6e3ac77065e864e0c96",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 307,
+            "read": 74136,
+            "write1h": 0,
+            "write5m": 19046,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "5ffe21d08eb3a7c290f28867f110f1ccd36c7bd801c8fd4abb85015eafa034c0",
+              "line": 35
+            },
+            {
+              "sha256": "5ffe21d08eb3a7c290f28867f110f1ccd36c7bd801c8fd4abb85015eafa034c0",
+              "line": 36
+            }
+          ]
+        },
+        {
+          "id": "0e516b34f8f6996b6761ad84b8af8480d9af420d0a354e8a78655bb64e06d574",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 124,
+            "read": 93182,
+            "write1h": 0,
+            "write5m": 1636,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "5ffe21d08eb3a7c290f28867f110f1ccd36c7bd801c8fd4abb85015eafa034c0",
+              "line": 39
+            }
+          ]
+        },
+        {
+          "id": "0c83ded08e56c09b99ad7badfe4993268db75fa15b8f323255e4de75228a9bfa",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 5341,
+            "read": 94818,
+            "write1h": 0,
+            "write5m": 3887,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "5ffe21d08eb3a7c290f28867f110f1ccd36c7bd801c8fd4abb85015eafa034c0",
+              "line": 42
+            },
+            {
+              "sha256": "5ffe21d08eb3a7c290f28867f110f1ccd36c7bd801c8fd4abb85015eafa034c0",
+              "line": 43
+            }
+          ]
+        },
+        {
+          "id": "7735ce7ecec3cf13d37b05ef48715eb82554856dc41f5b601b49d1a8323dce24",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 4,
+            "output": 2736,
+            "read": 98705,
+            "write1h": 0,
+            "write5m": 5391,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "5ffe21d08eb3a7c290f28867f110f1ccd36c7bd801c8fd4abb85015eafa034c0",
+              "line": 46
+            }
+          ]
+        },
+        {
+          "id": "94178823a51336b81f2ddb1c962307002e603d87ec72b311bba2580d584592a3",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 631,
+            "read": 19070,
+            "write1h": 0,
+            "write5m": 55071,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "a263af3c78ca5054a8ef71aa72d3a8223194cbb962275f21eaaba0c5dc9d056b",
+              "line": 18
+            },
+            {
+              "sha256": "a263af3c78ca5054a8ef71aa72d3a8223194cbb962275f21eaaba0c5dc9d056b",
+              "line": 20
+            },
+            {
+              "sha256": "a263af3c78ca5054a8ef71aa72d3a8223194cbb962275f21eaaba0c5dc9d056b",
+              "line": 22
+            },
+            {
+              "sha256": "a263af3c78ca5054a8ef71aa72d3a8223194cbb962275f21eaaba0c5dc9d056b",
+              "line": 24
+            },
+            {
+              "sha256": "a263af3c78ca5054a8ef71aa72d3a8223194cbb962275f21eaaba0c5dc9d056b",
+              "line": 26
+            },
+            {
+              "sha256": "a263af3c78ca5054a8ef71aa72d3a8223194cbb962275f21eaaba0c5dc9d056b",
+              "line": 28
+            }
+          ]
+        },
+        {
+          "id": "3ddc7b20855fe0f81a965286687ff98a05e3b97dba77549ff7d0b9972dfb1729",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 3881,
+            "read": 74141,
+            "write1h": 0,
+            "write5m": 21451,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "a263af3c78ca5054a8ef71aa72d3a8223194cbb962275f21eaaba0c5dc9d056b",
+              "line": 37
+            },
+            {
+              "sha256": "a263af3c78ca5054a8ef71aa72d3a8223194cbb962275f21eaaba0c5dc9d056b",
+              "line": 38
+            }
+          ]
+        },
+        {
+          "id": "726f47bcdc9c525e1e9ec56e2bb91fb7dacccc551169d958b84383196c8f38e7",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 4,
+            "output": 1785,
+            "read": 95592,
+            "write1h": 0,
+            "write5m": 3931,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "a263af3c78ca5054a8ef71aa72d3a8223194cbb962275f21eaaba0c5dc9d056b",
+              "line": 41
+            }
+          ]
+        },
+        {
+          "id": "1449d9d0e11b76d9c9877c5990bc2b90e159412f5026431b45c3e690fb4a779f",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 210,
+            "read": 0,
+            "write1h": 0,
+            "write5m": 74177,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "7e5d6148d92299d01be7f2e96daa2e57c88221abb2de8106cfbc756214899b9f",
+              "line": 18
+            },
+            {
+              "sha256": "7e5d6148d92299d01be7f2e96daa2e57c88221abb2de8106cfbc756214899b9f",
+              "line": 20
+            }
+          ]
+        },
+        {
+          "id": "6b734a4d979f4e61e410c4e0a73d643fe5aec8fb7b38cc9ab35a38936fba417d",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 332,
+            "read": 74177,
+            "write1h": 0,
+            "write5m": 10417,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "7e5d6148d92299d01be7f2e96daa2e57c88221abb2de8106cfbc756214899b9f",
+              "line": 29
+            },
+            {
+              "sha256": "7e5d6148d92299d01be7f2e96daa2e57c88221abb2de8106cfbc756214899b9f",
+              "line": 30
+            }
+          ]
+        },
+        {
+          "id": "c724514772a4acdf7f8c9d985f9411544cb06baf314f5a16841fa024b74f42e3",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 368,
+            "read": 84594,
+            "write1h": 0,
+            "write5m": 11338,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "7e5d6148d92299d01be7f2e96daa2e57c88221abb2de8106cfbc756214899b9f",
+              "line": 34
+            },
+            {
+              "sha256": "7e5d6148d92299d01be7f2e96daa2e57c88221abb2de8106cfbc756214899b9f",
+              "line": 35
+            }
+          ]
+        },
+        {
+          "id": "30eafaa1be63450d65d831e6c5ee6df144cf83197424b5c2a90542ef5fda3413",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 151,
+            "read": 95932,
+            "write1h": 0,
+            "write5m": 1693,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "7e5d6148d92299d01be7f2e96daa2e57c88221abb2de8106cfbc756214899b9f",
+              "line": 38
+            }
+          ]
+        },
+        {
+          "id": "d4a3d59a195ea75ae5a74b67cc5eadda5998b1c012f6ce6416aff03295fbca2e",
+          "model": "claude-sonnet-5-5",
+          "usage": {
+            "input": 2,
+            "output": 4029,
+            "read": 97625,
+            "write1h": 0,
+            "write5m": 2253,
+            "multiplier": 1,
+            "cacheTtlAssumed": false
+          },
+          "pricingId": "407de643578ace69f135bb411e865693fe91b002bc67eeeeb16c451855d4af31",
+          "evidence": [
+            {
+              "sha256": "7e5d6148d92299d01be7f2e96daa2e57c88221abb2de8106cfbc756214899b9f",
+              "line": 41
+            },
+            {
+              "sha256": "7e5d6148d92299d01be7f2e96daa2e57c88221abb2de8106cfbc756214899b9f",
+              "line": 42
+            }
+          ]
+        }
+      ],
+      "missingUsage": [],
+      "sources": [
+        "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+        "5ffe21d08eb3a7c290f28867f110f1ccd36c7bd801c8fd4abb85015eafa034c0",
+        "7e5d6148d92299d01be7f2e96daa2e57c88221abb2de8106cfbc756214899b9f",
+        "a263af3c78ca5054a8ef71aa72d3a8223194cbb962275f21eaaba0c5dc9d056b",
+        "b6694c0a055b8247aa32e38561d70e5be5647b0f1e731e8cc5ef620114457a20"
+      ],
+      "limitations": [
+        "manifest-mismatch-or-missing-member"
+      ],
+      "history": [],
+      "metrics": {
+        "coverage": "full",
+        "coverageEvidence": [
+          {
+            "sha256": "356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0",
+            "line": 6
+          }
+        ],
+        "workflow": {
+          "minutes": 104.40685,
+          "scope": "workflow",
+          "evidence": [
+            {
+              "sha256": "97dddd91405cf44556d1a5482c87f114bd72e95719161edb345abc0992236413",
+              "line": 11
+            }
+          ]
+        },
+        "net": [],
+        "reportedCosts": []
+      },
+      "captured": {
+        "start": "2026-12-10T08:35:11.342Z",
+        "end": "2026-12-10T10:19:50.851Z"
+      }
+    }
+  ],
+  "batches": [
+    {
+      "id": "6c77f12b760c84e216383b09e73e2b4348630ce1bfc054e1512f75ec0ed20813",
+      "sources": [
+        "b6694c0a055b8247aa32e38561d70e5be5647b0f1e731e8cc5ef620114457a20"
+      ],
+      "attachmentCount": 1,
+      "sessionIds": [
+        "c67aa6e4-a3cd-4c26-9e2d-d6fdb95c6d95"
+      ],
+      "limitations": [
+        "manifest-mismatch-or-missing-member"
+      ]
+    }
+  ]
+}

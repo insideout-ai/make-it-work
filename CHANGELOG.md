@@ -32,6 +32,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Organize maintainer findings by evidenced workflow, separately from component ownership; provide Implement, Drive the Epic and Shared recommendation shortlists while retaining standalone/unknown cases and existing history.
+
 - Make slicing summaries complete review documents with internal slice navigation,
   reason-labeled dependency arrows, a compact implementation-flow table and a
   full-backlog HTML table. Use the available page width, retain complete Markdown

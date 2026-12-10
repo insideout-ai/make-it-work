@@ -1,5 +1,19 @@
 # Session feedback evaluations
 
+Maintainer recommendations use separate Implement, Drive the Epic and Shared
+shortlists. `feedback-maintainer-split-recommend` includes Implement-only,
+Epic-only, cross-workflow, standalone strategy and unknown-cleanup evidence;
+its behavioral grader checks classification from the event rather than component
+ownership or later work in the same conversation. Shared actions rank once,
+Other/Unknown remain visible, and old decisions/snapshots remain intact.
+`feedback-maintainer-recommend-backlog` retains an Implement-only control with
+empty other shortlists. The analysis-batch grader checks classification updates
+without introducing ranking during analysis.
+
+`node --test evals/feedback-ledger-fixtures.test.mjs` checks disposable fixture
+setup, complete/disjoint workflow navigation, source links and key classification
+boundaries. These deterministic checks do not establish live model adherence.
+
 `feedback-maintainer-statistics` covers automatic statistics during a complete ZIP
 batch: duplicate archives, captured Jira metadata, an assumed Bug estimate, a
 partial packaging timer, source privacy and unavailable net time. Deterministic

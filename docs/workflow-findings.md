@@ -2,9 +2,13 @@
 
 Compact current ledger. Detailed evidence and historical records are linked below. Recommendations do not authorize changes. Issue impact, remedy risk, human decisions, delivery and verification remain separate.
 
-[Review statistics](workflow-statistics/README.md) are maintained separately, with anonymous ticket/session identities, labeled SP assumptions and explicit timing coverage. Statistics do not add finding occurrences.
+[Review statistics](workflow-statistics/summary.md) are maintained separately, with anonymous ticket/session identities, labeled SP assumptions and explicit timing coverage. Statistics do not add finding occurrences.
+
+[Browse findings by workflow](workflow-findings/workflows/index.md): [Implement](workflow-findings/workflows/index.md#implement) · [Drive the Epic](workflow-findings/workflows/index.md#drive-the-epic) · [Shared](workflow-findings/workflows/index.md#shared) · [Other workflows](workflow-findings/workflows/index.md#other-workflows) · [Unknown](workflow-findings/workflows/index.md#unknown). Classification separates observed impact from ownership; the 2026-12-10 backfill changes no occurrences, decisions or historical rankings. Future recommendation rounds use separate Implement, Drive the Epic and Shared shortlists.
 
 ## Current overview
+
+Latest source review: **R047 — completed Epic preparation with recovered readiness blocker** (2026-12-10), captured 5.21.4. Three Prepared slices and a CLEAN final backlog review; no implementation in scope. New Minor **WF-134**: empty unconfirmed array creates a false blocker and unchanged-content reapproval; **WF-135**: required slicing preview absent from chat. WF-096 now four historical sessions; WF-077 two. **104m24s gross preparation**, including 93m42s recorded waits; **$4.03 observed captured API-equivalent subtotal**, 0 associated tickets/SP. All 42 captured member hashes verified; selective semantic coverage, separate user feedback skipped, final capture/cost/handoff beyond snapshot. No fixes, ranking or selections. [Evidence and limits](workflow-findings/reviews/R047.md).
 
 Latest selected local mitigation: **WF-089 credential reporting** (2026-12-09). Descriptive names, truthful scan scope/counts and final saved-text checking added to existing planning/Execute procedures; no new scans or gates. All **1,185 helper/controller tests** pass; the eval harness passes 190 with one optional Maven fixture skipped, and three strict plugin checks pass. Three fixture-control tests pass. Final focused reporting components pass **2/2** with explicit readback context; earlier implicit-readback failures remain documented, so automatic full-workflow adherence is unproven. **$1.54104058** aggregate model usage within the $6 cap. Low risk for the selected wording-only change; broader enforcement unselected. Prepared for a 5.21.4 draft PR, smoke pending; unmerged/unreleased and no recurrence increment. [Implementation, diagnostic failures, evidence and rollback](workflow-findings/findings/WF-089.md#selected-bounded-reporting-implementation--2026-12-09).
 
@@ -73,7 +77,7 @@ Latest WF-057 investigation: [D080 — Host loading and hook feasibility](workfl
 
 ### Latest global shortlist — N011, 2026-12-04
 
-**Needs refresh after R042/R043/R046; ordering preserved.** Refreshed across all 120 findings through R041, including the B02 direct-error supplement and recent local implementations. Focus: repeated supported-route recovery and failed caller commands. Existing selections remain separate. First two Investigate actions were subsequently selected and completed in D084/D085; WF-055 remains unselected. Ranking is preserved without a new recommendation round. [Rationale, alternatives and limits](workflow-findings/recommendations/N011.md).
+**Needs refresh after R042/R043/R046/R047; ordering preserved.** Refreshed across all 120 findings through R041, including the B02 direct-error supplement and recent local implementations. Focus: repeated supported-route recovery and failed caller commands. Existing selections remain separate. First two Investigate actions were subsequently selected and completed in D084/D085; WF-055 remains unselected. Ranking is preserved without a new recommendation round. [Rationale, alternatives and limits](workflow-findings/recommendations/N011.md).
 
 | Rank | Finding IDs | Proposed action | Severity | Expected value | Distinct sessions | Fix risk and rationale | Why now | Current decision |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -177,7 +181,7 @@ All findings, including implemented, Deferred and No change items. Read supporti
 | [WF-066](#wf-066--controller-results-were-truncated-or-projected-before-continuing) | Minor: completion evidence adherence; B02 hidden error corroborated | 6 historical sessions; later overlap unresolved | Retain D088; revisit consequential hidden actions/errors in confirmed patched runs | Low–Medium guidance/evaluation; runtime enforcement Unknown | Defer further changes | D091 — Deferred; D088 implementation and 3/3 focused model cases retained |
 | [WF-067](#wf-067--blocked-test-preparation-required-an-amended-plan-and-fresh-run) | Minor: recovery and repeated setup | 1 (O), two runs in one session | Investigate supported recovery from preparation to an amended plan | Medium: phase routing, approvals and retained tests | Investigate | D052 complete; D054 bounded fix committed/pushed to draft PR #126 as `1328e6a`; live adherence unverified |
 | [WF-076](#wf-076--stage-prose-permits-concurrency-that-slice-suitability-excludes) | Minor: contradictory handoff guidance | 1 (T) | Describe dependency stages without overriding explicit parallel assessments | Low: bounded renderer wording; preserve graph and groups | Fix bounded presentation | Undecided |
-| [WF-077](#wf-077--phase-blockers-duplicate-existing-slice-open-questions) | Minor: repeated reading in saved handoff | 1 (T) | Investigate canonical question identity at blocker merge | Medium: avoid dropping distinct blockers or changing readiness | Investigate | Undecided |
+| [WF-077](#wf-077--phase-blockers-duplicate-existing-slice-open-questions) | Minor: repeated reading in saved handoff | 2 (T, C06); latest R047 | Investigate canonical question identity at blocker merge | Medium: avoid dropping distinct blockers or changing readiness | Investigate | Undecided |
 | [WF-078](#wf-078--confirmed-overlap-rule-differs-from-target-design-without-reconciliation) | Minor: requirement/design continuity | 1 (T) | Investigate conflict handling before dependent design and slicing | Medium: preserve accepted decisions and scoped deferrals | Investigate | Undecided |
 | ID | Issue impact | Distinct sessions | Proposed action | Fix risk | Recommendation | Maintainer decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -209,7 +213,7 @@ All findings, including implemented, Deferred and No change items. Read supporti
 | [WF-093](workflow-findings/findings/WF-093.md) | Minor: Scripted automated scenarios could not enter test preparation | 1 (Y03) | Investigate bounded evidence/contract | Medium: behavior/evidence compatibility | Investigate | Undecided; no delivery |
 | [WF-094](workflow-findings/findings/WF-094.md) | Minor: Reserved implementation report failed canonical handoff naming | 1 (Y07) | Investigate bounded evidence/contract | Medium: behavior/evidence compatibility | Investigate | Undecided; no delivery |
 | [WF-095](workflow-findings/findings/WF-095.md) | Minor: Execution corrections omitted required diagnosis checkpoints | 1 (Y09) | Investigate bounded evidence/contract | Medium: behavior/evidence compatibility | Investigate | Undecided; no delivery |
-| [WF-096](workflow-findings/findings/WF-096.md) | Minor: Announced next work did not start until the user prompted; AA gap 1h 27m 55s before final approval | 3 (Y07, Y10, AA); prior overlap unknown | Investigate bounded evidence/contract | Unknown: continuation | Investigate | Undecided; no delivery |
+| [WF-096](workflow-findings/findings/WF-096.md) | Minor: Announced next work did not start until the user prompted; AA gap 1h 27m 55s before final approval | 4 (Y07, Y10, AA, C06); latest R047 | Investigate bounded evidence/contract | Unknown: continuation | Investigate | Undecided; no delivery |
 | [WF-097](workflow-findings/findings/WF-097.md) | Minor: Execute report presented an unmeasured coverage milestone | 1 (Z01); older overlap unknown | Reconcile planned versus measured milestones | Low: report-only example | Investigate | Undecided; no remedy delivered/tested |
 | [WF-098](workflow-findings/findings/WF-098.md) | Minor: Assessment rationale copied the control-flow count as a reflection count | 1 (Z01); older overlap unknown | Reconcile counts with their named evidence | Low: evidence/prose example | Investigate | Undecided; no remedy delivered/tested |
 | [WF-099](workflow-findings/findings/WF-099.md) | Minor: Base drift blocked delivery with generic guidance requiring a new run | 1 (Z02); older overlap unknown | Investigate drift diagnostic and supported recovery | Low–Medium diagnostic; Medium–High lifecycle/reuse | Investigate | Undecided; no remedy delivered/tested |
@@ -262,6 +266,11 @@ All findings, including implemented, Deferred and No change items. Read supporti
 | [WF-131](workflow-findings/findings/WF-131.md) | Minor: historical compaction cost omission, corrected locally | 1 C04; first/last R044 | Neutral compaction boundary in startup and scanning | Medium: attribution exclusions; focused controls pass | Bounded fix selected | Pushed in PR #133 as 06cbee7; 53/53 cost checks and archive reconciliation pass; unmerged |
 | [WF-132](workflow-findings/findings/WF-132.md) | Minor: Run used a sixteen-day-old plugin version and re-hit an already fixed defect | 1 (AA); older overlap unknown | Investigate how the installation fell behind; documentation or release guidance only if a gap is confirmed | Low for guidance; Unknown for any runtime version comparison | Investigate | Undecided; analysis only, untested |
 | [WF-133](workflow-findings/findings/WF-133.md) | Minor: full worktree preview absent from chat before approval | 1 C05; first/last R046, older overlap unresolved | One focused agent-behavior evaluation; instructions unchanged initially | Low investigation; Low–Medium evaluation, runtime Unknown | Investigate | D092 — focused grader added; 35/35 local tests pass, live model evaluation unrun |
+
+| ID | Issue impact | Distinct sessions | Candidate action | Fix risk | Recommendation | Maintainer decision |
+| --- | --- | --- | --- | --- | --- | --- |
+| [WF-134](workflow-findings/findings/WF-134.md) | Minor: empty array creates false readiness blocker | 1 C06; first/last R047 | Align controller empty-array semantics with renderer | Medium: readiness, approvals, legacy values | Bounded Fix candidate | Undecided; no implementation, proposed checks untested |
+| [WF-135](workflow-findings/findings/WF-135.md) | Minor: required slicing preview missing from chat | 1 C06; first/last R047 | Focused evaluation of existing approach-preview adherence | Low–Medium guidance/evaluation; runtime Unknown | Investigate | Undecided; no implementation, proposed checks untested |
 
 ## Major findings
 
@@ -975,9 +984,21 @@ The AA artifacts-only review formerly used R042/WF-121 on PR #133. It now uses *
 
 Minor adherence gap, one C05 episode, first/last R046 (2026-12-08). Short branch/start-point consent was real; full selection and clickable preview were not sent in ordinary chat before that question. Observation High, cause Unknown; Investigate candidate, Low investigation / Low–Medium guidance risk, runtime Unknown. D092 focused grader added to the existing startup evaluation; instructions unchanged. 35/35 local harness tests pass; live model evaluation and behavioral prevention unverified. Rollback unexecuted. [Evidence and qualifications](workflow-findings/findings/WF-133.md).
 
+## Recent findings — R047
+
+WF-134/135 are historical Minor findings; current static readiness mismatch retained, behavioral preview persistence unverified. First/last R047, one C06 session each. WF-096/077 gain distinct-session recurrences; prior decisions and risks preserved. Remaining advisory wording/dependency/reconciliation limits are retained in [R047](workflow-findings/reviews/R047.md), with no additional Major finding or silent scope change.
+
+### WF-134 — Empty unconfirmed list blocks a ready epic
+
+[Evidence, candidate and qualifications](workflow-findings/findings/WF-134.md).
+
+### WF-135 — Slicing choice lacked the required chat preview
+
+[Evidence, candidate and qualifications](workflow-findings/findings/WF-135.md).
+
 ## Review/source history
 
-Latest: [R046 — formal Lightweight recovery and preview presentation](workflow-findings/reviews/R046.md).
+Latest: [R047 — Epic preparation and recovered readiness blocker](workflow-findings/reviews/R047.md). Prior: [R046 — formal Lightweight recovery and preview presentation](workflow-findings/reviews/R046.md).
 
 [Open index](workflow-findings/reviews/index.md). Retained parallel review: [R045 — artifacts-only outdated-installation run](workflow-findings/reviews/R045.md). Prior: [R044 — small TDD refactor feedback](workflow-findings/reviews/R044.md). Prior [R043 — successful-run timing and necessity](workflow-findings/reviews/R043.md). Prior [R042 — coverage and delivery recovery feedback](workflow-findings/reviews/R042.md). Prior [R041 — 5.19.6 live-session release review](workflow-findings/reviews/R041.md). Prior [R040 — Six-entry folder batch with bounded coverage](workflow-findings/reviews/R040.md). Prior [R039](workflow-findings/reviews/R039.md). Prior [R038](workflow-findings/reviews/R038.md) and [R037](workflow-findings/reviews/R037.md) retained.
 

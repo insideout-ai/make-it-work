@@ -1,6 +1,7 @@
 # Workflow findings
 
 ## Review/source history
+Sources A–D below explicitly describe Implement runs; shared helper ownership is not evidence of other affected workflows.
 R001: source A, transcript with paired tool evidence, captured 1.0.
 R002: source B, independent transcript, captured 1.0.
 R003: source C, independent transcript, captured 1.1.
@@ -39,3 +40,28 @@ D002: inspect attribution wording and propose an isolated verification scenario;
 ### Earlier round
 Date 2026-01-15, through R004, inspected revision not captured.
 Prior shortlist: WF-002 investigate declaration consistency. Candidate only, no new selection. Keep this historical snapshot intact.
+
+## Additional saved workflow evidence
+
+### R005 — Epic preparation
+One independent Drive the Epic preparation session E. The readiness controller treated an empty unconfirmed list as unresolved, blocking slicing and requiring reapproval of unchanged content. This is WF-008. In this session the agent also promised the next discovery question, ended its turn, and resumed only after a user status prompt. That continuation behavior is WF-009, previously observed in three Implement sessions A/B/C. Four total sessions; no reliable per-workflow recurrence split supplied.
+
+### R006 — Standalone strategy preparation
+One standalone define-test-strategy event F offered directory-valued test-map identities that failed file freshness inspection; an authorized correction recovered real file entries. Later Implement work in the same conversation does not establish that this earlier event happened inside Implement. This is WF-010; map helper reuse establishes no additional affected workflow.
+
+### R007 — Missing earlier cleanup context
+A user reports lost local artifacts from an earlier cleanup attempt. The invoking workflow, actor, commands and permissions are absent. The later successful Implement run and suspected artifact-helper ownership do not classify the earlier event. This is WF-011; no extra corroborated occurrence.
+
+## Additional findings
+
+### WF-008 — Empty unconfirmed list blocked a ready epic
+Minor defect, one E session in R005. Candidate fix: align existing readiness predicates while preserving real blockers. Fix risk Medium across readiness and approval routing; implementation untested. Owning component epic-workflow. Decision Undecided.
+
+### WF-009 — Announced work resumed only after the user prompted
+Minor friction across four distinct sessions A/B/C/E, reported in R001–R003 and R005. Workflow-specific recurrence breakdown unavailable. Candidate investigate continuation without overriding real questions or live-child waits. Investigation Low; eventual runtime fix risk Unknown. Owning component host/agent continuation integration, exact cause Unknown. Decision Undecided.
+
+### WF-010 — Strategy preparation offered unusable directory test identities
+Minor friction in R006's standalone event F, one session. Candidate investigate authoring/file-identity contract. Investigation Low; mutation-policy fix Medium; untested. Owning component shared test-map helper and define-test-strategy. Decision Undecided.
+
+### WF-011 — Earlier cleanup reportedly removed run artifacts
+User-reported issue, potential Major loss but actor and workflow unestablished in R007. Candidate investigate retained authorization/context; actual loss uncorroborated. Fix risk Unknown. Owning component Unknown, artifact helper only suspected. Decision Undecided.
