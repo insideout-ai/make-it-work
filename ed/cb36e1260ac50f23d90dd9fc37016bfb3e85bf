@@ -1,0 +1,23 @@
+scripts/epic-continuation-hook.mjs
+  s_d5baea59e561c7::t_db50d398b5da9b 1-208
+scripts/epic-continuation-hook.test.mjs
+  s_d5baea59e561c7::t_a29a47607b0b47 1-190
+skills/drive-the-epic/SKILL.md
+  s_d5baea59e561c7::t_e85f76e28b6308 19-21,69-78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "edcb36e1260ac50f23d90dd9fc37016bfb3e85bf",
+  "prompts": {},
+  "sessions": {
+    "s_d5baea59e561c7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25f1a-0661-7941-96c1-a233244bfedb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "emorabia <erezmo@papayaglobal.com>"
+    }
+  }
+}
