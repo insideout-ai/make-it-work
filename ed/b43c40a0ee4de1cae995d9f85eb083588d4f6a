@@ -1,0 +1,19 @@
+skills/drive-the-epic/SKILL.md
+  s_b898ca95f79b8b::t_4951125f09c320 59-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "edb43c40a0ee4de1cae995d9f85eb083588d4f6a",
+  "prompts": {},
+  "sessions": {
+    "s_b898ca95f79b8b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25fb2-9f45-7882-b0d4-98dbbd1f25a0",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
