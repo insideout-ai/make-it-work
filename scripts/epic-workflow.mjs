@@ -20,6 +20,7 @@ import { generateArtifactPreviews } from './lib/artifact-preview.mjs';
 import { qualifyAuditLinks } from './lib/audit-presentation.mjs';
 import { followupPhase, mergeQuestions, requireQuestionCoverage, unresolvedQuestions, openQuestions, offerFollowup } from './epic-refinement.mjs';
 import { normalizeEntry } from './decision-log.mjs';
+import { epicStartup } from './epic-startup.mjs';
 
 const prose = (value, name) => { if (typeof value !== 'string' || !value.trim() || value.includes('\0')) fail(`${name} must be nonempty text.`); return value; };
 const phases = ['intake', 'shape', 'product-refinement', 'epic-review', 'architecture-choice', 'architecture-repos', 'architecture', 'architecture-review', 'architecture-publication', 'lld-choice', 'lld', 'lld-review', 'slice', 'spike-review', 'spike-resolution', 'followup-review', 'product-followup', 'architecture-followup', 'complete'];
@@ -755,9 +756,14 @@ export async function applyEpicEventFile({ root, run, input }) {
 }
 
 cli(import.meta.url, async (argv) => {
-  const o = args(argv, ['--root', '--run', '--input']);
+  const o = args(argv, ['--root', '--run', '--input', '--output']);
+  if (o.output !== undefined && (o.command !== 'init' || o.output !== 'startup')) fail('--output startup is only supported for init.');
   const root = o.root ?? process.cwd();
-  if (o.command === 'init') return initEpicRun({ root, input: await jsonInput(o.input) });
+  if (o.command === 'init') {
+    const initialized = await initEpicRun({ root, input: await jsonInput(o.input) });
+    const startup = epicStartup(initialized);
+    return o.output === 'startup' && startup.startup_version ? startup : { ...initialized, ...startup };
+  }
   if (o.command === 'show') return inspectEpicRun({ root, run: o.run });
   if (o.command === 'event') return applyEpicEventFile({ root, run: o.run, input: o.input });
   if (o.command === 'refresh') {
@@ -768,5 +774,5 @@ cli(import.meta.url, async (argv) => {
       await checkpoint(dir, result.state); return result;
     });
   }
-  fail('Usage: epic-workflow.mjs init|event|show|refresh --root PROJECT [--run RUN] [--input JSON]');
+  fail('Usage: epic-workflow.mjs init|event|show|refresh --root PROJECT [--run RUN] [--input JSON] [--output startup (init only)]');
 });

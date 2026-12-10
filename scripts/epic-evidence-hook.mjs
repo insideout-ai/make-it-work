@@ -5,6 +5,7 @@ import { open } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { captureEpicEvidence } from './epic-evidence.mjs';
 import { runtimeObjects } from '../skills/implement/scripts/runtime-output.mjs';
+import { artifactJoin } from './lib/artifact-path.mjs';
 
 const controller = fileURLToPath(new URL('./epic-workflow.mjs', import.meta.url));
 export function epicHookTarget(events) {
@@ -26,6 +27,9 @@ export function epicHookTarget(events) {
         const output = typeof block.content === 'string' ? block.content : (block.content ?? []).filter(p => p.type === 'text').map(p => p.text).join('\n');
         for (const result of runtimeObjects(output)) {
           if (result.state?.workflow === 'epic' && typeof result.directory === 'string' && path.basename(result.directory) === result.state.run) target = { root: path.dirname(path.dirname(result.directory)), run: result.state.run };
+          if (result.startup_version === 1 && result.workflow === 'epic' && typeof result.directory === 'string' && path.isAbsolute(result.directory) &&
+              path.basename(result.directory) === result.run && result.state_path === artifactJoin(result.directory, 'state.json') &&
+              result.dashboard === artifactJoin(result.directory, 'dashboard.html')) target = { root: path.dirname(path.dirname(result.directory)), run: result.run };
         }
       }
     }
