@@ -1,0 +1,24 @@
+scripts/epic-dashboard.test.mjs
+  s_4f94eb039c6ebd::t_a916b2f3b8d10d 62,188-211
+  s_4f94eb039c6ebd::t_3d359d47ac4f90 212
+skills/drive-the-epic/references/controller.md
+  s_4f94eb039c6ebd::t_a916b2f3b8d10d 75
+scripts/epic-dashboard.mjs
+  s_4f94eb039c6ebd::t_20ba7b629f3579 24-25,90,92-93,97-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "72df7f269922b93b9c2cb19c6f8b3bd7bf054acc",
+  "prompts": {},
+  "sessions": {
+    "s_4f94eb039c6ebd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25bec-3db9-7272-89ef-2b4b68d9626f",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "emorabia <erezmo@papayaglobal.com>"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+skills/plan-the-work/SKILL.md
+  s_4f94eb039c6ebd::t_eba9b790c65c8f 14-16,396-401
+evals/plan-the-work/happy-path/prompt.md
+  s_4f94eb039c6ebd::t_eba9b790c65c8f 3
+skills/slice-the-epic/SKILL.md
+  s_4f94eb039c6ebd::t_eba9b790c65c8f 140
+evals/slice-the-epic/well-specified-epic-autopilot/graders/dependency-map-and-flow.md
+  s_4f94eb039c6ebd::t_eba9b790c65c8f 12-20
+evals/plan-the-work/happy-path/graders/integrated-quality.md
+  s_4f94eb039c6ebd::t_eba9b790c65c8f 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0408644109dbf809559087a24e74ac6be1800b40",
+  "prompts": {},
+  "sessions": {
+    "s_4f94eb039c6ebd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25bec-3db9-7272-89ef-2b4b68d9626f",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "emorabia <erezmo@papayaglobal.com>"
+    }
+  }
+}
