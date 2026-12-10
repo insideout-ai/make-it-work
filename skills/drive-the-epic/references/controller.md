@@ -201,3 +201,7 @@ projected without creating another ZIP or recalculating. The shared phase-cost
 shape and total-reconciliation rules apply. The skill's scoped Stop hook uses
 only paired real controller results from the provided runtime transcript;
 unsupported runtimes use the explicit command. No global history scan is added.
+
+## Activity checkpoints
+
+New Epic runs have `activity_version: 1` and `activity: null`. Event `activity` requires an In Progress run, unique `id` and exact narrated `text`; it records `{text,at}` using the host clock and an informational audit row. The same event retry preserves the timestamp and repairs rendering. It changes no phase, approval, readiness or artifact identity. Phase changes, revisions, user waits, stops and completion clear activity. Render/refresh and decisions never advance its timestamp. Existing runs are not opted in on resume.

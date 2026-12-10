@@ -188,6 +188,12 @@ export function evolve(previous, event) {
       prose(event.answer, 'Answer'); decision(state, event, event.answer);
       state.phase = state.pending.return_phase; state.status = 'In Progress'; state.pending = null; break;
     }
+    case 'activity':
+      active();
+      if (state.activity_version !== 1) fail('Activity checkpoints are not enabled for this run.');
+      prose(event.text, 'Activity description');
+      state.activity = { text: event.text, at: new Date().toISOString() };
+      break;
     case 'decision':
       active(); prose(event.text, 'Decision text'); decision(state, event, event.text, event.source); break;
     case 'epic':
@@ -532,6 +538,7 @@ export function evolve(previous, event) {
     default: fail(`Unknown event: ${event.type}`);
   }
   if (!phases.includes(state.phase)) fail('Invalid phase.');
+  if (state.activity_version === 1 && (state.phase !== previous.phase || state.status !== 'In Progress' || state.revision !== previous.revision)) state.activity = null;
   state.events.push({ id: event.id, hash });
   state.updated_at = new Date().toISOString();
   state.history.push({ id: event.id, at: state.updated_at, event: event.type, phase: state.phase, status: state.status, detail: event.reason ?? event.text ?? event.answer ?? event.question ?? '',
@@ -592,7 +599,7 @@ export async function initEpicRun({ root, input }) {
   await atomicWrite(artifactJoin(dir, 'miw-run.json'), JSON.stringify({ artifact_naming_version: 1 }));
   const state = { version: 1, artifact_naming_version: 1, plugin_version: manifest.version, run, title: input.title, goal: input.goal, autonomy: input.autonomy ?? 'interactive',
     phase: 'intake', status: 'In Progress', revision: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-    ...(input.workflow === 'architecture' ? {} : { refinement_version: 1, questions: [], followup: null, evidence_version: 1, evidence_history: [] }),
+    ...(input.workflow === 'architecture' ? {} : { refinement_version: 1, questions: [], followup: null, evidence_version: 1, evidence_history: [], activity_version: 1, activity: null }),
     workflow: input.workflow ?? 'epic', architecture_mode: input.workflow === 'architecture' ? 'include' : input.architecture ?? (input.lld === 'include' ? 'include' : ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask')),
     lld_mode: input.workflow === 'architecture' || input.architecture === 'skip' ? 'skip' : input.lld ?? ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask'),
     lld: null, lld_input: null, lld_documents: [], lld_stale: false, lld_accepted_hash: null,

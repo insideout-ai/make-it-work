@@ -44,6 +44,10 @@ Follow [question presentation](../../docs/question-presentation.md) at the exist
 4. **Intake gate:** Save the available source content and reference in state, then apply `intake`. If nothing usable is available, interactive pauses for pasted/missing content; autopilot stops with remediation. Do not let the slicing skill's best-guess policy fabricate an inaccessible Jira requirement. If sufficient other evidence exists, proceed and preserve the missing supporting evidence as an open item.
 5. Show the dashboard link. Never claim a write or retrieval succeeded unless it did.
 
+## Activity checkpoints
+
+For `activity_version: 1`, before substantial investigation, drafting, review or verification, narrate one concise work description and save an `activity` event with that exact `text` before beginning. Use one checkpoint per meaningful chunk, including nested stages. Only the parent writes activity. Preserve outstanding assignments when delegating; a timestamp is a last observation, not a heartbeat or evidence of completion. Reuse the same event ID on retry. Phase changes, revisions and waits clear current activity but preserve its audit history. Terminal evidence uses its own informational events.
+
 ## Run the stages
 
 Resolve and read the sibling skill file **when its stage begins**:

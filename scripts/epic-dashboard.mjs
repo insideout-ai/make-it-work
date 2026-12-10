@@ -138,7 +138,7 @@ function renderBanner(state, next) {
       <small>Reply in the orchestration conversation.</small></div>`;
   }
   return `<div class="current-activity" role="status"><strong>Current activity: ${escape(phaseLabel(state.phase))}.</strong>
-    <span class="phase-activity">${escape(next)}</span><small class="activity-updated">Saved ${timestamp(state.updated_at)}</small></div>`;
+    <span class="phase-activity">${escape(state.activity?.text ?? next)}</span><small class="activity-updated">${state.activity?.at ? `Last updated ${timestamp(state.activity.at)}` : 'Activity update unavailable'}</small></div>`;
 }
 
 function renderAudit(state) {
