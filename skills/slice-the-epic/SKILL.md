@@ -6,6 +6,15 @@ disable-model-invocation: true
 
 # Slice the Epic
 
+**Before generating the backlog:** after reviewing the requirement and available
+design, send an assistant chat message with 2–3 tailored approaches, each with its
+fit, tradeoff and 2–3 example slice titles, and recommend one. In interactive mode,
+ask for the choice and wait. In Autopilot, end that message with “I'll use
+[recommended approach] automatically,” then continue without waiting. If the user
+already chose, state that choice instead. Only after this message may you write
+backlog input or run artifact helpers. Tool payloads/results, decision logs and
+the completion response do not substitute for this earlier message.
+
 For generated files under `make-it-work/`, follow the [artifact naming, Git protection, usage and timing contract](../../docs/artifact-observability.md). Use helper-returned paths; new runs use `miw-` filenames and existing runs retain their saved convention. Before manually writing a new Markdown/JSON artifact, resolve its actual output with `node "<base>/../../scripts/artifact-output.mjs" resolve --root <project-root> --directory <artifact-directory-relative-to-project> --name <logical-filename>` and write/link the returned `file`/`relative`. Literal filenames below identify logical roles; do not bypass this resolver by writing those examples directly.
 
 Turn an oversized requirement into a small, ordered backlog of independently demonstrable increments. Let the user choose a slicing approach, then save a shared Markdown overview and a separate Markdown file per slice under `make-it-work/`. In interactive mode, offer optional Jira Story/Task creation when a suitable integration is available.
@@ -23,8 +32,7 @@ Turn an oversized requirement into a small, ordered backlog of independently dem
 
 When invoked with `--autopilot`, resolve necessary clarification without calling `AskUserQuestion` or waiting for an answer. Deliver the work in this order:
 
-1. Review architecture and design as described below, then present 2–3 approaches, each with its fit, tradeoff and 2–3 example slice titles. End that message with “I'll use [recommended approach] automatically.” If the user already chose an approach, state that choice instead. Send this message before running any artifact helper or writing backlog input.
-   This must be a separate assistant chat message. Approach options inside Bash/JSON input, helper output or a saved decision log do not deliver the preview to the user. Verify that the message was sent before generating the backlog.
+1. Review architecture and design as described below, then send the approach-preview message required above and announce the automatic choice. Continue without a user wait.
 2. Generate and save the overview and slice files, then write the decision log.
 3. Send the completion response with the writer's unchanged `chat_summary` and a link to the overview.
 
@@ -92,8 +100,6 @@ After the architecture/design review, build 2–3 tailored candidate approaches 
 - **Technical-risk:** isolate an uncertainty behind a mock, stub, default, or time-boxed investigation.
 
 Before generating the full backlog, show each candidate's technique or combination, why it fits this epic, the main tradeoff, and 2–3 example slice titles. Make the options meaningfully different in boundaries, order, or feedback opportunities; do not add a weak third choice merely to fill a slot. Recommend one based on independent value, manageable scope, dependencies, and early risk reduction.
-
-Present the candidates directly in assistant chat text before running artifact helpers or writing backlog input; no preview file or command is needed. In autopilot, announce the automatic selection in that same message, then draft and save the backlog. In interactive mode, ask for the choice below and wait. When the user already supplied an approach, honor it without constructing alternatives.
 
 Ask the user to choose through `AskUserQuestion`: one question in the `questions` array, a short `header` such as `Slicing`, `multiSelect: false`, and 2–3 options with `label` and `description`. Put the recommended option first with `(Recommended)` in its label. Claude supplies a free-text Other choice automatically. If the tool is unavailable, show numbered options and wait for a number or written choice. In interactive mode, stop here until the user responds; previews are not the completed backlog. In autopilot, apply the resolution table instead.
 
