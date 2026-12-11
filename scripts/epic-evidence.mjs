@@ -7,6 +7,7 @@ import { args, atomicWrite, cli, withLock } from './lib/artifacts.mjs';
 import { artifactJoin } from './lib/artifact-path.mjs';
 import { readFile } from './lib/artifact-io.mjs';
 import { prepareFeedbackArchive } from './feedback-archive.mjs';
+import { COST_COMPUTE_BUDGET_MS } from './lib/cost-limits.mjs';
 import { computeCost } from './lib/cost-runner.mjs';
 import { epicCostIntervals } from './lib/epic-stages.mjs';
 import { epicEvidenceBinding, validateEpicEvidence, evidenceSettled } from './epic-evidence-state.mjs';
@@ -82,7 +83,7 @@ export async function captureEpicEvidence({ root, run, transcriptPath, compute =
           const input = { ...binding, workflow: 'drive-the-epic', archivePath: path.join(dir, receipt.archive.path), phaseIntervals: epicCostIntervals(latest.state),
             runReferences: [run, `make-it-work/${run}`, dir, runDirectory, stateFile, `make-it-work/${run}/${path.basename(stateFile)}`] };
           try {
-            const budget = Math.max(1, 8500 - (Date.now() - Date.parse(receipt.cost.startedAt)));
+            const budget = Math.max(1, COST_COMPUTE_BUDGET_MS - (Date.now() - Date.parse(receipt.cost.startedAt)));
             let timer;
             try { estimate = await Promise.race([compute(input, budget), new Promise(resolve => {
               timer = setTimeout(() => resolve(unavailable('Cost calculation exceeded its execution limit.')), budget);

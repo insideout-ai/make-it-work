@@ -1,3 +1,4 @@
+import { COST_FINALIZATION_TIMEOUT_MS } from '../../../scripts/lib/cost-limits.mjs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +12,7 @@ const active = new Map();
 
 async function runCli(statePath) {
   const { stdout } = await execute(process.execPath, [cli, '--state', statePath], {
-    timeout: 10000, killSignal: 'SIGKILL', maxBuffer: 65536, encoding: 'utf8',
+    timeout: COST_FINALIZATION_TIMEOUT_MS, killSignal: 'SIGKILL', maxBuffer: 65536, encoding: 'utf8',
   });
   const result = JSON.parse(stdout);
   if (!['partial', 'unavailable', 'disabled', 'calculating', 'skipped', 'not-finalized', 'not-eligible'].includes(result?.status)) {

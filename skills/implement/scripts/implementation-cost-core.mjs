@@ -3,6 +3,7 @@ import { feedbackArchiveName } from '../../../scripts/lib/feedback-archive-name.
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { open, rename, unlink, lstat } from 'node:fs/promises';
+import { COST_COMPUTE_BUDGET_MS, COST_FINALIZATION_TIMEOUT_MS } from '../../../scripts/lib/cost-limits.mjs';
 import { computeCost } from '../../../scripts/lib/cost-runner.mjs';
 export { computeCost } from '../../../scripts/lib/cost-runner.mjs';
 import { readFile, writeFile } from '../../../scripts/lib/artifact-io.mjs';
@@ -30,7 +31,7 @@ export async function readImplementationCost(statePath, state) {
             !Number.isSafeInteger(row.tokens[key]) || row.tokens[key] < 0 || !Number.isFinite(row.rates[key]) || row.rates[key] < 0)))) return null;
     if (result.phaseBreakdown !== undefined && !readPhaseBreakdown(result)) delete result.phaseBreakdown;
     // A killed command must not leave a permanent Finalizing spinner.
-    if (result.status === 'calculating' && (Date.now() < Date.parse(result.startedAt) || Date.now() - Date.parse(result.startedAt) >= 10000)) return { ...result, status: 'unavailable', reason: 'Cost calculation was interrupted or timed out.' };
+    if (result.status === 'calculating' && (Date.now() < Date.parse(result.startedAt) || Date.now() - Date.parse(result.startedAt) >= COST_FINALIZATION_TIMEOUT_MS)) return { ...result, status: 'unavailable', reason: 'Cost calculation was interrupted or timed out.' };
     return result;
   } catch { return null; }
 }
@@ -86,7 +87,7 @@ export async function calculateImplementationCost(statePath, { enabled = costEna
     let estimate;
     try {
       estimate = archiveName && archiveNote.note.id.startsWith('feedback-archive-saved:')
-        ? await compute({ ...binding, ticket: state.fields.ticket, phaseIntervals, archivePath: path.join(path.dirname(statePath), archiveName) }, Math.max(1, 8500 - (Date.now() - Date.parse(initial.startedAt))))
+        ? await compute({ ...binding, ticket: state.fields.ticket, phaseIntervals, archivePath: path.join(path.dirname(statePath), archiveName) }, Math.max(1, COST_COMPUTE_BUDGET_MS - (Date.now() - Date.parse(initial.startedAt))))
         : { status: 'unavailable', usd: null, reason: 'No current saved transcript archive is available.' };
     } catch { estimate = { status: 'unavailable', usd: null, reason: 'Cost calculator failed.' }; }
     const result = { ...estimate, ...binding, version: 1, startedAt: initial.startedAt, finishedAt: new Date().toISOString() };

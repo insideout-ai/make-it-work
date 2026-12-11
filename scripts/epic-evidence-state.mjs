@@ -1,3 +1,4 @@
+import { COST_FINALIZATION_TIMEOUT_MS } from './lib/cost-limits.mjs';
 import path from 'node:path';
 import { groupedEpic } from './lib/epic-layout.mjs';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +19,7 @@ export function currentEpicEvidence(state) {
   if (!value) return null;
   let checked;
   try { checked = validateEpicEvidence(state, value); } catch { return null; }
-  if (checked.cost.status === 'calculating' && (!Number.isFinite(Date.parse(checked.cost.startedAt)) || Date.now() - Date.parse(checked.cost.startedAt) >= 10000)) checked.cost = { status: 'unavailable', reason: 'Cost calculation was interrupted or timed out.' };
+  if (checked.cost.status === 'calculating' && (!Number.isFinite(Date.parse(checked.cost.startedAt)) || Date.now() - Date.parse(checked.cost.startedAt) >= COST_FINALIZATION_TIMEOUT_MS)) checked.cost = { status: 'unavailable', reason: 'Cost calculation was interrupted or timed out.' };
   return checked;
 }
 const safeName = name => typeof name === 'string' && /^miw-[A-Za-z0-9_.-]+$/.test(name) && !name.includes('..');

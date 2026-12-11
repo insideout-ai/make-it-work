@@ -131,7 +131,7 @@ Cost estimation runs by default for eligible workflow completions. Set
 `MIW_ESTIMATE_COST=0` in the Claude Code host environment to disable new
 calculations; existing `MIW_ESTIMATE_COST=1` settings remain supported. No
 status-line setup or cost API is used. Once deterministic session evidence capture settles, the runtime automatically awaits this existing CLI for at
-most ten seconds before the summary/delivery offer:
+most fifteen seconds before the summary/delivery offer:
 
 ```sh
 node /absolute/plugin/path/skills/implement/scripts/implementation-cost.mjs --state /absolute/project/path/make-it-work/DEMO/miw-DEMO-state.md
@@ -164,9 +164,15 @@ estimate is saved in the run's `implementation-cost.json` (with the usual `miw-`
 prefix for new runs). Refresh/resume reuse that outcome, including unavailable
 outcomes, without recalculation. Without a saved snapshot, rendering shows no
 cost placeholder and never starts a calculation. Existing saved estimates remain
-visible when new calculations are disabled. Interrupted progress expires after ten seconds
+visible when new calculations are disabled. Interrupted progress expires after fifteen seconds
 so it cannot leave a permanent spinner. Historic runs are not backfilled
-automatically. The same helper supports eligible retry-limit stops while keeping
+automatically. Epic preparation and Implement share a fifteen-second finalization
+budget, with 1.5 seconds reserved for saving results and finalization overhead.
+The official pricing fetch remains capped at five seconds before using bundled
+rates. New worker results include `diagnostics` with the last stage, elapsed time
+and completed stage timings for archive reading, validation, pricing and estimation;
+timeout results retain the last reported stage to make delays diagnosable.
+The same helper supports eligible retry-limit stops while keeping
 their stopped presentation.
 
 New estimates also include a **Phase / Estimated cost / % of total** table in
@@ -210,7 +216,7 @@ This is a documentation-based API-equivalent token estimate, not a bill.
 
 Pricing retrieval has a five-second timeout. A worker isolates archive parsing
 and calculation with the remaining budget, reserving roughly 1.5 seconds of a
-ten-second target for saving/rendering. Filesystem stalls cannot be given a hard
+fifteen-second target for saving/rendering. Filesystem stalls cannot be given a hard
 wall-clock guarantee. There are no additional model calls, polling, archive
 rewrites or changes to existing workflow hooks. A CLI failure is informational,
 never permission to repeat feedback collection.

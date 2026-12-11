@@ -60,6 +60,12 @@ test('real archive and worker price the selected Epic session, group phases and 
   const r = await capture(f, { transcriptPath: main, compute: pricedCompute });
   assert.equal(r.archive.status, 'saved'); assert.equal(r.cost.status, 'partial');
   assert.equal(r.cost.pricedRequests, 8);
+  assert.equal(r.cost.diagnostics.stage, 'estimate');
+  for (const stage of ['readArchive', 'validateArchive', 'loadPricing', 'estimate']) {
+    assert.ok(Number.isFinite(r.cost.diagnostics.timingsMs[stage]));
+  }
+  const costFile = JSON.parse(await readFile(path.join(f.directory, r.cost.path), 'utf8'));
+  assert.deepEqual(costFile.diagnostics, r.cost.diagnostics);
   assert.deepEqual(r.cost.phaseBreakdown.rows.map(row => [row.phase, row.requests]), [['shape', 3], ['refine', 1], ['slice', 1], ['finalizing', 2], ['unattributed', 1]]);
   assert.ok(Math.abs(r.cost.phaseBreakdown.rows.reduce((s, row) => s + row.usd, 0) - r.cost.usd) < 1e-10);
   const bytes = await readFile(path.join(f.directory, r.archive.path)); const saved = readCostArchive(bytes);
@@ -206,7 +212,29 @@ test('an unresponsive cost calculator settles within the bounded finalization bu
   let budget;
   const r = await capture(f, { archive: async ({ outputDirectory }) => ({ status: 'saved', archivePath: path.join(outputDirectory, 'miw-test.zip') }), compute: (input, remaining) => { budget = remaining; return new Promise(() => {}); } });
   assert.equal(r.cost.status, 'unavailable'); assert.match(r.cost.reason, /execution limit/);
-  assert.ok(budget > 0 && budget <= 10000);
+  assert.ok(budget > 10000 && budget <= 13500);
   assert.equal((await f.show()).state.status, 'Complete');
   assert.equal((await capture(f)).reused, true);
+});
+
+
+test('a cost calculation can finish after the old 8.5-second deadline', async t => {
+  const f = await fixture(t);
+  const r = await capture(f, {
+    archive: async ({ outputDirectory }) => ({ status: 'saved', archivePath: path.join(outputDirectory, 'miw-test.zip') }),
+    compute: async () => { await new Promise(resolve => setTimeout(resolve, 9000)); return fakeCost; },
+  });
+  assert.equal(r.cost.status, 'partial');
+  assert.equal(r.cost.usd, fakeCost.usd);
+  assert.equal((await f.show()).state.status, 'Complete');
+});
+
+test('Epic progress stays calculating past ten seconds and expires at fifteen seconds', async t => {
+  const f = await fixture(t); const state = (await f.show()).state;
+  const value = { version: 1, ...epicEvidenceBinding(state), archive: { status: 'unavailable' },
+    cost: { status: 'calculating', startedAt: new Date(Date.now() - 11000).toISOString() } };
+  state.evidence_history = [value];
+  assert.equal(currentEpicEvidence(state).cost.status, 'calculating');
+  value.cost.startedAt = new Date(Date.now() - 15000).toISOString();
+  assert.equal(currentEpicEvidence(state).cost.status, 'unavailable');
 });

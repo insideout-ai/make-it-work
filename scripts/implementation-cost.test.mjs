@@ -1,3 +1,7 @@
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { computeCost } from './lib/cost-runner.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -238,4 +242,33 @@ test('Epic resumed sessions exclude work before the actual matching resume and d
   const r = estimateArchive(a, { runId: at(5), pricing: BUNDLED_PRICING, workflow: 'drive-the-epic', runReferences: ['/workspace/make-it-work/drive-example/miw-state.json'] });
   assert.equal(r.pricedRequests, 1);
   assert.ok(r.limitations.some(s => /Earlier resumed sessions/.test(s)));
+});
+
+
+test('worker progress does not settle the result early and diagnostics survive success and failure', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'cost-diagnostics-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const archivePath = path.join(root, 'session.zip');
+  const a = archive([user(1, '/implement DEMO'), assistant('request', 6)]);
+  a.manifest.run = { runId: at(5), stateHash: 'test-boundary' };
+  await writeFile(archivePath, zip([...a.files].map(([name, data]) => ({ name, data })).concat({ name: 'miw-manifest.json', data: JSON.stringify(a.manifest) })));
+  const input = { archivePath, runId: at(5), stateHash: 'test-boundary', pricing: BUNDLED_PRICING };
+  const result = await computeCost(input);
+  assert.equal(result.status, 'partial');
+  assert.equal(result.pricedRequests, 1);
+  assert.equal(result.diagnostics.stage, 'estimate');
+  for (const stage of ['readArchive', 'validateArchive', 'loadPricing', 'estimate']) {
+    assert.ok(Number.isFinite(result.diagnostics.timingsMs[stage]) && result.diagnostics.timingsMs[stage] >= 0);
+  }
+  assert.ok(result.diagnostics.totalMs >= result.diagnostics.timingsMs.estimate);
+  await writeFile(archivePath, 'invalid ZIP');
+  const failed = await computeCost(input);
+  assert.equal(failed.status, 'unavailable');
+  assert.equal(failed.diagnostics.stage, 'validateArchive');
+  assert.ok(failed.diagnostics.timingsMs.readArchive >= 0);
+  const timedOut = await computeCost(input, 1);
+  assert.equal(timedOut.status, 'unavailable');
+  assert.match(timedOut.reason, /timed out/);
+  assert.equal(typeof timedOut.diagnostics.stage, 'string');
+  assert.ok(timedOut.diagnostics.totalMs >= 0);
 });

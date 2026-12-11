@@ -147,7 +147,8 @@ test('the actual CLI subprocess is killed at its bound, and later finalization d
   } finally {
     if (prior === undefined) delete process.env.NODE_OPTIONS; else process.env.NODE_OPTIONS = prior;
   }
-  assert.ok(Date.now() - start < 14000, 'bounded child must not remain running');
+  const elapsed = Date.now() - start;
+  assert.ok(elapsed >= 15000 && elapsed < 19000, 'bounded child must use the fifteen-second limit and then stop');
   assert.equal((await finalizeCost(f.statePath, { run: () => assert.fail('timeout is not retried') })).status, 'unavailable');
 });
 
