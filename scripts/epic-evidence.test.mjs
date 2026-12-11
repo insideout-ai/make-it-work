@@ -72,7 +72,7 @@ test('real archive and worker price the selected Epic session, group phases and 
   assert.equal(saved.manifest.run.workflow, 'drive-the-epic');
   assert.ok(saved.manifest.entries.some(e => e.role === 'agent' && e.status === 'captured'));
   assert.ok(saved.manifest.entries.some(e => e.role === 'artifact' && e.source.includes('slicing-summary')));
-  const after = await f.show(); assert.equal(after.state.status, 'Complete'); assert.equal(after.next_action, undefined);
+  const after = await f.show(); assert.equal(after.state.status, 'Complete'); assert.equal(after.next_action.kind, 'offer-implementation');
   const html = await readFile(artifactJoin(f.directory, 'dashboard.html'), 'utf8');
   assert.match(html, /Local transcript ZIP/); assert.match(html, /Estimated preparation cost/); assert.match(html, /phase-cost/);
   const preview = await readFile(path.join(f.directory, 'previews', `${r.cost.path}.preview.html`), 'utf8'); assert.match(preview, /Epic preparation cost/);

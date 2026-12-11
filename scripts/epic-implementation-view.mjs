@@ -28,11 +28,14 @@ export function renderImplementations(state) {
       <td${o?.cost?.reason ? ` title="${escape(o.cost.reason)}"` : ''}>${o ? costSummary(o.cost) : '—'}${o?.cost?.path ? `<small>${link(o.cost.path, 'Cost details')}</small>` : ''}</td>
       <td>${timestamp(o?.checkpoint_at ?? a?.created_at)}${a && activeAttempt(a) ? `<small data-implementation-updated="${escape(o?.checkpoint_at ?? a.created_at)}">Last saved observation</small>` : ''}</td>
       <td>${link(o?.dashboard, 'Implementation dashboard')}${o?.package ? `<br>${link(o.package, 'Final package')}` : ''}</td>
-      <td>${escape(o?.delivery?.lifecycle ?? o?.delivery?.status ?? 'Not recorded')}</td></tr>`;
+      <td>${escape(a?.execution ? (batchOf(state)?.checkpoints?.[slice.id] ? 'Local checkpoint committed' : 'Local checkpoint pending') : o?.delivery?.lifecycle ?? o?.delivery?.status ?? 'Not recorded')}</td></tr>`;
   }).join('');
   const batch = batchOf(state);
   const batchView = batch ? `<div aria-label="Slice Autopilot batch"><h3>Sequential Autopilot · ${escape(batch.status)}</h3>
     <p>${escape(batch.reason)} · ${completed} completed · ${Math.max(0, batch.slice_ids.length - completed)} remaining</p>
+    ${batch.shared ? `<p>Shared Epic checkouts · ${Object.keys(batch.checkpoints ?? {}).length} checkpointed · ${escape(batch.shared.testing.mode)} · Publication: ${escape(batch.finalization?.publication ?? 'Not published')}</p>
+      <ul>${batch.shared.repos.map(r => `<li>${escape(r.id)}: ${escape(r.branch)} · ${escape(r.root)}</li>`).join('')}</ul>
+      <p>Combined validation: ${escape(batch.finalization?.status ?? 'Pending')}${batch.finalization?.package ? ` · ${link(batch.finalization.package, 'Combined Epic package')}` : ''}</p>` : ''}
     <p>Current slice: ${escape(records.find(a => a.attempt_id === batch.current_attempt)?.slice_id ?? 'None')} · Last coordinator checkpoint: ${timestamp(batch.updated_at)}. Saved status does not prove the coordinator is still running.</p>
     ${batch.blockers?.length ? `<ul>${batch.blockers.map(b => `<li>${escape(b.id ?? b.attempt ?? 'Slice')}: ${escape(b.reason ?? b.warning)}</li>`).join('')}</ul>` : ''}
     </div>` : '';

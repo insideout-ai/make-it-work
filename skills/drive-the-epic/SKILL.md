@@ -33,7 +33,7 @@ Use the shared [audit-log writing standard](../../docs/audit-log-writing.md) for
 
 For generated files under `make-it-work/`, follow the [artifact naming, Git protection, usage and timing contract](../../docs/artifact-observability.md). Use helper-returned paths; new runs use `miw-` filenames and existing runs retain their saved convention. Before manually writing a new Markdown/JSON artifact, resolve its actual output with `node "<base>/../../scripts/artifact-output.mjs" resolve --root <project-root> --directory <artifact-directory-relative-to-project> --name <logical-filename>` and write/link the returned `file`/`relative`. Literal filenames below identify logical roles; do not bypass this resolver by writing those examples directly.
 
-Act as a thin orchestrator: source intake → `shape-the-epic` → `close-the-gaps` product refinement → full-epic review → optional `architect-the-epic` with repository confirmation and full-design review → optional `design-the-details` → `slice-the-epic` → grouped product/architecture follow-up when needed → prepared handoff. The existing skills own their stage reasoning. Preparation does not edit implementation code or claim delivery. After preparation, an explicit opt-in can launch and track a separate interactive `implement` session, one slice at a time; follow [implementation sessions](references/implementation.md). Sequential Autopilot batches are opt-in after preparation; parallel orchestration remains deferred.
+Act as a thin orchestrator: source intake → `shape-the-epic` → `close-the-gaps` product refinement → full-epic review → optional `architect-the-epic` with repository confirmation and full-design review → optional `design-the-details` → `slice-the-epic` → grouped product/architecture follow-up when needed → prepared handoff. The existing skills own their stage reasoning. Preparation does not edit implementation code or claim delivery. After preparation, an explicit opt-in can launch and track a separate interactive `implement` session, one slice at a time; follow [implementation sessions](references/implementation.md). Shared-checkout Autopilot is opt-in after preparation: reuse one Epic branch/worktree per repository, checkpoint local commits between slices, then validate/package the combined Epic for manual publication. Parallel orchestration remains deferred.
 
 ## Usage
 
@@ -82,6 +82,8 @@ For a new run, resolve autonomy first, then prepare the initializer JSON with ex
 5. On resume, show the existing dashboard link with the progress summary. New runs already shared it immediately after initialization; do not repeat it merely to continue. Never claim a write or retrieval succeeded unless it did.
 
 For new runs, immediately after the required dashboard-link response and before source intake, save the resolved autonomy once through the existing `decision` event with `source: user`, `scope: autonomy`, text naming the selected mode, and `reference` citing the actual question answer, explicit flag, or chat instruction. This records a startup choice, not approval of any deliverable. Reuse its event ID on retry; resume must not duplicate it. Forward the selected mode to nested stages without another autonomy question.
+
+If the input already explicitly selects slice Autopilot or preparation only, save `implementation-intent` once after the startup autonomy decision, using `source: user`, `choice: shared-autopilot|skip`, and the actual instruction reference. This records intent; it never approves unseen checkout operations.
 
 For `stage_binding_version: 1`, pass the latest returned `stage_binding` on every semantic stage save. Reconcile changes before regenerating affected work; never attach a fresh token to an old result without checking its inputs. Keep the original event/token for exact retries. Forward this contract to nested stages.
 
@@ -208,9 +210,9 @@ Only after all local deliverables are saved, interactive runs may offer optional
 
 ## Optional implementation launch and tracking
 
-After the preparation summary and existing evidence/publication steps, interactive
-runs offer optional implementation launch using [implementation sessions](references/implementation.md).
-Use its concrete batch preview and one choice: Run eligible slices in Autopilot / Launch one slice / Not now. Not now keeps preparation complete.
+After the preparation summary and existing evidence/publication steps, new runs
+with `implementation_execution_version: 1` offer optional shared-checkout implementation after either preparation mode; older Interactive runs offer optional implementation launch using [implementation sessions](references/implementation.md).
+Use its concrete shared-checkout preview and one choice: Run all slices in Autopilot / Launch one slice / Not now. The exact approval covers repository setup and local checkpoint commits; publication stays separate. Legacy separate-worktree previews retain Run eligible slices in Autopilot. Not now keeps preparation complete.
 For new runs with `implementation_handoff_version: 1`, follow the controller's
 `offer-implementation` action after evidence capture. Save the preview's question
 with `scope: post-preparation` and `site: implementation-batch-choice`, then present it.
@@ -220,7 +222,7 @@ Record a concrete external blocker with `implementation-handoff-blocked` and its
 evidence reference when the offer cannot be prepared. Missing scope uses a saved
 question instead. Existing saved runs retain their previous behavior.
 Explicit requests on completed runs use the same contract after reconciliation.
-Autopilot preparation never launches automatically or offers an implementation wait.
+Preparation Autopilot never supplies implementation consent. New runs offer the choice after preparation; older saved Autopilot routes keep their no-offer behavior. Save an already supplied implementation request or explicit opt-out through `implementation-intent` (`source: user`, `choice: shared-autopilot|skip`, actual `reference`) as soon as it is known; do not re-ask mode or offer execution after an explicit opt-out. Read the implementation reference before preparing checkout setup. Never infer an opt-out or approval from silence.
 
 ## Finish
 

@@ -6,11 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.23.0] — 2026-12-11
+
 ### Fixed
 
 - Let newly launched slice sessions ask for their implementation autonomy mode unless the user explicitly selected one at launch.
 
 ### Added
+
+- Add opt-in multi-repo Epic Autopilot with shared Epic checkouts, validated local checkpoint commits, interrupted-checkpoint recovery, and independent combined validation/package generation. Keep standalone Implement stage gates and delivery behavior unchanged; Epic publication remains a manual handoff.
 
 - Offer opt-in sequential slice Autopilot after interactive Epic preparation, with approval-bound scope, resumable local coordination, dependency blockers and separate dashboard progress.
 

@@ -51,3 +51,12 @@ handling unknown in affected slices without firm invented criteria. The paired
 revision first; slicing must use that latest resolution instead of reopening a
 historical question. Both preserve source/epic state and never implement work.
 The semantic grader receives the fixture baseline alongside final state.
+
+`drive-the-epic-shared-checkout-offer` is an on-demand model case for the
+multi-repo shared-checkout setup boundary. It requires the concrete two-repo
+preview and saved unanswered approval before any checkout/commit/worker action.
+It is not added to smoke and has not been run merely by validating inventory.
+`node --test scripts/epic-checkpoint.test.mjs scripts/epic-shared.test.mjs scripts/epic-shared-integration.test.mjs`
+covers real Git recovery, normal multi-repo child initialization, both testing
+policy bindings, and a controlled two-slice/two-repo finalization rehearsal.
+Those tests do not establish live model adherence or real Terminal automation.

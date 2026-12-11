@@ -47,7 +47,9 @@ or similarly named plugin. Missing required resources are concrete blockers.
 
 Only for an explicit `--epic-launch` input or saved `epic_launch` metadata, read
 [optional Epic reporting](references/epic-reporting.md). Standalone runs bypass
-this integration; parent tracking never gates Implement.
+this integration; parent tracking never gates Implement. A versioned shared Epic
+execution request additionally uses that reference’s required startup/completion
+boundaries; it never changes the implementation stage gates or grants publication.
 
 For a fresh validation run of a completed single-repository implementation after
 separately completed alignment with main, use the [guided revalidation route](references/revalidation.md).

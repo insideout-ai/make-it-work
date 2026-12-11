@@ -34,6 +34,18 @@ Follow the mandatory [autonomy-change contract](../autonomy-changes.md) for chat
 
 ---
 
+## Shared Epic startup boundary
+
+Only a versioned shared Epic execution request uses the required boundary in
+[epic-reporting.md](../epic-reporting.md). Reuse its applied keep-only repository
+selection and approved branches instead of new checkout discovery or another
+branch-ticket approval. Preserve the early context precheck, exact repository
+roots, normal controller initialization and every implementation stage gate.
+Initialize with Autopilot and retain the validated inherited testing decision; do
+not apply the ordinary testing default again. This explicit execution contract
+overrides only redundant startup approval and per-slice completion delivery;
+ordinary Implement and optional reporting-only launches keep the rules below.
+
 ## Start
 
 **Workspace routing comes first:** read [references/workspace.md](../workspace.md) before resolving a current branch or running the checks below. Resolve layout and artifact root with the shared helper. A workspace needs no root `CLAUDE.md` or `.git`. For workspace runs, run `find-the-repos` inline, preview the exact repositories and branch actions, and obtain explicit user approval in **every** autonomy mode before creating or switching branches. Present the prepared preview dashboard as a clickable Markdown link, `[Review repository and branch selection](<returned HTML path>)`, alongside the exact selection; a path in backticks does not satisfy sharing the HTML link. Run the early context precheck on the selected repositories before applying those branch actions. Then use the per-repository branch helper instead of the single-repo branch guard below. An existing workspace run resumes its saved contract before any new discovery or branch changes.
