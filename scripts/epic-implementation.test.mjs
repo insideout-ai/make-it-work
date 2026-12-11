@@ -44,8 +44,11 @@ async function initializedChild(f, requestFile) {
 test('launch preview binds explicit approval, quotes paths and does not alter preparation', async t => {
   const f = await fixture(t), before = (await f.show()).state;
   const preview = await f.prepare();
-  assert.equal(preview.mode, 'interactive');
+  assert.equal(preview.mode, null);
+  assert.equal(preview.mode_label, 'Choose in new session');
   const { request } = await readLaunch(preview.request);
+  assert.equal(request.mode, null);
+  assert.doesNotMatch(implementationPrompt(request, preview.request), /Use (?:Interactive|Step-by-step|Autopilot) mode|--autopilot/);
   assert.match(implementationPrompt(request, preview.request), /--epic-launch/);
   assert.match(implementationPrompt(request, preview.request), /Preserve every normal approval/);
   await assert.rejects(launchSession(preview.request, approval('wrong')), /approval/);
@@ -60,6 +63,25 @@ test('launch preview binds explicit approval, quotes paths and does not alter pr
   assert.equal(after.status, before.status); assert.equal(after.phase, before.phase);
   assert.deepEqual(after.history, before.history); assert.equal(after.revision, before.revision);
   assert.match(terminalScript("echo 'a\"b\\c'"), /\\"b\\\\c/);
+});
+test('explicit launch modes retain their preview and prompt, including saved legacy Interactive requests', async t => {
+  for (const [mode, label] of [['interactive', 'Interactive'], ['guided', 'Step-by-step'], ['autopilot', 'Autopilot']]) {
+    await t.test(mode, async t => {
+      const f = await fixture(t), preview = await f.prepare('S-1', { mode });
+      const { request } = await readLaunch(preview.request);
+      assert.equal(preview.mode, mode);
+      assert.equal(preview.mode_label, label);
+      assert.equal(request.mode, mode);
+      const prompt = implementationPrompt(request, preview.request);
+      assert.ok(prompt.includes(`Use ${label} mode.`));
+      assert.equal(prompt.includes('--autopilot'), mode === 'autopilot');
+    });
+  }
+});
+test('launch preparation rejects unsupported autonomy modes', async t => {
+  const f = await fixture(t);
+  await assert.rejects(f.prepare('S-1', { mode: 'automatic' }), /Invalid implementation mode/);
+  assert.equal((await f.show()).state.implementation_orchestration?.attempts?.length ?? 0, 0);
 });
 test('sequential eligibility blocks unfinished prerequisites and a second active launch', async t => {
   const f = await fixture(t);

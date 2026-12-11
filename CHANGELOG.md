@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Let newly launched slice sessions ask for their implementation autonomy mode unless the user explicitly selected one at launch.
+
 ### Added
 
 - Optional sequential slice launch in interactive macOS Terminal sessions, with checkpoint-based progress in the epic dashboard and isolated, best-effort reporting from linked Implement runs. Standalone Implement retains its existing workflow and approvals.

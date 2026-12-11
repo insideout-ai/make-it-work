@@ -17,7 +17,10 @@ reuse the supplied request's `attempt_id` and `session_id` and pass optional
 limitation; never require the parent to exist before Implement can proceed.
 Resume retains metadata in saved state and never backfills an unrelated run.
 
-Default to Interactive unless the launch/user explicitly selects another mode.
+Follow normal autonomy selection: an explicit launch/user mode supplies the
+answer; otherwise ask the usual Interactive / Step-by-step / Autopilot question
+in this session. An omitted or null launch mode supplies no answer. Do not infer
+autonomy from Epic preparation or treat launch approval as a mode selection.
 Use the normal isolated-worktree choice/approval; show the launch's exact base
 SHAs as `start_ref` in the repository preview. Any user changes follow ordinary
 approval. Do not create branches, skip consent, publish or deliver because the

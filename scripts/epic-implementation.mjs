@@ -103,17 +103,18 @@ export async function prepareLaunch({ root, run, input }) {
   const request = { version: 1, root: await realpath(root), run, epic_id: state.created_at,
     attempt_id, session_id: randomUUID(), slice_id: slice.id, slice: await within(directory, slice.artifact.path),
     slice_hash: slice.artifact.hash, binding: sliceBinding(state, slice), repos,
-    mode: input.mode ?? 'interactive', plugin: pluginRoot,
+    mode: input.mode ?? null, plugin: pluginRoot,
     context: [state.epic,
       ...(state.architecture_mode !== 'skip' && !state.architecture_stale ? [state.architecture] : []),
       ...(state.architecture_mode !== 'skip' && state.lld_mode === 'include' && !state.lld_stale ? [state.lld] : []),
     ].filter(Boolean).map(a => path.resolve(directory, a.path)), created_at: now() };
-  if (!['interactive', 'guided', 'autopilot'].includes(request.mode)) fail('Invalid implementation mode.');
+  if (request.mode !== null && !['interactive', 'guided', 'autopilot'].includes(request.mode)) fail('Invalid implementation mode.');
   await atomicWrite(requestFile, JSON.stringify(request, null, 2) + '\n');
   await event(request, 'prepare', { slice_id: slice.id, request: requestFile, request_hash: digest(JSON.stringify(request)),
     session_id: request.session_id, binding: request.binding, created_at: request.created_at });
   return { request: requestFile, approval_hash: digest(JSON.stringify(request)), slice: slice.id, mode: request.mode,
-    repositories: repos, command: launchCommand(requestFile), instruction: 'Show this exact launch preview, then ask Launch session / Choose another slice / Not now. Worktree creation still needs Implement approval.' };
+    mode_label: { interactive: 'Interactive', guided: 'Step-by-step', autopilot: 'Autopilot' }[request.mode] ?? 'Choose in new session',
+    repositories: repos, command: launchCommand(requestFile), instruction: 'Show this exact launch preview including mode_label, then ask Launch session / Choose another slice / Not now. Worktree creation still needs Implement approval.' };
 }
 export async function eligibleSlices(root, run, input) {
   const { state } = await parent(root, run);
@@ -154,7 +155,8 @@ export async function launchSession(file, input, { platform = process.platform, 
   }
 }
 export function implementationPrompt(request, file) {
-  return `/make-it-work:implement ${quote(request.slice)} --epic-launch ${quote(file)} --worktree${request.mode === 'autopilot' ? ' --autopilot' : ''}\nUse ${request.mode === 'guided' ? 'Step-by-step' : request.mode === 'interactive' ? 'Interactive' : 'Autopilot'} mode. This is one slice only; its filename-derived ticket is ${JSON.stringify(path.basename(request.slice, '.md'))}.\nRead its saved context, preserving recorded acceptance, proposals and open items: ${request.context.map(p => JSON.stringify(p)).join(', ')}.\nUse these starting revisions in the normal repository/worktree preview: ${JSON.stringify(request.repos)}. Preserve every normal approval. Never update or switch the source checkout.\nAfter normal initialization, pass the launch binding to the optional progress reporter; Epic tracking failure must not block Implement.`;
+  const mode = { interactive: 'Interactive', guided: 'Step-by-step', autopilot: 'Autopilot' }[request.mode];
+  return `/make-it-work:implement ${quote(request.slice)} --epic-launch ${quote(file)} --worktree${request.mode === 'autopilot' ? ' --autopilot' : ''}\n${mode ? `Use ${mode} mode. ` : ''}This is one slice only; its filename-derived ticket is ${JSON.stringify(path.basename(request.slice, '.md'))}.\nRead its saved context, preserving recorded acceptance, proposals and open items: ${request.context.map(p => JSON.stringify(p)).join(', ')}.\nUse these starting revisions in the normal repository/worktree preview: ${JSON.stringify(request.repos)}. Preserve every normal approval. Never update or switch the source checkout.\nAfter normal initialization, pass the launch binding to the optional progress reporter; Epic tracking failure must not block Implement.`;
 }
 export async function runSession(file) {
   const { request, state, record } = await readLaunch(file);

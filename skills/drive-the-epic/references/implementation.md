@@ -35,10 +35,15 @@ proof blocks launch; explain how to merge/update separately. Never treat manual
 assertion, a clean review or a Complete label alone as inclusion evidence.
 
 For an eligible slice, call `prepare` with the same repository input plus
-`slice_id` and optional `mode: interactive|guided|autopilot` (default interactive).
+`slice_id` and optional `mode: interactive|guided|autopilot`. Supply a mode only
+when the user explicitly chose it for this implementation launch; do not inherit
+preparation autonomy or infer a selection from the recommendation. Otherwise omit
+it: the request records `mode: null` and Implement asks its normal autonomy
+question in the new session. Do not add a parent-side mode question.
 Existing attempts need explicit replacement selection (`replace: true`), never
 automatic overwrite. The helper reserves a unique attempt and returns its request,
-preview, approval hash and terminal command. Show slice, mode, repository/base
+preview, approval hash and terminal command. Show slice, `mode_label` (including
+**Choose in new session** when deferred), repository/base
 SHAs and isolated-worktree intent in chat. Ask **Launch session / Choose another
 slice / Not now** using the structured question tool. Do not add a separate
 initial permission round before this concrete preview. For choosing another,
