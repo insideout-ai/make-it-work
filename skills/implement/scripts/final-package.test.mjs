@@ -267,8 +267,7 @@ test('a complete workflow reports partial criterion verification consistently in
   const html = await readFile(await generateDashboard(state), 'utf8');
   assert.match(html, /Finalizing session\./);
   assert.match(html, /1\/2 acceptance criteria verified/);
-  assert.match(html, /href="DEMO-acceptance-v1.md.preview.html"[^>]*>View verification report/);
-  assert.match(html, /<div class="label">Acceptance checks<\/div>/);
+  assert.match(html, /<div class="label"><a href="DEMO-acceptance-v1\.md\.preview\.html"[^>]*>Acceptance checks<\/a><\/div>/);
   assert.doesNotMatch(html, /Pending criterion|Reference.*unavailable/);
   const acceptanceReport = await readFile(artifactJoin(dir, 'DEMO-acceptance-v1.md'), 'utf8');
   assert.match(acceptanceReport, /\*\*1 of 2 verified · 1 pending\*\*/);
@@ -497,7 +496,7 @@ test('new clause contract blocks name-only handoff/package claims and renders ea
   assert.match(md, /Expected: 100 \+ 25 = 125; Observed: 125/);
   await generateDashboard(state);
   const html = await readFile(state.replace('-state.md', '-status.html'), 'utf8');
-  assert.match(html, /View verification report/);
+  assert.match(html, /<div class="label"><a href="DEMO-acceptance-v1\.md\.preview\.html"[^>]*>Acceptance checks<\/a><\/div>/);
   assert.doesNotMatch(html, /Verification details/);
   assert.doesNotMatch(html, /Preserve ascending output order/);
   const report = await readFile(artifactJoin(dir, 'DEMO-acceptance-v1.md'), 'utf8');
