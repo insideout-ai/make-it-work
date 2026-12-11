@@ -1,5 +1,5 @@
 import { designSyncStatus } from './epic-design.mjs';
-import { implementationActive, renderImplementations } from './epic-implementation-view.mjs';
+import { implementationActive, renderImplementations, renderImplementationStep } from './epic-implementation-view.mjs';
 import { currentEpicTiming, epicStageTiming, formatStageDuration, EPIC_STAGE_TIMERS } from './epic-timing.mjs';
 import { currentEpicEvidence } from './epic-evidence-state.mjs';
 import { readPhaseBreakdown } from './lib/cost-phases.mjs';
@@ -129,7 +129,7 @@ function renderTimeline(state) {
       ${duration}
       ${costs.has(stage) && !skipped ? `<div class="phase-cost" aria-label="Estimated preparation cost, partial coverage">~$${costs.get(stage).usd.toFixed(4)}<span class="phase-cost-rounds">all rounds</span></div>` : ''}
     </li>`;
-  }).join('\n');
+  }).join('\n') + renderImplementationStep(state, timeline.length + 1);
 }
 const completionLine = (label, content) => `<div><dt>${label}</dt><dd>${content}</dd></div>`;
 function renderTiming(state) {

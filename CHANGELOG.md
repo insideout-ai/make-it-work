@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Show aggregate slice implementation in the Epic dashboard circle flow, with launch/input waits, reconciliation, linked child dashboards and combined Epic finalization before shared-batch completion.
+
 ## [5.23.0] — 2026-12-11
 
 ### Fixed

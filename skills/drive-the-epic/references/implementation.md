@@ -274,6 +274,12 @@ If initialization never bound, inspect the session or explicitly run `sync
 
 Implementation status, current stage/activity, pending input, last update,
 dashboard/package links and delivery appear separately from preparation.
+The timeline keeps Prepared complete and adds an optional Implement slices circle
+with the same current-slice completion count as the table. Its label jumps to the
+implementation section; the active slice links to its child dashboard when known.
+It shows saved launch/input waits, interruption and reconciliation separately.
+Shared batches turn green only after all slices, local checkpoints and combined
+Epic validation/package complete; publication remains a separate manual handoff.
 No recent checkpoint means unknown freshness, not a crashed session. Session exit
 is separate from a Complete workflow. A launch that changes its approved repository
 scope still reports progress, but needs reconciliation before dependent launches.

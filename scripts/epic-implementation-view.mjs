@@ -12,12 +12,71 @@ function costSummary(cost) {
   return cost?.status === 'calculating' ? 'Calculating…' : 'Unavailable';
 }
 export const implementationActive = state => batchLive(batchOf(state)) || attempts(state).some(activeAttempt);
-export function renderImplementations(state) {
-  if (!state.implementation_orchestration) return '';
+// Only the latest attempt for each current slice contributes to Epic progress.
+export function implementationSummary(state) {
   const records = attempts(state);
-  const current = state.slices.map(slice => ({ slice, record: records.filter(a => a.slice_id === slice.id).at(-1) }));
+  const current = (state.slices ?? []).map(slice => ({ slice, record: records.filter(a => a.slice_id === slice.id).at(-1) }));
   const completed = current.filter(({ record }) => record?.status === 'Complete' && !record.needs_reconciliation).length;
   const waiting = current.filter(({ record }) => !record?.needs_reconciliation && ['Paused', 'Prepared'].includes(record?.status)).length;
+  const batch = batchOf(state);
+  const latest = current.map(({ record }) => record).filter(Boolean);
+  const result = { records, current, completed, waiting, total: current.length, batch,
+    status: 'Optional · Not started', tone: 'optional', active: false, record: null };
+  if (state.phase !== 'complete' || state.status !== 'Complete') return result;
+  const set = (status, tone, record = null) => Object.assign(result, { status, tone, active: ['running', 'waiting', 'attention'].includes(tone), record });
+  const reconcile = latest.find(a => a.needs_reconciliation);
+  if (reconcile) return set('Needs reconciliation', 'attention', reconcile);
+  const child = latest.find(a => ['Prepared', 'Launch unconfirmed', 'Session started', 'In Progress', 'Paused', 'Session exited'].includes(a.status));
+  if (child) {
+    if (child.session_exit && !['Paused', 'Prepared'].includes(child.status)) return set('Session exited', 'attention', child);
+    const status = { Prepared: 'Waiting for launch approval', 'Session started': 'Starting session', Paused: 'Waiting for input' }[child.status] ?? child.status;
+    return set(status, ['Prepared', 'Paused'].includes(child.status) ? 'waiting' : child.status === 'Session exited' ? 'attention' : 'running', child);
+  }
+  const failed = latest.find(a => ['Stopped', 'Launch failed'].includes(a.status));
+  if (failed) return set(failed.status, 'attention', failed);
+  const allComplete = result.total > 0 && completed === result.total;
+  if (allComplete && (!batch?.shared || (batch.status === 'Complete' && batch.finalization?.status === 'complete'
+      && current.every(({ slice, record }) => batch.slice_ids.includes(slice.id)
+        && batch.checkpoints?.[slice.id]?.plan.attempt_id === record.attempt_id)))) return set('Complete', 'complete');
+  if (batch?.status === 'Prepared') return set('Waiting for launch approval', 'waiting');
+  if (batch?.status === 'Waiting for input') return set('Waiting for input', 'waiting');
+  if (batch?.status === 'Paused') return set('Paused', 'waiting');
+  if (batch?.status === 'Cancelled') return set('Cancelled', 'neutral');
+  if (allComplete && batch?.shared) {
+    if (batch.finalization?.status === 'failed') return set('Combined validation failed', 'attention');
+    return set('Finalizing Epic', 'running');
+  }
+  if (batch?.status === 'Running') return set('In progress', 'running');
+  if (latest.some(a => a.status === 'Cancelled')) return set('Cancelled', 'neutral');
+  if (completed) return set('Ready for next slice', 'neutral');
+  return result;
+}
+
+export function renderImplementationStep(state, number) {
+  if (state.workflow === 'architecture') return '';
+  const summary = implementationSummary(state);
+  const { status, tone, active, record, batch } = summary;
+  const complete = tone === 'complete';
+  const dot = complete ? 'passed' : tone === 'attention' ? 'failed' : tone === 'waiting' ? 'current paused' : tone === 'running' ? 'current' : tone === 'optional' ? 'optional' : '';
+  const target = state.implementation_orchestration || (state.phase === 'complete' && state.status === 'Complete');
+  const label = 'Implement slices';
+  const savedAt = record?.observation?.checkpoint_at ?? record?.created_at ?? batch?.updated_at;
+  const freshness = active ? `<small data-implementation-updated="${escape(savedAt ?? '')}">Last saved observation</small>` : '';
+  return `<li class="phase-step${tone === 'optional' ? ' optional-step' : ''}"${active ? ' aria-current="step"' : ''}>
+    <span class="line${complete ? ' line-green' : ''}" aria-hidden="true"></span>
+    <span class="phase-dot ${dot}" aria-hidden="true">${complete ? '✓' : tone === 'attention' ? '!' : number}</span>
+    <span class="phase-label${active ? ' current-label' : ''}">${target ? `<a href="#slice-implementation">${label}</a>` : label}<span class="phase-skill">implement</span></span>
+    <span class="phase-status ${complete ? 'status-complete' : tone === 'waiting' || tone === 'attention' ? 'status-paused' : tone === 'running' ? 'status-in-progress' : ''}">${escape(status)}</span>
+    <small>${summary.completed}/${summary.total} complete</small>
+    ${record ? `<small>${escape(record.slice_id)}${record.observation?.dashboard ? ` · ${link(record.observation.dashboard, 'Implementation dashboard')}` : ''}</small>` : ''}
+    ${freshness}
+  </li>`;
+}
+
+export function renderImplementations(state) {
+  if (!state.implementation_orchestration) return state.workflow !== 'architecture' && state.phase === 'complete' && state.status === 'Complete'
+    ? '<section aria-label="Slice implementation progress" id="slice-implementation" tabindex="-1"><h2>Implementation</h2><p>Implementation has not started.</p></section>' : '';
+  const { records, current, completed, waiting, batch } = implementationSummary(state);
   const rows = current.map(({ slice, record: a }) => {
     const o = a?.observation;
     const status = a?.needs_reconciliation ? 'Needs reconciliation' : a?.status === 'Prepared' ? 'Waiting for launch approval' : a?.status === 'Paused' ? 'Waiting for input' : a?.status ?? 'Not started';
@@ -30,7 +89,6 @@ export function renderImplementations(state) {
       <td>${link(o?.dashboard, 'Implementation dashboard')}${o?.package ? `<br>${link(o.package, 'Final package')}` : ''}</td>
       <td>${escape(a?.execution ? (batchOf(state)?.checkpoints?.[slice.id] ? 'Local checkpoint committed' : 'Local checkpoint pending') : o?.delivery?.lifecycle ?? o?.delivery?.status ?? 'Not recorded')}</td></tr>`;
   }).join('');
-  const batch = batchOf(state);
   const batchAction = batch && ['Prepared', 'Paused', 'Waiting for input'].includes(batch.status)
     ? `<p class="batch-action"><strong>${escape(batch.reason || batch.status)}</strong></p>` : '';
   const batchBlockers = batch?.blockers?.length
@@ -45,7 +103,7 @@ export function renderImplementations(state) {
     <p>Current slice: ${escape(records.find(a => a.attempt_id === batch.current_attempt)?.slice_id ?? 'None')} · Last coordinator checkpoint: ${timestamp(batch.updated_at)}. Saved status does not prove the coordinator is still running.</p>
     </details>` : '';
   const historical = records.filter(a => !current.some(c => c.record === a));
-  return `<section aria-label="Slice implementation progress"><h2>Implementation</h2>${batchAction}${batchBlockers}${validation}
+  return `<section aria-label="Slice implementation progress" id="slice-implementation" tabindex="-1"><h2>Implementation</h2>${batchAction}${batchBlockers}${validation}
     <p><strong>${completed} of ${state.slices.length} slices implemented</strong> · ${waiting} waiting for input.</p>
     <div class="table-scroll"><table><thead><tr><th>Slice</th><th>Implementation</th><th>Stage / activity</th><th>Waiting / blocker</th><th>Elapsed</th><th>Estimated cost</th><th>Last update</th><th>Details</th><th>Delivery</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${batchDetails}

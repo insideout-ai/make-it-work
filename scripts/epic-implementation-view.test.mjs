@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { renderImplementations, implementationActive } from './epic-implementation-view.mjs';
+import { renderImplementations, implementationActive, implementationSummary, renderImplementationStep } from './epic-implementation-view.mjs';
 
 test('implementation view escapes content and keeps completion, delivery, history and freshness separate', () => {
   const old = { attempt_id: 'old', slice_id: 'S-1', status: 'Stopped' };
@@ -88,4 +88,85 @@ test('batch actions and blockers remain visible while combined validation appear
   delete batch.shared;
   assert.doesNotMatch(renderImplementations(state), /Shared Epic checkouts|Combined validation/);
   assert.match(renderImplementations(state), /<summary>Execution details<\/summary>/);
+});
+
+test('implementation summary covers launch, waits, interruption and partial completion', () => {
+  const state = { phase: 'complete', status: 'Complete', slices: [{ id: 'S-1' }, { id: 'S-2' }],
+    implementation_orchestration: { attempts: [] } };
+  const record = { attempt_id: 'a', slice_id: 'S-1' };
+  state.implementation_orchestration.attempts.push(record);
+  for (const [saved, expected, tone] of [
+    ['Prepared', 'Waiting for launch approval', 'waiting'], ['Launch unconfirmed', 'Launch unconfirmed', 'running'],
+    ['Session started', 'Starting session', 'running'], ['In Progress', 'In Progress', 'running'],
+    ['Paused', 'Waiting for input', 'waiting'], ['Session exited', 'Session exited', 'attention'],
+    ['Stopped', 'Stopped', 'attention'], ['Launch failed', 'Launch failed', 'attention'],
+    ['Cancelled', 'Cancelled', 'neutral'], ['Complete', 'Ready for next slice', 'neutral'],
+  ]) {
+    record.status = saved;
+    const summary = implementationSummary(state);
+    assert.equal(summary.status, expected, saved); assert.equal(summary.tone, tone, saved);
+    assert.equal(summary.completed, saved === 'Complete' ? 1 : 0);
+    const circle = renderImplementationStep(state, 5);
+    assert.ok(circle.includes(expected));
+    assert.equal(circle.includes('aria-current="step"'), summary.active);
+    assert.equal(circle.includes('phase-dot failed'), tone === 'attention');
+    assert.equal(circle.includes('current paused'), tone === 'waiting');
+  }
+  record.status = 'In Progress'; record.session_exit = { code: 1 };
+  assert.equal(implementationSummary(state).status, 'Session exited');
+});
+
+test('latest current attempts drive both the circle and table; revisions never inherit success', () => {
+  const state = { phase: 'complete', status: 'Complete', slices: [{ id: 'S-1' }], implementation_orchestration: { attempts: [
+    { slice_id: 'retired', status: 'In Progress' }, { slice_id: 'S-1', status: 'Complete' },
+    { slice_id: 'S-1', status: 'Paused', observation: { dashboard: '/tmp/child <run>.html' } },
+  ] } };
+  assert.equal(implementationSummary(state).completed, 0);
+  assert.match(renderImplementations(state), /0 of 1 slices implemented/);
+  const circle = renderImplementationStep(state, 5);
+  assert.match(circle, /Waiting for input/); assert.match(circle, /0\/1 complete/);
+  assert.match(circle, /href="\/tmp\/child%20%3Crun%3E.html"/);
+  const last = state.implementation_orchestration.attempts.at(-1);
+  last.status = 'Complete';
+  assert.equal(implementationSummary(state).status, 'Complete');
+  assert.match(renderImplementations(state), /1 of 1 slices implemented/);
+  last.needs_reconciliation = true;
+  assert.equal(implementationSummary(state).status, 'Needs reconciliation');
+  assert.match(renderImplementations(state), /0 of 1 slices implemented/);
+  state.phase = 'slice'; state.status = 'In Progress';
+  assert.equal(implementationSummary(state).active, false);
+  assert.equal(implementationSummary(state).status, 'Optional · Not started');
+  state.slices = [];
+  state.phase = 'complete'; state.status = 'Complete';
+  assert.notEqual(implementationSummary(state).status, 'Complete');
+});
+
+test('shared execution completes only after checkpoints and combined packaging; publication is independent', () => {
+  const batch = { status: 'Running', shared: {}, slice_ids: ['S-1'], checkpoints: { 'S-1': { plan: { attempt_id: 'a' } } } };
+  const record = { slice_id: 'S-1', attempt_id: 'a', status: 'Complete' };
+  const state = { phase: 'complete', status: 'Complete', slices: [{ id: 'S-1' }], implementation_orchestration: { batch, attempts: [record] } };
+  assert.equal(implementationSummary(state).status, 'Finalizing Epic');
+  batch.finalization = { status: 'running' };
+  assert.equal(implementationSummary(state).status, 'Finalizing Epic');
+  batch.finalization.status = 'failed';
+  assert.equal(implementationSummary(state).tone, 'attention');
+  batch.status = 'Paused';
+  assert.equal(implementationSummary(state).status, 'Paused');
+  batch.finalization = { status: 'complete', publication: 'Not published' };
+  batch.status = 'Complete';
+  assert.equal(implementationSummary(state).status, 'Complete');
+  batch.checkpoints['S-1'].plan.attempt_id = 'old';
+  assert.notEqual(implementationSummary(state).status, 'Complete');
+  batch.status = 'Cancelled'; record.status = 'In Progress';
+  assert.equal(implementationSummary(state).status, 'In Progress');
+  record.status = 'Paused';
+  assert.equal(implementationSummary(state).status, 'Waiting for input');
+  record.needs_reconciliation = true;
+  assert.equal(implementationSummary(state).status, 'Needs reconciliation');
+  record.needs_reconciliation = false; record.status = 'Complete';
+  assert.equal(implementationSummary(state).status, 'Cancelled');
+  batch.status = 'Prepared';
+  assert.equal(implementationSummary(state).status, 'Waiting for launch approval');
+  batch.status = 'Waiting for input';
+  assert.equal(implementationSummary(state).status, 'Waiting for input');
 });
