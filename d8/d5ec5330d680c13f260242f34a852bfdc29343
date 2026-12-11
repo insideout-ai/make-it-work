@@ -1,0 +1,27 @@
+scripts/artifact-observability.test.mjs
+  s_481319a1cc7970::t_f3c6f8818ca036 188-218
+scripts/lib/workflow-dashboard.mjs
+  s_481319a1cc7970::t_8f378a2c0a3582 223-227,229-234,240-244
+skills/implement/scripts/render-status.mjs
+  s_481319a1cc7970::t_f3c6f8818ca036 663
+  s_481319a1cc7970::t_8f378a2c0a3582 658-662,664-667
+skills/implement/scripts/render-status.test.mjs
+  s_481319a1cc7970::t_511ea5d15ddb3f 2173,2200
+  s_481319a1cc7970::t_5ced9a31e45cbb 2168-2172,2174-2199,2201-2228
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d8d5ec5330d680c13f260242f34a852bfdc29343",
+  "prompts": {},
+  "sessions": {
+    "s_481319a1cc7970": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a265d3-3c63-7c60-a031-b8240da34f24",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
