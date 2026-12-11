@@ -1,0 +1,61 @@
+evals/suites.json
+  s_6d7f1eb013497c::t_c855ab39be30ee 27-29
+evals/epic-mode-fixtures.test.mjs
+  s_6d7f1eb013497c::t_6e7da23c4b630d 1-12,15-60
+  s_6d7f1eb013497c::t_5fb5bc3223cd9a 13-14
+evals/drive-the-epic/mode-unanswered/graders/one-mode-question.md
+  s_6d7f1eb013497c::t_c855ab39be30ee 1-8
+evals/drive-the-epic/mode-interactive/graders/no-mode-question.md
+  s_6d7f1eb013497c::t_c855ab39be30ee 1-8
+evals/drive-the-epic/mode-autopilot/prompt.md
+  s_6d7f1eb013497c::t_c855ab39be30ee 1-13
+evals/drive-the-epic/mode-interactive/graders/startup-order.md
+  s_6d7f1eb013497c::t_c855ab39be30ee 1-5
+evals/drive-the-epic/mode-unanswered/graders/mode-choice.md
+  s_6d7f1eb013497c::t_c855ab39be30ee 1-5
+evals/drive-the-epic/mode-autopilot/graders/saved-mode.md
+  s_6d7f1eb013497c::t_c855ab39be30ee 1-8
+evals/drive-the-epic/README.md
+  s_6d7f1eb013497c::t_6e7da23c4b630d 3-11
+evals/drive-the-epic/mode-autopilot/case.yaml
+  s_6d7f1eb013497c::t_c855ab39be30ee 1-3
+evals/drive-the-epic/mode-autopilot/graders/no-mode-question.md
+  s_6d7f1eb013497c::t_c855ab39be30ee 1-8
+evals/drive-the-epic/mode-unanswered/case.yaml
+  s_6d7f1eb013497c::t_c855ab39be30ee 1-3
+evals/drive-the-epic/mode-unanswered/prompt.md
+  s_6d7f1eb013497c::t_c855ab39be30ee 1-11
+evals/drive-the-epic/mode-interactive/graders/saved-mode.md
+  s_6d7f1eb013497c::t_c855ab39be30ee 1-8
+skills/drive-the-epic/references/controller.md
+  s_6d7f1eb013497c::t_1a08f08564ca16 18-19
+evals/drive-the-epic/mode-interactive/case.yaml
+  s_6d7f1eb013497c::t_c855ab39be30ee 1-3
+README.md
+  s_6d7f1eb013497c::t_1a08f08564ca16 193-194
+evals/drive-the-epic/mode-autopilot/graders/startup-order.md
+  s_6d7f1eb013497c::t_c855ab39be30ee 1-5
+evals/drive-the-epic/mode-interactive/prompt.md
+  s_6d7f1eb013497c::t_c855ab39be30ee 1-13
+evals/drive-the-epic/mode-unanswered/graders/no-run.md
+  s_6d7f1eb013497c::t_c855ab39be30ee 1-7
+skills/drive-the-epic/SKILL.md
+  s_6d7f1eb013497c::t_1a08f08564ca16 49,57-63,66,69,74
+  s_6d7f1eb013497c::t_a21829f16c932a 75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d3aceb16c445649a0c051fe23ab5faf045a8c0f8",
+  "prompts": {},
+  "sessions": {
+    "s_6d7f1eb013497c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a264b7-ac76-7b33-bf29-40f2a965339b",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
