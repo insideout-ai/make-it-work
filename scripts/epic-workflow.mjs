@@ -4,7 +4,8 @@ import { groupedEpic, epicOutputDirectory, epicOutputDirectories, epicRelative, 
 import { beginQuality, applyQualityResult, qualityAction } from './epic-quality.mjs';
 import { saveEpicTiming, timingBinding } from './epic-timing.mjs';
 import { epicStageBinding, stageBindingResult, STAGE_WRITES } from './epic-stage-binding.mjs';
-import { validateEpicEvidence, epicEvidenceAction } from './epic-evidence-state.mjs';
+import { validateEpicEvidence } from './epic-evidence-state.mjs';
+import { epicCompletionAction, handoffBinding, launchOptions } from './epic-handoff.mjs';
 import { captureUsage, readUsage } from './usage.mjs';
 import { ensureArtifactIgnored } from './lib/artifact-git.mjs';
 import { artifactJoin, artifactResolve } from './lib/artifact-path.mjs';
@@ -237,6 +238,12 @@ export function evolve(previous, event) {
         for (const option of event.options) prose(typeof option === 'string' ? option : option.label, 'Question option');
         state.pending.options = event.options;
       }
+      if (event.site === 'implementation-launch' && state.implementation_handoff_version === 1) {
+        if (!afterPreparation || !state.implementation_orchestration?.attempts.some(a => a.status === 'Prepared' && !a.needs_reconciliation && (a.handoff_binding ?? null) === handoffBinding(state))) fail('Prepare a current implementation launch before saving its question.');
+        const labels = state.pending.options?.map(o => typeof o === 'string' ? o : o.label);
+        if (!isDeepStrictEqual(labels, launchOptions) || event.multi_select === true) fail('Use Launch session / Choose another slice / Not now.');
+        state.implementation_handoff = { binding: handoffBinding(state), status: 'waiting', pending_id: state.pending.id };
+      }
       if (event.multi_select !== undefined) { if (typeof event.multi_select !== 'boolean') fail('multi_select must be boolean.'); state.pending.multi_select = event.multi_select; }
       break;
     }
@@ -246,6 +253,7 @@ export function evolve(previous, event) {
       if (state.pending.kind !== 'question') fail('Use the matching acceptance, selection, or revision event for this checkpoint.');
       if (state.pending.site === 'supporting-documents') state.architecture_supporting_complete = true;
       prose(event.answer, 'Answer'); decision(state, event, event.answer);
+      if (state.pending.site === 'implementation-launch' && state.implementation_handoff?.binding === handoffBinding(state)) state.implementation_handoff.status = 'offered';
       state.phase = state.pending.return_phase; state.status = afterPreparation ? 'Complete' : 'In Progress'; state.pending = null; break;
     }
     case 'activity':
@@ -597,6 +605,14 @@ export function evolve(previous, event) {
       if(completed==='backlog') finishSlicesReview(state);
       break;
     }
+    case 'implementation-handoff-blocked': {
+      const binding = handoffBinding(state);
+      if (!binding || state.pending) fail('Handoff blockers require completed interactive preparation and no pending question.');
+      prose(event.text, 'Concrete launch-offer blocker'); prose(event.reference, 'Blocker evidence');
+      state.implementation_handoff = { binding, status: 'blocked', text: event.text, reference: event.reference };
+      decision(state, { ...event, scope: 'post-preparation' }, event.text, 'policy');
+      break;
+    }
     case 'evidence': {
       const checked = validateEpicEvidence(state, event.outcome);
       state.evidence_history ??= [];
@@ -679,7 +695,7 @@ export async function initEpicRun({ root, input }) {
   await atomicWrite(artifactJoin(dir, 'miw-run.json'), JSON.stringify({ artifact_naming_version: 1 }));
   const state = { version: 1, artifact_naming_version: 1, design_layout_version: 1, design_publication_version: 1, ...(input.workflow === 'architecture' ? {} : { artifact_layout_version: 1 }), plugin_version: manifest.version, run, title: input.title, goal: input.goal, autonomy: input.autonomy ?? 'interactive',
     phase: 'intake', status: 'In Progress', revision: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-    ...(input.workflow === 'architecture' ? {} : { refinement_version: 1, questions: [], followup: null, evidence_version: 1, evidence_history: [], activity_version: 1, activity: null, stage_binding_version: 1, timing_version: 1, quality_review_version: 1, quality_pending: null, quality_history: [], quality_accepted: {} }),
+    ...(input.workflow === 'architecture' ? {} : { implementation_handoff_version: 1, implementation_handoff: null, refinement_version: 1, questions: [], followup: null, evidence_version: 1, evidence_history: [], activity_version: 1, activity: null, stage_binding_version: 1, timing_version: 1, quality_review_version: 1, quality_pending: null, quality_history: [], quality_accepted: {} }),
     workflow: input.workflow ?? 'epic', architecture_mode: input.workflow === 'architecture' ? 'include' : input.architecture ?? (input.lld === 'include' ? 'include' : ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask')),
     lld_mode: input.workflow === 'architecture' || input.architecture === 'skip' ? 'skip' : input.lld ?? ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask'),
     lld: null, lld_input: null, lld_documents: [], lld_stale: false, lld_accepted_hash: null,
@@ -703,7 +719,7 @@ export async function inspectEpicRun({ root, run }) {
     try { if ((await artifact(dir, item.path)).hash !== item.hash) problems.push(`Changed artifact: ${item.path}`); }
     catch (error) { problems.push(`Unavailable artifact ${item.path}: ${error.message}`); }
   }
-  return { directory: dir, state, problems, ...epicEvidenceAction(state, root), ...epicOutputDirectories(state), design_bindings: Object.fromEntries(['hld', 'lld'].map(k => [k, designBinding(state, k)])), ...stageBindingResult(state), ...qualityAction(state) };
+  return { directory: dir, state, problems, ...epicCompletionAction(state, root), ...epicOutputDirectories(state), design_bindings: Object.fromEntries(['hld', 'lld'].map(k => [k, designBinding(state, k)])), ...stageBindingResult(state), ...qualityAction(state) };
 }
 export async function updateEpicRun({ root, run, event }) {
   const dir = await directory(root, run);
@@ -711,7 +727,7 @@ export async function updateEpicRun({ root, run, event }) {
     const { state, problems } = await inspectEpicRun({ root, run });
     if (problems.length && !['revise', 'stop'].includes(event.type)) fail(`${problems.join('; ')}. Reconcile through revise before continuing.`);
     const prior = state.events.find((item) => item.id === event.id);
-    if (prior) { evolve(state, event); await checkpoint(dir, state); return { directory: dir, state, ...epicEvidenceAction(state, root), ...epicOutputDirectories(state), design_bindings: Object.fromEntries(['hld', 'lld'].map(k => [k, designBinding(state, k)])), ...stageBindingResult(state), ...qualityAction(state) }; }
+    if (prior) { evolve(state, event); await checkpoint(dir, state); return { directory: dir, state, ...epicCompletionAction(state, root), ...epicOutputDirectories(state), design_bindings: Object.fromEntries(['hld', 'lld'].map(k => [k, designBinding(state, k)])), ...stageBindingResult(state), ...qualityAction(state) }; }
     // Validate all semantics and the transition before creating deliverables.
     const proposed = evolve(state, event);
     const resolved = structuredClone(event);
@@ -784,7 +800,7 @@ export async function updateEpicRun({ root, run, event }) {
       try { await saveEpicTiming(dir, next); } catch { next.timing = { binding: timingBinding(next), status: 'unavailable', reason: 'Timing report could not be saved.' }; }
     }
     await checkpoint(dir, next);
-    return { directory: dir, state: next, ...epicEvidenceAction(next, root), ...epicOutputDirectories(next), design_bindings: Object.fromEntries(['hld', 'lld'].map(k => [k, designBinding(next, k)])), ...stageBindingResult(next), ...qualityAction(next), ...(summary ? { chat_summary: summary } : {}) };
+    return { directory: dir, state: next, ...epicCompletionAction(next, root), ...epicOutputDirectories(next), design_bindings: Object.fromEntries(['hld', 'lld'].map(k => [k, designBinding(next, k)])), ...stageBindingResult(next), ...qualityAction(next), ...(summary ? { chat_summary: summary } : {}) };
   });
 }
 // Only this controller-owned scratch filename is consumed. Source documents and

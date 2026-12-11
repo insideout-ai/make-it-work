@@ -1,4 +1,5 @@
 import { digest, fail } from './artifacts.mjs';
+import { handoffBinding } from '../epic-handoff.mjs';
 
 export const activeAttempt = a => !['Complete', 'Stopped', 'Launch failed', 'Cancelled'].includes(a.status);
 export const attempts = state => state.implementation_orchestration?.attempts ?? [];
@@ -20,7 +21,7 @@ export function applyImplementation(state, event) {
     const slice = state.slices.find(s => s.id === data.slice_id);
     if (!slice || slice.preparation !== 'Prepared' || data.binding !== sliceBinding(state, slice)) fail('Slice is not ready or its launch binding is stale.');
     if (record) fail('Attempt already exists.');
-    record = { ...data, status: 'Prepared', needs_reconciliation: false };
+    record = { ...data, status: 'Prepared', needs_reconciliation: false, handoff_binding: handoffBinding(state) };
     records.push(record);
   } else {
     if (!record) fail('Unknown implementation attempt.');

@@ -113,7 +113,7 @@ export async function prepareLaunch({ root, run, input }) {
   await event(request, 'prepare', { slice_id: slice.id, request: requestFile, request_hash: digest(JSON.stringify(request)),
     session_id: request.session_id, binding: request.binding, created_at: request.created_at });
   return { request: requestFile, approval_hash: digest(JSON.stringify(request)), slice: slice.id, mode: request.mode,
-    repositories: repos, command: launchCommand(requestFile), instruction: 'Show this exact launch preview, then ask Launch session / Change selection / Cancel. Worktree creation still needs Implement approval.' };
+    repositories: repos, command: launchCommand(requestFile), instruction: 'Show this exact launch preview, then ask Launch session / Choose another slice / Not now. Worktree creation still needs Implement approval.' };
 }
 export async function eligibleSlices(root, run, input) {
   const { state } = await parent(root, run);

@@ -5,6 +5,7 @@ import { open, realpath } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { artifactJoin } from './lib/artifact-path.mjs';
 import { runtimeObjects } from '../skills/implement/scripts/runtime-output.mjs';
+import { handoffOutstanding } from './epic-handoff.mjs';
 
 const controller = fileURLToPath(new URL('./epic-workflow.mjs', import.meta.url));
 const parent = e => !e.isMeta && !e.isSynthetic && !e.isSidechain && !e.parent_tool_use_id && !e.parentToolUseId;
@@ -168,6 +169,27 @@ async function readRegular(file) {
   } finally { await handle.close(); }
 }
 
+function questionPresented(state, events) {
+  const pending = state.pending;
+  const saved = state.history?.findLast(row => row.event === 'question' && row.pending_id === pending?.id);
+  if (!pending || !saved) return false;
+  const labels = (pending.options ?? []).map(o => typeof o === 'string' ? o : o.label);
+  const failed = new Set(events.filter(parent).flatMap(event => event.type === 'user' && Array.isArray(event.message?.content) ?
+    event.message.content.filter(part => part.type === 'tool_result' && part.is_error).map(part => part.tool_use_id) : []));
+  return events.some(event => {
+    if (!parent(event) || event.type !== 'assistant' || Date.parse(event.timestamp) < Date.parse(saved.at) || !Number.isFinite(Date.parse(event.timestamp))) return false;
+    const content = event.message?.content;
+    return (Array.isArray(content) ? content : []).some(part => {
+      if (part.type === 'tool_use' && part.name === 'AskUserQuestion' && !failed.has(part.id)) {
+        return part.input?.questions?.some(q => q.question === pending.question &&
+          JSON.stringify((q.options ?? []).map(o => o.label)) === JSON.stringify(labels));
+      }
+      // Hosts without a structured question tool use the documented text fallback.
+      return part.type === 'text' && part.text.includes(pending.question) && labels.every(label => part.text.includes(label));
+    });
+  });
+}
+
 export async function epicContinuationHook(input) {
   if (input.hook_event_name !== 'Stop' || !input.transcript_path) return {};
   let progress;
@@ -187,6 +209,10 @@ export async function epicContinuationHook(input) {
     const state = JSON.parse(await readRegular(artifactJoin(directory, 'state.json')));
     if (state.version !== 1 || state.workflow !== 'epic' || state.run !== run || typeof state.phase !== 'string' ||
         !['In Progress', 'Paused', 'Stopped', 'Complete'].includes(state.status)) throw new Error('Unsupported or mismatched Epic state.');
+    if (state.status === 'Complete' && handoffOutstanding(state)) {
+      if (questionPresented(state, events)) return {};
+      return { decision: 'block', reason: `Epic preparation ${run} is Complete, but its interactive implementation handoff has not been offered. Keep preparation Complete. Inspect the run and follow the completion action; settle or disclose session evidence, then read drive-the-epic/references/implementation.md, reconcile sessions, check eligibility and prepare the recommended slice's concrete launch preview. Save the question with scope: post-preparation and site: implementation-launch, then present Launch session / Choose another slice / Not now. A generic closing offer or manual command is insufficient. If repository/base information is missing, save and present that question first. If an external blocker prevents the offer, save implementation-handoff-blocked with its concrete text and evidence reference, then report it. Never infer launch approval.` };
+    }
     if (state.status !== 'In Progress') return {};
     // A return to a phase (or a revision/resume) invalidates earlier launches.
     let entered = Date.parse(state.created_at), previous = null;

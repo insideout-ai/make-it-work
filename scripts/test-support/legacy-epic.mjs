@@ -4,6 +4,8 @@ import { artifactJoin } from '../lib/artifact-path.mjs';
 import { initEpicRun as initCurrentEpicRun } from '../epic-workflow.mjs';
 export async function initLegacyEpicRun(options) {
   const result = await initCurrentEpicRun(options);
+  delete result.state.implementation_handoff_version;
+  delete result.state.implementation_handoff;
   delete result.state.design_layout_version;
   delete result.state.design_publication_version;
   delete result.state.design_folder;

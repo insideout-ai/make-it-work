@@ -46,8 +46,21 @@ Every event requires a unique `id` and a `type`. Retry the **identical** event a
 | `stop` | `reason`: actionable failure. Clears the pending wait and preserves progress. |
 | `resume` | Continue a stopped run after addressing its cause. A paused run instead needs `answer`, `accept`, or `revise`. |
 | `publication` | `text`, `reference`: record specific authorized operation and its outcome, including destination and any failures or uncertain results. Only after local completion, interactive only. |
+| `implementation-handoff-blocked` | New Interactive runs only, after preparation and with no pending question. `text` describes a concrete obstacle to preparing the launch offer; `reference` cites the failed check or unavailable capability. Records the blocker for this completion without reopening preparation or granting launch approval. Missing user input uses a post-preparation question instead. |
 
 A user-sourced event must cite the actual chat answer or scoped instruction; a recommendation or silence is not a reference to user approval.
+
+New Epic runs carry `implementation_handoff_version: 1`. Completed Interactive
+runs return `capture-session` until evidence settles, then `offer-implementation`
+until the launch choice has been answered or a concrete blocker is saved. A saved
+post-preparation question suspends that action while waiting. Launch questions use
+`site: implementation-launch`, require a current prepared attempt and the exact
+options `Launch session`, `Choose another slice`, `Not now`. The continuation hook
+checks that a pending question was actually presented in the parent transcript.
+Interim answers resume the offer; launch answers remain subject to the helper's
+existing exact approval and cancellation rules. Completion bindings invalidate
+old handoff outcomes after revision. Neither Autopilot nor existing runs without
+this marker gain a new completion wait.
 
 ## Stage artifact input
 

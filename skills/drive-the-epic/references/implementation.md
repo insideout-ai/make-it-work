@@ -45,10 +45,30 @@ initial permission round before this concrete preview. For choosing another,
 cancel this prepared request, ask for a slice and prepare its preview.
 
 After `prepare` succeeds and before asking, save that exact launch question and
-options through `question` with `scope: post-preparation`. Save the real `answer`
+options through `question` with `scope: post-preparation` and
+`site: implementation-launch`. Use the exact option labels **Launch session**,
+**Choose another slice**, and **Not now**. New runs validate that a current
+prepared attempt exists before accepting this checkpoint. Save the real `answer`
 using its returned pending ID before launch/cancel or another selection. The
 prepared attempt is also shown as Waiting for launch approval in the
 implementation table. A prepared request or chat-only question is not approval.
+
+New Interactive runs carry `implementation_handoff_version: 1`. After evidence
+capture settles, controller output and the capture result return
+`next_action.kind: offer-implementation`. Follow it in the same turn. The Stop
+guard requires a saved and presented launch choice, an actual saved interim
+question (such as missing repository/base scope), or a recorded concrete blocker.
+A generic closing offer or manual Implement command does not satisfy this check.
+An interim answer resumes the offer; answering the launch choice finishes the
+offer without authorizing any operation beyond that answer. Keep preparation
+Complete throughout. A revised completion requires a fresh offer. Older runs
+retain their saved behavior; Autopilot does not acquire an automatic offer.
+
+When an external failure or lack of eligible work prevents preparing the offer,
+save `implementation-handoff-blocked` through the Epic controller with concrete
+`text` and an evidence `reference`, then report that outcome. Missing user input
+uses a saved question instead. Optional evidence/cost failures do not block the
+offer. Do not record a blocker merely to bypass the launch choice.
 
 Launch with `launch --request REQUEST --input JSON`, supplying
 `approval_hash`, `source: user`, `via: question|chat`, and the actual answer

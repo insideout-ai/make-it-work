@@ -11,6 +11,7 @@ import { COST_COMPUTE_BUDGET_MS } from './lib/cost-limits.mjs';
 import { computeCost } from './lib/cost-runner.mjs';
 import { epicCostIntervals } from './lib/epic-stages.mjs';
 import { epicEvidenceBinding, validateEpicEvidence, evidenceSettled } from './epic-evidence-state.mjs';
+import { implementationOfferAction } from './epic-handoff.mjs';
 
 const active = new Map();
 const unavailable = reason => ({ status: 'unavailable', reason });
@@ -24,7 +25,19 @@ export async function captureEpicEvidence({ root, run, transcriptPath, compute =
   if (inspected.problems.length) return unavailable('Reconcile changed Epic artifacts before capture.');
   const dir = inspected.directory, key = `${dir}:${binding.stateHash}`;
   if (active.has(key)) return active.get(key);
-  const pending = capture(); active.set(key, pending);
+  const pending = (async () => {
+    const result = await capture();
+    // Optional capture failures must not prevent the implementation offer. Use
+    // only a still-current, verified completion; all concurrent callers share it.
+    try {
+      const latest = await inspectEpicRun({ root, run });
+      if (!latest.problems.length && epicEvidenceBinding(latest.state)?.stateHash === binding.stateHash) {
+        return { ...result, ...implementationOfferAction(latest.state, root) };
+      }
+    } catch { /* Preserve the optional capture outcome if re-inspection fails. */ }
+    return result;
+  })();
+  active.set(key, pending);
   try { return await pending; } finally { active.delete(key); }
 
   async function capture() {

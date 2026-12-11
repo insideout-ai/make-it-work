@@ -203,6 +203,14 @@ Only after all local deliverables are saved, interactive runs may offer optional
 After the preparation summary and existing evidence/publication steps, interactive
 runs offer optional implementation launch using [implementation sessions](references/implementation.md).
 Use its concrete preview and one launch question; Not now keeps preparation complete.
+For new runs with `implementation_handoff_version: 1`, follow the controller's
+`offer-implementation` action after evidence capture. Save the preview's question
+with `scope: post-preparation` and `site: implementation-launch`, then present it.
+The Stop guard holds an omitted offer while keeping preparation Complete; a
+generic closing invitation or manual Implement command does not satisfy it.
+Record a concrete external blocker with `implementation-handoff-blocked` and its
+evidence reference when the offer cannot be prepared. Missing scope uses a saved
+question instead. Existing saved runs retain their previous behavior.
 Explicit requests on completed runs use the same contract after reconciliation.
 Autopilot preparation never launches automatically or offers an implementation wait.
 

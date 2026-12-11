@@ -1,0 +1,25 @@
+import { fileURLToPath } from 'node:url';
+import { epicEvidenceBinding, epicEvidenceAction } from './epic-evidence-state.mjs';
+
+export const launchOptions = ['Launch session', 'Choose another slice', 'Not now'];
+export function handoffBinding(state) {
+  if (state.implementation_handoff_version !== 1 || state.autonomy !== 'interactive') return null;
+  return epicEvidenceBinding(state)?.stateHash ?? null;
+}
+export function handoffOutstanding(state) {
+  const binding = handoffBinding(state);
+  return Boolean(binding && !(state.implementation_handoff?.binding === binding &&
+    ['offered', 'blocked'].includes(state.implementation_handoff.status)));
+}
+const quote = value => `'${value.replaceAll("'", "'\\''")}'`;
+export function epicCompletionAction(state, root) {
+  const evidence = epicEvidenceAction(state, root);
+  return evidence.next_action ? evidence : implementationOfferAction(state, root);
+}
+export function implementationOfferAction(state, root) {
+  if (!handoffOutstanding(state) || state.pending) return {};
+  const script = fileURLToPath(new URL('./epic-implementation.mjs', import.meta.url));
+  return { next_action: { kind: 'offer-implementation',
+    commands: { reconcile: `node ${quote(script)} reconcile --root ${quote(root)} --run ${quote(state.run)}` },
+    instruction: 'Preparation is Complete. Read drive-the-epic/references/implementation.md. Reconcile existing sessions, resolve repository/base scope read-only, check eligible slices, and prepare the recommended launch preview. Save the launch question with scope: post-preparation and site: implementation-launch, then present Launch session / Choose another slice / Not now through the structured question tool. Save missing scope questions before asking. Do not replace the preview with a generic offer or manual implement command. If preparation of the offer is blocked, record implementation-handoff-blocked with concrete text and reference; report the blocker without reopening preparation.' } };
+}

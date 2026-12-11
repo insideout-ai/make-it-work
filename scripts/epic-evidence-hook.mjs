@@ -47,7 +47,7 @@ export async function epicEvidenceHook(input, { capture = captureEpicEvidence } 
     const target = epicHookTarget(events);
     if (!target) return {};
     const result = await capture({ ...target, transcriptPath: input.transcript_path });
-    if (result.status === 'not-eligible' || result.reused) return {};
+    if (result.status === 'not-eligible' || result.reused && !result.next_action) return {};
     return { systemMessage: `Epic session evidence outcome: ${JSON.stringify(result)}. Link any saved Local transcript ZIP with a raw-data review reminder and disclose partial/unavailable costs. Do not block completion or upload/analyze feedback. Invite optional comments once unless Autopilot; reuse saved outcomes.` };
   } catch { return { systemMessage: 'Optional Epic session evidence could not be captured. Disclose unavailable evidence; preparation remains unchanged.' }; }
   finally { await handle?.close(); }
