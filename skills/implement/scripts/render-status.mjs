@@ -555,10 +555,16 @@ function validateArtifactPath(value, field, ticket) {
   return runArtifactName(value, ticket, `Field "${field}"`);
 }
 
-function artifactLink(value, field, ticket) {
+function artifactLink(value, field, ticket, label) {
   const relative = validateArtifactPath(value, field, ticket);
   if (!relative) return '<span class="none">Not yet created</span>';
-  return `<a href="${escapeHtml(relative)}" title="${escapeHtml(value)}">${escapeHtml(relative)}</a>`;
+  return `<a href="${escapeHtml(relative)}" title="${escapeHtml(value)}">${escapeHtml(label)}</a>`;
+}
+
+function artifactTileContent(label, link) {
+  return link.startsWith('<a ')
+    ? `<div class="label">${link}</div>`
+    : `<div class="label">${escapeHtml(label)}</div>${link}`;
 }
 
 function renderListSection(title, items) {
@@ -1148,14 +1154,14 @@ function renderModePill(state) {
 
 function renderTddArtifactTile(state, field, label, note = '') {
   if (isAdaptive(state) && state.fields.mode === 'lightweight') return '';
-  const link = artifactLink(state.fields[field], field, state.fields.ticket);
-  return `  <div class="artifact-tile"><div class="label">${label}</div>${link}${note ? `<p class="artifact-note">${escapeHtml(note)}</p>` : ''}</div>`;
+  const link = artifactLink(state.fields[field], field, state.fields.ticket, label);
+  return `  <div class="artifact-tile">${artifactTileContent(label, link)}${note ? `<p class="artifact-note">${escapeHtml(note)}</p>` : ''}</div>`;
 }
 
 function renderImplementationTile(state) {
   if (!isAdaptive(state) || state.fields.implementation_report === 'none') return '';
-  const link = artifactLink(state.fields.implementation_report, 'implementation_report', state.fields.ticket);
-  return `\n  <div class="artifact-tile"><div class="label">Lightweight report</div>${link}</div>`;
+  const link = artifactLink(state.fields.implementation_report, 'implementation_report', state.fields.ticket, 'Lightweight report');
+  return `\n  <div class="artifact-tile">${artifactTileContent('Lightweight report', link)}</div>`;
 }
 
 function applyTemplate(template, replacements) {
@@ -1247,7 +1253,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
   const banner = renderStatusBanner(state, completion?.html ?? '');
   const reviewLink = state.fields.review === 'not-started'
     ? '<span class="none">Not yet created</span>'
-    : artifactLink(runArtifact(state.fields.ticket, `${state.fields.ticket}-review.md`, state.fields), 'review', state.fields.ticket);
+    : artifactLink(runArtifact(state.fields.ticket, `${state.fields.ticket}-review.md`, state.fields), 'review', state.fields.ticket, 'Review');
   const replacements = {
     WORKFLOW_STYLES,
     WORKFLOW_TIMESTAMPS,
@@ -1277,19 +1283,19 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     ASSURANCE_SUMMARY: '',
     CHANGE_ASSESSMENT: '', // Compatibility with older templates; no standalone section.
     ACCEPTANCE_SUMMARY: renderAcceptance(acceptance),
-    VERIFICATION_TILE: acceptance?.report ? `  <div class="artifact-tile"><div class="label">Acceptance checks</div><a href="${escapeHtml(acceptance.report)}">View verification report</a></div>` : '',
+    VERIFICATION_TILE: acceptance?.report ? `  <div class="artifact-tile">${artifactTileContent('Acceptance checks', `<a href="${escapeHtml(acceptance.report)}">Acceptance checks</a>`)}</div>` : '',
     DELIVERY_STATUS: renderDeliveryDetails(delivery, state.fields.ticket),
     WORKSPACE_PANEL: renderRepositoryLocations(state, scope),
-    SPEC_LINK: artifactLink(state.fields.spec, 'spec', state.fields.ticket),
+    SPEC_LINK: artifactTileContent('Spec', artifactLink(state.fields.spec, 'spec', state.fields.ticket, 'Spec')),
     PREPARATION_TILE: state.fields.test_writing_version === '1' ? renderTddArtifactTile(state, 'test_preparation_report', 'Test Preparation', preparationNote) : '',
     TEST_PREPARATION: '', // Compatibility with older templates; details live in artifacts.
     PLAN_TILE: renderTddArtifactTile(state, 'plan', 'Plan'),
     EXECUTE_TILE: renderTddArtifactTile(state, 'execute_report', 'Execute'),
     IMPLEMENTATION_TILE: renderImplementationTile(state),
-    REVIEW_LINK: reviewLink,
-    FINAL_LINK: state.fields.final_package_version === '1' && ['final-approval', 'complete'].includes(state.fields.phase)
-      ? artifactLink(runArtifact(state.fields.ticket, `${state.fields.ticket}-final-package.md`, state.fields), 'final_package', state.fields.ticket)
-      : '<span class="none">Not yet created</span>',
+    REVIEW_LINK: artifactTileContent('Review', reviewLink),
+    FINAL_LINK: artifactTileContent('Final package', state.fields.final_package_version === '1' && ['final-approval', 'complete'].includes(state.fields.phase)
+      ? artifactLink(runArtifact(state.fields.ticket, `${state.fields.ticket}-final-package.md`, state.fields), 'final_package', state.fields.ticket, 'Final package')
+      : '<span class="none">Not yet created</span>'),
     // Legacy templates must not duplicate completion downloads or sharing controls.
     FEEDBACK_NOTE: '',
     FEEDBACK_ARTIFACTS: '',
@@ -1463,7 +1469,7 @@ export async function generateDashboard(statePath) {
     if (!incomplete && timing) summaryDetails.waitingMs = recordedWaiting(intervals, timing.first.epoch, feedbackEndpoint(feedback, null, timing.last.epoch));
   }
   const rendered = renderStatus({ summaryDetails, cost, preparation, assessment, state, template, logoBase64, planStatus, invalidTimestampFrom, delivery, publication, scope, verification, feedback, usageSnapshot: await readUsage(path.dirname(absoluteStatePath)), artifactDirectory: path.dirname(absoluteStatePath) });
-  const html = await generateArtifactPreviews(await qualifyAuditLinks(rendered, outputPath), { dashboardPath: outputPath, ...(implementLayoutVersion(state.fields) ? { previewDirectory: 'previews' } : {}) });
+  const html = await generateArtifactPreviews(await qualifyAuditLinks(rendered, outputPath), { dashboardPath: outputPath, sourceRoot: path.resolve(path.dirname(absoluteStatePath), '../..'), ...(implementLayoutVersion(state.fields) ? { previewDirectory: 'previews' } : {}) });
   const temporaryPath = `${outputPath}.${process.pid}.${randomUUID()}.tmp`;
   try {
     await writeFile(temporaryPath, html, { encoding: 'utf8', flag: 'wx' });

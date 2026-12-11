@@ -351,6 +351,9 @@ test('generated dashboard opens its spec and audit links in readable previews', 
   assert.match(preview, /<h1 id="session-payment-details">/);
   assert.match(preview, /<code class="language-gherkin">/);
   assert.match(preview, /href="DEMO-status.html">Back to dashboard/);
+  assert.match(preview, /Source: make-it-work\/DEMO\/DEMO-spec.md<\/span>/);
+  assert.match(preview, />Open original Markdown<\/a>/);
+  assert.match(html, /href="DEMO-spec.md.preview.html"[^>]*>Spec<\/a>/);
   assert.equal(await readFile(artifactJoin(f.directory, 'DEMO-state.md'), 'utf8'), state);
 });
 
@@ -1265,10 +1268,10 @@ test('keeps completed stages minimal and retains approval details and fix histor
   assert.doesNotMatch(html, /Optional next step:/);
   assert.match(html, /download>Download feedback file/);
   assert.doesNotMatch(html, /class="feedback-note"|implement-feedback\.md/);
-  assert.match(html, /href="DEMO-final-package\.md" title="make-it-work\/DEMO\/DEMO-final-package\.md">DEMO-final-package\.md<\/a>/);
+  assert.match(html, /href="DEMO-final-package\.md" title="make-it-work\/DEMO\/DEMO-final-package\.md">Final package<\/a>/);
   assert.doesNotMatch(html, /spec\/plan\/execute\/review\/final package\/state\/dashboard/);
   assert.match(html, /Session timing: from row 1 through feedback finalization spans 12m/);
-  assert.match(html, /href="DEMO-review\.md" title="make-it-work\/DEMO\/DEMO-review\.md">DEMO-review\.md<\/a>/);
+  assert.match(html, /href="DEMO-review\.md" title="make-it-work\/DEMO\/DEMO-review\.md">Review<\/a>/);
   assert.match(html, /phase-dot passed[^>]+complete:/);
   assert.doesNotMatch(html, /phase-dot current/);
 });
@@ -1741,10 +1744,11 @@ test('lightweight run skips Plan and Execute and adds Fix (Lightweight) re-entri
   assert.match(timeline, /phase-duration">3m<\/div>[\s\S]*phase-duration">1m<\/div>/);
   assert.match(html, /<strong>Fix \(Lightweight\) in progress<\/strong>/);
   const artifacts = html.slice(html.indexOf('<div class="artifact-grid">'), html.indexOf('<h2>Audit log</h2>'));
-  assert.deepEqual([...artifacts.matchAll(/<div class="label">([^<]+)<\/div>/g)].map((match) => match[1]),
+  assert.deepEqual([...artifacts.matchAll(/<div class="label">(.*?)<\/div>/g)].map((match) => match[1].replace(/<[^>]+>/g, '')),
     ['Spec', 'Lightweight report', 'Review', 'Final package']);
   assert.doesNotMatch(artifacts, /Skipped/);
-  assert.match(html, /Lightweight report<\/div><a href="DEMO-lightweight\.md"/);
+  assert.match(artifacts, /href="DEMO-lightweight\.md"[^>]*>Lightweight report<\/a>/);
+  assert.doesNotMatch(artifacts.replace(/<[^>]+>/g, ''), /\.md/);
 });
 
 test('escalation from review inserts Plan and Execute after the active slot in order', async (t) => {
@@ -1775,9 +1779,9 @@ test('escalation from review inserts Plan and Execute after the active slot in o
   assert.match(timeline, /phase-dot current spinning[^>]+review:/);
   assert.match(html, /Approach: TDD<\/span>.*Initial risk: Low/);
   assert.doesNotMatch(html, /Cycle counters|Review cycles:|Fix cycles:|Replans used:|Escalations:/);
-  assert.match(html, /Lightweight report<\/div><a href="DEMO-lightweight\.md"/);
-  assert.match(html, /<div class="label">Plan<\/div><a href="DEMO-plan\.md"/);
-  assert.match(html, /<div class="label">Execute<\/div><a href="DEMO-execute\.md"/);
+  assert.match(html, /href="DEMO-lightweight\.md"[^>]*>Lightweight report<\/a>/);
+  assert.match(html, /href="DEMO-plan\.md"[^>]*>Plan<\/a>/);
+  assert.match(html, /href="DEMO-execute\.md"[^>]*>Execute<\/a>/);
 });
 
 test('escalation from a stopped lightweight phase keeps baseline Review after the new slots', async (t) => {
