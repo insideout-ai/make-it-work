@@ -2165,3 +2165,64 @@ test('activity CLI diagnoses malformed arguments before touching workflow state'
     assert.equal(await readFile(statePath, 'utf8'), before);
   }
 });
+
+test('current phase timers cover Lightweight, TDD, review and finalization including waits and stops', () => {
+  for (const phase of ['context-check', 'plan', 'write-tests', 'execute', 'lightweight', 'review', 'final-sync', 'final-approval']) {
+    for (const status of ['In Progress', 'Paused', 'Stopped']) {
+      const state = parseState(stateMarkdown({
+        fields: { ...ADAPTIVE_FIELDS, mode: phase === 'lightweight' ? 'lightweight' : 'tdd', phase, status, test_writing_version: '1', test_preparation: 'none', test_preparation_report: 'none', final_package_version: '1' },
+        rows: [
+          ['2026-01-01T10:00:00Z', 'start', phase, 'Started'],
+          ['2026-01-01T10:01:00Z', phase, phase, 'Waiting or resumed'],
+        ],
+      }));
+      const options = { state, template: '{{PHASE_TIMELINE}}', logoBase64: '', planStatus: { complete: 0, total: 1, mode: 'Inline' } };
+      const html = renderStatus(options);
+      assert.equal((html.match(/data-elapsed-live="true"/g) ?? []).length, 1, `${phase}: ${status}`);
+      assert.match(html, /includes waits, pauses and stops/);
+      assert.match(html, /data-elapsed-start="1767261600000" data-elapsed-min-end="1767261660000" data-elapsed-live="true">1m<\/span>/);
+      const fixed = renderStatus({ ...options, now: Date.parse('2026-01-01T10:02:03Z') });
+      assert.match(fixed, /<span>2m 3s<\/span>/);
+      assert.doesNotMatch(fixed, /data-elapsed-live/);
+    }
+  }
+});
+
+test('phase timers with missing, invalid or future timestamps have no live attributes', () => {
+  const original = parseState(stateMarkdown({ rows: [
+    ['2026-01-01T10:00:00Z', 'start', 'context-check', 'Started'],
+    ['2026-01-01T10:01:00Z', 'context-check', 'context-check', 'Checking'],
+  ] }));
+  const options = { state: original, template: '{{PHASE_TIMELINE}}', logoBase64: '' };
+  for (const overrides of [
+    { state: { ...original, realRowsFrom: 2 } },
+    { invalidTimestampFrom: 2 },
+    { state: { ...original, audit: [{ ...original.audit[0], epoch: NaN }] } },
+    { now: Date.parse('2026-01-01T09:59:00Z') },
+  ]) {
+    const html = renderStatus({ ...options, ...overrides });
+    assert.match(html, /<span>—<\/span>/);
+    assert.doesNotMatch(html, /data-elapsed-live/);
+  }
+  assert.doesNotMatch(renderStatus({ ...options, state: { ...original, audit: [] } }), /data-elapsed-live/);
+});
+
+test('a new review round gets its own timer while completed, skipped and terminal phases stay fixed', () => {
+  const fields = { ...ADAPTIVE_FIELDS, mode: 'lightweight', phase: 'review', review: 'fix-required', review_cycle: '2', fix_cycle: '1' };
+  const rows = [
+    ['2026-01-01T10:00:00Z', 'start', 'lightweight', 'Started'],
+    ['2026-01-01T10:02:00Z', 'lightweight', 'review', 'Review'],
+    ['2026-01-01T10:03:00Z', 'review', 'lightweight', 'Fix'],
+    ['2026-01-01T10:05:00Z', 'lightweight', 'review', 'Review again'],
+  ];
+  const options = { template: '{{PHASE_TIMELINE}}', logoBase64: '' };
+  const html = renderStatus({ ...options, state: parseState(stateMarkdown({ fields, rows })) });
+  assert.equal((html.match(/data-elapsed-live="true"/g) ?? []).length, 1);
+  assert.match(html, /data-elapsed-start="1767261900000"/);
+  assert.deepEqual([...html.matchAll(/phase-duration">([^<]+)</g)].map(match => match[1]), ['2m', '1m', '2m']);
+  const complete = renderStatus({ ...options, state: parseState(stateMarkdown({
+    fields: { ...fields, phase: 'complete', status: 'Complete' },
+    rows: [...rows, ['2026-01-01T10:06:00Z', 'review', 'complete', 'Complete']],
+  })) });
+  assert.doesNotMatch(complete, /data-elapsed-live/);
+});

@@ -655,7 +655,16 @@ function renderTimeline(state, timeline, planStatus, invalidTimestampFrom, deliv
     else if (slot.escalation !== undefined && !modeText) modeText = 'Escalated to TDD';
     if (modeText) pieces.push(`  <div class="phase-mode"${modeDetails ? ` title="${escapeHtml(modeDetails)}"` : ''}>${escapeHtml(modeText)}</div>`);
 
-    if ((passed || finalizingFeedback) && (slot.phase !== 'complete' || slot.finalizing)) {
+    if (isActive && slot.activationRow && !slot.completed && !slot.skipped && ['In Progress', 'Paused', 'Stopped'].includes(state.fields.status)) {
+      const last = state.audit.at(-1);
+      const end = now ?? last?.epoch;
+      const start = slot.activationRow.epoch;
+      const valid = slot.activationRow.number >= state.realRowsFrom && last?.number < invalidTimestampFrom &&
+        Number.isFinite(start) && Number.isFinite(last?.epoch) && Number.isFinite(end) && last.epoch >= start && end >= last.epoch;
+      const duration = valid ? formatDuration(end - start) : '—';
+      const elapsed = valid && now === null ? ` data-elapsed-start="${start}" data-elapsed-min-end="${last.epoch}" data-elapsed-live="true"` : '';
+      pieces.push(`  <div class="phase-duration" title="Elapsed time includes waits, pauses and stops; it does not measure processing time."><span${elapsed}>${duration}</span></div>`);
+    } else if ((passed || finalizingFeedback) && (slot.phase !== 'complete' || slot.finalizing)) {
       const activatedIndex = activated.indexOf(slot);
       const next = slot.completionRow ? { activationRow: slot.completionRow } : activated[activatedIndex + 1];
       if (next) {

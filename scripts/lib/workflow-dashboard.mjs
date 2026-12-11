@@ -220,16 +220,26 @@ export const WORKFLOW_TIMESTAMPS = `<script>
       cell.hidden = false;
     });
   })();
-// Refresh live elapsed values once per page load, using the existing HTML reload cadence.
-// No timer, polling, network request, or source-file mutation is introduced.
-document.querySelectorAll('[data-elapsed-start]').forEach(function (element) {
+// Completed feedback projections hydrate once. Only current phase timers tick;
+// neither path makes network requests or changes saved workflow state.
+(function () {
+function updateElapsed(element) {
+  var live = element.getAttribute('data-elapsed-live') === 'true';
   var start = Number(element.getAttribute('data-elapsed-start'));
-  var end = Math.max(Date.now(), Number(element.getAttribute('data-elapsed-min-end')));
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return;
+  var minimum = Number(element.getAttribute('data-elapsed-min-end'));
+  var end = live ? Date.now() : Math.max(Date.now(), minimum);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start || (live && (!Number.isFinite(minimum) || end < minimum))) {
+    if (live) element.textContent = 'Elapsed unavailable on this device';
+    return;
+  }
   var seconds = Math.floor((end - start) / 1000);
   var days = Math.floor(seconds / 86400); seconds %= 86400;
   var hours = Math.floor(seconds / 3600); seconds %= 3600;
   var minutes = Math.floor(seconds / 60); seconds %= 60;
   element.textContent = [days ? days + 'd' : '', hours ? hours + 'h' : '', minutes ? minutes + 'm' : '', seconds || (!days && !hours && !minutes) ? seconds + 's' : ''].filter(Boolean).join(' ');
-});
+}
+document.querySelectorAll('[data-elapsed-start]').forEach(updateElapsed);
+var timers = document.querySelectorAll('[data-elapsed-live="true"]');
+if (timers.length) setInterval(function () { timers.forEach(updateElapsed); }, 1000);
+})();
 </script>`;
