@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Share live stage timers and formatting across Epic and Implement dashboards, including Finalizing, paused/stopped stages and fixed completed durations.
+- Reinforce independent refinement review and the slicing approach preview before saving artifacts.
+
 ### Added
 
 - Show aggregate slice implementation in the Epic dashboard circle flow, with launch/input waits, reconciliation, linked child dashboards and combined Epic finalization before shared-batch completion.

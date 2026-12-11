@@ -13,6 +13,12 @@ Autopilot too; structural validation, writing the artifact and remembering its
 contents do not substitute for review. For Implement-owned refinement only, the
 parent defers spec review until TDD mode selection; Lightweight skips it. Existing
 incomplete-draft/question waits remain waits rather than completed artifacts.
+A small remaining budget does not make an available reviewer unavailable: use
+the runtime's Agent/Task delegation capability when present. Reserve the bounded
+review before spending the remaining allowance on optional polish. If it cannot
+finish, retain an incomplete result; do not substitute self-review because of
+budget. Reopening means reading the saved spec contents after the final write;
+computing a hash alone does not perform that inspection.
 
 For generated files under `make-it-work/`, follow the [artifact naming, Git protection, usage and timing contract](../../docs/artifact-observability.md). Use helper-returned paths; new runs use `miw-` filenames and existing runs retain their saved convention. Before manually writing a new Markdown/JSON artifact, resolve its actual output with `node "<base>/../../scripts/artifact-output.mjs" resolve --root <project-root> --directory <artifact-directory-relative-to-project> --name <logical-filename>` and write/link the returned `file`/`relative`. Literal filenames below identify logical roles; do not bypass this resolver by writing those examples directly.
 

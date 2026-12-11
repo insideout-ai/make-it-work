@@ -1,3 +1,4 @@
+import { WORKFLOW_STAGE_TIMERS } from '../../../scripts/lib/workflow-timing.mjs';
 import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -2178,12 +2179,11 @@ test('current phase timers cover Lightweight, TDD, review and finalization inclu
       }));
       const options = { state, template: '{{PHASE_TIMELINE}}', logoBase64: '', planStatus: { complete: 0, total: 1, mode: 'Inline' } };
       const html = renderStatus(options);
-      assert.equal((html.match(/data-elapsed-live="true"/g) ?? []).length, 1, `${phase}: ${status}`);
-      assert.match(html, /includes waits, pauses and stops/);
-      assert.match(html, /data-elapsed-start="1767261600000" data-elapsed-min-end="1767261660000" data-elapsed-live="true">1m<\/span>/);
+      assert.equal((html.match(/data-stage-elapsed="/g) ?? []).length, 1, `${phase}: ${status}`);
+      assert.match(html, /data-stage-elapsed="60000" data-stage-since="1767261660000">1m<\/div>/);
       const fixed = renderStatus({ ...options, now: Date.parse('2026-01-01T10:02:03Z') });
-      assert.match(fixed, /<span>2m 3s<\/span>/);
-      assert.doesNotMatch(fixed, /data-elapsed-live/);
+      assert.match(fixed, /phase-duration">2m 3s<\/div>/);
+      assert.doesNotMatch(fixed, /data-stage-elapsed/);
     }
   }
 });
@@ -2201,10 +2201,10 @@ test('phase timers with missing, invalid or future timestamps have no live attri
     { now: Date.parse('2026-01-01T09:59:00Z') },
   ]) {
     const html = renderStatus({ ...options, ...overrides });
-    assert.match(html, /<span>—<\/span>/);
-    assert.doesNotMatch(html, /data-elapsed-live/);
+    assert.match(html, /phase-duration">—<\/div>/);
+    assert.doesNotMatch(html, /data-stage-elapsed/);
   }
-  assert.doesNotMatch(renderStatus({ ...options, state: { ...original, audit: [] } }), /data-elapsed-live/);
+  assert.doesNotMatch(renderStatus({ ...options, state: { ...original, audit: [] } }), /data-stage-elapsed/);
 });
 
 test('a new review round gets its own timer while completed, skipped and terminal phases stay fixed', () => {
@@ -2217,12 +2217,72 @@ test('a new review round gets its own timer while completed, skipped and termina
   ];
   const options = { template: '{{PHASE_TIMELINE}}', logoBase64: '' };
   const html = renderStatus({ ...options, state: parseState(stateMarkdown({ fields, rows })) });
-  assert.equal((html.match(/data-elapsed-live="true"/g) ?? []).length, 1);
-  assert.match(html, /data-elapsed-start="1767261900000"/);
+  assert.equal((html.match(/data-stage-elapsed="/g) ?? []).length, 1);
+  assert.match(html, /data-stage-since="1767261900000"/);
   assert.deepEqual([...html.matchAll(/phase-duration">([^<]+)</g)].map(match => match[1]), ['2m', '1m', '2m']);
   const complete = renderStatus({ ...options, state: parseState(stateMarkdown({
     fields: { ...fields, phase: 'complete', status: 'Complete' },
     rows: [...rows, ['2026-01-01T10:06:00Z', 'review', 'complete', 'Complete']],
   })) });
-  assert.doesNotMatch(complete, /data-elapsed-live/);
+  assert.doesNotMatch(complete, /data-stage-elapsed/);
+});
+
+test('every active Implement stage uses the shared live timer, including paused and stopped visits', () => {
+  for (const phase of ['context-check', 'close-the-gaps', 'plan', 'write-tests', 'execute', 'review', 'fix-plan', 'lightweight', 'final-sync', 'final-approval']) {
+    for (const status of ['In Progress', 'Paused', 'Stopped']) {
+      const state = parseState(stateMarkdown({
+        fields: { ...ADAPTIVE_FIELDS, mode: phase === 'lightweight' ? 'lightweight' : 'tdd', phase, status, test_writing_version: '1', test_preparation: 'none', test_preparation_report: 'none', final_package_version: '1' },
+        rows: [
+          ['2026-01-01T10:00:00Z', 'start', phase, 'Started'],
+          ['2026-01-01T10:02:00Z', phase, phase, 'Checkpoint'],
+        ],
+      }));
+      const args = { state, template: '{{PHASE_TIMELINE}}{{WORKFLOW_TIMESTAMPS}}', logoBase64: '', planStatus: { complete: 0, total: 1, mode: 'Inline' } };
+      const html = renderStatus(args);
+      assert.equal((html.match(/data-stage-elapsed=/g) ?? []).length, 1, `${phase}: ${status}`);
+      assert.match(html, /class="phase-duration" data-stage-elapsed="120000" data-stage-since="1767261720000">2m/);
+      assert.ok(html.includes(WORKFLOW_STAGE_TIMERS), 'Generated HTML must install the shared timer');
+      assert.equal(renderStatus(args), html, 'Rendering does not bake the wall clock into evidence');
+    }
+  }
+});
+
+test('Finalizing timer spans docs and approval, freezes at finalization, and excludes delivery', () => {
+  const rows = [
+    ['2026-01-01T10:00:00Z', 'start', 'review', 'Review'],
+    ['2026-01-01T10:01:00Z', 'review', 'final-sync', 'Docs'],
+    ['2026-01-01T10:02:00Z', 'final-sync', 'final-approval', 'Approval'],
+  ];
+  const render = (status, feedback = null, cost = null) => renderStatus({
+    state: parseState(stateMarkdown({ fields: { phase: status === 'Complete' ? 'complete' : 'final-approval', status, final_package_version: '1' }, rows })),
+    feedback, cost, template: '{{PHASE_TIMELINE}}', logoBase64: '',
+  });
+  const active = render('In Progress');
+  assert.match(active, /phase-duration" data-stage-elapsed="60000" data-stage-since="1767261720000">1m/);
+  assert.match(active, /phase-duration">1m<\/div>/, 'Completed Review stays fixed');
+  rows.push(['2026-01-01T10:03:00Z', 'final-approval', 'complete', 'Done']);
+  assert.match(render('Complete', { status: 'collecting' }), /data-stage-elapsed="120000" data-stage-since="1767261780000">2m/);
+  assert.match(render('Complete', { status: 'saved', finalizedAt: '2026-01-01T10:04:00Z' }, { status: 'calculating' }), /data-stage-elapsed="120000"/);
+  const settled = render('Complete', { status: 'saved', finalizedAt: '2026-01-01T10:04:00Z' });
+  assert.doesNotMatch(settled, /data-stage-elapsed/);
+  assert.match(settled, /phase-duration">3m/);
+  rows.push(['2026-01-02T10:00:00Z', 'complete', 'complete', 'Delivery']);
+  assert.equal(render('Complete', { status: 'saved', finalizedAt: '2026-01-01T10:04:00Z' }), settled);
+});
+
+test('active timing withholds legacy and invalid timestamps and starts a fresh timer on revisits', () => {
+  const state = parseState(stateMarkdown({ fields: { phase: 'review' }, rows: [
+    ['2026-01-01T10:00:00Z', 'start', 'review', 'First review'],
+    ['2026-01-01T10:01:00Z', 'review', 'fix-plan', 'Fix'],
+    ['2026-01-01T10:03:00Z', 'fix-plan', 'review', 'Second review'],
+    ['2026-01-01T10:04:00Z', 'review', 'review', 'Checkpoint'],
+  ] }));
+  const args = { state, template: '{{PHASE_TIMELINE}}', logoBase64: '' };
+  const html = renderStatus(args);
+  assert.match(html, /data-stage-elapsed="60000" data-stage-since="1767261840000">1m/);
+  assert.match(html, /phase-duration">1m<\/div>/, 'First review stays fixed');
+  for (const invalid of [renderStatus({ ...args, invalidTimestampFrom: 4 }), renderStatus({ ...args, state: { ...state, realRowsFrom: 4 } })]) {
+    assert.doesNotMatch(invalid, /data-stage-elapsed/);
+    assert.match(invalid, /phase-duration">—/);
+  }
 });

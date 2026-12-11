@@ -111,6 +111,17 @@ Ask the user to choose through `AskUserQuestion`: one question in the `questions
 
 If the user already specified a definite approach, honor it and briefly state its implications rather than asking them to select again. If they request a custom combination, clarify only material ambiguity, then use that choice. Record the chosen technique(s) and rationale in the final artifact. Do not add a second approval gate before saving the backlog.
 
+Before your next artifact-writing tool call, check that your own preceding chat
+contains the actual options and example titles. An announcement such as “I'll
+send the approach preview” leaves this step unfinished. If it is missing, send
+the preview now, using this compact shape with epic-specific content:
+
+- **[Approach] (Recommended):** [fit and tradeoff]. Example slices: [title]; [title].
+- **[Different approach]:** [fit and tradeoff]. Example slices: [title]; [title].
+
+In Autopilot, follow the options with “I'll use [recommended approach]
+automatically,” then proceed to the backlog tool call.
+
 ## Make slices thin and valuable
 
 Aim for work comfortably completable within the team's normal story-size expectations. When team context is unavailable, use half a sprint as a default heuristic. Split further when risk, uncertainty, dependencies, or implementation complexity make the item difficult to estimate or demonstrate. Do not combine independently testable rules, distinct high-risk decisions, or different release controls merely to reduce the number of slices; prefer a coherent set of thin stories over a smaller story count.
