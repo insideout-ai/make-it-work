@@ -36,6 +36,14 @@ Successful autopilot/resume cases also check that per-event JSON, duplicate deci
 
 Those deterministic tests verify orchestration gates, graph consistency, scoped invalidation, artifact integrity, checkpoint recovery, and HTML links. They do not substitute for model-level skill-following evals; report whether the authenticated model cases actually ran.
 
+`drive-the-epic-interview-batching` starts at product refinement with five
+independent choices and one choice conditional on export format. Its trace grader
+requires four independent questions saved before one actual multi-question tool
+call, with the dependent question withheld and no invented answers. It is in the
+optional headless suite. Controller batching, partial answers/resume, provenance,
+validation and replay are covered locally by
+`node --test scripts/epic-interview-batching.test.mjs`.
+
 Uncertainty handoff regressions start at slicing with a saved epic, avoiding
 unrelated shaping choices. `drive-the-epic-uncertainty-unresolved` keeps login
 handling unknown in affected slices without firm invented criteria. The paired

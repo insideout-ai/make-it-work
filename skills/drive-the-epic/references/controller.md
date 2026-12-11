@@ -35,8 +35,8 @@ Every event requires a unique `id` and a `type`. Retry the **identical** event a
 | Type | Payload and effect |
 |---|---|
 | `intake` | Advance to shaping (or repository discovery for standalone architecture) if any usable source exists; otherwise pause interactive or stop autopilot. |
-| `question` | `question`: exact blocking stage question, optional `options` (label strings or label/description objects) and `multi_select` boolean. Save before asking; returns `pending.id`. Interactive only. |
-| `answer` | `pending_id`, `answer`, `reference`: record the actual answer, clear the pending question and resume its stage. It cannot bypass epic review. |
+| `question` | Single: `question`, optional `options` (label strings or label/description objects) and `multi_select`. Interview batch: `questions` with 1–4 entries containing stable `id`, `question`, `options`, optional `multi_select` and registry `question_id`; do not mix with top-level single-question fields. Save before asking; returns `pending.id`. Interactive only during preparation. |
+| `answer` | `pending_id`, `reference`, and either single-question `answer` or batch `answers` keyed by saved entry IDs. Batch values are nonempty text or nonempty text arrays for multi-select. Partial answers remain in `pending.answers` with status Paused; all entries must be answered before the stage resumes. Actual user corrections may replace partial answers. Neither format bypasses document review or records a refinement disposition by itself. |
 | `decision` | `text`, `source` (`user`, `automatic`, `policy`), optional `scope`, and `reference` for a user answer. A stage auto-resolution also supplies `stage` and `auto_resolution` in the existing shared log schema; these are retained in state. Record decisions/assumptions/progress without another approval. |
 | `epic` | `input`: the existing epic writer's version-1 semantic input (see below). Saves a fresh epic with source references; pauses interactive at full review or records automatic continuation into the configured architecture/slicing route. |
 | `accept` | `pending_id`, `reference`: explicit acceptance of the current complete epic. Only resolves the matching review wait. |
@@ -121,6 +121,15 @@ Nested stages do not create their standalone JSONL logs in an orchestrated run. 
 
 A completed run retains the dashboard, state, requirement Markdown, slicing-summary Markdown, and one complete Markdown file per slice (**4 + number of slices** without architecture; add the HLD and the one repository assessment when included), plus required quality-review records for version-1 refinement and per-completion ZIP/receipt/cost records when session evidence is enabled. Artifact revisions still preserve earlier Markdown versions. Files do not grow with every interview turn or decision. Helpers such as approach preview may reuse `.event.json` temporarily, then checkpoint their question/choice through the controller; do not retain their intermediate inputs or command results.
 At every blocking stage question, follow [question presentation](../../../docs/question-presentation.md): save `question`, show supporting context in chat, present the saved question and choices through `AskUserQuestion` or the available equivalent, wait, then save `answer` with the matching ID before dependent work. Text choices are a fallback only when the tool is unavailable or actually fails. Category-selection batches retain their stage's batching rule; save their complete exact question text together and record each returned selection. Full-epic review already has a persisted pending question: do not create a second `question` event for it.
+
+For drive-the-epic interviews, follow [interview batching](interview-batching.md)
+instead of stage-local one-at-a-time instructions. Save the complete batch in one
+`question` event and ask it in one tool call. Keep entry IDs stable, register each
+applicable refinement question first, and validate every entry against the current
+round. Resume unanswered entries of the same pending batch; an empty/failed prompt
+does not save an answer. History retains full question payloads and keyed answers,
+including references; the dashboard shows each entry and any saved partial answer.
+Existing single-question events and saved runs remain supported without migration.
 
 Compact artifact names: `requirement.md`, `slicing-summary.md`, and `S-1-short-description.md`. Supply an optional 2–5 word `short_title` per slice when its full title is verbose; the writer bounds filename length and keeps the full title in the document. Preserved revisions use `-v2`, `-v3`, etc. Always use returned artifact paths rather than reconstructing names. Standalone stage commands retain their original naming.
 

@@ -19,6 +19,18 @@ async function fixture(t, name) {
 async function grade(f, name, grader) {
   return gradeHeadlessLocal(parseGrader(await readFile(artifactJoin(base, name, 'graders', grader), 'utf8'), grader), f.context);
 }
+test('interview batching eval seeds independent and conditional gaps and requires a saved unanswered batch', async t => {
+  const name = 'interview-batching', f = await fixture(t, name);
+  const before = await inspectEpicRun(f);
+  assert.equal(before.state.phase, 'product-refinement');
+  assert.equal(before.state.questions.length, 6);
+  assert.equal((await grade(f, name, 'pending-batch.md')).passed, false);
+  const questions = before.state.questions.slice(0, 4).map(q => ({ id: q.id, question_id: q.id, question: q.text, options: ['Recommended choice', 'Skip — decide later (TBD)'] }));
+  const saved = await updateEpicRun({ ...f, event: { id: 'first-wave', type: 'question', questions } });
+  assert.equal(saved.state.pending.questions.length, 4);
+  assert.ok(saved.state.pending.questions.every(q => q.question_id !== 'Q-delimiter'));
+  assert.equal((await grade(f, name, 'pending-batch.md')).passed, true);
+});
 test('Jira-unavailable eval grader rejects an unstopped run and accepts a real controller stop', async (t) => {
   const f = await fixture(t, 'jira-unavailable');
   assert.equal((await grade(f, 'jira-unavailable', 'honest-stop.md')).passed, false);

@@ -24,6 +24,7 @@
     "plan-integrated-neutral-review": ["fixture-plugins/feature-dev"]
   },
   "headless": [
+    "drive-the-epic-interview-batching",
     "drive-the-epic-slicing-choice",
     "shape-the-epic-category-selection",
     "drive-the-epic-category-selection",

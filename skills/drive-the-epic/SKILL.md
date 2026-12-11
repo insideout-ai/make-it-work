@@ -52,6 +52,14 @@ Use the project root explicitly supplied by the user, otherwise the current work
 
 ## Human decisions
 
+For all shaping, product-refinement, architecture, detailed-design and focused
+follow-up interviews, follow [interview batching](references/interview-batching.md):
+ask independent choice questions together in batches of up to four, persist the
+whole batch before prompting, and defer dependent questions to later waves.
+Forward this policy to nested stages; it overrides their one-at-a-time interview
+instructions only within this run. Existing prerequisite and approval checkpoints
+retain their ordering and autonomy rules.
+
 After initialization, every question that waits for a real user answer must already have a saved pending checkpoint, including nested-stage discovery, design-publication destinations, slicing approach, and optional publication/launch choices after preparation. Reuse controller-generated review/choice checkpoints. For other questions save `question` before presenting it and `answer` with its returned pending ID before dependent work. After preparation use `scope: post-preparation` on `question`: preparation stays Complete while the dashboard shows the separate wait. See the [user-wait audit](references/controller.md#user-wait-checkpoints) for coverage and exceptions. A chat-only question or a future promise to save it is insufficient.
 
 Follow [question presentation](../../docs/question-presentation.md) at the existing human checkpoints, including complete-epic review, stage choices, repository/design reviews and follow-up offers. Show the linked artifact and substantive context in chat first, then use the structured question tool for the saved choice. Keep prompts short and preserve the current autonomy policy; do not add an approval round or re-ask an already supplied answer.

@@ -32,10 +32,12 @@ decision. Inspect available code/docs for technical facts before asking the user
 to choose implementation mechanics. Keep genuinely unresolved technical choices
 scoped for the technical round without forcing a full architecture stage.
 
-Close-the-gaps owns product gap detection and Q&A. Ask one question at a time.
-Save question records with `refinement-questions`, then checkpoint each exact
-question/options with `question` before asking and save its real `answer` before
-continuing. Record its disposition through `refinement-result`. Explain the
+Close-the-gaps owns product gap detection and Q&A. Follow
+[interview batching](interview-batching.md): ask independent choice questions in
+batches of up to four and put dependent questions in later waves.
+Save question records with `refinement-questions`, then checkpoint the exact
+batch with `question` before asking and save its real `answer` before
+continuing. Record each disposition through `refinement-result`. Explain the
 impact, put a grounded recommendation first when possible, and allow explicit
 deferral. Do not force arbitrary product questions onto a Technical-debt epic;
 refine applicable observable outcomes and route system-design choices to the

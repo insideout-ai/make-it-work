@@ -58,6 +58,56 @@ function pending(state, question, returnPhase, kind = 'question') {
   prose(question, 'Pending question');
   state.status = 'Paused'; state.pending = { id: `${state.revision}:${state.history.length + 1}`, kind, question, return_phase: returnPhase };
 }
+function validateInterviewQuestion(state, question) {
+  if (state.refinement_version === 1 && ['product-refinement', 'product-followup', 'architecture-followup'].includes(state.phase) && !question.question_id) fail('Refinement questions require a registered question_id.');
+  if (question.question_id) {
+    const q = state.questions?.find(q => q.id === question.question_id);
+    if (!q || q.status !== 'open' || (state.phase !== 'architecture' && q.category !== (['architecture-followup', 'lld'].includes(state.phase) ? 'architecture' : 'product'))) fail('Question must be open and belong to the current round.');
+  }
+}
+function interviewBatch(state, event) {
+  if (!['shape', 'product-refinement', 'architecture', 'lld', 'product-followup', 'architecture-followup', 'spike-resolution'].includes(state.phase) || event.scope === 'post-preparation' || event.site === 'supporting-documents') fail('Question batches are for interviews after their prerequisite checkpoints.');
+  if (['question', 'question_id', 'options', 'multi_select'].some(key => event[key] !== undefined)) fail('Use questions alone for a question batch.');
+  if (!Array.isArray(event.questions) || event.questions.length < 1 || event.questions.length > 4) fail('A question batch requires 1–4 questions.');
+  const ids = new Set(), registryIds = new Set();
+  return event.questions.map(q => {
+    if (!q || typeof q !== 'object') fail('Invalid batch question.');
+    requireText(q.id, 'Batch question ID');
+    if (ids.has(q.id)) fail('Duplicate batch question ID.');
+    ids.add(q.id); prose(q.question, 'Batch question');
+    validateInterviewQuestion(state, q);
+    if (q.question_id) {
+      if (registryIds.has(q.question_id)) fail('Duplicate refinement question in batch.');
+      registryIds.add(q.question_id);
+    }
+    if (!Array.isArray(q.options) || q.options.length < 2) fail('Batch questions require meaningful options; ask open-text questions separately.');
+    for (const option of q.options) {
+      prose(typeof option === 'string' ? option : option?.label, 'Question option');
+      if (typeof option === 'object' && option.description !== undefined) prose(option.description, 'Question option description');
+    }
+    if (q.multi_select !== undefined && typeof q.multi_select !== 'boolean') fail('multi_select must be boolean.');
+    return { id: q.id, question: q.question, options: q.options,
+      ...(q.multi_select !== undefined ? { multi_select: q.multi_select } : {}),
+      ...(q.question_id ? { question_id: q.question_id } : {}) };
+  });
+}
+function answerInterviewBatch(state, event) {
+  if (event.answer !== undefined || !event.answers || typeof event.answers !== 'object' || Array.isArray(event.answers) || !Object.keys(event.answers).length) fail('Supply nonempty answers keyed by batch question ID.');
+  if (event.source !== undefined && event.source !== 'user') fail('Interview batch answers require actual user provenance.');
+  const text = [];
+  for (const [id, answer] of Object.entries(event.answers)) {
+    const q = state.pending.questions.find(q => q.id === id);
+    if (!q) fail('Answer does not match a batch question ID.');
+    if (Array.isArray(answer)) {
+      if (!q.multi_select || !answer.length) fail('Only multi-select answers may use nonempty arrays.');
+      answer.forEach(value => prose(value, 'Answer'));
+    } else prose(answer, 'Answer');
+    text.push(`${id}: ${q.question}\nAnswer: ${Array.isArray(answer) ? answer.join(', ') : answer}`);
+  }
+  decision(state, event, text.join('\n\n'));
+  state.pending.answers = Object.fromEntries([...Object.entries(state.pending.answers), ...Object.entries(event.answers)]);
+  return state.pending.questions.every(q => Object.hasOwn(state.pending.answers, q.id));
+}
 const architectureFingerprint = state => digest(JSON.stringify(state.epic_input ?? state.sources));
 function routeArchitecture(state) {
   if (!state.architecture_mode || state.architecture_mode === 'skip') { state.phase = followupPhase(state) ?? (state.spike_resolution?.status === 'active' ? 'spike-resolution' : 'slice'); return; }
@@ -232,11 +282,13 @@ export function evolve(previous, event) {
         prose(event.reference, 'Autopilot post-preparation questions require an explicit user request reference');
       }
       if (state.phase === 'architecture' && !state.architecture_supporting_complete && event.site !== 'supporting-documents') fail('The first architecture interview question must request supporting documents.');
-      if (state.refinement_version === 1 && ['product-refinement', 'product-followup', 'architecture-followup'].includes(state.phase) && !event.question_id) fail('Refinement questions require a registered question_id.');
-      if (event.question_id) {
-        const q = state.questions?.find(q => q.id === event.question_id);
-        if (!q || q.status !== 'open' || (state.phase !== 'architecture' && q.category !== (['architecture-followup', 'lld'].includes(state.phase) ? 'architecture' : 'product'))) fail('Question must be open and belong to the current round.');
+      if (event.questions !== undefined) {
+        const questions = interviewBatch(state, event);
+        pending(state, questions.map(q => `${q.id}: ${q.question}`).join('\n\n'), state.phase);
+        state.pending.questions = questions; state.pending.answers = {};
+        break;
       }
+      validateInterviewQuestion(state, event);
       pending(state, event.question, state.phase);
       if (afterPreparation) {
         state.status = 'Complete'; state.pending.return_status = 'Complete';
@@ -268,6 +320,11 @@ export function evolve(previous, event) {
       const afterPreparation = state.status === 'Complete' && state.phase === 'complete' && state.pending?.return_status === 'Complete';
       if ((!afterPreparation && state.status !== 'Paused') || state.pending?.id !== event.pending_id) fail('Answer does not match pending input.');
       if (state.pending.kind !== 'question') fail('Use the matching acceptance, selection, or revision event for this checkpoint.');
+      if (state.pending.questions) {
+        if (!answerInterviewBatch(state, event)) break;
+        state.phase = state.pending.return_phase; state.status = 'In Progress'; state.pending = null; break;
+      }
+      if (event.answers !== undefined) fail('Use answer for a single pending question.');
       if (state.pending.site === 'supporting-documents') state.architecture_supporting_complete = true;
       prose(event.answer, 'Answer'); decision(state, event, event.answer);
       if (['implementation-launch', 'implementation-batch-choice'].includes(state.pending.site) && state.implementation_handoff?.binding === handoffBinding(state)) state.implementation_handoff.status = 'offered';
@@ -651,10 +708,11 @@ export function evolve(previous, event) {
   if (state.activity_version === 1 && (state.phase !== previous.phase || state.status !== 'In Progress' || state.revision !== previous.revision)) state.activity = null;
   state.events.push({ id: event.id, hash });
   state.updated_at = new Date().toISOString();
-  state.history.push({ id: event.id, at: state.updated_at, event: event.type, phase: state.phase, status: state.status, detail: event.reason ?? event.text ?? event.answer ?? event.question ?? '',
+  state.history.push({ id: event.id, at: state.updated_at, event: event.type, phase: state.phase, status: state.status, detail: event.reason ?? event.text ?? event.answer ?? event.question ?? (event.type === 'question' && event.questions ? state.pending.question : event.type === 'answer' && event.answers ? state.decisions.at(-1).text : ''),
     ...(event.type === 'question' ? { options: event.options ?? [], multi_select: event.multi_select ?? false, pending_id: state.pending.id,
       ...(event.scope === 'post-preparation' ? { scope: event.scope, reference: event.reference ?? null } : {}) } : {}),
-    ...(event.type === 'answer' ? { pending_id: event.pending_id } : {}) });
+    ...(event.type === 'question' && event.questions ? { questions: structuredClone(state.pending.questions) } : {}),
+    ...(event.type === 'answer' ? { pending_id: event.pending_id, ...(event.answers ? { answers: structuredClone(event.answers), reference: event.reference } : {}) } : {}) });
   return state;
 }
 async function directory(root, run) {

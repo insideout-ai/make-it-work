@@ -170,7 +170,7 @@ Before sending, compare the prepared description with the saved epic to ensure e
 
 Read this section before applying standalone save/log/publication behavior. The parent passes the current autonomy, run name and absolute directory, retained source evidence and references, prior decisions/progress, and its controller path.
 
-Keep this skill's shaping interview, mode/category selection, output content, and autopilot policy. Reuse saved answers. Before each blocking interview question, ask the parent to checkpoint the exact question; after the answer, checkpoint the actual choice before continuing. Report substantive decisions, assumptions, open items, and progress to the parent's decision journal with accurate provenance.
+Keep this skill's shaping interview, mode/category selection, output content, and autopilot policy. Reuse saved answers. For discovery, the parent's [interview batching](../drive-the-epic/references/interview-batching.md) overrides the standalone one-question-per-turn rule: ask independent choice questions together in batches of up to four; ask dependent questions later. Before each blocking batch or separate open-text question, ask the parent to checkpoint its exact content; checkpoint actual answers before continuing. Report substantive decisions, assumptions, open items, and progress to the parent's decision journal with accurate provenance.
 
 For a new interactive run, complete Phase 1's mode and category selection before the first discovery question. The parent's Interactive/Autopilot answer does not select Product/Technical debt or any categories. Use the same two-group category picker as standalone shaping unless the user already supplied a scope; do not substitute bundled scope choices.
 

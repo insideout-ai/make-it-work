@@ -27,8 +27,10 @@ flat standalone ticket.
   mode selection or `epic-refined` event. Return changed requirements to the
   parent's existing Epic revision/review route; unchanged answers and explicit
   deferrals return directly to the architecture interview.
-- Ask one question at a time through the parent's persisted `question` / `answer`
-  lifecycle; record stable question IDs and results. Explicit deferrals remain
+- Follow the parent's [interview batching](../../drive-the-epic/references/interview-batching.md):
+  ask independent choice questions together in batches of up to four through its
+  persisted `question` / `answer` lifecycle, with dependent questions in later waves.
+  Record stable question IDs and results. Explicit deferrals remain
   unresolved. Technical/how questions return to the architecture queue.
 - Use the parent's current sources and decisions, not a fresh tracker fetch of
   an older requirement. Do not restart mode/category selection or re-ask answered

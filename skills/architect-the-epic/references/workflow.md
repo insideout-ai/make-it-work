@@ -35,6 +35,9 @@ and source `reference`; architecture questions also need `design_scope: hld|lld`
 Optional `covers` lists the exact open-item strings represented by the question.
 Use `refinement-questions` before asking, then the ordinary `question` with its
 `question_id`, matching `answer`, and `refinement-result` with the actual outcome.
+Under drive-the-epic, apply its [interview batching](../../drive-the-epic/references/interview-batching.md):
+each batch entry carries its own registry `question_id`, and each disposition is
+still saved separately after the batch answers. Standalone interviewing is unchanged.
 Reuse prior explicit answers or authoritative evidence without asking again;
 record their real reference (`source: user` or `policy`). Status and resolution
 are controller-owned: supplying them in question metadata does not settle it.

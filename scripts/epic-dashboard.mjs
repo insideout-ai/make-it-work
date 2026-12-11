@@ -154,9 +154,16 @@ function renderPendingInput(state, next) {
   const options = state.pending?.options?.map((o) => typeof o === 'string' ? o : `${o.label}${o.description ? `: ${o.description}` : ''}`) ?? [];
   const workflow = state.workflow === 'architecture' ? 'Architecture' : state.status === 'Complete' ? 'Epic workflow' : 'Epic preparation';
   const stopped = state.status === 'Stopped';
+  const questions = state.pending?.questions?.map(q => {
+    const answered = Object.hasOwn(state.pending.answers ?? {}, q.id);
+    const answer = state.pending.answers?.[q.id];
+    return `<li><p class="pending-question">${escape(q.id)}: ${escape(q.question)}</p>${answered
+      ? `<p><strong>Answered:</strong> ${escape(Array.isArray(answer) ? answer.join(', ') : answer)}</p>`
+      : `<p>Awaiting answer${q.multi_select ? ' (select multiple)' : ''}</p><ul aria-label="Available choices">${q.options.map(o => `<li>${escape(typeof o === 'string' ? o : `${o.label}${o.description ? `: ${o.description}` : ''}`)}</li>`).join('')}</ul>`}</li>`;
+  }).join('');
   return `<section class="next-action pending-input" aria-label="Pending input"><strong class="pending-title">${workflow} ${stopped ? 'is stopped — action needed' : 'is waiting for your input'}</strong>
-    <details class="pending-details"><summary>${stopped ? 'View details' : 'View question'}</summary>
-    <p class="pending-question">${escape(next)}</p>
+    <details class="pending-details"><summary>${stopped ? 'View details' : questions ? 'View questions' : 'View question'}</summary>
+    ${questions ? `<ol aria-label="Interview questions">${questions}</ol>` : `<p class="pending-question">${escape(next)}</p>`}
     ${options.length ? `<ul aria-label="Available choices">${options.map((o) => `<li>${escape(o)}</li>`).join('')}</ul>` : ''}
     <p class="pending-qualifier">Reply in the orchestration conversation.</p></details></section>`;
 }
