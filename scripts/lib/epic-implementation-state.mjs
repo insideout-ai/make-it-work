@@ -1,3 +1,4 @@
+import { batchOf, batchLive, batchBinding, validateBatchLaunch } from './epic-batch-state.mjs';
 import { digest, fail } from './artifacts.mjs';
 import { handoffBinding } from '../epic-handoff.mjs';
 
@@ -20,12 +21,20 @@ export function applyImplementation(state, event) {
     if (records.some(activeAttempt)) fail('One active implementation per Epic; reconcile the existing attempt first.');
     const slice = state.slices.find(s => s.id === data.slice_id);
     if (!slice || slice.preparation !== 'Prepared' || data.binding !== sliceBinding(state, slice)) fail('Slice is not ready or its launch binding is stale.');
+    const batch = batchOf(state);
+    if (data.batch_id) {
+      if (!batchLive(batch) || !batch.approval || batch.id !== data.batch_id || !batch.slice_ids.includes(slice.id)
+          || batch.binding !== batchBinding(state, batch.repos)) fail('Batch is not authorized for this slice.');
+      validateBatchLaunch(state, data, { batch_id: data.batch_id, reference: batch.approval.reference });
+      batch.current_attempt = data.attempt_id;
+    } else if (batchLive(batch)) fail('An active batch owns implementation launches.');
     if (record) fail('Attempt already exists.');
     record = { ...data, status: 'Prepared', needs_reconciliation: false, handoff_binding: handoffBinding(state) };
     records.push(record);
   } else {
     if (!record) fail('Unknown implementation attempt.');
     if (event.operation === 'launch') {
+      if (record.batch_id) validateBatchLaunch(state, record, { batch_id: data.batch_id, reference: data.approval?.reference });
       if (state.pending) fail('Resolve the pending input before implementation launch.');
       if (record.status !== 'Prepared') fail('Launch already attempted; reconcile before retrying.');
       record.status = 'Launch unconfirmed'; record.approval = data.approval;

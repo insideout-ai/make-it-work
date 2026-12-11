@@ -49,7 +49,7 @@ export async function readLaunch(file) {
   await within(directory, path.relative(directory, actual));
   return { request, state, record };
 }
-async function repositories(input) {
+export async function repositories(input) {
   if (!Array.isArray(input) || !input.length) fail('Select at least one repository and base branch.');
   const repos = [];
   for (const repo of input) {
@@ -105,7 +105,7 @@ export async function prepareLaunch({ root, run, input }) {
   const request = { version: 1, root: await realpath(root), run, epic_id: state.created_at,
     attempt_id, session_id: randomUUID(), slice_id: slice.id, slice: await within(directory, slice.artifact.path),
     slice_hash: slice.artifact.hash, binding: sliceBinding(state, slice), repos,
-    mode: input.mode ?? null, plugin: pluginRoot,
+    batch_id: input.batch_id ?? null, mode: input.mode ?? null, plugin: pluginRoot,
     context: [state.epic,
       ...(state.architecture_mode !== 'skip' && !state.architecture_stale ? [state.architecture] : []),
       ...(state.architecture_mode !== 'skip' && state.lld_mode === 'include' && !state.lld_stale ? [state.lld] : []),
@@ -113,7 +113,7 @@ export async function prepareLaunch({ root, run, input }) {
   if (request.mode !== null && !['interactive', 'guided', 'autopilot'].includes(request.mode)) fail('Invalid implementation mode.');
   await atomicWrite(requestFile, JSON.stringify(request, null, 2) + '\n');
   await event(request, 'prepare', { slice_id: slice.id, request: requestFile, request_hash: digest(JSON.stringify(request)),
-    session_id: request.session_id, binding: request.binding, created_at: request.created_at });
+    session_id: request.session_id, batch_id: request.batch_id, mode: request.mode, repos: request.repos, binding: request.binding, created_at: request.created_at });
   return { request: requestFile, approval_hash: digest(JSON.stringify(request)), slice: slice.id, mode: request.mode,
     mode_label: { interactive: 'Interactive', guided: 'Step-by-step', autopilot: 'Autopilot' }[request.mode] ?? 'Choose in new session',
     repositories: repos, command: launchCommand(requestFile), instruction: 'Show this exact launch preview including mode_label, then ask Launch session / Choose another slice / Not now. Worktree creation still needs Implement approval.' };
@@ -139,14 +139,17 @@ export function terminalScript(command) {
   return `tell application "Terminal"\nactivate\ndo script ${asQuote(command)}\nend tell`;
 }
 export async function launchSession(file, input, { platform = process.platform, execute = execFileSync } = {}) {
-  explicit(input);
   const { request, state, record } = await readLaunch(file);
+  if (input.source === 'batch') {
+    const { validateBatchLaunch } = await import('./lib/epic-batch-state.mjs');
+    validateBatchLaunch(state, request, input);
+  } else explicit(input);
   if (record.request_hash !== input.approval_hash) fail('Launch approval does not match the preview.');
   const slice = await checkEligibility(state, request.slice_id, request.repos, request.attempt_id);
   if (record.needs_reconciliation || sliceBinding(state, slice) !== request.binding || digest(await readFile(request.slice)) !== request.slice_hash) fail('Slice changed; prepare a fresh launch.');
   for (const repo of request.repos) if (git(repo.root, ['rev-parse', `refs/heads/${repo.base}`]) !== repo.sha) fail('Base moved; prepare a fresh launch.');
   const command = launchCommand(file);
-  await event(request, 'launch', { approval: { hash: input.approval_hash, reference: input.reference } });
+  await event(request, 'launch', { batch_id: input.batch_id ?? null, approval: { hash: input.approval_hash, reference: input.reference } });
   if (platform !== 'darwin') return { launched: false, command, warning: 'Automatic launch supports macOS Terminal only. Run this command in an interactive terminal, then reconcile.' };
   try {
     execute('/usr/bin/osascript', ['-e', terminalScript(command)], { encoding: 'utf8', timeout: 15000, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -284,7 +287,11 @@ export async function reconcileImplementations(root, run) {
   return { outcomes };
 }
 cli(import.meta.url, async argv => {
-  const o = args(argv, ['--root', '--run', '--input', '--request', '--state']);
+  const o = args(argv, ['--root', '--run', '--input', '--request', '--state', '--batch']);
+  if (o.command?.startsWith('batch-')) {
+    const { batchCommand } = await import('./epic-batch.mjs');
+    return batchCommand(o);
+  }
   if (o.command === 'prepare') return prepareLaunch({ root: o.root ?? process.cwd(), run: o.run, input: await jsonInput(o.input) });
   if (o.command === 'eligible') return eligibleSlices(o.root ?? process.cwd(), o.run, await jsonInput(o.input));
   if (o.command === 'launch') return launchSession(o.request, await jsonInput(o.input));
@@ -302,5 +309,5 @@ cli(import.meta.url, async argv => {
     const { request } = await readLaunch(o.request);
     return event(request, 'cancel', { reference: input.reference });
   }
-  fail('Usage: epic-implementation.mjs eligible|prepare|launch|session|sync|reconcile|cancel --root PROJECT --run RUN --input JSON --request FILE --state FILE');
+  fail('Usage: epic-implementation.mjs eligible|prepare|launch|session|sync|reconcile|cancel|batch-prepare|batch-start|batch-status|batch-run|batch-pause|batch-resume|batch-cancel --root PROJECT --run RUN --input JSON --request FILE --state FILE');
 });

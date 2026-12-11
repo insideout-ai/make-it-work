@@ -1,3 +1,5 @@
+import { prepareBatch, cancelBatch } from './epic-batch.mjs';
+import { batchOptions } from './lib/epic-batch-state.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import os from 'node:os';
@@ -140,4 +142,24 @@ test('Autopilot and pre-contract saved runs finish without a launch offer or wai
   await writeFile(artifactJoin(old.directory, 'state.json'), JSON.stringify(state));
   assert.equal((await old.show()).next_action, undefined);
   assert.deepEqual(await old.check(), {});
+});
+
+
+test('batch handoff requires the concrete saved preview and actual question presentation; decline leaves preparation complete', async t => {
+  const f = await fixture(t); await f.capture();
+  const question = { type: 'question', scope: 'post-preparation', site: 'implementation-batch-choice', question: 'Run the displayed eligible slices in Autopilot?', options: batchOptions };
+  await assert.rejects(f.apply(question), /batch preview/);
+  const preview = await prepareBatch(f.root, f.run, { repos: [{ root: f.root, base: 'main' }] });
+  const asked = await f.apply(question);
+  assert.equal((await f.check()).decision, 'block');
+  f.ask(asked.state.pending);
+  assert.deepEqual(await f.check(), {});
+  await f.apply({ type: 'answer', pending_id: asked.state.pending.id, answer: 'Not now', reference: 'User chose Not now.' });
+  await cancelBatch(f.root, f.run, { source: 'user', via: 'question', reference: 'User chose Not now.' });
+  const final = await f.show();
+  assert.equal(final.state.status, 'Complete');
+  assert.equal(final.state.implementation_orchestration.batch.status, 'Cancelled');
+  assert.equal(final.state.implementation_orchestration.attempts.length, 0);
+  assert.equal(final.next_action, undefined);
+  assert.equal(preview.mode, 'autopilot');
 });

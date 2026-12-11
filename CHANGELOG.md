@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Offer opt-in sequential slice Autopilot after interactive Epic preparation, with approval-bound scope, resumable local coordination, dependency blockers and separate dashboard progress.
+
 - Optional sequential slice launch in interactive macOS Terminal sessions, with checkpoint-based progress in the epic dashboard and isolated, best-effort reporting from linked Implement runs. Standalone Implement retains its existing workflow and approvals.
 
 - Self-contained slice briefs for standalone and orchestrated slicing, with epic context, direct downstream obligations, and full-content Jira description rules.

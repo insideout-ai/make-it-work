@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { applyBatch, batchOf, batchOptions } from './lib/epic-batch-state.mjs';
 import { designArtifacts, designBinding, recordDesignPublication, linkDesigns, syncDesignFolder } from './epic-design.mjs';
 import { groupedEpic, epicOutputDirectory, epicOutputDirectories, epicRelative, epicDocumentReference } from './lib/epic-layout.mjs';
 import { beginQuality, applyQualityResult, qualityAction } from './epic-quality.mjs';
@@ -196,6 +197,16 @@ export function evolve(previous, event) {
     return state;
   }
   // Observations cannot reopen preparation, grant consent or affect stage bindings.
+  if (event.type === 'implementation-batch') {
+    applyBatch(state, event);
+    state.updated_at = new Date().toISOString();
+    if (['start', 'resume', 'pause', 'cancel'].includes(event.operation)) decision(state,
+      { ...event, reference: event.data.reference, scope: 'post-preparation' },
+      `Slice Autopilot batch ${event.operation}: ${event.data.reference}`, 'user');
+    state.events.push({ id: event.id, hash });
+    state.history.push({ id: event.id, event: event.type, operation: event.operation, at: event.at, phase: state.phase, status: state.status, detail: event.data?.reason ?? event.data?.reference ?? event.operation });
+    return state;
+  }
   if (event.type === 'implementation') {
     applyImplementation(state, event);
     state.events.push({ id: event.id, hash });
@@ -238,6 +249,12 @@ export function evolve(previous, event) {
         for (const option of event.options) prose(typeof option === 'string' ? option : option.label, 'Question option');
         state.pending.options = event.options;
       }
+      if (event.site === 'implementation-batch-choice') {
+        if (!afterPreparation || batchOf(state)?.status !== 'Prepared') fail('Prepare a batch preview before saving its question.');
+        const labels = state.pending.options?.map(o => typeof o === 'string' ? o : o.label);
+        if (!isDeepStrictEqual(labels, batchOptions) || event.multi_select === true) fail('Use the exact batch choice options.');
+        state.implementation_handoff = { binding: handoffBinding(state), status: 'waiting', pending_id: state.pending.id };
+      }
       if (event.site === 'implementation-launch' && state.implementation_handoff_version === 1) {
         if (!afterPreparation || !state.implementation_orchestration?.attempts.some(a => a.status === 'Prepared' && !a.needs_reconciliation && (a.handoff_binding ?? null) === handoffBinding(state))) fail('Prepare a current implementation launch before saving its question.');
         const labels = state.pending.options?.map(o => typeof o === 'string' ? o : o.label);
@@ -253,7 +270,7 @@ export function evolve(previous, event) {
       if (state.pending.kind !== 'question') fail('Use the matching acceptance, selection, or revision event for this checkpoint.');
       if (state.pending.site === 'supporting-documents') state.architecture_supporting_complete = true;
       prose(event.answer, 'Answer'); decision(state, event, event.answer);
-      if (state.pending.site === 'implementation-launch' && state.implementation_handoff?.binding === handoffBinding(state)) state.implementation_handoff.status = 'offered';
+      if (['implementation-launch', 'implementation-batch-choice'].includes(state.pending.site) && state.implementation_handoff?.binding === handoffBinding(state)) state.implementation_handoff.status = 'offered';
       state.phase = state.pending.return_phase; state.status = afterPreparation ? 'Complete' : 'In Progress'; state.pending = null; break;
     }
     case 'activity':
@@ -725,7 +742,8 @@ export async function updateEpicRun({ root, run, event }) {
   const dir = await directory(root, run);
   return withLock(artifactJoin(dir, 'state.json'), async () => {
     const { state, problems } = await inspectEpicRun({ root, run });
-    if (problems.length && !['revise', 'stop'].includes(event.type)) fail(`${problems.join('; ')}. Reconcile through revise before continuing.`);
+    const stoppingBatch = event.type === 'implementation-batch' && (['cancel', 'pause'].includes(event.operation) || (event.operation === 'progress' && event.data?.status === 'Paused'));
+    if (problems.length && !stoppingBatch && !['revise', 'stop'].includes(event.type)) fail(`${problems.join('; ')}. Reconcile through revise before continuing.`);
     const prior = state.events.find((item) => item.id === event.id);
     if (prior) { evolve(state, event); await checkpoint(dir, state); return { directory: dir, state, ...epicCompletionAction(state, root), ...epicOutputDirectories(state), design_bindings: Object.fromEntries(['hld', 'lld'].map(k => [k, designBinding(state, k)])), ...stageBindingResult(state), ...qualityAction(state) }; }
     // Validate all semantics and the transition before creating deliverables.

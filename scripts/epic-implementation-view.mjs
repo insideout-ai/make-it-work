@@ -1,3 +1,4 @@
+import { batchOf, batchLive } from './lib/epic-batch-state.mjs';
 import { attempts, activeAttempt } from './lib/epic-implementation-state.mjs';
 import { escapeHtml as escape } from './lib/workflow-dashboard.mjs';
 import { formatStageDuration } from './epic-timing.mjs';
@@ -10,7 +11,7 @@ function costSummary(cost) {
   if (cost?.status === 'partial' && Number.isFinite(cost.usd) && cost.usd >= 0) return `~$${cost.usd.toFixed(2)} (partial)`;
   return cost?.status === 'calculating' ? 'Calculating…' : 'Unavailable';
 }
-export const implementationActive = state => attempts(state).some(activeAttempt);
+export const implementationActive = state => batchLive(batchOf(state)) || attempts(state).some(activeAttempt);
 export function renderImplementations(state) {
   if (!state.implementation_orchestration) return '';
   const records = attempts(state);
@@ -29,8 +30,14 @@ export function renderImplementations(state) {
       <td>${link(o?.dashboard, 'Implementation dashboard')}${o?.package ? `<br>${link(o.package, 'Final package')}` : ''}</td>
       <td>${escape(o?.delivery?.lifecycle ?? o?.delivery?.status ?? 'Not recorded')}</td></tr>`;
   }).join('');
+  const batch = batchOf(state);
+  const batchView = batch ? `<div aria-label="Slice Autopilot batch"><h3>Sequential Autopilot · ${escape(batch.status)}</h3>
+    <p>${escape(batch.reason)} · ${completed} completed · ${Math.max(0, batch.slice_ids.length - completed)} remaining</p>
+    <p>Current slice: ${escape(records.find(a => a.attempt_id === batch.current_attempt)?.slice_id ?? 'None')} · Last coordinator checkpoint: ${timestamp(batch.updated_at)}. Saved status does not prove the coordinator is still running.</p>
+    ${batch.blockers?.length ? `<ul>${batch.blockers.map(b => `<li>${escape(b.id ?? b.attempt ?? 'Slice')}: ${escape(b.reason ?? b.warning)}</li>`).join('')}</ul>` : ''}
+    </div>` : '';
   const historical = records.filter(a => !current.some(c => c.record === a));
-  return `<section aria-label="Slice implementation progress"><h2>Implementation</h2>
+  return `<section aria-label="Slice implementation progress"><h2>Implementation</h2>${batchView}
     <p><strong>${completed} of ${state.slices.length} slices implemented</strong> · ${waiting} waiting for input.</p>
     <div class="table-scroll"><table><thead><tr><th>Slice</th><th>Implementation</th><th>Stage / activity</th><th>Waiting / blocker</th><th>Elapsed</th><th>Estimated cost</th><th>Last update</th><th>Details</th><th>Delivery</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${historical.length ? `<h3>Earlier / retired attempts</h3><ul>${historical.map(a => `<li>${escape(a.slice_id)} · ${escape(a.status)} · ${escape(a.attempt_id)} · ${link(a.observation?.dashboard, 'Dashboard')}</li>`).join('')}</ul>` : ''}

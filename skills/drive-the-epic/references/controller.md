@@ -53,7 +53,12 @@ A user-sourced event must cite the actual chat answer or scoped instruction; a r
 New Epic runs carry `implementation_handoff_version: 1`. Completed Interactive
 runs return `capture-session` until evidence settles, then `offer-implementation`
 until the launch choice has been answered or a concrete blocker is saved. A saved
-post-preparation question suspends that action while waiting. Launch questions use
+post-preparation question suspends that action while waiting. The preparation handoff
+uses `site: implementation-batch-choice`, requires a saved batch preview, and exact
+options `Run eligible slices in Autopilot`, `Launch one slice`, `Not now`. Save the
+actual answer before batch-start/batch-cancel. Batch events use the implementation
+helper, retain versioned state and user provenance, and never reopen preparation.
+The single-slice follow-on remains available. Single-slice launch questions use
 `site: implementation-launch`, require a current prepared attempt and the exact
 options `Launch session`, `Choose another slice`, `Not now`. The continuation hook
 checks that a pending question was actually presented in the parent transcript.

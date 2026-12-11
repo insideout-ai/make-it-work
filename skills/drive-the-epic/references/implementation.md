@@ -2,8 +2,65 @@
 
 Read this only after preparation completes or when the user explicitly requests
 implementation launch/tracking for a completed Epic. This is opt-in and runs one
-implementation at a time. Parallel launch and automatic scheduling are deferred.
+implementation at a time. Parallel launch is deferred. Sequential Autopilot batches use the explicit opt-in below.
 Preparation Autopilot makes no launch offer; an explicit later request can opt in.
+
+## Batch offer after preparation
+
+After evidence and optional publication settle, reconcile and resolve repository/base
+scope read-only as below. On resume inspect `batch-status` and reuse an existing
+Prepared preview and its approval hash rather than creating a duplicate. Call `batch-prepare --root PROJECT --run RUN --input JSON`
+with `{"repos":[{"root":"/absolute/repo","base":"main"}]}`. This saves a versioned
+preview without starting implementation. Show its ordered queue, first eligible
+slice, blocked slices/reasons, Autopilot mode, repository/base SHAs and isolated
+worktree intent. Explain that prerequisite changes must be delivered into the
+selected base before dependent slices become eligible; checkout approvals and
+hard stops still require user input.
+
+Save the exact question using Epic `question` with `scope: post-preparation`,
+`site: implementation-batch-choice`, and single-select options **Run eligible slices
+in Autopilot / Launch one slice / Not now**, then present it. Save the actual
+`answer` with its pending ID before acting. A saved preview or silence is not consent.
+
+- **Run eligible slices in Autopilot:** call `batch-start` with `approval_hash`
+  from the preview, `source: user`, `via: question|chat`, and the actual answer
+  `reference`. It opens a local coordinator in macOS Terminal. Each eligible slice
+  opens a normal Implement Autopilot session, with required checkout approval.
+- **Launch one slice:** `batch-cancel` with the actual answer provenance, then use
+  the existing single-slice preview/launch flow below. Do not inherit Autopilot
+  merely from displaying the batch option.
+- **Not now:** `batch-cancel` with the actual answer provenance; finish preparation.
+
+The coordinator reconciles checkpoints every five seconds, selects the next
+eligible unattempted slice in saved order, and runs only one implementation at a
+time. It waits on saved mandatory input, pauses on a stopped child, reconciliation
+failure, uncertain launch or changed scope/base, and never retries/replaces an
+attempt automatically. Child session exit is not completion. It can continue
+independent work while dependent slices remain blocked; when no eligible work
+remains it pauses with blocker details. It reports **All slices implemented** only
+when every approved slice has a current reconciled Complete result. It never
+commits, merges, publishes, or supplies delivery consent.
+
+The parent may end its turn after sharing batch status, command and dashboard;
+only the local coordinator performs ongoing supervision. Reporter failures remain
+non-blocking to Implement. Coordinator failure pauses future launches without
+modifying the child. `batch-status` returns saved batch and attempt state.
+`batch-pause` requires an explicit user decision and pauses future launches while preserving running work.
+`batch-resume` requires the saved approval hash and actual explicit user decision
+and reuses the unchanged scope. Changed bases/slices require `batch-cancel` and a
+fresh `batch-prepare` preview and approval. Cancellation stops future launches and
+preserves running work. Completed batches are retained in history on a new preview.
+
+If Terminal automation is unavailable, use the returned `batch-run` command in a
+real terminal. An uncertain Terminal result must be inspected before retrying.
+The coordinator holds a per-epic process lock; after interruption inspect its PID
+and named sessions before explicitly removing a stale lock and resuming. Never
+remove a live lock or start a duplicate. Saved dashboard status is not liveness
+proof. The coordinator command includes the batch ID to reject obsolete commands.
+
+Preparation remains Complete throughout. Preparation Autopilot and legacy runs
+keep their existing offer policy; an explicit later batch request can opt in.
+Standalone shaping and slicing do not offer batch execution.
 
 ## Select and approve
 
@@ -61,7 +118,7 @@ implementation table. A prepared request or chat-only question is not approval.
 New Interactive runs carry `implementation_handoff_version: 1`. After evidence
 capture settles, controller output and the capture result return
 `next_action.kind: offer-implementation`. Follow it in the same turn. The Stop
-guard requires a saved and presented launch choice, an actual saved interim
+guard requires a saved and presented batch choice, an actual saved interim
 question (such as missing repository/base scope), or a recorded concrete blocker.
 A generic closing offer or manual Implement command does not satisfy this check.
 An interim answer resumes the offer; answering the launch choice finishes the
@@ -89,10 +146,9 @@ worktree setup and exact approval. The launch preview's immutable base SHAs must
 be passed as `start_ref` in the existing checkout preview; no source checkout is
 switched. Launch approval never supplies checkout approval or delivery consent.
 
-The user interacts directly in the new window. The parent may finish its turn
+For single-slice launches, the user interacts directly in the new window. The parent may finish its turn
 after reporting the launch and dashboard links. Do not pretend to supervise it,
-keep polling it, relay its questions or promise automatic continuation. On return,
-reconcile and offer the next eligible slice using the same preview procedure.
+keep polling it, relay its questions or promise automatic continuation. For single-slice launches, on return reconcile and offer the next eligible slice using the same preview procedure.
 
 If automatic launch is unavailable, show the helper-returned command for a real
 interactive terminal. Terminal automation failure is **Launch unconfirmed**: a
@@ -107,8 +163,7 @@ Preserve the original `--epic-launch` input when completing their startup.
 Implement's optional reporter projects saved checkpoints into the Epic and
 regenerates its HTML without an active parent conversation. The caller waits at
 most two seconds; failure only emits a warning. On timeout the worker stops before
-its next write, allowing an in-flight atomic save to release its lock. There is
-no daemon. `reconcile` retries missed observations from bound implementation state.
+its next write, allowing an in-flight atomic save to release its lock. The reporter never schedules implementation; only an explicitly approved batch has a coordinator. `reconcile` retries missed observations from bound implementation state.
 If initialization never bound, inspect the session or explicitly run `sync
 --state ACTUAL_STATE` for its original linked state; do not guess from a nearby run.
 

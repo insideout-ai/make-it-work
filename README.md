@@ -225,6 +225,8 @@ Preparation ends with **preparation complete** and a recommended starting slice.
 
 ---
 
+After interactive preparation, the concrete handoff offers **Run eligible slices in Autopilot / Launch one slice / Not now**. Batch Autopilot opens normal Implement sessions sequentially and tracks them through a local coordinator. Required checkout approvals and hard stops remain; independent eligible slices can continue, while dependent slices wait until prerequisite delivery commits are verified in the selected base. Paused batches need explicit recovery; a changed base or scope needs a fresh preview. Preparation completion, implementation completion and delivery remain separate.
+
 ### `/make-it-work:shape-the-epic`
 
 Shapes an epic for any work management tool (Jira, Azure DevOps, Linear, Shortcut) in **Product** or **Technical-debt** mode. Choose the readiness categories to focus on, then work through the discovery interview and gap-check. After the interview, it generates the complete Markdown epic directly for consolidated feedback, without a category-by-category content approval round. Real unknowns remain scoped TBDs; unselected categories are marked **Not assessed**.
