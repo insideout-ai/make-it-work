@@ -22,7 +22,6 @@ export function renderImplementations(state) {
   const historical = records.filter(a => !current.some(c => c.record === a));
   return `<section aria-label="Slice implementation progress"><h2>Implementation</h2>
     <p><strong>${completed} of ${state.slices.length} slices implemented</strong> · ${waiting} waiting for input.</p>
-    <p>Saved checkpoints only. Preparation, implementation and delivery are separate. Launch the next slice from the Epic conversation.</p>
     <div class="table-scroll"><table><thead><tr><th>Slice</th><th>Implementation</th><th>Stage / activity</th><th>Waiting / blocker</th><th>Last update</th><th>Details</th><th>Delivery</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${historical.length ? `<h3>Earlier / retired attempts</h3><ul>${historical.map(a => `<li>${escape(a.slice_id)} · ${escape(a.status)} · ${escape(a.attempt_id)} · ${link(a.observation?.dashboard, 'Dashboard')}</li>`).join('')}</ul>` : ''}
     </section><script>(() => { const refresh = () => { document.querySelectorAll('[data-implementation-updated]').forEach(el => { const at = Date.parse(el.dataset.implementationUpdated); el.textContent = !Number.isFinite(at) || Date.now() - at > 10800000 ? 'No recent update — current session state unknown' : 'Last saved observation'; }); }; refresh(); setInterval(refresh, 15000); })();</script>`;
