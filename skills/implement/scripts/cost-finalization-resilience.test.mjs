@@ -281,3 +281,18 @@ test(name('real CLI accepts launcher ownership and persists without rendering in
   await assert.rejects(lstat(path.join(f.dir, 'DEMO-status.html')), { code: 'ENOENT' });
   await assert.rejects(lstat(`${f.file}.lock`), { code: 'ENOENT' });
 });
+
+
+test(name('capture rendering errors preserve both saved outcomes'), async t => {
+  const f = await fixture(t, false);
+  const result = await captureSession(f.statePath, {
+    archive: async () => ({ status: 'saved', archivePath: path.join(f.dir, 'miw-session-debug.zip') }),
+    cost: file => calculateImplementationCost(file, { compute: async () => ({ status: 'partial', usd: 0.12 }) }),
+    refreshDashboard: () => { throw new Error('Rendering failed'); },
+  });
+  assert.equal(result.status, 'saved');
+  assert.equal(result.cost.status, 'partial');
+  assert.equal(result.dashboardUpdated, false);
+  assert.equal(JSON.parse(await readFile(f.file)).status, 'partial');
+  assert.equal(JSON.parse(await readFile(path.join(f.dir, 'feedback-finalized.json'))).status, 'saved');
+});

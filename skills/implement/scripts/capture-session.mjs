@@ -54,7 +54,9 @@ export async function captureSession(statePath, { transcriptPath, archive: colle
           unsettled.set(key, outcome);
         }
         const cost = await calculateCost(statePath, { archiveSettled: true, refresh: false });
-        const dashboard = await refreshDashboard(statePath);
+        let dashboard;
+        try { dashboard = await refreshDashboard(statePath); }
+        catch { dashboard = { dashboardUpdated: false, dashboardWarning: 'Dashboard refresh failed; session capture and accounting outcomes are unchanged.' }; }
         return { ...outcome, cost, ...dashboard };
       });
     } catch (error) {
