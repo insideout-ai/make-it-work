@@ -13,6 +13,14 @@ const logo = readFileSync(new URL('../skills/implement/assets/insideout-ai-logo-
 const localLink = (artifact, label) => artifact
   ? `<a href="${escape(artifact.path.split('/').map(encodeURIComponent).join('/'))}">${escape(label)}</a>`
   : `<span class="none">${escape(label)} pending</span>`;
+function designTile(state, kind, label) {
+  const artifact = kind === 'hld' ? state.architecture : state.lld;
+  const document = localLink(artifact, label);
+  if (state.design_layout_version !== 1 || !artifact) return document;
+  const folder = state.design_folder?.files?.length && (kind === 'hld' || !state.architecture)
+    ? `<small>${localLink({ path: 'artifacts/design/' }, 'Accepted design folder')}</small>` : '';
+  return `${document}<small>${escape(designSyncStatus(state, kind))}</small>${folder}`;
+}
 const bullets = (items) => `<ul>${items.map((item) => `<li>${escape(item)}</li>`).join('')}</ul>`;
 const timestamp = (value) => `<span class="ts" data-ts="${escape(value)}">${escape(value)}</span>`;
 const PHASES = [
@@ -205,8 +213,7 @@ function renderPublication(state) {
       links.set(url.href, `<li><a href="${escape(url.href)}">${escape(publication.text)}</a></li>`);
     } catch { /* Records without a published URL stay in the audit log. */ }
   }
-  const designs = state.design_layout_version === 1 ? `<h2>Design artifacts</h2><p>${localLink(state.design_folder?.files?.length ? { path: 'artifacts/design/' } : null, 'Accepted design folder')}</p>${['hld', 'lld'].filter(k => k === 'hld' ? state.architecture : state.lld).map(k => `<p>${k.toUpperCase()}: ${escape(designSyncStatus(state, k))}</p>`).join('')}` : '';
-  return designs + (links.size ? `<h2>Publication</h2><ul>${[...links.values()].join('')}</ul>` : '');
+  return (links.size ? `<h2>Publication</h2><ul>${[...links.values()].join('')}</ul>` : '');
 }
 
 export function renderEpicDashboard(state, { usageSnapshot = null } = {}) {
@@ -218,8 +225,8 @@ export function renderEpicDashboard(state, { usageSnapshot = null } = {}) {
   const badges = `<span class="pill autonomy-pill" title="${state.autonomy === 'autopilot' ? 'Unattended Epic preparation; all outputs stay local.' : 'Interactive Epic preparation with repository and design review when architecture is included.'}">Autonomy: ${escape(state.autonomy)}</span>`;
   const artifacts = [
     ['Requirement', localLink(state.epic, state.epic_stale ? 'Requirement (needs revision)' : 'Requirement')],
-    ...(state.architecture_mode && state.architecture_mode !== 'skip' ? [['Architecture', localLink(state.architecture, state.architecture_stale ? 'Architecture (needs revision)' : 'Architecture')]] : []),
-    ...(state.lld_mode === 'include' && state.architecture_mode !== 'skip' ? [['Detailed design', localLink(state.lld, state.lld_stale ? 'Detailed design (needs revision)' : 'Detailed design')], ...(state.lld_documents ?? []).map(doc => ['Supporting design document', localLink(doc, doc.path)])] : []),
+    ...(state.architecture_mode && state.architecture_mode !== 'skip' ? [['Architecture', designTile(state, 'hld', state.architecture_stale ? 'Architecture (needs revision)' : 'Architecture')]] : []),
+    ...(state.lld_mode === 'include' && state.architecture_mode !== 'skip' ? [['Detailed design', designTile(state, 'lld', state.lld_stale ? 'Detailed design (needs revision)' : 'Detailed design')], ...(state.lld_documents ?? []).map(doc => ['Supporting design document', localLink(doc, doc.path)])] : []),
     ['Slicing summary', localLink(state.overview, state.phase === 'complete' ? 'Slicing summary' : state.overview ? (state.phase === 'followup-review' || state.phase.endsWith('-followup') ? 'Draft slicing summary' : 'Earlier slicing summary') : 'Slicing summary')],
   ].filter(([label]) => state.workflow !== 'architecture' || label === 'Architecture').map(([label, content]) => `<div class="artifact-tile"><div class="label">${label}</div>${content}</div>`).join('\n');
   const blockers = [...state.open_items, ...(state.slice_open_items ?? []), ...(state.architecture_input?.open_items ?? []).map(q => q.question), ...(state.lld_mode === 'include' ? (state.lld_input?.open_items ?? []).map(q => q.question) : []), ...state.slices.flatMap((s) => [
