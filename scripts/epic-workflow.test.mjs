@@ -5,8 +5,10 @@ import { mkdtemp, mkdir, readFile, writeFile, readdir, rm, symlink } from 'node:
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { updateEpicRun, inspectEpicRun, applyEpicEventFile } from './epic-workflow.mjs';
+import { updateEpicRun, inspectEpicRun, applyEpicEventFile, evolve } from './epic-workflow.mjs';
 import { renderEpicDashboard } from './epic-dashboard.mjs';
+import { checkEligibility } from './epic-implementation.mjs';
+import { timingBinding } from './epic-timing.mjs';
 import { generateArtifactPreviews } from './lib/artifact-preview.mjs';
 import { qualifyAuditLinks } from './lib/audit-presentation.mjs';
 
@@ -83,6 +85,35 @@ test('saved pending questions resume at the same stage and require actual answer
   await assert.rejects(f.apply({ type: 'answer', pending_id: paused.state.pending.id, answer: 'Export', reference: '' }), /reference/);
   const answered = await f.apply({ type: 'answer', pending_id: paused.state.pending.id, answer: 'Export', reference: 'User answer' });
   assert.equal(answered.state.phase, 'shape'); assert.equal(answered.state.status, 'In Progress');
+});
+test('slicing approach checkpoint saves a waiting dashboard until the actual user answer', async t => {
+  const f = await fixture(t);
+  await f.apply({ type: 'intake' });
+  const shaped = await f.apply({ type: 'epic', input: epic() });
+  await f.apply({ type: 'accept', pending_id: shaped.state.pending.id, reference: 'User accepted full epic.' });
+  const question = 'Which slicing approach should I use?';
+  const options = [{ label: 'Functional (Recommended)', description: 'Useful export, then date filters.' },
+    { label: 'Workflow', description: 'One customer journey at a time.' }];
+  const waiting = await f.apply({ type: 'question', question, options, multi_select: false });
+  assert.equal(waiting.state.phase, 'slice');
+  assert.equal(waiting.state.status, 'Paused');
+  assert.equal(waiting.state.pending.question, question);
+  assert.deepEqual((await f.show()).state.pending, waiting.state.pending);
+  const html = await readFile(artifactJoin(f.directory, 'dashboard.html'), 'utf8');
+  assert.match(html, /Epic preparation is waiting for your input/);
+  assert.ok(html.includes(question));
+  for (const option of options) assert.ok(html.includes(`${option.label}: ${option.description}`));
+  const timeline = html.match(/<ol class="phase-timeline"[\s\S]*?<\/ol>/)[0];
+  assert.match(timeline, /current paused/);
+  assert.doesNotMatch(timeline, /current spinning/);
+  await assert.rejects(f.apply({ type: 'slices', input: backlog() }), /pending input/);
+  await assert.rejects(f.apply({ type: 'answer', pending_id: 'stale', answer: options[0].label, reference: 'User choice.' }), /pending input/);
+  const answered = await f.apply({ type: 'answer', pending_id: waiting.state.pending.id, answer: options[0].label, reference: 'User selected Functional in chat.' });
+  assert.equal(answered.state.phase, 'slice');
+  assert.equal(answered.state.status, 'In Progress');
+  assert.equal(answered.state.pending, null);
+  assert.equal(answered.state.decisions.at(-1).text, options[0].label);
+  assert.doesNotMatch(await readFile(artifactJoin(f.directory, 'dashboard.html'), 'utf8'), /Epic preparation is waiting for your input/);
 });
 test('autopilot cannot accidentally open an interactive wait', async (t) => {
   const f = await fixture(t, 'autopilot'); await assert.rejects(f.apply({ type: 'question', question: 'Approve?' }), /cannot wait/);
@@ -405,4 +436,72 @@ test('autopilot spikes finish without Q&A and inspecting legacy completion creat
   assert.equal((await f.show()).state.status, 'Complete');
   const legacy = await fixture(t); await prepare(legacy);
   assert.equal((await legacy.show()).state.spike_resolution, undefined);
+});
+
+test('every active interview and publication phase can persist a visible human wait', async t => {
+  const f = await fixture(t);
+  const phases = ['intake', 'shape', 'product-refinement', 'architecture', 'lld', 'architecture-publication',
+    'lld-publication', 'slice', 'spike-resolution', 'product-followup', 'architecture-followup'];
+  for (const phase of phases) {
+    const base = { ...f.state, phase, architecture_supporting_complete: true };
+    const waiting = evolve(base, { id: `wait-${phase}`, type: 'question', question: `Choose for ${phase}?`, options: ['Continue', 'Defer'], multi_select: false });
+    assert.equal(waiting.phase, phase);
+    assert.equal(waiting.status, 'Paused');
+    const html = renderEpicDashboard(waiting);
+    assert.match(html, /waiting for your input/);
+    assert.ok(html.includes(`Choose for ${phase}?`));
+    assert.ok(html.includes('Continue'));
+    const answered = evolve(waiting, { id: `answer-${phase}`, type: 'answer', pending_id: waiting.pending.id, answer: 'Continue', reference: 'Actual user response.' });
+    assert.equal(answered.phase, phase);
+    assert.equal(answered.status, 'In Progress');
+    assert.equal(answered.pending, null);
+  }
+});
+
+test('post-preparation publication and launch waits preserve completion, timing and recovery', async t => {
+  const f = await fixture(t);
+  const complete = await prepare(f);
+  for (const site of ['backlog-publication', 'implementation-selection', 'implementation-launch']) {
+    const waiting = await f.apply({ type: 'question', scope: 'post-preparation', site,
+      question: `Choose ${site}?`, options: ['Proceed', 'Not now'], multi_select: false });
+    assert.equal(waiting.state.status, 'Complete');
+    assert.equal(waiting.state.phase, 'complete');
+    assert.equal(waiting.state.pending.return_status, 'Complete');
+    assert.deepEqual(waiting.state.slices, complete.state.slices);
+    const timed = { ...complete.state, timing_version: 1 };
+    assert.equal(timingBinding({ ...waiting.state, timing_version: 1 }), timingBinding(timed));
+    const html = await readFile(artifactJoin(f.directory, 'dashboard.html'), 'utf8');
+    assert.match(html, /Preparation complete/);
+    assert.match(html, /Epic workflow is waiting for your input/);
+    assert.match(html, /http-equiv="refresh"/);
+    assert.ok(html.includes(`Choose ${site}?`));
+    await assert.rejects(f.apply({ type: 'question', scope: 'post-preparation', question: 'Overwrite wait?' }), /pending input/);
+    await assert.rejects(f.apply({ type: 'publication', text: 'Publish now', reference: 'No answer yet' }), /pending input/);
+    await assert.rejects(checkEligibility(waiting.state, 'S-1', []), /pending input/);
+    assert.throws(() => evolve(waiting.state, { id: `prepare-${site}`, type: 'implementation', operation: 'prepare', data: { attempt_id: 'attempt' } }), /pending input/);
+    await assert.rejects(f.apply({ type: 'answer', pending_id: 'wrong', answer: 'Proceed', reference: 'User' }), /pending input/);
+    await assert.rejects(f.apply({ type: 'answer', pending_id: waiting.state.pending.id, answer: 'Proceed', reference: '' }), /reference/);
+    await f.apply({ type: 'stop', reason: 'User paused the optional choice.' });
+    const resumed = await f.apply({ type: 'resume' });
+    assert.equal(resumed.state.status, 'Complete');
+    assert.deepEqual(resumed.state.pending, waiting.state.pending);
+    assert.equal(timingBinding({ ...resumed.state, timing_version: 1 }), timingBinding(timed));
+    const answered = await f.apply({ type: 'answer', pending_id: waiting.state.pending.id, answer: 'Not now', reference: 'User selected Not now.' });
+    assert.equal(answered.state.status, 'Complete');
+    assert.equal(answered.state.pending, null);
+    const settled = await readFile(artifactJoin(f.directory, 'dashboard.html'), 'utf8');
+    assert.match(settled, /Preparation complete/);
+    assert.doesNotMatch(settled, /waiting for your input|http-equiv="refresh"/);
+  }
+  await assert.rejects(f.apply({ type: 'question', question: 'Missing post-preparation scope?' }), /pending input/);
+  const active = await fixture(t);
+  await assert.rejects(active.apply({ type: 'question', scope: 'post-preparation', question: 'Premature?' }), /completed preparation/);
+  const auto = await fixture(t, 'autopilot'); await prepare(auto);
+  await assert.rejects(auto.apply({ type: 'question', scope: 'post-preparation', question: 'Wait?' }), /explicit user request reference/);
+  const optedIn = await auto.apply({ type: 'question', scope: 'post-preparation', question: 'Launch this slice?',
+    reference: 'User explicitly asked to launch implementation after Autopilot preparation.' });
+  assert.equal(optedIn.state.autonomy, 'autopilot');
+  assert.equal(optedIn.state.status, 'Complete');
+  assert.match(optedIn.state.pending.request_reference, /User explicitly asked/);
+  assert.match(optedIn.state.history.at(-1).reference, /User explicitly asked/);
 });

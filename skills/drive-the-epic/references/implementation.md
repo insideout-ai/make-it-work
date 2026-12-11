@@ -19,6 +19,11 @@ use find-the-repos read-only discovery; the child still owns scope and checkout
 approval. If the base is ambiguous, ask rather than guess. No fetching, switching,
 merging or committing is authorized by launch preparation.
 
+Checkpoint any missing repository/base or slice selection through the parent's
+`question` with `scope: post-preparation`, then save its real `answer` before
+preparing a launch. This displays the user wait without reopening preparation. After Autopilot
+preparation, include `reference` citing the user's explicit later launch request.
+
 Call `eligible --root PROJECT --run RUN --input JSON` with
 `{"repos":[{"root":"/absolute/repo","base":"main"}]}`. Use the returned
 recommended eligible slice, following saved implementation stages. Recommended
@@ -38,6 +43,12 @@ SHAs and isolated-worktree intent in chat. Ask **Launch session / Choose another
 slice / Not now** using the structured question tool. Do not add a separate
 initial permission round before this concrete preview. For choosing another,
 cancel this prepared request, ask for a slice and prepare its preview.
+
+After `prepare` succeeds and before asking, save that exact launch question and
+options through `question` with `scope: post-preparation`. Save the real `answer`
+using its returned pending ID before launch/cancel or another selection. The
+prepared attempt is also shown as Waiting for launch approval in the
+implementation table. A prepared request or chat-only question is not approval.
 
 Launch with `launch --request REQUEST --input JSON`, supplying
 `approval_hash`, `source: user`, `via: question|chat`, and the actual answer

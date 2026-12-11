@@ -4,7 +4,8 @@ import { artifactJoin } from './lib/artifact-path.mjs';
 import { stageForPhase } from './lib/epic-stages.mjs';
 function completedHistory(state) {
  if(state.timing_version!==1||state.workflow!=='epic'||state.status!=='Complete'||state.phase!=='complete') return null;
- const end=state.history.findLastIndex((h,i)=>h.status==='Complete'&&(i===0||state.history[i-1].status!=='Complete'));
+ // Resuming an optional post-preparation wait is not another preparation completion.
+ const end=state.history.findLastIndex((h,i)=>h.status==='Complete'&&h.event!=='resume'&&(i===0||state.history[i-1].status!=='Complete'));
  return end<0?null:state.history.slice(0,end+1);
 }
 export function timingBinding(state) {

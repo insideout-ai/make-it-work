@@ -210,9 +210,15 @@ export function evolve(previous, event) {
         else pending(state, 'Please supply the inaccessible ticket content or a usable requirement.', 'intake');
       } else state.phase = state.workflow === 'architecture' ? 'architecture-repos' : 'shape';
       break;
-    case 'question':
-      active();
-      if (state.autonomy === 'autopilot') fail('Autopilot cannot wait for a question; use stage defaults or stop.');
+    case 'question': {
+      const afterPreparation = event.scope === 'post-preparation';
+      if (afterPreparation) {
+        if (state.workflow !== 'epic' || state.phase !== 'complete' || state.status !== 'Complete' || state.pending) fail('Post-preparation questions require completed preparation and no pending input.');
+      } else active();
+      if (state.autonomy === 'autopilot') {
+        if (!afterPreparation) fail('Autopilot cannot wait for a question; use stage defaults or stop.');
+        prose(event.reference, 'Autopilot post-preparation questions require an explicit user request reference');
+      }
       if (state.phase === 'architecture' && !state.architecture_supporting_complete && event.site !== 'supporting-documents') fail('The first architecture interview question must request supporting documents.');
       if (state.refinement_version === 1 && ['product-refinement', 'product-followup', 'architecture-followup'].includes(state.phase) && !event.question_id) fail('Refinement questions require a registered question_id.');
       if (event.question_id) {
@@ -220,6 +226,10 @@ export function evolve(previous, event) {
         if (!q || q.status !== 'open' || (state.phase !== 'architecture' && q.category !== (['architecture-followup', 'lld'].includes(state.phase) ? 'architecture' : 'product'))) fail('Question must be open and belong to the current round.');
       }
       pending(state, event.question, state.phase);
+      if (afterPreparation) {
+        state.status = 'Complete'; state.pending.return_status = 'Complete';
+        if (event.reference) state.pending.request_reference = event.reference;
+      }
       if (event.question_id) state.pending.question_id = event.question_id;
       if (event.site) state.pending.site = event.site;
       if (event.options !== undefined) {
@@ -229,12 +239,14 @@ export function evolve(previous, event) {
       }
       if (event.multi_select !== undefined) { if (typeof event.multi_select !== 'boolean') fail('multi_select must be boolean.'); state.pending.multi_select = event.multi_select; }
       break;
+    }
     case 'answer': {
-      if (state.status !== 'Paused' || state.pending?.id !== event.pending_id) fail('Answer does not match pending input.');
+      const afterPreparation = state.status === 'Complete' && state.phase === 'complete' && state.pending?.return_status === 'Complete';
+      if ((!afterPreparation && state.status !== 'Paused') || state.pending?.id !== event.pending_id) fail('Answer does not match pending input.');
       if (state.pending.kind !== 'question') fail('Use the matching acceptance, selection, or revision event for this checkpoint.');
       if (state.pending.site === 'supporting-documents') state.architecture_supporting_complete = true;
       prose(event.answer, 'Answer'); decision(state, event, event.answer);
-      state.phase = state.pending.return_phase; state.status = 'In Progress'; state.pending = null; break;
+      state.phase = state.pending.return_phase; state.status = afterPreparation ? 'Complete' : 'In Progress'; state.pending = null; break;
     }
     case 'activity':
       active();
@@ -575,7 +587,7 @@ export function evolve(previous, event) {
       requireText(event.reason, 'Stop reason'); state.suspended_pending = state.pending; state.status = 'Stopped'; state.stop_reason = event.reason; state.pending = null; break;
     case 'resume':
       if (state.status !== 'Stopped') fail('Only stopped runs need resume; paused runs need their pending answer.');
-      state.pending = state.suspended_pending ?? null; state.suspended_pending = null; state.status = state.pending ? 'Paused' : 'In Progress'; state.stop_reason = null; break;
+      state.pending = state.suspended_pending ?? null; state.suspended_pending = null; state.status = state.pending?.return_status === 'Complete' ? 'Complete' : state.pending ? 'Paused' : 'In Progress'; state.stop_reason = null; break;
     case 'quality-result': {
       active();
       const completed = applyQualityResult(state,event);
@@ -596,6 +608,7 @@ export function evolve(previous, event) {
     }
     case 'publication':
       if (state.status !== 'Complete') fail('Save the local deliverables before publication.');
+      if (state.pending) fail('Resolve the pending input before publication.');
       if (state.autonomy === 'autopilot') fail('Autopilot stays local.');
       requireText(event.text, 'Publication outcome'); decision(state, event, event.text, event.source ?? 'user');
       state.publication.push({ at: new Date().toISOString(), text: event.text, reference: event.reference }); break;
@@ -606,7 +619,8 @@ export function evolve(previous, event) {
   state.events.push({ id: event.id, hash });
   state.updated_at = new Date().toISOString();
   state.history.push({ id: event.id, at: state.updated_at, event: event.type, phase: state.phase, status: state.status, detail: event.reason ?? event.text ?? event.answer ?? event.question ?? '',
-    ...(event.type === 'question' ? { options: event.options ?? [], multi_select: event.multi_select ?? false, pending_id: state.pending.id } : {}),
+    ...(event.type === 'question' ? { options: event.options ?? [], multi_select: event.multi_select ?? false, pending_id: state.pending.id,
+      ...(event.scope === 'post-preparation' ? { scope: event.scope, reference: event.reference ?? null } : {}) } : {}),
     ...(event.type === 'answer' ? { pending_id: event.pending_id } : {}) });
   return state;
 }

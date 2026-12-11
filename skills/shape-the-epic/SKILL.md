@@ -60,7 +60,11 @@ Read the selected mode's reference before presenting its categories.
 
 ### Choose the categories
 
+In interactive runs, resolve mode and review scope before asking the first discovery question or drafting the epic. A detailed feature request supplies context, not a category selection; selecting Interactive supplies autonomy, not shaping mode or scope. Do not infer either selection from the feature's apparent simplicity or repository context. Reuse an explicit saved selection on resume. Autopilot retains its unattended selection policy.
+
 If the user explicitly requested a subset or all categories, honor that selection and summarize it. Otherwise present the seven categories from the selected reference as **two multi-select questions in one `AskUserQuestion` call**: IDs 1–4 in the first and IDs 5–7 in the second. Use the catalog's labels and descriptions, including any optional qualification. Keep stable catalog IDs.
+
+Do not replace the individual categories with single-select bundles such as Full review / Lean / Lean plus rollout. In interactive runs, wait for the actual selections in both groups before discovery; asking for scope after discovery has begun does not satisfy this entry checkpoint.
 
 Use distinct question texts:
 > Which categories should we focus on in group [G] of 2? Select every category you want to review in this group. Unselected categories will be marked Not assessed.
@@ -167,6 +171,8 @@ Before sending, compare the prepared description with the saved epic to ensure e
 Read this section before applying standalone save/log/publication behavior. The parent passes the current autonomy, run name and absolute directory, retained source evidence and references, prior decisions/progress, and its controller path.
 
 Keep this skill's shaping interview, mode/category selection, output content, and autopilot policy. Reuse saved answers. Before each blocking interview question, ask the parent to checkpoint the exact question; after the answer, checkpoint the actual choice before continuing. Report substantive decisions, assumptions, open items, and progress to the parent's decision journal with accurate provenance.
+
+For a new interactive run, complete Phase 1's mode and category selection before the first discovery question. The parent's Interactive/Autopilot answer does not select Product/Technical debt or any categories. Use the same two-group category picker as standalone shaping unless the user already supplied a scope; do not substitute bundled scope choices.
 
 For parent state `refinement_version: 1`, saving `epic` returns `product-refinement`: return the shaped draft to the parent for close-the-gaps before full-epic approval. Do not present a second approval checkpoint or bypass that stage. On a focused product revision reuse the saved mode, category scope, answers and unrelated content instead of restarting discovery.
 

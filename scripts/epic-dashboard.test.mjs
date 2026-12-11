@@ -331,3 +331,20 @@ test('audit From and To use timeline stage names while outcomes retain detailed 
   assert.match(html, /Activity: Repositories/);
   assert.match(html, /Activity: Detail review/);
 });
+
+test('prepared launches count as waiting for approval while child waits stay distinct', () => {
+  const value = state({ phase: 'complete', status: 'Complete', workflow: 'epic',
+    slices: ['S-1', 'S-2', 'S-3'].map(id => ({ id, title: id, preparation: 'Prepared' })),
+    implementation_orchestration: { attempts: [
+      { attempt_id: 'a', slice_id: 'S-1', status: 'Prepared' },
+      { attempt_id: 'b', slice_id: 'S-2', status: 'Paused', observation: { waiting: 'Approve checkout in child' } },
+      { attempt_id: 'c', slice_id: 'S-3', status: 'Prepared', needs_reconciliation: true },
+    ] } });
+  const html = renderEpicDashboard(value);
+  assert.match(html, /Preparation complete/);
+  assert.match(html, /2 waiting for input/);
+  assert.match(html, /Waiting for launch approval/);
+  assert.match(html, /Launch session \/ Choose another slice \/ Not now/);
+  assert.match(html, /Approve checkout in child/);
+  assert.match(html, /Needs reconciliation/);
+});

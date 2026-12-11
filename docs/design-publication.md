@@ -14,6 +14,8 @@ Standalone detailed design retains its writer-returned snapshots in a run-specif
 
 ## Offer once after acceptance
 
+Under drive-the-epic, first save the offer's exact question and options through the parent's `question` event in `architecture-publication` or `lld-publication`. These phases are active after acceptance; entering them alone does not mark a human wait. Only present the question after its checkpoint succeeds, then save the actual `answer` with the matching pending ID before any publication receipt or stage-ready event. If making an explicitly requested offer after preparation, use `scope: post-preparation`. Standalone design workflows retain their own checkpoint mechanics.
+
 Present the accepted design, associated Epic when established, available destinations and concrete operations. Offer:
 
 - Publish to Confluence, or another user-specified shared destination supported by available tools, then add its verified link to the Epic description. For Confluence, publish one page per design, containing the complete design and all its generated supporting documents as sections. Convert internal navigation to page anchors; keep external references. Use supported diagram rendering or clearly label diagram source when rendering is unavailable. Do not claim it rendered without verification.

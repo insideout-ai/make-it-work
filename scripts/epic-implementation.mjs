@@ -73,6 +73,7 @@ function hardPrerequisites(state, slice, seen = new Set()) {
 }
 export async function checkEligibility(state, sliceId, repos, ownAttempt = null) {
   if (state.workflow !== 'epic' || state.status !== 'Complete' || state.phase !== 'complete') fail('Finish Epic preparation first.');
+  if (state.pending) fail('Resolve the pending input before implementation launch.');
   const slice = state.slices.find(s => s.id === sliceId);
   if (!slice || slice.preparation !== 'Prepared' || slice.open_items?.length || slice.external?.length) fail('Slice needs refinement or revision.');
   if (attempts(state).some(a => a.attempt_id !== ownAttempt && activeAttempt(a))) fail('One active implementation per Epic.');

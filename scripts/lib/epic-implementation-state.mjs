@@ -15,6 +15,7 @@ export function applyImplementation(state, event) {
   let record = records.find(a => a.attempt_id === data.attempt_id);
   if (event.operation === 'prepare') {
     if (state.status !== 'Complete' || state.phase !== 'complete') fail('Finish preparation first.');
+    if (state.pending) fail('Resolve the pending input before preparing an implementation launch.');
     if (records.some(activeAttempt)) fail('One active implementation per Epic; reconcile the existing attempt first.');
     const slice = state.slices.find(s => s.id === data.slice_id);
     if (!slice || slice.preparation !== 'Prepared' || data.binding !== sliceBinding(state, slice)) fail('Slice is not ready or its launch binding is stale.');
@@ -24,6 +25,7 @@ export function applyImplementation(state, event) {
   } else {
     if (!record) fail('Unknown implementation attempt.');
     if (event.operation === 'launch') {
+      if (state.pending) fail('Resolve the pending input before implementation launch.');
       if (record.status !== 'Prepared') fail('Launch already attempted; reconcile before retrying.');
       record.status = 'Launch unconfirmed'; record.approval = data.approval;
     } else if (event.operation === 'claim') {

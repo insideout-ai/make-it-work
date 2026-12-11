@@ -136,23 +136,27 @@ function renderEvidence(state) {
   const amount = cost.status === 'partial' ? `~$${cost.usd.toFixed(2)} (partial)` : cost.status === 'calculating' ? 'Calculating cost…' : cost.status === 'disabled' ? 'Disabled' : cost.status === 'pending' ? 'Pending' : 'Unavailable';
   return `<p>${download}</p><p><strong>Estimated preparation cost:</strong> ${amount}${details}</p>${cost.status === 'partial' ? '<small>Current captured session only; excludes earlier resumed sessions and work after capture. API-equivalent estimate, not a bill.</small>' : cost.reason ? `<small>${escape(cost.reason)}</small>` : ''}`;
 }
+function renderPendingInput(state, next) {
+  const options = state.pending?.options?.map((o) => typeof o === 'string' ? o : `${o.label}${o.description ? `: ${o.description}` : ''}`) ?? [];
+  const workflow = state.workflow === 'architecture' ? 'Architecture' : state.status === 'Complete' ? 'Epic workflow' : 'Epic preparation';
+  const stopped = state.status === 'Stopped';
+  return `<section class="next-action pending-input" aria-label="Pending input"><strong class="pending-title">${workflow} ${stopped ? 'is stopped — action needed' : 'is waiting for your input'}</strong>
+    <details class="pending-details"><summary>${stopped ? 'View details' : 'View question'}</summary>
+    <p class="pending-question">${escape(next)}</p>
+    ${options.length ? `<ul aria-label="Available choices">${options.map((o) => `<li>${escape(o)}</li>`).join('')}</ul>` : ''}
+    <p class="pending-qualifier">Reply in the orchestration conversation.</p></details></section>`;
+}
 function renderBanner(state, next) {
+  if (state.status === 'Complete' && state.pending) {
+    return renderBanner({ ...state, pending: null }, next) + renderPendingInput(state, next);
+  }
   if (state.status === 'Complete' && state.workflow === 'architecture') return '<div class="complete" role="status"><strong>Architecture saved.</strong> See the document for decisions, evidence limitations, and open items. Implementation has not started.</div>';
   if (state.status === 'Complete') {
     const unresolved = state.slices.filter((s) => s.preparation !== 'Prepared').length;
     return `<div class="complete" role="status"><strong>Preparation complete.</strong>
       ${state.slices.length} slices saved.${unresolved ? ` ${unresolved} need refinement before implementation.` : ''} ${state.implementation_orchestration ? 'See implementation progress below.' : 'Implementation has not started.'}${renderTiming(state)}${renderEvidence(state)}</div>`;
   }
-  if (state.pending || state.status === 'Paused' || state.status === 'Stopped') {
-    const options = state.pending?.options?.map((o) => typeof o === 'string' ? o : `${o.label}${o.description ? `: ${o.description}` : ''}`) ?? [];
-    const workflow = state.workflow === 'architecture' ? 'Architecture' : 'Epic preparation';
-    const stopped = state.status === 'Stopped';
-    return `<section class="next-action pending-input" aria-label="Pending input"><strong class="pending-title">${workflow} ${stopped ? 'is stopped — action needed' : 'is waiting for your input'}</strong>
-      <details class="pending-details"><summary>${stopped ? 'View details' : 'View question'}</summary>
-      <p class="pending-question">${escape(next)}</p>
-      ${options.length ? `<ul aria-label="Available choices">${options.map((o) => `<li>${escape(o)}</li>`).join('')}</ul>` : ''}
-      <p class="pending-qualifier">Reply in the orchestration conversation.</p></details></section>`;
-  }
+  if (state.pending || state.status === 'Paused' || state.status === 'Stopped') return renderPendingInput(state, next);
   return `<div class="current-activity" role="status"><strong>Current activity: ${escape(phaseLabel(state.phase))}.</strong>
     <span class="phase-activity">${escape(state.activity?.text ?? next)}</span><small class="activity-updated">${state.activity?.at ? `Last updated ${timestamp(state.activity.at)}` : 'Activity update unavailable'}</small></div>`;
 }
@@ -204,7 +208,7 @@ export function renderEpicDashboard(state, { usageSnapshot = null } = {}) {
     ? 'Re-slice using the resolved spike decisions and latest reviewed architecture.' : NEXT[state.phase]);
   const savedEvidence = currentEpicEvidence(state);
   const pendingCost = savedEvidence?.cost?.status === 'calculating' && Date.now() - Date.parse(savedEvidence.cost.startedAt) < 10000;
-  const refresh = ['In Progress', 'Paused'].includes(state.status) || Boolean(pendingCost) || implementationActive(state);
+  const refresh = ['In Progress', 'Paused'].includes(state.status) || Boolean(state.pending) || Boolean(pendingCost) || implementationActive(state);
   const badges = `<span class="pill autonomy-pill" title="${state.autonomy === 'autopilot' ? 'Unattended Epic preparation; all outputs stay local.' : 'Interactive Epic preparation with repository and design review when architecture is included.'}">Autonomy: ${escape(state.autonomy)}</span>`;
   const artifacts = [
     ['Requirement', localLink(state.epic, state.epic_stale ? 'Requirement (needs revision)' : 'Requirement')],

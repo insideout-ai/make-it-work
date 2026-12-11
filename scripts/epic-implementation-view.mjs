@@ -8,13 +8,13 @@ export function renderImplementations(state) {
   const records = attempts(state);
   const current = state.slices.map(slice => ({ slice, record: records.filter(a => a.slice_id === slice.id).at(-1) }));
   const completed = current.filter(({ record }) => record?.status === 'Complete' && !record.needs_reconciliation).length;
-  const waiting = current.filter(({ record }) => record?.status === 'Paused').length;
+  const waiting = current.filter(({ record }) => !record?.needs_reconciliation && ['Paused', 'Prepared'].includes(record?.status)).length;
   const rows = current.map(({ slice, record: a }) => {
     const o = a?.observation;
-    const status = a?.needs_reconciliation ? 'Needs reconciliation' : a?.status === 'Paused' ? 'Waiting for input' : a?.status ?? 'Not started';
+    const status = a?.needs_reconciliation ? 'Needs reconciliation' : a?.status === 'Prepared' ? 'Waiting for launch approval' : a?.status === 'Paused' ? 'Waiting for input' : a?.status ?? 'Not started';
     return `<tr><td>${escape(slice.id)} — ${escape(slice.title)}</td><td>${escape(status)}${a?.session_exit ? `<small>Session exited (${escape(a.session_exit.code)})</small>` : ''}</td>
       <td>${escape(o?.phase ?? '—')}${o?.activity ? `<small>${escape(o.activity)}</small>` : ''}</td>
-      <td>${escape(a?.warning ?? o?.scope_warning ?? o?.waiting ?? '—')}</td>
+      <td>${escape(a?.warning ?? o?.scope_warning ?? o?.waiting ?? (a?.needs_reconciliation ? 'Reconcile this attempt before launch' : a?.status === 'Prepared' ? 'Launch session / Choose another slice / Not now' : '—'))}</td>
       <td>${escape(o?.checkpoint_at ?? a?.created_at ?? '—')}${a && activeAttempt(a) ? `<small data-implementation-updated="${escape(o?.checkpoint_at ?? a.created_at)}">Last saved observation</small>` : ''}</td>
       <td>${link(o?.dashboard, 'Implementation dashboard')}${o?.package ? `<br>${link(o.package, 'Final package')}` : ''}</td>
       <td>${escape(o?.delivery?.lifecycle ?? o?.delivery?.status ?? 'Not recorded')}</td></tr>`;
