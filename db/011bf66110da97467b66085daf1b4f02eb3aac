@@ -1,0 +1,19 @@
+README.md
+  s_c02c90d7d9516a::t_db3e1d1bca4b84 17,32,44,191,195-196,205-207,228
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "db011bf66110da97467b66085daf1b4f02eb3aac",
+  "prompts": {},
+  "sessions": {
+    "s_c02c90d7d9516a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2650b-8c74-7333-98f2-7ea60141eeeb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
