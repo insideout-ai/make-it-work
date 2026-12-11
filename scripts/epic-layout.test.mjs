@@ -69,7 +69,7 @@ test('new Epic runs group complete deliverables, previews, revisions and session
   const snapshot = await captureEpicEvidence({ root: f.root, run: f.run, enabled: false });
   assert.ok(snapshot.archive.path.startsWith('reports/'));
   const archive = readCostArchive(await readFile(path.join(f.directory, snapshot.archive.path)));
-  for (const item of [state.epic, state.overview, state.slices[0].artifact, state.timing]) {
+  for (const item of [state.epic, state.architecture, state.lld, ...state.lld_documents, state.overview, state.slices[0].artifact, state.timing]) {
     assert.ok(archive.manifest.entries.some(e => e.source === item.path && e.status === 'captured'), item.path);
   }
   assert.ok(archive.manifest.entries.some(e => e.source === 'reports/miw-repositories.md' && e.status === 'captured'));

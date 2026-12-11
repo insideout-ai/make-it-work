@@ -1,11 +1,12 @@
 #!/usr/bin/env node
+import { implementArtifactJoin, implementLayoutVersion, implementRunFor } from '../../../scripts/lib/implement-layout.mjs';
 import { autonomyLabel } from '../../../scripts/lib/autonomy-labels.mjs';
 import { feedbackArchiveName } from '../../../scripts/lib/feedback-archive-name.mjs';
 import { readUsage } from '../../../scripts/usage.mjs';
 import { readImplementationCost } from './implementation-cost-core.mjs';
 import { readPhaseBreakdown } from '../../../scripts/lib/cost-phases.mjs';
 import { artifactReference } from '../../../scripts/lib/artifact-path.mjs';
-import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
+import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 import { assessmentPhase, checkpointAssessment } from './assessment-audit.mjs';
 import { assertNoPendingRename } from './branch-rename-guard.mjs';
 
@@ -303,7 +304,11 @@ export function parseState(markdown, statePath = '') {
       fail(`State filename must match its ticket field: expected ${expected}.`);
     }
   }
-  for (const field of ['artifact_naming_version', 'activity_timing_version', 'repo_impact_version']) if (fields[field] !== undefined && fields[field] !== '1') fail(`Unsupported ${field}.`);
+  for (const field of ['artifact_naming_version', 'artifact_layout_version', 'activity_timing_version', 'repo_impact_version']) if (fields[field] !== undefined && fields[field] !== '1') fail(`Unsupported ${field}.`);
+  if (statePath) {
+    const run = implementRunFor(statePath);
+    if ((run?.version ?? 0) !== implementLayoutVersion(fields)) fail('Implement state and marker artifact layouts disagree.');
+  }
   if (!STATUS_VALUES.has(fields.status)) fail(`Unsupported status: ${fields.status}`);
   if (fields.branch_rename_version !== undefined && (fields.branch_rename_version !== '1' || !['true', 'false'].includes(fields.code_review_started))) fail('Invalid branch rename capability or review-start marker.');
   if (fields.handoff_version !== undefined && fields.handoff_version !== '1') fail(`Unsupported handoff_version: ${fields.handoff_version}`);
@@ -752,8 +757,8 @@ function renderReadinessResult(state, text) {
   } catch { return null; }
   const version = receipt?.match(/-readiness-v([1-9]\d*)\.json$/)?.[1];
   const names = (suffix) => [`${state.fields.ticket}-${suffix}`, `miw-${state.fields.ticket}-${suffix}`];
-  if (!version || !names(`readiness-v${version}.json`).includes(receipt) ||
-      !names(`testing-readiness${version === '1' ? '' : `-v${version}`}.md`).includes(report)) return null;
+  if (!version || !names(`readiness-v${version}.json`).includes(path.posix.basename(receipt)) ||
+      !names(`testing-readiness${version === '1' ? '' : `-v${version}`}.md`).includes(path.posix.basename(report))) return null;
   const rows = baselines.split(', ').map(value => value.match(/^(.+)=(pass|fail|not-run|not-applicable)$/));
   if (rows.some(row => !row)) return null;
   const passed = rows.every(row => row[2] === 'pass');
@@ -838,14 +843,14 @@ function renderAuditOutcome(state, outcome, acceptance = null, assessment = null
       return `${escapeHtml(readable)} · ${unavailable ? '<span class="none">Original report unavailable</span>' : evidenceLink(state, reference, 'View assessment report')}`;
     }
   }
-  const breakdown = text.match(/^(Result: (?:Execute|Lightweight) time breakdown \(elapsed estimate\): .*); evidence: ((?:miw-)?time-breakdown-(?:execute|lightweight)-[1-9]\d*\.json)$/);
+  const breakdown = text.match(/^(Result: (?:Execute|Lightweight) time breakdown \(elapsed estimate\): .*); evidence: ((?:reports\/)?(?:miw-)?time-breakdown-(?:execute|lightweight)-[1-9]\d*\.json)$/);
   if (breakdown) {
     const total = breakdown[1].match(/^Result: (?:Execute|Lightweight) time breakdown \(elapsed estimate\): (.+?) total/)?.[1];
     return total ? `Implementation time: about ${escapeHtml(total)} (elapsed estimate). ${evidenceLink(state, breakdown[2], 'View timing details')}` : escapeHtml(text);
   }
   const packageResult = text.match(/^Result: Final approval package built\.?; evidence: (.+); sha256:\s*[a-f0-9]{64}(?: \[audit-note: result; id: final-package:[a-f0-9]{64}\])?$/i);
   const filename = `${state.fields.ticket}-final-package.md`;
-  const expectedPath = runArtifact(state.fields.ticket, filename, state.fields.artifact_naming_version);
+  const expectedPath = runArtifact(state.fields.ticket, filename, state.fields);
   if (packageResult && packageResult[1] === expectedPath) {
     const hash = text.match(/sha256:\s*([a-f0-9]{64})/i)?.[1];
     return `Final package ready. ${evidenceLink(state, expectedPath, 'View package', { hash, hashFile: expectedPath.replace(/\.md$/, '.json') })}`;
@@ -945,7 +950,7 @@ function pendingReviewLink(state, record) {
   const binding = record.binding;
   if (!binding || binding.kind === 'handoff') return '';
   const reference = binding.kind === 'package'
-    ? runArtifact(state.fields.ticket, `${state.fields.ticket}-final-package.md`, state.fields.artifact_naming_version)
+    ? runArtifact(state.fields.ticket, `${state.fields.ticket}-final-package.md`, state.fields)
     : binding.path;
   let filename;
   try { filename = validateArtifactPath(reference, 'pending approval', state.fields.ticket); }
@@ -1190,8 +1195,8 @@ function acceptancePresentation(state, verification) {
   if (state.fields.verification_version !== '1' || !['final-approval', 'complete'].includes(state.fields.phase) || (isAdaptive(state) && state.fields.mode === 'lightweight')) return null;
   const summary = summarizeAcceptance(verification?.acceptance);
   return { summary,
-    report: summary ? runArtifactName(runArtifact(state.fields.ticket, `${state.fields.ticket}-acceptance-v${state.fields.plan_version}.md`, state.fields.artifact_naming_version), state.fields.ticket) : null,
-    source: runArtifact(state.fields.ticket, `${state.fields.ticket}-verification-v${state.fields.plan_version}.json`, state.fields.artifact_naming_version) };
+    report: summary ? runArtifactName(runArtifact(state.fields.ticket, `${state.fields.ticket}-acceptance-v${state.fields.plan_version}.md`, state.fields), state.fields.ticket) : null,
+    source: runArtifact(state.fields.ticket, `${state.fields.ticket}-verification-v${state.fields.plan_version}.json`, state.fields) };
 }
 
 function renderAcceptance(acceptance) {
@@ -1241,7 +1246,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
   const banner = renderStatusBanner(state, completion?.html ?? '');
   const reviewLink = state.fields.review === 'not-started'
     ? '<span class="none">Not yet created</span>'
-    : artifactLink(runArtifact(state.fields.ticket, `${state.fields.ticket}-review.md`, state.fields.artifact_naming_version), 'review', state.fields.ticket);
+    : artifactLink(runArtifact(state.fields.ticket, `${state.fields.ticket}-review.md`, state.fields), 'review', state.fields.ticket);
   const replacements = {
     WORKFLOW_STYLES,
     WORKFLOW_TIMESTAMPS,
@@ -1282,7 +1287,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     IMPLEMENTATION_TILE: renderImplementationTile(state),
     REVIEW_LINK: reviewLink,
     FINAL_LINK: state.fields.final_package_version === '1' && ['final-approval', 'complete'].includes(state.fields.phase)
-      ? artifactLink(runArtifact(state.fields.ticket, `${state.fields.ticket}-final-package.md`, state.fields.artifact_naming_version), 'final_package', state.fields.ticket)
+      ? artifactLink(runArtifact(state.fields.ticket, `${state.fields.ticket}-final-package.md`, state.fields), 'final_package', state.fields.ticket)
       : '<span class="none">Not yet created</span>',
     // Legacy templates must not duplicate completion downloads or sharing controls.
     FEEDBACK_NOTE: '',
@@ -1298,7 +1303,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return match;
     if (!artifactDirectory) return `href="${artifactReference(href, 1)}"`;
     try {
-      const resolved = artifactJoin(artifactDirectory, decodeURIComponent(href));
+      const resolved = artifactResolve(artifactDirectory, decodeURIComponent(href));
       return `href="${path.relative(artifactDirectory, resolved).split(path.sep).map(encodeURIComponent).join('/')}"`;
     } catch { return match; }
   });
@@ -1307,7 +1312,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
 
 function resolvedPlanPath(statePath, planField, ticket) {
   const relative = validateArtifactPath(planField, 'plan', ticket);
-  return relative ? artifactJoin(path.dirname(statePath), relative) : null;
+  return relative ? artifactResolve(path.dirname(statePath), relative) : null;
 }
 
 export async function generateDashboard(statePath) {
@@ -1380,7 +1385,7 @@ export async function generateDashboard(statePath) {
     const planPath = resolvedPlanPath(absoluteStatePath, state.fields.plan, state.fields.ticket);
     const plan = planPath ? await readFile(planPath, 'utf8') : null;
     try {
-      const ledger = await readVerification(path.dirname(path.dirname(path.dirname(absoluteStatePath))), runArtifact(state.fields.ticket, `${state.fields.ticket}-verification-v${state.fields.plan_version}.json`, state.fields.artifact_naming_version), { ticket: state.fields.ticket, planVersion: Number(state.fields.plan_version), plan });
+      const ledger = await readVerification(path.dirname(path.dirname(path.dirname(absoluteStatePath))), runArtifact(state.fields.ticket, `${state.fields.ticket}-verification-v${state.fields.plan_version}.json`, state.fields), { ticket: state.fields.ticket, planVersion: Number(state.fields.plan_version), plan });
       if (finalVerification) {
         if (plan === null) fail('Final verification requires the accepted plan.');
         validateVerification(ledger, { ticket: state.fields.ticket, planVersion: Number(state.fields.plan_version), plan, requireComplete: true, requireClauses: state.fields.acceptance_evidence_version === '1' });
@@ -1391,8 +1396,8 @@ export async function generateDashboard(statePath) {
   const { readFeedbackProgress } = await import('./feedback-progress.mjs');
   const acceptance = acceptancePresentation(state, verification);
   if (acceptance?.report) {
-    const report = artifactJoin(path.dirname(absoluteStatePath), acceptance.report);
-    const markdown = acceptanceMarkdown(verification, runArtifactName(acceptance.source, state.fields.ticket));
+    const report = implementArtifactJoin(path.dirname(absoluteStatePath), acceptance.report);
+    const markdown = acceptanceMarkdown(verification, path.posix.relative(path.posix.dirname(acceptance.report), runArtifactName(acceptance.source, state.fields.ticket)));
     let previous = null;
     try { previous = await readFile(report, 'utf8'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
     if (previous !== markdown) await atomicWrite(report, markdown);
@@ -1422,12 +1427,12 @@ export async function generateDashboard(statePath) {
     if (!summaryDetails.changed && state.fields.implementation_report && state.fields.implementation_report !== 'none') {
       try {
         const name = validateArtifactPath(state.fields.implementation_report, 'implementation report', state.fields.ticket);
-        summaryDetails.changed = outcomeSentence(await readFile(artifactJoin(path.dirname(absoluteStatePath), name), 'utf8'), 'Summary');
+        summaryDetails.changed = outcomeSentence(await readFile(implementArtifactJoin(path.dirname(absoluteStatePath), name), 'utf8'), 'Summary');
       } catch { /* Missing optional narrative never establishes a successful outcome. */ }
     }
     if (state.fields.final_package_version === '1') {
       try {
-        const pkg = JSON.parse(await readFile(artifactJoin(path.dirname(absoluteStatePath), `${state.fields.ticket}-final-package.json`), 'utf8'));
+        const pkg = JSON.parse(await readFile(implementArtifactJoin(path.dirname(absoluteStatePath), `${state.fields.ticket}-final-package.json`), 'utf8'));
         if (pkg.version !== 1 || pkg.ticket !== state.fields.ticket) throw new Error('Package mismatch');
         // Read qualifications only; a saved package is not proof of current approval.
         summaryDetails.limitations = [
@@ -1447,7 +1452,7 @@ export async function generateDashboard(statePath) {
       const match = row.note?.id.match(/^time-breakdown:(execute|lightweight):(\d+)$/);
       if (!match) continue;
       try {
-        const record = JSON.parse(await readFile(artifactJoin(path.dirname(absoluteStatePath), `time-breakdown-${match[1]}-${match[2]}.json`), 'utf8'));
+        const record = JSON.parse(await readFile(implementArtifactJoin(path.dirname(absoluteStatePath), `time-breakdown-${match[1]}-${match[2]}.json`), 'utf8'));
         if (record.version !== 1 || record.pass !== `${match[1]}:${match[2]}` || !Array.isArray(record.intervals)) throw new Error('Invalid timing evidence');
         if (record.intervals.some(item => !Number.isFinite(Date.parse(item.from)) || !Number.isFinite(Date.parse(item.to)) || Date.parse(item.to) < Date.parse(item.from))) throw new Error('Invalid interval');
         intervals.push(...record.intervals);
@@ -1457,7 +1462,7 @@ export async function generateDashboard(statePath) {
     if (!incomplete && timing) summaryDetails.waitingMs = recordedWaiting(intervals, timing.first.epoch, feedbackEndpoint(feedback, null, timing.last.epoch));
   }
   const rendered = renderStatus({ summaryDetails, cost, preparation, assessment, state, template, logoBase64, planStatus, invalidTimestampFrom, delivery, publication, scope, verification, feedback, usageSnapshot: await readUsage(path.dirname(absoluteStatePath)), artifactDirectory: path.dirname(absoluteStatePath) });
-  const html = await generateArtifactPreviews(await qualifyAuditLinks(rendered, outputPath), { dashboardPath: outputPath });
+  const html = await generateArtifactPreviews(await qualifyAuditLinks(rendered, outputPath), { dashboardPath: outputPath, ...(implementLayoutVersion(state.fields) ? { previewDirectory: 'previews' } : {}) });
   const temporaryPath = `${outputPath}.${process.pid}.${randomUUID()}.tmp`;
   try {
     await writeFile(temporaryPath, html, { encoding: 'utf8', flag: 'wx' });

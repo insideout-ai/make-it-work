@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { implementOutputPath, implementRunFor } from '../../../scripts/lib/implement-layout.mjs';
 import { args, cli, withLock } from '../../../scripts/lib/artifacts.mjs';
 import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
@@ -40,7 +41,7 @@ export async function captureSession(statePath, { transcriptPath } = {}) {
         const run = { ...binding, pluginVersion: state.fields.plugin_version ?? 'not captured (legacy run)' };
         const directory = path.dirname(statePath);
         const archive = await recordFeedbackArchive(statePath, binding, await prepareFeedbackArchive({
-          root: path.dirname(path.dirname(directory)), runDirectory: directory, transcriptPath, run,
+          root: path.dirname(path.dirname(directory)), runDirectory: directory, ...(implementRunFor(statePath) ? { outputDirectory: path.dirname(implementOutputPath(directory, 'archive.zip', 'reports')) } : {}), transcriptPath, run,
         }), { captureOnly: true });
         const outcome = { ...binding, status: archive.status, kind: 'capture', archive,
           ...(archive.status === 'unavailable' ? { reason: archive.reason } : {}) };

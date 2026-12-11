@@ -3,7 +3,7 @@ export const EPIC_STAGES = [
   ['shape', 'Shape', 'shape-the-epic', ['shape']],
   ['refine', 'Refine', 'close-the-gaps', ['product-refinement', 'epic-review']],
   ['architecture', 'Architecture', 'architect-the-epic', ['architecture-choice', 'architecture-repos', 'architecture', 'architecture-review', 'architecture-publication']],
-  ['lld', 'Detailed design', 'design-the-details', ['lld-choice', 'lld', 'lld-review']],
+  ['lld', 'Detailed design', 'design-the-details', ['lld-choice', 'lld', 'lld-review', 'lld-publication']],
   ['slice', 'Slice', 'slice-the-epic', ['slice']],
   ['spikes', 'Resolve spikes', 'architect-the-epic', ['spike-review', 'spike-resolution']],
   ['followup', 'Review questions', '', ['followup-review', 'product-followup', 'architecture-followup']],

@@ -1,3 +1,4 @@
+import { designSyncStatus } from './epic-design.mjs';
 import { currentEpicTiming } from './epic-timing.mjs';
 import { currentEpicEvidence } from './epic-evidence-state.mjs';
 import { readPhaseBreakdown } from './lib/cost-phases.mjs';
@@ -17,7 +18,7 @@ const PHASES = [
   ['intake', 'Intake', ''], ['shape', 'Shape', 'shape-the-epic'], ['product-refinement', 'Product refinement', 'close-the-gaps'], ['epic-review', 'Epic review', ''],
   ['architecture-choice', 'Design choice', ''], ['architecture-repos', 'Repositories', 'find-the-repos'],
   ['architecture', 'Architecture', 'architect-the-epic'], ['architecture-review', 'Design review', ''],
-  ['architecture-publication', 'Save / publish', ''], ['lld-choice', 'Detail choice', ''], ['lld', 'Detailed design', 'design-the-details'], ['lld-review', 'Detail review', ''], ['slice', 'Slice', 'slice-the-epic'], ['spike-review', 'Resolve spikes?', ''], ['spike-resolution', 'Spike Q&A', 'architect-the-epic'], ['followup-review', 'Review questions?', ''], ['product-followup', 'Product questions', 'close-the-gaps'], ['architecture-followup', 'Architecture questions', 'architect-the-epic'], ['complete', 'Prepared', ''],
+  ['architecture-publication', 'Save / publish', ''], ['lld-choice', 'Detail choice', ''], ['lld', 'Detailed design', 'design-the-details'], ['lld-review', 'Detail review', ''], ['lld-publication', 'Publish detailed design', ''], ['slice', 'Slice', 'slice-the-epic'], ['spike-review', 'Resolve spikes?', ''], ['spike-resolution', 'Spike Q&A', 'architect-the-epic'], ['followup-review', 'Review questions?', ''], ['product-followup', 'Product questions', 'close-the-gaps'], ['architecture-followup', 'Architecture questions', 'architect-the-epic'], ['complete', 'Prepared', ''],
 ];
 const phaseLabel = (phase) => PHASES.find(([id]) => id === phase)?.[1] ?? phase;
 // Presentation groups only: saved phases and audit labels remain unchanged.
@@ -35,6 +36,7 @@ const NEXT = {
   'architecture-publication': 'Choose a save destination or optional Confluence publication.',
   'lld-choice': 'Choose shared detailed design or continue to slicing.',
   lld: 'Resolve shared design details and save the complete LLD.',
+  'lld-publication': 'Publish the accepted LLD or attach the design documents to the Epic.',
   'lld-review': 'Review the complete detailed design and its open items.',
   'spike-review': 'Choose spike Q&A or keep the saved backlog.',
   'spike-resolution': 'Resolve answerable spike questions, then re-slice.',
@@ -185,7 +187,8 @@ function renderPublication(state) {
       links.set(url.href, `<li><a href="${escape(url.href)}">${escape(publication.text)}</a></li>`);
     } catch { /* Records without a published URL stay in the audit log. */ }
   }
-  return links.size ? `<h2>Publication</h2><ul>${[...links.values()].join('')}</ul>` : '';
+  const designs = state.design_layout_version === 1 ? `<h2>Design artifacts</h2><p>${localLink(state.design_folder?.files?.length ? { path: 'artifacts/design/' } : null, 'Accepted design folder')}</p>${['hld', 'lld'].filter(k => k === 'hld' ? state.architecture : state.lld).map(k => `<p>${k.toUpperCase()}: ${escape(designSyncStatus(state, k))}</p>`).join('')}` : '';
+  return designs + (links.size ? `<h2>Publication</h2><ul>${[...links.values()].join('')}</ul>` : '');
 }
 
 export function renderEpicDashboard(state, { usageSnapshot = null } = {}) {

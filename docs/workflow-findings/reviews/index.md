@@ -242,3 +242,15 @@ Anonymous C05, captured 5.21.1; initial direct edit and formal recovery are one 
 ## [R047](R047.md)
 
 Anonymous C06, captured 5.21.4, one Epic preparation episode on 2026-12-10, distinct from prior review dates/tasks. Archive SHA-256 `b6694c0a055b8247aa32e38561d70e5be5647b0f1e731e8cc5ef620114457a20`; main `356aa7fd25737ddeb531e7c319a6c95f66724b884d0dc33ac1680ffd1f46f5a0` (771 records); C1 `5ffe21d08eb3a7c290f28867f110f1ccd36c7bd801c8fd4abb85015eafa034c0` (47), C2 `a263af3c78ca5054a8ef71aa72d3a8223194cbb962275f21eaaba0c5dc9d056b` (42), C3 `7e5d6148d92299d01be7f2e96daa2e57c88221abb2de8106cfbc756214899b9f` (43). All 42 captured entry hashes/lengths match; no exact prior archive/member match. Human feedback skipped. Selective semantic coverage and final capture-call result missing; [full source hashes, outcome and statistics](R047.md). Two new Minor WF-134/135; WF-096/077 recurrence, other advisories/Deferred WF-066 context preserved. No ranking, selection or fixes.
+
+## [R048](R048.md)
+
+Anonymous C07, one distinct interactive Epic preparation episode captured 5.21.4; separate user feedback skipped. Archive SHA-256 `914bf6cfea4258f185c7c7505d1d8b2e9e182a8d6c7ed4b315af857f8c88082c`; main `b9b26d6bbfa840750e2d96ad4649b501c3a983daeca4e09f548bd29f524b02ec` (1,483 records). All 82 captured entry byte counts/hashes verified; eight children and remaining member identities are in [source hashes](R048.md#source-hashes-and-locators). No exact prior index hash match; distinct from C06 by parent/run/task evidence, older unhashed identity limits retained. Complete structural parsing with selective semantic review, no visual preview QA. Final evidence-capture call lacks result; later cost/handoff outside snapshot. New Minor WF-136–138; WF-075/135 recurrence, WF-066 Deferred preserved. No ranking, selection or fixes.
+- R048 C1: `13e0ae1b2ebc9f98fd65c54e23f9df87e331cbf3eee7da1576c4aa9d87d30384`.
+- R048 C2: `c877bda24c4da24c05271ff974d53c1920762717f45ed754d89a9d61341849e0`.
+- R048 C3: `a20396d9d2e8f76b51af2694208154cb24383fffe0f2ef9300b15263fa8e1cc9`.
+- R048 C4: `104d6383a7b1fd62d4d1e66292adbe4ef4977e252c734957d2965b9d3134219e`.
+- R048 C5: `437f9db184ebe52b4a8dddf9e7b38796e61e525ea03744af2c66267263203893`.
+- R048 C6: `f74072a89d4bbe060f7d979084c1eb9b2ca747edf0a61c4e7721f7fa7492a707`.
+- R048 C7: `e6bc3a2d2b9750c1192e62923b35e6ada070cc843c0c7119e4856a0bdf3ad760`.
+- R048 C8: `dfe483093a0de7008feba3e0bd6b8e26634f806cda29e80737ee34638002b4da`.

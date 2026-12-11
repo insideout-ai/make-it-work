@@ -109,14 +109,14 @@ Architecture/product revisions preserve an active round. After normal architectu
 
 New Epic runs accept init `lld: include|skip`; omission asks after architecture interactively and includes automatically in Autopilot. Explicit inclusion implies architecture inclusion when no architecture option was supplied. Reject inclusion with skipped architecture or standalone `workflow: architecture`. Skipped architecture bypasses detailed design. Saved runs without `lld_mode` retain direct slicing; refresh/resume never backfills a new default. Explicit revision scope `lld` enables it after current architecture acceptance.
 
-After `architecture-ready`, an Epic run may enter `lld-choice` → `lld` → `lld-review` → `lld` → `slice`, returning to an active spike round instead of slicing when necessary. Accepted unchanged details may be reused. Standalone architecture still completes directly. Existing HLD publication precedes the choice; no LLD remote-publication stage is added.
+After `architecture-ready`, an Epic run may enter `lld-choice` → `lld` → `lld-review` → `lld` → `slice`, returning to an active spike round instead of slicing when necessary. Accepted unchanged details may be reused. Standalone architecture still completes directly. Existing HLD publication precedes the choice. New runs carry `design_publication_version: 1` and enter `lld-publication` after interactive acceptance, before `lld-ready`; Autopilot stays at `lld` and remains local. Existing runs without the marker keep their saved route.
 
 | Event | Contract |
 |---|---|
 | `lld-choice` | Matching pending ID, boolean `include`, actual answer `reference`; skip advances, include enters drafting. |
 | `lld` | `input`: version-1 [detailed-design input](../../design-the-details/references/output.md); `complete: false` saves a working draft, `true` submits all sections for review. Repository names and phase IDs must match accepted scope. |
 | `accept-lld` | Matching full-review pending ID and actual answer reference. A generic answer cannot accept the document. |
-| `lld-ready` | Requires a complete accepted/current set, or recorded Autopilot continuation; routes to slicing or the active spike round. |
+| `lld-ready` | From `lld-publication` or legacy `lld`, requires a complete accepted/current set, or recorded Autopilot continuation; routes to slicing or the active spike round. |
 | `revise` scope `lld` | Requires accepted current architecture, reopens drafting and invalidates slices while retaining HLD acceptance. |
 
 Use the same state and reusable `.event.json`; retain no duplicate journal or input files. Semantic `lld_input` stores sections, decisions, open-item scope, supporting documents and stable question mappings. The controller owns `lld`, `lld_documents`, acceptance/upstream hashes, stale status, safe versioned writes and integrity inspection. Ordinary draft checkpoints can save new supporting content without a review. Final review requires every output section be covered or explicitly inapplicable. Autopilot continuations are proposals, never user approval.
@@ -265,3 +265,13 @@ marker and operational metadata remain at the run root. Revisions stay beside
 their originals. A missing layout version means the existing flat layout, even
 on resume or revision; never add the field to an existing run or move its files.
 Standalone architecture and standalone stage writers retain their current layout.
+
+## Shared design publication and accepted folder
+
+Read [design publication](../../../docs/design-publication.md) before offering publication/attachments. New controller runs carry `design_layout_version: 1`; immutable writer/review snapshots remain in `artifacts/design-history/`, while `design_folder` records the current accepted set in `artifacts/design/`. The folder is derived from accepted snapshots and can be repaired by checkpoint replay/refresh. Autopilot proposals never enter it. Existing snapshot paths, quality bindings and historical slice links remain valid.
+
+- `design-layout-upgrade`: explicit user `reference`; enables this layout and shared publication for an older run without restarting it or changing its pending review.
+- `design-publication` (or `lld-publication` for design `lld`): `design: hld|lld`, current `binding` from returned `design_bindings`, `outcome`, `text`, `reference`. Intent requires `method: external|attachment|manual` and exact `destination`. Outcomes are `intent`, `published` (verified `url`), `attached` (`attachments` with each current folder file’s `path`, `hash`, `id`, optional `url`; `confirmation: connector|user`), `awaiting-manual`, `failed`, `uncertain`, `linked`, `link-failed`, `declined`. Receipts are revision-bound; old results never synchronize a new design. Reconciliation and retry rules follow the shared contract.
+- `epic-link` with `design: hld|lld`: requires verified current storage, preserves semantic acceptance, and writes the shared bounded index. Existing URL-only events keep their legacy HLD behavior. The controller does not perform remote writes or establish that an external operation succeeded.
+
+`design_publications` and `publication` retain outcomes and provenance. Report Epic sync separately from local preparation, including pending manual attachment. Publication receipt updates may be recorded after preparation completes without reopening it.

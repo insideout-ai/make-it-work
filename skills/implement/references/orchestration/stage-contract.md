@@ -1,5 +1,7 @@
 ## Stage skills
 
+**Output layout:** Follow [Implement output layout](../../../../docs/artifact-observability.md#implement-output-layout) for an Implement-owned run. The parent supplies saved layout and exact output paths: documents go to the returned `artifacts` directory, stage/worker evidence to `reports`, and generated previews to `previews`. Preserve folder components in returned references. Filename examples below describe logical roles; resolve manual writes in the supplied category directory. Missing layout version retains flat outputs. Standalone behavior is unchanged.
+
 For `repo_impact_version: 1`, read [repository impact](../repository-impact.md) before any stage work. Forward its saved assessment, definition and exact state path to each stage. It controls readiness, check selection and maintenance independently from approved repository roles.
 
 The stage skills are siblings of this skill in the plugin. Take the `Base directory for this skill:` path printed when this skill loaded, and resolve:

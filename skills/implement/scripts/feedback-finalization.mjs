@@ -1,5 +1,7 @@
-import { captureUsage } from '../../../scripts/usage.mjs';
+import { implementRunFor } from '../../../scripts/lib/implement-layout.mjs';
 import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
+import { captureUsage } from '../../../scripts/usage.mjs';
+
 import { readFile, writeFile } from '../../../scripts/lib/artifact-io.mjs';
 import { lstat, rename, unlink } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
@@ -42,7 +44,7 @@ export async function finalizeFeedback(statePath, outcome, { refresh = true, now
       await checkpointAuditNote(statePath, { kind: 'result',
         id: `feedback-${outcome.status}:${outcome.stateHash}`,
         text: capture ? (unavailable ? 'Session capture unavailable' : 'Session evidence captured') : unavailable ? `Session feedback unavailable${reason ? `: ${reason}` : ''}` : 'Session feedback saved',
-        reference: capture ? (outcome.archive?.archivePath ? path.basename(outcome.archive.archivePath) : 'feedback-finalized.json') : unavailable ? 'feedback-finalized.json' : 'workflow-feedback.md',
+        reference: capture ? (outcome.archive?.archivePath ? `${implementRunFor(statePath) ? 'reports/' : ''}${path.basename(outcome.archive.archivePath)}` : 'feedback-finalized.json') : unavailable ? 'feedback-finalized.json' : implementRunFor(statePath) ? 'reports/miw-workflow-feedback.md' : 'workflow-feedback.md',
       }, { refresh: false });
     } catch { /* Audit I/O failure cannot undo verified feedback or leave the spinner active. */ }
     if (refresh) {

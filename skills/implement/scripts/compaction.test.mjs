@@ -5,7 +5,8 @@ import { mkdtemp, readFile, writeFile, rm, realpath, readdir } from 'node:fs/pro
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import { initializeWorkflow, applyWorkflow, planHash } from './workflow.mjs';
+import { applyWorkflow, planHash } from './workflow.mjs';
+import { initializeFlatWorkflow as initializeWorkflow } from '../../../scripts/test-support/flat-implement.mjs';
 import { digest } from '../../../scripts/lib/artifacts.mjs';
 import { parseState } from './render-status.mjs';
 import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';

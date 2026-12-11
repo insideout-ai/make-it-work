@@ -29,7 +29,7 @@ export async function checkpointAssessment(statePath, state) {
   const label = report.stale ? 'stale' : rated ? `Code complexity: ${report.complexity}; Production risk: ${report.risk}` : 'unavailable';
   const reason = rated ? '' : `; reason: ${report.reason ?? report.rationale ?? 'Overall ratings unavailable for the assessed scope.'}`;
   const text = `Change assessment — ${label}; completeness: ${report.completeness}${reason}`.replace(/[\x00-\x1f\x7f]/g, ' ');
-  const reference = path.basename(report.reports?.markdown ?? json);
+  const reference = path.relative(directory, path.resolve(root, report.reports?.markdown ?? json)).split(path.sep).join('/');
   const existing = state.audit.find(row => row.note?.kind === 'result' && row.note.id === id);
   const { checkpointAuditNote } = await import('./dashboard-checkpoint.mjs');
   // Preserve previously saved verbose notes as well as concise ones. Their

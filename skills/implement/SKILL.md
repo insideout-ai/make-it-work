@@ -31,6 +31,8 @@ Display modes as **Step-by-step / Interactive / Autopilot**. Their saved IDs rem
 
 For generated files under `make-it-work/`, follow the [artifact naming, Git protection, usage and timing contract](../../docs/artifact-observability.md). Use helper-returned paths; new runs use `miw-` filenames and existing runs retain their saved convention. Before manually writing a new Markdown/JSON artifact, resolve its actual output with `node "<base>/../../scripts/artifact-output.mjs" resolve --root <project-root> --directory <artifact-directory-relative-to-project> --name <logical-filename>` and write/link the returned `file`/`relative`. Literal filenames below identify logical roles; do not bypass this resolver by writing those examples directly.
 
+**Grouped outputs:** For new runs, follow [Implement output layout](../../docs/artifact-observability.md#implement-output-layout). The controller returns `output_directories` for `artifacts/`, `reports/`, and `previews/`; keep state, dashboard, controls and handoff folders at the run root. Pass exact category output paths into every inline stage and worker. Logical filenames below do not imply root placement. Existing runs without the layout version stay flat.
+
 Take one ticket through context check, refinement, risk assessment, the selected
 Lightweight/TDD implementation route, documentation preparation, independent review, final context confirmation and
 completion. Act as the parent orchestrator; use the existing stage skills for

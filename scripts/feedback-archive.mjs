@@ -3,6 +3,7 @@ import { open, lstat, readdir, readFile, realpath, link, unlink } from 'node:fs/
 import { constants } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import path from 'node:path';
+import { implementRunFor } from './lib/implement-layout.mjs';
 import { args, cli, within, artifactDirectory } from './lib/artifacts.mjs';
 import { resolveArtifactOutput } from './artifact-output.mjs';
 import { zip } from './lib/zip.mjs';
@@ -153,18 +154,20 @@ export async function createFeedbackArchive({ root, reportPath, runDirectory, ou
     ...(modernRun || legacyRun ? { directory: path.relative(root, directory).split(path.sep).join('/') } : { reason: 'RUN_DIRECTORY_NOT_IDENTIFIED' }) };
   if (modernRun || legacyRun) {
     try {
-      let grouped = false;
+      const implement = implementRunFor(path.join(directory, 'probe.json'));
+      let grouped = Boolean(implement), designLayout = false;
       if (modernRun) {
         try {
           const state = JSON.parse(await readFile(path.join(directory, 'miw-state.json'), 'utf8'));
-          grouped = state.workflow === 'epic' && state.artifact_layout_version === 1;
+          grouped ||= state.workflow === 'epic' && state.artifact_layout_version === 1;
+          designLayout = state.design_layout_version === 1;
         } catch { /* Existing non-Epic archive behavior. */ }
       }
       async function collect(folder, relative = '') {
         for (const item of (await readdir(folder, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
           const source = relative + item.name;
           const file = path.join(folder, item.name);
-          if (grouped && !relative && ['artifacts', 'slices', 'reports'].includes(item.name) && item.isDirectory()) { await collect(file, source + '/'); continue; }
+          if (((implement && (relative || ['artifacts', 'reports'].includes(item.name))) || (grouped && !relative && ['artifacts', 'slices', 'reports'].includes(item.name)) || (designLayout && !relative && item.name === 'artifacts') || (designLayout && relative === 'artifacts/' && ['design', 'design-history'].includes(item.name))) && item.isDirectory()) { await collect(file, source + '/'); continue; }
           if (grouped && !relative && item.name === 'previews' && item.isDirectory()) continue;
           if (file === reportPath) continue; // Already captured under the report role.
           const name = `miw-artifact-${relative.replaceAll('/', '--')}${item.name.replace(/^miw-/, '')}`;
@@ -187,7 +190,7 @@ export async function createFeedbackArchive({ root, reportPath, runDirectory, ou
     } catch (error) { limitations.push(`Run artifact discovery incomplete: ${error.code ?? 'READ_FAILED'}.`); }
   } else limitations.push('Run artifact directory could not be identified; no neighboring artifacts were collected.');
   limitations.push('Snapshot of files available at capture time; later messages and running-agent output are excluded.',
-    'Run artifacts cover direct files and, for grouped Epic runs, artifacts/slices/reports only; later finalization receipts and dashboard updates are excluded. Files are captured individually, not as an atomic workflow snapshot.',
+    'Run artifacts cover direct files and, for grouped runs, their content folders only; later finalization receipts and dashboard updates are excluded. Files are captured individually, not as an atomic workflow snapshot.',
     'Agent relationships are inferred only from paired Agent/Task results. Empty parentIds means unknown.',
     'Discovery covers the selected Claude session subagents directory only; deleted, external or unsupported-runtime transcripts may be unavailable.');
   const manifest = { version: 1, capturedAt: new Date().toISOString(), snapshotByteLimit: maxBytes, sensitive: true, sanitized: false,

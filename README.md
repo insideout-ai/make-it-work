@@ -241,7 +241,7 @@ Invoke with an HLD path, URL or pasted content and optional `--autopilot`. Stand
 
 Define the architecture and key contracts of a shaped Epic before slicing. It starts with repository discovery and presents the proposed set for confirmation or adjustment, explains the relevant current architecture, then asks for supporting documents before an adaptive architect interview. Output is a separate HLD with coherent architectural delivery phases, decisions, diagrams, evidence limits, and scoped blockers.
 
-Interactive runs review the complete design once. Optional Confluence publication asks for placement and links the published page from the associated Epic description. Local output remains available when publication is declined or unavailable. Autopilot includes design by default within new `drive-the-epic` runs but never publishes. Use `--skip-architecture` to retain direct shaping-to-slicing, or `--architecture` to explicitly include it. Existing saved runs keep their previous path unless architecture is explicitly added.
+Interactive runs review each complete design once. Both HLD and LLD then offer Confluence (or another supported shared destination) with links in the associated Epic description, or Jira attachments. When upload is unavailable, the user is directed to `artifacts/design/` to attach the current accepted designs and supporting documents manually. Drafts and superseded revisions stay outside this folder; full designs are never posted as Jira comments. Publication and attachment status are tracked separately from local preparation. Local output remains available when publication is declined or unavailable. Autopilot includes design by default within new `drive-the-epic` runs but never publishes. Use `--skip-architecture` to retain direct shaping-to-slicing, or `--architecture` to explicitly include it. Existing saved runs keep their previous path unless architecture is explicitly added.
 
 Invoke standalone with `/make-it-work:architect-the-epic <shaped-epic-file> [--autopilot]`, or resume with `--resume <run-folder>`. Architecture phases describe system states; later slicing determines stories and implementation waves.
 
@@ -316,6 +316,12 @@ Use it to review a pull request or diff in any repo that keeps the `go-deep` kno
 ---
 
 ### `/make-it-work:implement`
+
+New Implement runs organize documents in `artifacts/`, evidence and transcript ZIPs
+in `reports/`, and HTML readers in `previews/`, below their ticket run directory.
+The dashboard, state and workflow controls stay at its root. Existing runs keep
+their saved layout. See [Implement output layout](docs/artifact-observability.md#implement-output-layout).
+
 
 New TDD runs in Step-by-step and Interactive offer **Compact first / Continue** once after the accepted plan is saved, before test preparation. Choosing compaction saves a recovery point: run the supplied `/compact` command, then say **continue**. Autopilot continues without asking and relies on Claude Code’s native auto-compaction. Lightweight runs skip this offer.
 

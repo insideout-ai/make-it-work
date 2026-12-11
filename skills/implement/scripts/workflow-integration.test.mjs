@@ -1,5 +1,6 @@
 import { regressionPlan } from '../../../evals/fixtures/testing-scope.mjs';
-import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
+import { implementArtifactJoin as artifactJoin, implementReference } from '../../../scripts/lib/implement-layout.mjs';
+import { initializeFlatWorkflow } from '../../../scripts/test-support/flat-implement.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -24,9 +25,10 @@ import { prematureImplementation } from './implementation-guard.mjs';
 import { parseState } from './render-status.mjs';
 import { prepareScope, approveScope, runScope } from './workspace-scope.mjs';
 import { realpath } from 'node:fs/promises';
+import { captureSession } from './capture-session.mjs';
 import { allocateSession } from '../../../scripts/session-workspace.mjs';
 
-for (const { autonomy, workspace, worktree } of [{ autonomy: 'autonomous' }, { autonomy: 'guided' }, { autonomy: 'autonomous', workspace: true }, { autonomy: 'autonomous', workspace: true, worktree: true }]) test(`a real red-to-green ${autonomy} ${worktree ? 'isolated worktree' : workspace ? 'multi-repo' : 'single-repo'} implementation completes through regression, review and exact final package`, async (t) => {
+for (const grouped of [false, true]) for (const { autonomy, workspace, worktree } of [{ autonomy: 'autonomous' }, { autonomy: 'guided' }, { autonomy: 'autonomous', workspace: true }, { autonomy: 'autonomous', workspace: true, worktree: true }]) test(`a real red-to-green ${grouped ? 'grouped' : 'flat'} ${autonomy} ${worktree ? 'isolated worktree' : workspace ? 'multi-repo' : 'single-repo'} implementation completes through regression, review and exact final package`, async (t) => {
   let root = await realpath(await mkdtemp(artifactJoin(os.tmpdir(), 'workflow-integration-')));
   const fixtureRoot = root;
   let sourceRoot = workspace ? artifactJoin(root, 'api') : root;
@@ -63,8 +65,16 @@ for (const { autonomy, workspace, worktree } of [{ autonomy: 'autonomous' }, { a
     }
   } else git('switch', '-c', 'DEMO-2');
   let initialHead = git('rev-parse', 'HEAD').toString().trim();
-  const initialized = await initializeWorkflow(root, { ticket: 'DEMO-2', autonomy, base: 'main', repos, branch_guard: 'Existing feature branch' });
+  const initialized = await (grouped ? initializeWorkflow : initializeFlatWorkflow)(root, { ticket: 'DEMO-2', autonomy, base: 'main', repos, branch_guard: 'Existing feature branch' });
   const statePath = initialized.state;
+  assert.equal(initialized.fields.artifact_layout_version, grouped ? '1' : undefined);
+  if (grouped) assert.deepEqual(initialized.output_directories, { artifacts: 'artifacts', reports: 'reports', previews: 'previews' });
+  const reference = filename => grouped ? implementReference('DEMO-2', filename, initialized.fields) : `make-it-work/DEMO-2/${filename}`;
+  if (grouped) {
+    const source = path.join(path.dirname(statePath), 'DEMO-2-plan.md');
+    await writeFile(artifactJoin(path.dirname(statePath), 'DEMO-2-plan.md'), await readFile(source));
+    await rm(source);
+  }
   let eventId = 0;
   const apply = async (event, extra = {}) => applyWorkflow({ root, statePath, input: { event, id: `event-${++eventId}`, expected_hash: digest(await readFile(statePath, 'utf8')), repos, ...extra } });
   if (!workspace && autonomy === 'autonomous') {
@@ -106,7 +116,7 @@ for (const { autonomy, workspace, worktree } of [{ autonomy: 'autonomous' }, { a
   await writeFile(artifactJoin(directory, 'DEMO-2-spec.md'), '# Formal greeting\n\nAdd a formal greeting while preserving the existing greeting.\n');
   await apply('mode', { risk: 'medium', mode: 'tdd', source: 'assessed', rationale: 'Touches shared behavior with existing callers.' });
   await apply('testing-scope', { mode: 'progression-and-regression', source: 'user', via: 'chat', reason: 'Explicitly exercise progression and existing greeting regression in this integration scenario' });
-  const specResult = await apply('handoff', { handoff: await saveHandoff('gaps', { outcome: 'SPEC_SAVED', artifacts: { spec: 'make-it-work/DEMO-2/DEMO-2-spec.md' }, data: { tbd_items: 0, context_updated: [] } }) });
+  const specResult = await apply('handoff', { handoff: await saveHandoff('gaps', { outcome: 'SPEC_SAVED', artifacts: { spec: reference('DEMO-2-spec.md') }, data: { tbd_items: 0, context_updated: [] } }) });
   if (autonomy === 'guided') {
     assert.equal(specResult.fields.status, 'Paused');
     await apply('resolve-input', { pending_id: specResult.pending[0].id, answer: 'approve', source: 'user', via: 'chat' });
@@ -145,7 +155,7 @@ for (const { autonomy, workspace, worktree } of [{ autonomy: 'autonomous' }, { a
   const policy = testingPolicy(plan, { required: true });
   await writeFile(artifactJoin(root, begun.report), '# Readiness\n\n## Verification Policy\n\n| Repo | Mode | Decision | Reason |\n| --- | --- | --- | --- |\n' + policy.map((row) => `| ${row.Repo} | ${row.Mode} | ${row.Decision} | ${row.Reason} |`).join('\n') + '\n\n## Readiness results\n\n| Repo | Status | Setup | Baseline | Evidence |\n| --- | --- | --- | --- | --- |\n' + policy.map((row) => `| ${row.Repo} | ready | existing | fail | Existing configured runner executed; the fixture already contains a red feature progression test |`).join('\n') + '\n');
   await testingReadiness(statePath, 'complete');
-  const planResult = await apply('handoff', { handoff: await saveHandoff('plan', { outcome: 'PLAN_SAVED', artifacts: { plan: 'make-it-work/DEMO-2/DEMO-2-plan.md' }, data: { mode: 'initial', steps_added: null, recommend_replan: null, context_updated: [] } }) });
+  const planResult = await apply('handoff', { handoff: await saveHandoff('plan', { outcome: 'PLAN_SAVED', artifacts: { plan: reference('DEMO-2-plan.md') }, data: { mode: 'initial', steps_added: null, recommend_replan: null, context_updated: [] } }) });
   if (autonomy === 'guided') {
     assert.equal(planResult.fields.status, 'Paused');
     await apply('resolve-input', { pending_id: planResult.pending[0].id, answer: 'approve', source: 'user', via: 'question' });
@@ -196,7 +206,7 @@ for (const { autonomy, workspace, worktree } of [{ autonomy: 'autonomous' }, { a
   ledger.gate = { ...(impact ? { checks: impact.checks.map(c => ({ id: c.id, run_repo: c.run_repo, scope: c.scope, command: c.command, result: 'pass', note: 'Actual regression exited 0.' })) } : {}), mode: 'full-suite', result: result.overall, note: 'Actual regression command result.', full_suites: repos.map((repo, index) => ({ repo: workspace ? index === 0 ? 'api' : 'web' : 'tiny-greeter-full', command: 'node test.js', result: 'pass', note: 'Exited 0.' })) };
   await writeFile(ledgerPath, JSON.stringify(ledger));
   await writeFile(artifactJoin(directory, 'DEMO-2-execute.md'), 'Execute outcome: PASSED\n');
-  const execution = await apply('handoff', { handoff: await saveHandoff('execute', { outcome: 'PASSED', artifacts: { report: 'make-it-work/DEMO-2/DEMO-2-execute.md', verification: 'make-it-work/DEMO-2/DEMO-2-verification-v1.json' }, data: { discoveries: [], failing_tests: [], gate: 'full-suite' } }) });
+  const execution = await apply('handoff', { handoff: await saveHandoff('execute', { outcome: 'PASSED', artifacts: { report: reference('DEMO-2-execute.md'), verification: reference('DEMO-2-verification-v1.json') }, data: { discoveries: [], failing_tests: [], gate: 'full-suite' } }) });
   assert.equal(execution.fields.review_cycle, '1');
   // This test supplies a clean review artifact; semantic independence is exercised by the separate forward-test rehearsal.
   const roots = workspace ? { api: sourceRoot, web: secondRoot } : { 'tiny-greeter-full': root };
@@ -219,6 +229,10 @@ for (const { autonomy, workspace, worktree } of [{ autonomy: 'autonomous' }, { a
   const scopedPackage = JSON.parse(await readFile(artifactJoin(directory, 'DEMO-2-final-package.json'), 'utf8'));
   assert.ok(scopedPackage.review_scope.every((repo) => repo.status === 'covered'));
   assert.ok(scopedPackage.evidence.review_target);
+  if (grouped) {
+    const packageFile = artifactJoin(directory, 'DEMO-2-final-package.md');
+    for (const match of (await readFile(packageFile, 'utf8')).matchAll(/\]\(([^)]+)\)/g)) await readFile(path.resolve(path.dirname(packageFile), match[1]));
+  }
   if (workspace) {
     const pkg = scopedPackage;
     assert.deepEqual(pkg.repos.map(repo => repo.name), ['api', 'web']);
@@ -241,6 +255,15 @@ for (const { autonomy, workspace, worktree } of [{ autonomy: 'autonomous' }, { a
     completed = await apply('resolve-input', { pending_id: 'final-package-approval-2', answer: 'approve', source: 'user', via: 'chat' });
   } else completed = await apply('complete');
   assert.equal(completed.fields.status, 'Complete'); assert.equal(completed.fields.phase, 'complete');
+  if (grouped) {
+    const transcript = path.join(fixtureRoot, 'capture-session.jsonl');
+    await writeFile(transcript, '{"type":"assistant","message":{"content":[]}}\n');
+    const captured = await captureSession(statePath, { transcriptPath: transcript });
+    assert.equal(captured.status, 'saved', JSON.stringify(captured));
+    assert.equal(path.dirname(captured.archive.archivePath), path.join(directory, 'reports'));
+    const replay = await captureSession(statePath, { transcriptPath: transcript });
+    assert.equal(replay.archive.archivePath, captured.archive.archivePath);
+  }
   assert.equal(git('rev-parse', 'HEAD').toString().trim(), initialHead);
   if (worktree) for (const original of originalRepos) assert.equal(execFileSync('git', ['-C', original, 'status', '--porcelain'], { encoding: 'utf8' }).trim(), '', 'completed work stays in the isolated checkout');
 });

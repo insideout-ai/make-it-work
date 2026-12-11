@@ -1,7 +1,8 @@
 #!/usr/bin/env node
+import { implementArtifactJoin, implementRunFor, implementReference } from '../../../scripts/lib/implement-layout.mjs';
 import { validateCoverage } from '../../../scripts/lib/test-coverage.mjs';
-import { logicalArtifactName } from '../../../scripts/lib/artifact-path.mjs';
-import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
+import { artifactJoin, logicalArtifactName } from '../../../scripts/lib/artifact-path.mjs';
+import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import { readdir, realpath, stat } from 'node:fs/promises';
@@ -159,7 +160,7 @@ export async function validateArtifacts(handoff, root, { requireClauses = false,
     runArtifactName(artifact, h.ticket, kind);
     if (h.stage === 'tests') {
       const planName = h.plan_version === 1 ? `${h.ticket}-plan.md` : `${h.ticket}-plan-v${h.plan_version}.md`;
-      const evidence = await checkPreparation(artifactJoin(directory, planName), { file: artifactResolve(rootPath, h.artifacts.preparation), required: true });
+      const evidence = await checkPreparation(implementArtifactJoin(directory, planName), { file: artifactResolve(rootPath, h.artifacts.preparation), required: true });
       if (artifactResolve(rootPath, h.artifacts.report) !== evidence.reportPath) fail('Preparation report does not match its evidence.');
       continue;
     }
@@ -167,11 +168,13 @@ export async function validateArtifacts(handoff, root, { requireClauses = false,
       const expected = `${h.ticket}-verification-v${h.plan_version}.json`;
       if (logicalArtifactName(artifactResolve(rootPath, artifact)) !== expected) fail(`Verification artifact does not match ticket and plan version: ${artifact}`);
       const planName = h.plan_version === 1 ? `${h.ticket}-plan.md` : `${h.ticket}-plan-v${h.plan_version}.md`;
-      const plan = await readFile(artifactJoin(directory, planName), 'utf8');
+      const plan = await readFile(implementArtifactJoin(directory, planName), 'utf8');
       const verification = await readVerification(rootPath, artifact, { ticket: h.ticket, planVersion: h.plan_version, plan, outcome: h.outcome, requireClauses });
       if (verification.gate && verification.gate.mode !== h.data.gate) fail('Handoff gate disagrees with verification evidence.');
       continue;
     }
+    const layout = implementRunFor(path.join(directory, 'probe.json'));
+    if (layout && artifact !== implementReference(h.ticket, logicalArtifactName(artifactResolve(rootPath, artifact)), layout.marker)) fail('Artifact must use its canonical output category.');
     if (!expectedNames[h.stage].includes(logicalArtifactName(artifactResolve(rootPath, artifact)))) fail(`Artifact filename does not match ${h.stage} and ticket: ${artifact}`);
     if (h.stage === 'plan') {
       const expected = h.plan_version === 1 ? `${h.ticket}-plan.md` : `${h.ticket}-plan-v${h.plan_version}.md`;

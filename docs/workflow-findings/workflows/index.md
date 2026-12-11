@@ -8,7 +8,7 @@ The 2026-12-10 backfill classifies 135 existing IDs without new reviews, occurre
 
 ## Implement
 
-123 findings.
+122 findings.
 
 - [WF-001 — Repository access failed after commit and push](../findings/WF-001.md)
 - [WF-002 — Delegate-test attribution was omitted from proposed publication text](../findings/WF-002.md)
@@ -81,7 +81,6 @@ The 2026-12-10 backfill classifies 135 existing IDs without new reviews, occurre
 - [WF-072 — Lightweight worker explicitly skipped two supplied reference guides](../findings/WF-072.md)
 - [WF-073 — Dashboard outcome retained a list marker and cut a word](../findings/WF-073.md)
 - [WF-074 — Delegate used a scripted source edit despite a file-tool instruction](../findings/WF-074.md)
-- [WF-075 — Spec correction left a sibling timing clause inconsistent](../findings/WF-075.md)
 - [WF-079 — Completed dashboard extracted a superseded unverified outcome](../findings/WF-079.md)
 - [WF-080 — Pending-question validation excludes the Lightweight phase](../findings/WF-080.md)
 - [WF-081 — Tentative observations lost qualification in saved context](../findings/WF-081.md)
@@ -136,7 +135,7 @@ The 2026-12-10 backfill classifies 135 existing IDs without new reviews, occurre
 
 ## Drive the Epic
 
-6 findings.
+9 findings.
 
 - [WF-076 — Stage prose permits concurrency that slice suitability excludes](../findings/WF-076.md)
 - [WF-077 — Phase blockers duplicate existing slice open questions](../findings/WF-077.md)
@@ -145,12 +144,18 @@ The 2026-12-10 backfill classifies 135 existing IDs without new reviews, occurre
 - [WF-134 — Empty unconfirmed list blocks a ready epic](../findings/WF-134.md)
 - [WF-135 — Slicing choice lacked the required chat preview](../findings/WF-135.md)
 
+- [WF-136 — Local Epic revisions repeat unchanged repository confirmation](../findings/WF-136.md)
+- [WF-137 — Conflicting hard dependencies survive into the prepared backlog](../findings/WF-137.md)
+- [WF-138 — Prepared documentation slice conflicts with same-commit maintenance](../findings/WF-138.md)
+
 ## Shared
 
-2 findings.
+3 findings.
 
 - [WF-066 — Controller results were truncated or projected before continuing](../findings/WF-066.md)
 - [WF-096 — Announced next work did not start until the user prompted](../findings/WF-096.md)
+
+- [WF-075 — Spec correction left a sibling timing clause inconsistent](../findings/WF-075.md)
 
 ## Other workflows
 

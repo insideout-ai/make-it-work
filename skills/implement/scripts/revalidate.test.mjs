@@ -10,7 +10,8 @@ import { readSessionWorkspace } from '../../../scripts/lib/session-workspace.mjs
 import { resolveWorkspace } from '../../../scripts/workspace.mjs';
 import { allocateSession, listSessions } from '../../../scripts/session-workspace.mjs';
 import { prepareScope, approveScope, runScope } from './workspace-scope.mjs';
-import { initializeWorkflow, applyWorkflow } from './workflow.mjs';
+import { applyWorkflow } from './workflow.mjs';
+import { initializeFlatWorkflow as initializeWorkflow } from '../../../scripts/test-support/flat-implement.mjs';
 import { parseState } from './render-status.mjs';
 import { prepareRevalidation, answerRevalidation, startRevalidation, inspectRevalidation, readRevalidation, revalidationScript } from './revalidate.mjs';
 import { startupHook } from './startup-presentation.mjs';

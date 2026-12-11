@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { implementLayoutVersion } from '../../../scripts/lib/implement-layout.mjs';
 // Explicit, pre-review name changes. Historical approvals and baselines stay intact.
 import { execFileSync } from 'node:child_process';
 import { readdir, realpath } from 'node:fs/promises';
@@ -41,6 +42,7 @@ async function eligible(c) {
   if (!['context-check', 'close-the-gaps', 'spec-approval', 'plan', 'plan-approval', 'write-tests', 'execute', 'lightweight'].includes(f.phase) ||
       f.status !== 'Paused' || pendingInputs(f).some(item => item.blocking)) fail('Pause the run at a safe checkpoint and resolve blocking inputs before renaming.');
   const names = await readdir(path.dirname(statePath));
+  if (implementLayoutVersion(f)) for (const category of ['artifacts', 'reports']) names.push(...await readdir(path.join(path.dirname(statePath), category)));
   const prefix = `${f.artifact_naming_version === '1' ? 'miw-' : ''}${f.ticket}-`;
   if (names.some(name => name.startsWith(prefix) && /^(review(?:[.-])|final-package[.-]|delivery[.-])/.test(name.slice(prefix.length)))) fail('Review, package or delivery artifacts already exist; the branch name is locked.');
   const refinement = await optional(artifactJoin(path.dirname(statePath), `${f.ticket}-refinement-worker.json`));
@@ -89,7 +91,7 @@ export async function matchesRenamedBinding(root, fields, binding, actual) {
   const contract = JSON.parse(fields.workspace_contract);
   if (!contract.branch_renames?.length) return false;
   root = await realpath(root);
-  const statePath = artifactJoin(root, runArtifact(fields.ticket, `${fields.ticket}-state.md`, fields.artifact_naming_version));
+  const statePath = artifactJoin(root, runArtifact(fields.ticket, `${fields.ticket}-state.md`, fields));
   const previous = await validateRenameHistory({ root, statePath, f: fields }, contract, await readScope(root, fields.ticket));
   return previous.some(workspace_contract => same(binding({ ...fields, workspace_contract }), actual));
 }

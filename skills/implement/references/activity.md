@@ -40,7 +40,7 @@ Describe the upcoming work as activity. Record completed outcomes through their 
 
 ## Results and audit ownership
 
-For delegated report/log outputs, reserve each worker's destination before dispatch with `node "<implement-base>/../../scripts/artifact-output.mjs" allocate --root <artifact-root> --directory make-it-work/<TICKET> --name worker-evidence.json` (or `.txt` for raw logs). Pass the returned absolute `file`; the script reserves it exclusively, so parallel workers cannot pick the same name. Retain that path for the same worker's continuation. Empty reservations are not evidence. This does not change ownership of canonical reports, workflow state or activity checkpoints.
+For delegated report/log outputs, reserve each worker's destination before dispatch with `node "<implement-base>/../../scripts/artifact-output.mjs" allocate --root <artifact-root> --directory <run-relative-to-artifact-root>/<returned-reports-directory> --name worker-evidence.json` (or `.txt` for raw logs). Pass the returned absolute `file`; the script reserves it exclusively, so parallel workers cannot pick the same name. Retain that path for the same worker's continuation. Empty reservations are not evidence. This does not change ownership of canonical reports, workflow state or activity checkpoints.
 
 The same audit timeline holds **Activity**, **Result**, and existing **Decision** entries. Typed activity/result notes are informational: they never change workflow status, approvals, counters, fingerprints, or resume classification. Clearing activity does not erase its history or add a completion claim. Only the main session writes activity; existing execution checkpoints retain their ownership below.
 

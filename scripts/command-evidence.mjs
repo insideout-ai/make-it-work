@@ -5,6 +5,7 @@ import { constants } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { lstat, open, readFile, realpath, rename, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { implementOutputPath } from './lib/implement-layout.mjs';
 import { args, cli, fail, jsonInput } from './lib/artifacts.mjs';
 import { snapshot } from './lib/repo-state.mjs';
 import { checkSessionRepositories } from './lib/session-workspace.mjs';
@@ -42,7 +43,7 @@ export async function captureCommand({ root, state: statePath, repo, input, onPr
   if (input.cwd !== undefined && (typeof input.cwd !== 'string' || !input.cwd)) fail('Command cwd must be a nonempty path.');
   const cwd = await realpath(path.resolve(repo, input.cwd ?? '.'));
   if (cwd !== repo && !cwd.startsWith(repo + path.sep)) fail('Command cwd escapes its repository.');
-  const allocation = { root, directory: path.relative(root, directory) };
+  const allocation = { root, directory: path.relative(root, path.dirname(implementOutputPath(directory, 'capture.json', 'reports'))) };
   const record = await allocateArtifactOutput({ ...allocation, name: 'command-capture.json' });
   const streams = {}, warnings = [];
   let result, before;

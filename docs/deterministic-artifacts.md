@@ -312,3 +312,7 @@ cover the entire output set. Markdown links resolve from their containing docume
 Standalone writers and saved runs without `artifact_layout_version` retain flat
 output. HTML preview generation optionally accepts `previewDirectory`, mirrors
 run-relative source paths there, and rebases source-relative links and images.
+
+## Accepted design folder and publication receipts
+
+See [design publication](design-publication.md) for current HLD/LLD documents, the `artifacts/design/` attachment handoff, revision-bound controller receipts and the standalone `epic-design.mjs prepare|invalidate|record` helper. Immutable writer snapshots remain available for review history and existing links. Accepted-folder links are rebased by the shared helper; attachment receipts use the actual accepted-folder file hashes.

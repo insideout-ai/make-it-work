@@ -1,5 +1,6 @@
+import { implementArtifactJoin, implementRunFor } from '../../../scripts/lib/implement-layout.mjs';
 import { feedbackArchiveName } from '../../../scripts/lib/feedback-archive-name.mjs';
-import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
+
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import { lstat } from 'node:fs/promises';
 import path from 'node:path';
@@ -27,7 +28,7 @@ export async function recordFeedbackArchive(statePath, summary, archive, { captu
     const saved = archive.status === 'saved';
     const reason = saved ? null : archive.reason ?? 'ARCHIVE_FAILED';
     const text = saved ? 'Local transcript ZIP saved (raw, potentially sensitive)' : `Local transcript ZIP unavailable (${reason})${captureOnly ? '' : '; feedback report remains saved'}`;
-    const reference = saved ? path.basename(archive.archivePath) : captureOnly ? path.basename(statePath) : 'workflow-feedback.md';
+    const reference = saved ? implementRunFor(statePath) ? `reports/${path.basename(archive.archivePath)}` : path.basename(archive.archivePath) : captureOnly ? path.basename(statePath) : implementRunFor(statePath) ? 'reports/miw-workflow-feedback.md' : 'workflow-feedback.md';
     const id = createHash('sha256').update(JSON.stringify([summary.stateHash, archive.status, reason, previous?.note.id ?? null])).digest('hex');
     // Repeated outcomes reuse their note; a later recovery after a new failure
     // gets a fresh entry even if an older successful snapshot was recorded.
@@ -63,9 +64,9 @@ export async function readFeedbackProgress(statePath, state) {
   if (settled?.kind === 'capture') return { status: settled.status, captureOnly: true, finalizedAt: settled.finalizedAt, archive: settled.archive, reason: settled.reason, shareReady: false };
   const directory = path.dirname(statePath);
   const [session, cumulative, failure] = await Promise.all([
-    artifact(artifactJoin(directory, 'workflow-feedback.md')),
-    artifact(artifactJoin(path.dirname(directory), 'implement-feedback.md')),
-    artifact(artifactJoin(directory, 'feedback-unavailable.json')),
+    artifact(implementArtifactJoin(directory, 'workflow-feedback.md')),
+    artifact(implementArtifactJoin(path.dirname(directory), 'implement-feedback.md')),
+    artifact(implementArtifactJoin(directory, 'feedback-unavailable.json')),
   ]);
   const current = value => {
     if (!value) return false;
@@ -92,7 +93,7 @@ export async function readFeedbackProgress(statePath, state) {
 // fixtures, missing HTML and old dashboards remain untouched. This is a writer
 // lifecycle update, never part of the read-only HTML evidence inspection.
 export async function refreshFeedbackDashboard(statePath) {
-  const dashboard = artifactJoin(path.dirname(statePath), `${path.basename(statePath, '-state.md')}-status.html`);
+  const dashboard = implementArtifactJoin(path.dirname(statePath), `${path.basename(statePath, '-state.md')}-status.html`);
   const existing = await artifact(dashboard);
   if (!existing?.text.includes('data-workflow-feedback-status=')) return {};
   try {

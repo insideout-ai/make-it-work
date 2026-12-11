@@ -217,3 +217,11 @@ WF-066 — further changes Deferred by explicit maintainer agreement, 2026-12-08
 WF-133 — Investigate selected through one focused agent-behavior evaluation, 2026-12-08. Check full preview/link in chat before the short approval question; skill instructions unchanged initially. Selection recorded; not planned, implemented or run.
 
 D092 implementation update (2026-12-08): explicit Proceed authorized the focused grader in the existing Autopilot case; criteria moved from broad grading, skill/runtime unchanged. 35/35 local harness tests passed; 265-case inventory validates. Live model evaluation unrun, no prevention claim.
+
+## [D093 — Five selected investigations completed, 2026-12-10](D093.md)
+
+WF-096, WF-039, WF-075, WF-077 and WF-135 selected and investigated in that order after explicit Proceed. All 17 final deterministic checks pass; WF-077 initial harness setup failure retained. Current mechanisms and behavioral coverage gaps distinguished from historical causes. All five Investigate complete, Fix unselected; no source change, new occurrence, planning, paid model call or implementation.
+
+## [D094 — Remaining 63 investigations, 2026-12-10](D094.md)
+
+Explicit Proceed authorized the remaining backlog. All 63 examined: 49 bounded investigations complete, 14 evidence-limited/pending; Fix unselected. 58 existing deterministic checks passed. WF-133 live evaluation failed authentication preflight before a model run; no cost. No source fix, implementation plan, recurrence or new recommendation round. Per-item limits and preserved decisions in D094.

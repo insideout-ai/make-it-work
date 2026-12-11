@@ -5,6 +5,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from './lib/artifact-io.mjs';
 import { access, rename } from 'node:fs/promises';
 import path from 'node:path';
+import { implementRunFor } from './lib/implement-layout.mjs';
 import { fileURLToPath } from 'node:url';
 import { snapshotDeliveryRepo } from './lib/delivery-scope.mjs';
 import { reportOpening } from './lib/report-opening.mjs';
@@ -47,7 +48,7 @@ async function captureScopeWithDiffs(scope, retainDiffs = false) {
 export async function prepareAssessment(root, ticket, scope) {
   const files = await assessmentPaths(root, ticket);
   const { parseState } = await import('../skills/implement/scripts/render-status.mjs');
-  const statePath = artifactOutputJoin(files.dir, `${ticket}-state.md`);
+  const statePath = artifactOutputJoin(root, 'make-it-work', ticket, `${ticket}-state.md`);
   const { fields } = parseState(await readFile(statePath, 'utf8'), statePath);
   if (fields.ticket !== ticket || fields.change_assessment_version !== '1') fail('Preparation requires an assessment-enabled Implement run.');
   await assertArtifactIgnored(path.join(root, 'make-it-work'));
@@ -185,7 +186,8 @@ export function assessmentSummary(report) {
 }
 export async function assessmentPaths(root, ticket) {
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(ticket)) fail('Unsafe assessment identifier.');
-  const dir = artifactOutputJoin(root, 'make-it-work', ticket);
+  const runDir = artifactOutputJoin(root, 'make-it-work', ticket);
+  const dir = implementRunFor(path.join(runDir, 'probe.json')) ? path.join(runDir, 'reports') : runDir;
   const paths = suffix => {
     const stem = `${ticket}-${suffix}`;
     return { dir, stem, json: artifactOutputJoin(dir, `${stem}.json`), md: artifactOutputJoin(dir, `${stem}.md`) };
@@ -212,7 +214,7 @@ export async function saveAssessment(root, ticket, report) {
     const history = `${files.stem}-stale-${hash(previous).slice(0, 16)}`;
     await atomic(artifactOutputJoin(files.dir, `${history}.json`), JSON.stringify(previous, null, 2) + '\n');
     await atomic(artifactOutputJoin(files.dir, `${history}.md`), '# Stale history — not a current assessment\n\n' + assessmentMarkdown({ ...previous, json_name: path.basename(artifactOutputJoin(files.dir, `${history}.json`)) }));
-    report.stale_history = path.basename(artifactOutputJoin(files.dir, `${history}.md`));
+    report.stale_history = implementRunFor(path.join(files.dir, 'probe.json')) ? path.relative(root, artifactOutputJoin(files.dir, `${history}.md`)) : path.basename(artifactOutputJoin(files.dir, `${history}.md`));
   } else if (previous?.stale_history) report.stale_history = previous.stale_history;
   report.json_name = path.basename(files.json);
   const markdown = assessmentMarkdown(report);
@@ -221,7 +223,7 @@ export async function saveAssessment(root, ticket, report) {
   const result = { ...report, reports: { json: path.relative(root, files.json), markdown: path.relative(root, files.md) } };
   // Only an assessment-enabled Implement run at its final boundary gets audit/UI
   // updates. Standalone and legacy assessments remain report-only.
-  const statePath = artifactOutputJoin(files.dir, `${ticket}-state.md`);
+  const statePath = artifactOutputJoin(root, 'make-it-work', ticket, `${ticket}-state.md`);
   let stateMarkdown;
   try {
     stateMarkdown = await readFile(statePath, 'utf8');
@@ -251,7 +253,7 @@ async function implementContentMatches(files, ticket, saved, current) {
     !repo.error && typeof repo.head === 'string' && repo.head.length > 0))) return false;
   if (hash(withoutHeads(saved)) !== hash(withoutHeads(current))) return false;
   try {
-    const statePath = artifactOutputJoin(files.dir, `${ticket}-state.md`);
+    const statePath = artifactOutputJoin(implementRunFor(path.join(files.dir, 'probe.json'))?.directory ?? files.dir, `${ticket}-state.md`);
     const markdown = await readFile(statePath, 'utf8');
     const { parseState } = await import('../skills/implement/scripts/render-status.mjs');
     const { fields } = parseState(markdown, statePath);
@@ -268,7 +270,7 @@ export async function readAssessment(root, ticket, snapshots = null) {
     if (report.version !== 1 || report.rubric_version !== RUBRIC) fail('Unsupported assessment report.');
     const current = snapshots ? { ...report.scope, repos: snapshots.map(({ diff, diff_file, ...r }) => r).sort((a,b) => a.path.localeCompare(b.path)) } : await captureScope(report.scope);
     const id = snapshots ? hash({ label: current.label, reference: current.reference, repos: current.repos }) : current.snapshot_id;
-    if (id !== report.scope.snapshot_id && !await implementContentMatches(files, ticket, report.scope, current)) return { completeness: 'unavailable', complexity: null, risk: null, stale: true, reason: 'Delivery snapshot changed; reassessment required.', stale_history: path.basename(files.md) };
+    if (id !== report.scope.snapshot_id && !await implementContentMatches(files, ticket, report.scope, current)) return { completeness: 'unavailable', complexity: null, risk: null, stale: true, reason: 'Delivery snapshot changed; reassessment required.', stale_history: implementRunFor(path.join(files.dir, 'probe.json')) ? path.relative(root, files.md) : path.basename(files.md) };
     if (await readFile(files.md, 'utf8') !== assessmentMarkdown(report)) fail('Markdown and JSON reports disagree.');
     return { ...report, reports: { json: path.relative(root, files.json), markdown: path.relative(root, files.md) } };
   } catch (error) {

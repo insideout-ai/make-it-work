@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { designArtifacts, designBinding, recordDesignPublication, linkDesigns, syncDesignFolder } from './epic-design.mjs';
 import { groupedEpic, epicOutputDirectory, epicOutputDirectories, epicRelative, epicDocumentReference } from './lib/epic-layout.mjs';
 import { beginQuality, applyQualityResult, qualityAction } from './epic-quality.mjs';
 import { saveEpicTiming, timingBinding } from './epic-timing.mjs';
@@ -11,7 +12,7 @@ import { mkdir, readFile } from './lib/artifact-io.mjs';
 import { lstat, realpath, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { args, atomicWrite, cli, digest, fail, jsonInput, requireText, slug, withLock, within, writeSet } from './lib/artifacts.mjs';
+import { args, artifactDirectory, atomicWrite, cli, digest, fail, jsonInput, requireText, slug, withLock, within, writeSet } from './lib/artifacts.mjs';
 import { validateArchitecture, validateRepositories, writeArchitecture, architectureBlockers, architectureUrl, linkArchitecture } from './epic-architecture.mjs';
 import { DETAIL_SECTIONS, validateDetails, writeDetails, detailsBlockers } from './epic-details.mjs';
 import { renderEpic, writeEpic } from './epic.mjs';
@@ -24,7 +25,7 @@ import { normalizeEntry } from './decision-log.mjs';
 import { epicStartup } from './epic-startup.mjs';
 
 const prose = (value, name) => { if (typeof value !== 'string' || !value.trim() || value.includes('\0')) fail(`${name} must be nonempty text.`); return value; };
-const phases = ['intake', 'shape', 'product-refinement', 'epic-review', 'architecture-choice', 'architecture-repos', 'architecture', 'architecture-review', 'architecture-publication', 'lld-choice', 'lld', 'lld-review', 'slice', 'spike-review', 'spike-resolution', 'followup-review', 'product-followup', 'architecture-followup', 'complete'];
+const phases = ['intake', 'shape', 'product-refinement', 'epic-review', 'architecture-choice', 'architecture-repos', 'architecture', 'architecture-review', 'architecture-publication', 'lld-choice', 'lld', 'lld-review', 'lld-publication', 'slice', 'spike-review', 'spike-resolution', 'followup-review', 'product-followup', 'architecture-followup', 'complete'];
 const list = (value, name) => {
   if (!Array.isArray(value) || value.some((item) => typeof item !== 'string' || !item.trim())) fail(`${name} must be a text array.`);
   return value;
@@ -389,7 +390,28 @@ export function evolve(previous, event) {
       state.publication.push({ at: new Date().toISOString(), text: event.text, reference: event.reference, scope: 'architecture', outcome: event.outcome, url: state.architecture_publication.url ?? null });
       break;
     }
+    case 'design-layout-upgrade':
+      prose(event.reference, 'Explicit layout upgrade instruction');
+      state.design_layout_version = 1; state.design_publication_version = 1;
+      decision(state, event, 'Enable the accepted-design folder and publication receipts.');
+      break;
+    case 'design-publication':
+    case 'lld-publication':
+      if (state.status === 'Stopped' || state.status === 'Paused' || state.pending || state.quality_pending) fail('Finish design review before publication.');
+      if (event.type === 'lld-publication' && event.design !== 'lld') fail('LLD publication requires design lld.');
+      recordDesignPublication(state, event);
+      decision(state, event, event.text, ['intent', 'declined'].includes(event.outcome) ? 'user' : 'policy');
+      break;
     case 'epic-link':
+      if (event.design) {
+        if (state.autonomy === 'autopilot' || state.pending || state.quality_pending || !['In Progress', 'Complete'].includes(state.status)) fail('Only accepted interactive designs can be linked.');
+        const receipt = state.design_publications?.[event.design];
+        if (!state.epic || !['hld', 'lld'].includes(event.design) || !designArtifacts(state, event.design).length || receipt?.binding !== designBinding(state, event.design) || (!receipt?.url && !receipt?.attachments?.length)) fail('Link only verified current design publication.');
+        prose(event.reference, 'Verified Epic index update reference');
+        decision(state, event, 'Saved the current design index in the Epic description.');
+        if (event.artifact) { const accepted = state.epic_accepted_hash === state.epic.hash; state.epic = event.artifact; if (accepted) state.epic_accepted_hash = state.epic.hash; }
+        break;
+      }
       active();
       if (!architectureIsAccepted(state) || state.autonomy === 'autopilot') fail('Only accepted interactive architecture can be linked.');
       if (!state.epic || !state.architecture_publication?.url || event.url !== state.architecture_publication.url) fail('Link only the verified published architecture page to a managed Epic.');
@@ -423,10 +445,10 @@ export function evolve(previous, event) {
     case 'accept-lld':
       if (state.phase !== 'lld-review' || state.status !== 'Paused' || state.pending?.kind !== 'lld-review' || event.pending_id !== state.pending.id) fail('No matching detailed-design review.');
       decision(state, event, 'Accepted the complete detailed design with its recorded open items.');
-      state.lld_accepted_hash = state.lld.hash; state.pending = null; state.status = 'In Progress'; state.phase = 'lld'; break;
+      state.lld_accepted_hash = state.lld.hash; state.pending = null; state.status = 'In Progress'; state.phase = state.design_publication_version === 1 ? 'lld-publication' : 'lld'; break;
     case 'lld-ready':
       active();
-      if (state.phase !== 'lld' || !state.lld_complete || !detailsIsAccepted(state)) fail('Accept the complete current detailed design before continuing.');
+      if (!['lld', 'lld-publication'].includes(state.phase) || !state.lld_complete || !detailsIsAccepted(state)) fail('Accept the complete current detailed design before continuing.');
       finishDetails(state); break;
     case 'slices': {
       active(); if (state.phase !== 'slice' || !state.epic || (state.autonomy === 'interactive' && state.epic_accepted_hash !== state.epic.hash)) fail('Slices require an accepted epic or autopilot continuation.');
@@ -601,6 +623,8 @@ async function checkpoint(dir, state) {
   }
   // State is authoritative. refresh repairs derived views after an interrupted render.
   await atomicWrite(artifactJoin(dir, 'state.json'), JSON.stringify(state, null, 2) + '\n');
+  await syncDesignFolder(dir, state);
+  await atomicWrite(artifactJoin(dir, 'state.json'), JSON.stringify(state, null, 2) + '\n');
   // Existing runs retain their export; new runs keep the same decisions in state only.
   if (legacyDecisions) await atomicWrite(artifactJoin(dir, 'decisions.jsonl'), state.decisions.map((entry) => JSON.stringify(entry)).join('\n') + (state.decisions.length ? '\n' : ''));
   const dashboardPath = artifactJoin(dir, 'dashboard.html');
@@ -630,7 +654,7 @@ export async function initEpicRun({ root, input }) {
     try { await mkdir(dir); break; } catch (error) { if (error.code !== 'EEXIST') throw error; }
   }
   await atomicWrite(artifactJoin(dir, 'miw-run.json'), JSON.stringify({ artifact_naming_version: 1 }));
-  const state = { version: 1, artifact_naming_version: 1, ...(input.workflow === 'architecture' ? {} : { artifact_layout_version: 1 }), plugin_version: manifest.version, run, title: input.title, goal: input.goal, autonomy: input.autonomy ?? 'interactive',
+  const state = { version: 1, artifact_naming_version: 1, design_layout_version: 1, design_publication_version: 1, ...(input.workflow === 'architecture' ? {} : { artifact_layout_version: 1 }), plugin_version: manifest.version, run, title: input.title, goal: input.goal, autonomy: input.autonomy ?? 'interactive',
     phase: 'intake', status: 'In Progress', revision: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
     ...(input.workflow === 'architecture' ? {} : { refinement_version: 1, questions: [], followup: null, evidence_version: 1, evidence_history: [], activity_version: 1, activity: null, stage_binding_version: 1, timing_version: 1, quality_review_version: 1, quality_pending: null, quality_history: [], quality_accepted: {} }),
     workflow: input.workflow ?? 'epic', architecture_mode: input.workflow === 'architecture' ? 'include' : input.architecture ?? (input.lld === 'include' ? 'include' : ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask')),
@@ -656,7 +680,7 @@ export async function inspectEpicRun({ root, run }) {
     try { if ((await artifact(dir, item.path)).hash !== item.hash) problems.push(`Changed artifact: ${item.path}`); }
     catch (error) { problems.push(`Unavailable artifact ${item.path}: ${error.message}`); }
   }
-  return { directory: dir, state, problems, ...epicEvidenceAction(state, root), ...epicOutputDirectories(state), ...stageBindingResult(state), ...qualityAction(state) };
+  return { directory: dir, state, problems, ...epicEvidenceAction(state, root), ...epicOutputDirectories(state), design_bindings: Object.fromEntries(['hld', 'lld'].map(k => [k, designBinding(state, k)])), ...stageBindingResult(state), ...qualityAction(state) };
 }
 export async function updateEpicRun({ root, run, event }) {
   const dir = await directory(root, run);
@@ -664,12 +688,12 @@ export async function updateEpicRun({ root, run, event }) {
     const { state, problems } = await inspectEpicRun({ root, run });
     if (problems.length && !['revise', 'stop'].includes(event.type)) fail(`${problems.join('; ')}. Reconcile through revise before continuing.`);
     const prior = state.events.find((item) => item.id === event.id);
-    if (prior) { evolve(state, event); await checkpoint(dir, state); return { directory: dir, state, ...epicEvidenceAction(state, root), ...epicOutputDirectories(state), ...stageBindingResult(state), ...qualityAction(state) }; }
+    if (prior) { evolve(state, event); await checkpoint(dir, state); return { directory: dir, state, ...epicEvidenceAction(state, root), ...epicOutputDirectories(state), design_bindings: Object.fromEntries(['hld', 'lld'].map(k => [k, designBinding(state, k)])), ...stageBindingResult(state), ...qualityAction(state) }; }
     // Validate all semantics and the transition before creating deliverables.
     const proposed = evolve(state, event);
     const resolved = structuredClone(event);
     let summary = null;
-    const contentDir = ['epic', 'epic-refined', 'architecture', 'lld', 'epic-link'].includes(event.type) ? await epicOutputDirectory(dir, state, 'artifacts') : dir;
+    const contentDir = state.design_layout_version === 1 && ['architecture', 'lld'].includes(event.type) ? await artifactDirectory(dir, 'artifacts/design-history') : ['epic', 'epic-refined', 'architecture', 'lld', 'epic-link'].includes(event.type) ? await epicOutputDirectory(dir, state, 'artifacts') : dir;
     if(event.type==='quality-result') {
       const file=await within(dir,event.reference);
       if(state.quality_history?.some(r=>r.report?.path===epicRelative(dir,file))) fail('Use a new immutable review record for each pass.');
@@ -696,7 +720,7 @@ export async function updateEpicRun({ root, run, event }) {
     }
     if (event.type === 'epic-link') {
       const old = await readFile(await within(dir, state.epic.path), 'utf8');
-      const body = linkArchitecture(old, event.url);
+      const body = event.design ? linkDesigns(old, state) : linkArchitecture(old, event.url);
       if (body === old) resolved.artifact = state.epic;
       else {
         const output = await writeSet(contentDir, 'requirement', prefix => ({ [`${prefix}.md`]: body }), { versioned: true });
@@ -737,7 +761,7 @@ export async function updateEpicRun({ root, run, event }) {
       try { await saveEpicTiming(dir, next); } catch { next.timing = { binding: timingBinding(next), status: 'unavailable', reason: 'Timing report could not be saved.' }; }
     }
     await checkpoint(dir, next);
-    return { directory: dir, state: next, ...epicEvidenceAction(next, root), ...epicOutputDirectories(next), ...stageBindingResult(next), ...qualityAction(next), ...(summary ? { chat_summary: summary } : {}) };
+    return { directory: dir, state: next, ...epicEvidenceAction(next, root), ...epicOutputDirectories(next), design_bindings: Object.fromEntries(['hld', 'lld'].map(k => [k, designBinding(next, k)])), ...stageBindingResult(next), ...qualityAction(next), ...(summary ? { chat_summary: summary } : {}) };
   });
 }
 // Only this controller-owned scratch filename is consumed. Source documents and

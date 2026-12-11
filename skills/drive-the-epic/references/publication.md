@@ -1,6 +1,6 @@
 # Optional Jira publication
 
-Architecture-only Confluence publication is handled earlier by [the architecture publication contract](../../architect-the-epic/references/publication.md), after full-design acceptance. Do not repeat that offer here. Preserve its recorded page URL in the local Epic and in any later full description update; reread the latest remote description so backlog publication does not erase an already added architecture link.
+HLD and LLD publication/attachment offers are handled after design acceptance by the shared [design publication contract](../../../docs/design-publication.md). Do not repeat those offers here. Preserve the Design artifacts index, both current design references, and any legacy Architecture link in the local Epic and in any later full description update; reread the latest remote description so backlog publication does not erase an already added architecture link.
 
 Read only after the interactive run has a complete saved local epic and slice set. Autopilot never enters this phase.
 

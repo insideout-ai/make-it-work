@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { implementOutputPath } from './implement-layout.mjs';
 import { digest, fail, within } from './artifacts.mjs';
 import { runDirectory } from '../../skills/implement/scripts/artifact-layout.mjs';
 
@@ -31,7 +32,7 @@ function processDescription(record) {
 }
 
 export async function collectCommandFacts(root, fields, expectedRecords = []) {
-  const directory = runDirectory(root, fields.ticket);
+  const directory = path.dirname(implementOutputPath(runDirectory(root, fields.ticket), 'capture.json', 'reports'));
   let names;
   try { names = (await readdir(directory)).filter(name => recordName.test(name)).sort(); }
   catch (error) { if (error.code === 'ENOENT') return null; throw error; }

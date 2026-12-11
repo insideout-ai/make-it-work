@@ -248,3 +248,42 @@ and entry points retain their paths. Returned artifact references are run-relati
 paths, not basenames. Existing runs without this field stay flat. Archive capture
 includes root files and the three content directories, excluding generated previews
 and archives; it does not scan neighboring runs or follow directory symlinks.
+
+New design-enabled runs additionally use `artifacts/design/` for the current human-accepted HLD/LLD and supporting documents. The controller retains immutable review/revision snapshots in `artifacts/design-history/`; drafts and automatically continued proposals never appear in the attachment folder. See [design publication](design-publication.md) for folder handoff, publication and compatibility rules.
+
+## Implement output layout
+
+New `implement` runs save `artifact_layout_version: 1` in state and `miw-run.json`,
+whose workflow is `implement`. This is independent of `artifact_naming_version`.
+State and marker must agree; unsupported versions stop the workflow.
+
+The controller returns run-relative `output_directories`: `artifacts`, `reports`
+and `previews`. Resolve them below the returned run directory, not a repository
+worker's cwd. Existing artifact references remain relative to the artifact root.
+Always pass and consume the exact returned paths, retaining folder components.
+
+| Location | Outputs |
+| --- | --- |
+| Run root | Dashboard, workflow state, run marker, operational journals, permissions, approvals, test authorizations and locks; existing handoff folders |
+| `artifacts/` | Refinement questions, specs, plan versions, final feedback, delivery prose/draft and final package Markdown/JSON |
+| `reports/` | Readiness, test preparation, implementation/execution/review, verification and acceptance evidence, assessments and diffs, worker evidence and raw command captures, timing/cost, feedback and transcript ZIPs |
+| `previews/` | HTML previews mirroring the source paths |
+
+Pre-initialization repository-selection inputs keep their approved paths.
+Plan-associated execution sidecars retain their existing association with the plan.
+Revisions and numbered reports remain alongside their originals. For manual outputs,
+pass the appropriate returned directory to `artifact-output.mjs resolve|allocate`;
+logical filename examples elsewhere do not override that directory. Assign each
+worker an exact allocated path within `reports/` before dispatch. Control receipts
+and journals keep their existing root paths.
+
+A missing layout version means the saved flat layout, even when category folders
+exist. This includes existing prefixed runs. Never add the version to an existing
+run, rename its inputs, or move its saved history. Standalone stage skills retain
+their existing layout. Shared helpers use the owning Implement marker only when
+called with an artifact belonging to that run.
+
+Capture includes root files and the document/evidence trees of grouped Implement
+runs. Generated previews, archives, temporary files, symlinks and neighboring runs
+remain excluded. Delivery and publication consume the saved exact paths; grouping
+adds no new workflow stage or approval.

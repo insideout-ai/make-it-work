@@ -1,3 +1,4 @@
+import { implementReference } from '../../../scripts/lib/implement-layout.mjs';
 import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import path from 'node:path';
@@ -32,7 +33,7 @@ export async function collectTestingSummary(root, fields, { final = false } = {}
     plan = await readFile(artifactResolve(root, fields.plan), 'utf8');
     policy = testingPolicy(plan) ?? [];
     const { readVerification, EXECUTION_OUTCOMES } = await import('./verification.mjs');
-    ledger = await readVerification(root, `make-it-work/${fields.ticket}/${fields.ticket}-verification-v${fields.plan_version}.json`, {
+    ledger = await readVerification(root, implementReference(fields.ticket, `${fields.ticket}-verification-v${fields.plan_version}.json`, fields), {
       ticket: fields.ticket, planVersion: Number(fields.plan_version), plan, requireComplete: true,
       requireClauses: fields.acceptance_evidence_version === '1',
       outcome: EXECUTION_OUTCOMES[fields.execution] ?? 'GATE_NO_RESULT',

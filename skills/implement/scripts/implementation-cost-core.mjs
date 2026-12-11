@@ -1,3 +1,4 @@
+import { implementArtifactJoin } from '../../../scripts/lib/implement-layout.mjs';
 import { feedbackArchiveName } from '../../../scripts/lib/feedback-archive-name.mjs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -5,12 +6,12 @@ import { open, rename, unlink, lstat } from 'node:fs/promises';
 import { computeCost } from '../../../scripts/lib/cost-runner.mjs';
 export { computeCost } from '../../../scripts/lib/cost-runner.mjs';
 import { readFile, writeFile } from '../../../scripts/lib/artifact-io.mjs';
-import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
+import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 import { feedbackEligible, feedbackStateHash } from './feedback-handoff.mjs';
 import { readFeedbackFinalization } from './feedback-finalization.mjs';
 import { readPhaseBreakdown } from '../../../scripts/lib/cost-phases.mjs';
 
-const snapshotPath = statePath => artifactJoin(path.dirname(statePath), 'implementation-cost.json');
+const snapshotPath = statePath => implementArtifactJoin(path.dirname(statePath), 'implementation-cost.json');
 export const costEnabled = () => process.env.MIW_ESTIMATE_COST !== '0';
 
 export async function readImplementationCost(statePath, state) {
@@ -98,7 +99,7 @@ export async function calculateImplementationCost(statePath, { enabled = costEna
       try {
         await checkpointAuditNote(statePath, { kind: 'result', id: `cost-result:${binding.stateHash}`,
           text: result.status === 'partial' ? `Estimated implementation cost: ~$${result.usd.toFixed(2)} (partial)` : `Implementation cost unavailable: ${result.reason}`,
-          reference: path.basename(file) }, { refresh: false });
+          reference: path.relative(path.dirname(statePath), file).split(path.sep).join('/') }, { refresh: false });
       } catch { /* Informational audit I/O never changes completion or delivery. */ }
     }
   } catch {

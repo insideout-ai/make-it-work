@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
+import { implementArtifactJoin } from '../../../scripts/lib/implement-layout.mjs';
+
 // Freeze the delivery diff before independent review; recheck it before packaging.
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import { execFileSync } from 'node:child_process';
@@ -84,10 +85,10 @@ export async function prepareReviewScope(root, statePath) {
     if (hash && digest(bytes) !== hash) return; // Same-cycle target may already have been refreshed.
     if (previous.version === 1 && previous.ticket === f.ticket && previous.runId === f.start_time) knownRecords.push(...(previous.verification_context?.command_facts?.records ?? []));
   }
-  const relative = runArtifact(f.ticket, targetName(f), f.artifact_naming_version);
+  const relative = runArtifact(f.ticket, targetName(f), f);
   try { await retainRecords(relative); } catch { /* Existing prepare can replace an unreadable old target. */ }
   try {
-    const evidence = JSON.parse(await readFile(artifactJoin(root, runArtifact(f.ticket, `${f.ticket}-review-evidence.json`, f.artifact_naming_version)), 'utf8'));
+    const evidence = JSON.parse(await readFile(implementArtifactJoin(root, runArtifact(f.ticket, `${f.ticket}-review-evidence.json`, f)), 'utf8'));
     if (evidence.command_facts && evidence.delivery_target) await retainRecords(evidence.delivery_target.path, evidence.delivery_target.sha256);
   } catch (error) { if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error; }
   const commandFacts = await collectCommandFacts(root, f, knownRecords);
@@ -100,16 +101,16 @@ export async function prepareReviewScope(root, statePath) {
   }
   let targetBytes = `${JSON.stringify(target, null, 2)}\n`;
   try {
-    const previousBytes = await readFile(artifactJoin(root, relative), 'utf8');
+    const previousBytes = await readFile(implementArtifactJoin(root, relative), 'utf8');
     const { scope_reconciliation: previousAdvisories, ...previousCore } = JSON.parse(previousBytes);
     const { scope_reconciliation: currentAdvisories, ...currentCore } = target;
     // Advisory refreshes must not force re-review of an identical delivery target.
     if (JSON.stringify(previousCore) === JSON.stringify(currentCore)) targetBytes = previousBytes;
   } catch { /* A missing/unreadable old target can be prepared from current evidence. */ }
-  for (const [index, repo] of repos.entries()) await atomicWrite(artifactJoin(root, 'make-it-work', f.ticket, target.repos[index].diff_file), repo.diff);
-  await atomicWrite(artifactJoin(root, relative), targetBytes);
+  for (const [index, repo] of repos.entries()) await atomicWrite(implementArtifactJoin(root, 'make-it-work', f.ticket, target.repos[index].diff_file), repo.diff);
+  await atomicWrite(implementArtifactJoin(root, relative), targetBytes);
   const preexisting = reconciliation.enabled ? { repos: [] } : await preexistingUntracked(root, state);
-  return { ...(reconciliation.enabled ? { ready: true, reconciliation: reconciliationSummary(reconciliation) } : {}), review_target: relative, sha256: digest(await readFile(artifactJoin(root, relative))),
+  return { ...(reconciliation.enabled ? { ready: true, reconciliation: reconciliationSummary(reconciliation) } : {}), review_target: relative, sha256: digest(await readFile(implementArtifactJoin(root, relative))),
     ...(commandFacts ? { command_facts: commandFacts } : {}),
     repos: target.repos.map(({ name, path: repoRoot, base, merge_base, paths, diff_file }) => ({ name, root: repoRoot, base, merge_base, paths, diff_file })),
     ...(!reconciliation.enabled && preexisting.repos.length ? { preexisting_untracked: preexisting.repos } : {}) };
@@ -153,7 +154,7 @@ export async function preexistingUntracked(root, state) {
     for (const file of untracked) {
       const before = images.get(file);
       if (!before) continue;
-      const absolute = artifactJoin(prior.root, file);
+      const absolute = implementArtifactJoin(prior.root, file);
       const info = await lstat(absolute);
       if (review && before.type !== (info.isSymbolicLink() ? 'symlink' : info.isFile() ? 'file' : 'other')) continue;
       const bytes = info.isSymbolicLink() ? await readlink(absolute) : await readPlain(absolute);
@@ -205,7 +206,7 @@ export async function excludePreexisting(root, statePath, input = {}) {
 
 async function readTarget(root, state, relative, { allowCommandFactDrift = false } = {}) {
   const f = state.fields;
-  if (relative !== runArtifact(f.ticket, targetName(f), f.artifact_naming_version)) fail('Review target must match the current run and review cycle.');
+  if (relative !== runArtifact(f.ticket, targetName(f), f)) fail('Review target must match the current run and review cycle.');
   const bytes = await readFile(await within(root, relative));
   const target = JSON.parse(bytes);
   if (target.version !== 1 || target.ticket !== f.ticket || target.runId !== f.start_time || target.planVersion !== Number(f.plan_version) || target.cycle !== Number(f.review_cycle) || !Array.isArray(target.repos)) fail('Review target binding is stale. Prepare the current delivery scope again.');
@@ -225,7 +226,7 @@ async function readTarget(root, state, relative, { allowCommandFactDrift = false
     if (JSON.stringify(target.verification_context) !== JSON.stringify(context)) fail('Verification context changed; prepare the review target and independently review the current context again.');
   }
   for (const repo of target.repos) {
-    const diff = await readFile(await within(root, runArtifact(f.ticket, repo.diff_file, f.artifact_naming_version)));
+    const diff = await readFile(await within(root, runArtifact(f.ticket, repo.diff_file, f)));
     if (digest(diff) !== repo.diff_sha256) fail('Review target diff changed. Prepare the current delivery scope again.');
   }
   return { target, sha256: digest(bytes), commandFactsChanged };
@@ -233,7 +234,7 @@ async function readTarget(root, state, relative, { allowCommandFactDrift = false
 
 export async function reviewCommandFacts(root, input) {
   if (!input.implement) return null;
-  const statePath = artifactJoin(root, runArtifact(input.ticket, `${input.ticket}-state.md`));
+  const statePath = implementArtifactJoin(root, runArtifact(input.ticket, `${input.ticket}-state.md`));
   let text;
   try { text = await readFile(statePath, 'utf8'); }
   catch (error) { if (error.code === 'ENOENT') return null; throw error; }
@@ -256,7 +257,7 @@ function fullCoverage(evidence, repos) {
 export async function validateReviewScopeInput(root, input, evidence) {
   if (!input.implement) return;
   root = await realpath(root);
-  const statePath = artifactJoin(root, 'make-it-work', input.ticket, `${input.ticket}-state.md`);
+  const statePath = implementArtifactJoin(root, 'make-it-work', input.ticket, `${input.ticket}-state.md`);
   let state;
   try {
     const text = await readFile(statePath, 'utf8');
@@ -274,7 +275,7 @@ export async function validateReviewScopeInput(root, input, evidence) {
   if (state.fields.review_checks_version === '1') {
     validateReviewChecks(input.review_checks, target.review_requirements ?? []);
     for (const item of target.review_requirements) for (const skill of item.skills) {
-      if (digest(await readFile(artifactJoin(item.repo, skill.path))) !== skill.sha256) fail('Required review context changed; prepare the current target again.');
+      if (digest(await readFile(implementArtifactJoin(item.repo, skill.path))) !== skill.sha256) fail('Required review context changed; prepare the current target again.');
     }
     for (const check of input.review_checks) for (const skill of check.skills) for (const rule of skill.rules) {
       if (rule.result === 'finding' && !input.findings[Number(rule.finding_id?.slice(1)) - 1]) fail('An applied-rule finding needs its actual finding_id in this review.');
@@ -291,8 +292,8 @@ export async function validateReviewScopeInput(root, input, evidence) {
 
 export async function checkReviewScope(root, statePath, { requireCurrent = true } = {}) {
   const state = await readState(root, statePath), f = state.fields;
-  const evidence = JSON.parse(await readFile(await within(root, runArtifact(f.ticket, `${f.ticket}-review-evidence.json`, f.artifact_naming_version)), 'utf8'));
-  const report = await readFile(await within(root, runArtifact(f.ticket, `${f.ticket}-review.md`, f.artifact_naming_version)));
+  const evidence = JSON.parse(await readFile(await within(root, runArtifact(f.ticket, `${f.ticket}-review-evidence.json`, f)), 'utf8'));
+  const report = await readFile(await within(root, runArtifact(f.ticket, `${f.ticket}-review.md`, f)));
   if (evidence.version !== 1 || evidence.ticket !== f.ticket || evidence.report_sha256 !== digest(report) || !evidence.delivery_target) fail('Clean review needs delivery-bound scope evidence; rerun the independent review.');
   const { target, sha256, commandFactsChanged } = await readTarget(root, state, evidence.delivery_target.path, { allowCommandFactDrift: !requireCurrent });
   if (f.review_checks_version === '1') validateReviewChecks(evidence.review_checks, target.review_requirements ?? []);
@@ -303,7 +304,7 @@ export async function checkReviewScope(root, statePath, { requireCurrent = true 
   result.covered = result.covered && sameTarget(target, repos, f) && !commandFactsChanged;
   if (requireCurrent && !result.covered) fail('Delivery scope is not fully reviewed. Prepare and independently review the full current branch-to-base diff before final packaging.');
   const reconciliation = await inspectScopeReconciliation(root, state, repos);
-  return { ...result, ...(commandFactsChanged ? { command_facts_changed: true } : {}), ...(reconciliation.enabled ? { reconciliation: reconciliationSummary(reconciliation) } : {}), target: evidence.delivery_target, target_diffs: target.repos.map((repo) => runArtifact(f.ticket, repo.diff_file, f.artifact_naming_version)), repos: repos.map(({ diff, ...repo }) => repo) };
+  return { ...result, ...(commandFactsChanged ? { command_facts_changed: true } : {}), ...(reconciliation.enabled ? { reconciliation: reconciliationSummary(reconciliation) } : {}), target: evidence.delivery_target, target_diffs: target.repos.map((repo) => runArtifact(f.ticket, repo.diff_file, f)), repos: repos.map(({ diff, ...repo }) => repo) };
 }
 
 cli(import.meta.url, async (argv) => {

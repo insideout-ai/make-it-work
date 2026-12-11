@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { implementReportDirectory } from '../../../scripts/lib/implement-layout.mjs';
 // Durable test-preparation evidence. It never executes commands or edits a plan.
 import { planTestingScope, assertScopedCommand, regressionOmission } from '../../../scripts/lib/testing-scope.mjs';
 import path from 'node:path';
@@ -98,12 +99,12 @@ async function images(entries) {
   }
   return [...files.values()];
 }
-function stem(planPath) { return path.basename(artifactJoin(path.dirname(planPath), path.basename(planPath, '.md') + '-tests-0.json')).slice(0, -6); }
+function stem(planPath) { return path.basename(artifactJoin(implementReportDirectory(planPath), path.basename(planPath, '.md') + '-tests-0.json')).slice(0, -6); }
 export async function latestPreparation(planPath) {
   const prefix = stem(planPath);
-  const names = (await readdir(path.dirname(planPath))).filter(name => name.startsWith(prefix) && /^[1-9]\d*\.json$/.test(name.slice(prefix.length)));
+  const names = (await readdir(implementReportDirectory(planPath))).filter(name => name.startsWith(prefix) && /^[1-9]\d*\.json$/.test(name.slice(prefix.length)));
   names.sort((a, b) => Number(b.slice(prefix.length, -5)) - Number(a.slice(prefix.length, -5)));
-  return names.length ? path.join(path.dirname(planPath), names[0]) : null;
+  return names.length ? path.join(implementReportDirectory(planPath), names[0]) : null;
 }
 export async function checkPreparation(planPath, { file, required = false, checkFiles = true } = {}) {
   const plan = await readFile(planPath, 'utf8');
@@ -117,8 +118,8 @@ export async function checkPreparation(planPath, { file, required = false, check
     const current = await images(data.entries);
     if (JSON.stringify(current) !== JSON.stringify(data.files)) fail('Prepared test files changed. Run write-the-tests to refresh evidence.');
   }
-  await readFile(await within(path.dirname(planPath), data.report));
-  return { required: true, ...data, file: latest, reportPath: path.join(path.dirname(planPath), data.report) };
+  await readFile(await within(implementReportDirectory(planPath), data.report));
+  return { required: true, ...data, file: latest, reportPath: path.join(implementReportDirectory(planPath), data.report) };
 }
 export async function recordPreparation(planPath, input) {
   const plan = await readFile(planPath, 'utf8');
@@ -127,12 +128,12 @@ export async function recordPreparation(planPath, input) {
     const previous = await latestPreparation(planPath);
     const number = previous ? Number(path.basename(previous).slice(stem(planPath).length, -5)) + 1 : 1;
     const base = stem(planPath) + number;
-    const file = path.join(path.dirname(planPath), base + '.json'), report = base + '.md';
+    const file = path.join(implementReportDirectory(planPath), base + '.json'), report = base + '.md';
     const saved = { ...data, files: await images(data.entries), report };
     const lines = data.entries.map(entry => `- ${entry.scenario} (${entry.repo ?? 'manual'}, step ${entry.step}): ${entry.result} — ${entry.reason}${entry.decision ? `\n  Decision: ${entry.decision}` : ''}${entry.command ? `\n  Command: ${entry.command}\n  Run from: ${entry.cwd}\n  Test: ${entry.file}\n  Evidence: ${entry.evidence}` : ''}`);
-    await atomicWrite(path.join(path.dirname(planPath), report), `# Test Preparation\n\n${preparationOpening(data)}\n${planTestingScope(plan)?.mode === 'progression-only' ? regressionOmission + '\n' : ''}\n## Preparation details\n\nPlan: ${path.basename(planPath)}\n\nPlan revision: ${data.plan_hash}\n\nPreparation outcome: ${data.status}\n\nEarlier numbered preparation reports are historical.\n\n${coverageMarkdown(coverageSummary(plan, data))}\n${lines.join('\n\n')}\n`);
+    await atomicWrite(path.join(implementReportDirectory(planPath), report), `# Test Preparation\n\n${preparationOpening(data)}\n${planTestingScope(plan)?.mode === 'progression-only' ? regressionOmission + '\n' : ''}\n## Preparation details\n\nPlan: ${path.basename(planPath)}\n\nPlan revision: ${data.plan_hash}\n\nPreparation outcome: ${data.status}\n\nEarlier numbered preparation reports are historical.\n\n${coverageMarkdown(coverageSummary(plan, data))}\n${lines.join('\n\n')}\n`);
     await atomicWrite(file, JSON.stringify(saved, null, 2) + '\n');
-    return { file, report: path.join(path.dirname(planPath), report), status: data.status };
+    return { file, report: path.join(implementReportDirectory(planPath), report), status: data.status };
   });
 }
 cli(import.meta.url, async argv => {

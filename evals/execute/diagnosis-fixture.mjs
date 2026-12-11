@@ -5,7 +5,8 @@ import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { digest } from '../../scripts/lib/artifacts.mjs';
-import { initializeWorkflow, planHash, snapshot } from '../../skills/implement/scripts/workflow.mjs';
+import { planHash, snapshot } from '../../skills/implement/scripts/workflow.mjs';
+import { initializeFlatWorkflow as initializeWorkflow } from '../../scripts/test-support/flat-implement.mjs';
 import { generateDashboard } from '../../skills/implement/scripts/render-status.mjs';
 import { executionControl } from '../../skills/execute/scripts/step-control.mjs';
 

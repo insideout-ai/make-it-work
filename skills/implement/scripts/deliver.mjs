@@ -1,6 +1,7 @@
 #!/usr/bin/env node
+import { implementArtifactJoin } from '../../../scripts/lib/implement-layout.mjs';
 import { assertArtifactIgnored, assertNoOutgoingArtifacts } from '../../../scripts/lib/artifact-git.mjs';
-import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
+import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
@@ -112,8 +113,8 @@ function assertSafeRepo(repo) {
 }
 
 async function targetTree(repo) {
-  const directory = await mkdtemp(artifactJoin(os.tmpdir(), 'make-it-work-delivery-'));
-  const index = artifactJoin(directory, 'index');
+  const directory = await mkdtemp(implementArtifactJoin(os.tmpdir(), 'make-it-work-delivery-'));
+  const index = implementArtifactJoin(directory, 'index');
   try {
     const env = { ...process.env, GIT_INDEX_FILE: index };
     git(repo.path, ['read-tree', repo.head], { env });
@@ -166,8 +167,8 @@ function preview(plan) {
 }
 
 async function savedFullScope(context, repo) {
-  if (typeof repo.diff_file !== 'string' || path.basename(repo.diff_file) !== repo.diff_file) fail('Invalid saved package diff path.');
-  const file = artifactJoin(runDirectory(context.root, context.state.fields.ticket), repo.diff_file);
+  if (typeof repo.diff_file !== 'string' || !/^(?:reports\/)?[A-Za-z0-9._-]+\.diff$/.test(repo.diff_file)) fail('Invalid saved package diff path.');
+  const file = implementArtifactJoin(runDirectory(context.root, context.state.fields.ticket), repo.diff_file);
   if (await realpath(file) !== file) fail('Saved package diff leaves the run directory.');
   return fullDeliveryScope(repo, await readFile(file));
 }
@@ -211,7 +212,7 @@ async function prepareLocked(context, selectionInput, prStatus) {
   const check = state.fields.post_package_exception_version === '1'
     ? await (await import('./post-package.mjs')).checkException(root, statePath, true, { allowOwnLock: true })
     : await checkFinalPackage(root, statePath, state.fields.autonomy === 'guided');
-  const pkg = JSON.parse(await readFile(artifactJoin(runDirectory(root, state.fields.ticket), `${state.fields.ticket}-final-package.json`), 'utf8'));
+  const pkg = JSON.parse(await readFile(implementArtifactJoin(runDirectory(root, state.fields.ticket), `${state.fields.ticket}-final-package.json`), 'utf8'));
   if (pkg.exception_version === 1 && selectionInput !== undefined) fail('Post-package exceptions deliver the full approved candidate; selected delivery requires ordinary revalidation.');
   const selection = selectionInput === undefined ? null : parseSelection(selectionInput, pkg);
   const repos = [];
@@ -244,7 +245,7 @@ async function prepareLocked(context, selectionInput, prStatus) {
       if (!candidate.scope.commit_paths.length) fail(`Selection has no new commit changes in ${repo.name}. Select changed files or omit this repository; existing branch history is not removed by file selection.`);
       const diffFile = `${path.basename(files.plan, '.json')}-candidate-${repos.length + 1}.diff`;
       entry.selection = { ...candidate.scope, omitted_local_paths: omittedLocalPaths(source, repo.paths), branch_diff_file: diffFile };
-      candidateDiffs.push({ file: artifactJoin(path.dirname(files.plan), diffFile), bytes: candidate.branchDiff });
+      candidateDiffs.push({ file: implementArtifactJoin(path.dirname(files.plan), diffFile), bytes: candidate.branchDiff });
     }
     repos.push(entry);
   }
@@ -291,7 +292,7 @@ async function verifyEvidence(context, plan) {
           || !(value.existing_id === null || Number.isInteger(value.existing_id) && value.existing_id > 0)) fail('Invalid repository PR readiness.');
     }
   } else if (plan.pr_status !== undefined || plan.repos.some(repo => repo.pr_readiness !== undefined)) fail('Missing PR readiness contract version.');
-  const pkgPath = artifactJoin(runDirectory(context.root, plan.ticket), `${plan.ticket}-final-package.json`);
+  const pkgPath = implementArtifactJoin(runDirectory(context.root, plan.ticket), `${plan.ticket}-final-package.json`);
   const pkg = JSON.parse(await readFile(pkgPath, 'utf8'));
   if (sha(JSON.stringify(pkg)) !== plan.package_sha256) fail('Approved final package changed.');
   const evidenceDirectory = runDirectory(context.root, plan.ticket);
@@ -302,7 +303,7 @@ async function verifyEvidence(context, plan) {
     if (!actual.startsWith(`${evidenceDirectory}${path.sep}`) || sha(await readFile(actual)) !== item.sha256) fail(`Approved evidence changed: ${item.path}`);
   }
   if (context.state.fields.autonomy === 'guided' || context.state.fields.post_package_exception_version === '1') {
-    const stamp = JSON.parse(await readFile(artifactJoin(runDirectory(context.root, plan.ticket), `${plan.ticket}-final-approval.json`), 'utf8'));
+    const stamp = JSON.parse(await readFile(implementArtifactJoin(runDirectory(context.root, plan.ticket), `${plan.ticket}-final-approval.json`), 'utf8'));
     if (stamp.package_sha256 !== plan.package_sha256) fail('Final package approval changed.');
   }
   if (plan.full_delivery_version !== undefined) {
@@ -331,7 +332,7 @@ async function verifyEvidence(context, plan) {
       if (!candidate.scope.commit_paths.length || Object.entries(candidate.scope).some(([key, value]) => JSON.stringify(repo.selection?.[key]) !== JSON.stringify(value))) fail(`Candidate scope changed in ${repo.name}.`);
       const file = `${path.basename(context.files.plan, '.json')}-candidate-${index + 1}.diff`;
       if (repo.selection.branch_diff_file !== file) fail('Candidate diff path changed.');
-      const target = artifactJoin(path.dirname(context.files.plan), file);
+      const target = implementArtifactJoin(path.dirname(context.files.plan), file);
       if (await realpath(target) !== target || sha(await readFile(target)) !== candidate.scope.branch_diff_sha256) fail(`Candidate diff changed in ${repo.name}.`);
     }
   }
@@ -626,7 +627,7 @@ async function runLocked(context, expectedHash) {
 }
 
 async function inspectBases(context) {
-  const pkg = JSON.parse(await readFile(artifactJoin(runDirectory(context.root, context.state.fields.ticket), `${context.state.fields.ticket}-final-package.json`), 'utf8'));
+  const pkg = JSON.parse(await readFile(implementArtifactJoin(runDirectory(context.root, context.state.fields.ticket), `${context.state.fields.ticket}-final-package.json`), 'utf8'));
   const progress = await loadProgress(context);
   const locked = await stat(context.files.lock).then(() => true, error => { if (error.code === 'ENOENT') return false; throw error; });
   const canRestart = !locked && !Object.keys(progress?.repos ?? {}).length;

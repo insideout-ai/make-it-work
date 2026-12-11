@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from './lib/artifact-io.mjs';
 import { lstat, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { implementArtifactJoin } from './lib/implement-layout.mjs';
 import { args, atomicWrite, cli, fail, jsonInput, requireText, withLock, within } from './lib/artifacts.mjs';
 import { validateHandoff } from '../skills/implement/scripts/handoff.mjs';
 import { reviewCommandFacts, validateReviewScopeInput } from '../skills/implement/scripts/review-scope.mjs';
@@ -142,13 +143,13 @@ export async function writeReview(root, input) {
   const directory = artifactOutputJoin(artifacts, input.ticket);
   await mkdir(directory, { recursive: true });
   if (!(await lstat(directory)).isDirectory()) fail('Run directory must not be a symlink.');
-  const report = artifactOutputJoin(directory, `${input.ticket}-review.md`);
+  const report = implementArtifactJoin(directory, `${input.ticket}-review.md`);
   return withLock(report, async () => {
     const evidence = await captureReviewEvidence(input, rendered.markdown);
     if (commandFacts) evidence.command_facts = commandFacts;
     await validateReviewScopeInput(root, input, evidence);
     await atomicWrite(report, rendered.markdown);
-    await atomicWrite(artifactOutputJoin(directory, `${input.ticket}-review-evidence.json`), JSON.stringify(evidence, null, 2) + '\n');
+    await atomicWrite(implementArtifactJoin(directory, `${input.ticket}-review-evidence.json`), JSON.stringify(evidence, null, 2) + '\n');
     let handoff = null;
     let archivedReport = null;
     if (rendered.handoff) {
