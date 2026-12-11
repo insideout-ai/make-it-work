@@ -95,12 +95,6 @@ export function sliceGraph(input) {
   return { edges, feasible, stages, stage, mvp_closure: ids.filter((id) => closure.has(id)) };
 }
 const mermaid = (text) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('`', '&#96;');
-// Wrap labels without losing words; Mermaid strict mode uses SVG text, not HTML.
-const diagramLabel = (text) => mermaid(text).replace(/\r?\n/g, ' ').split(/\s+/).reduce((lines, word) => {
-  if (!lines.length || lines.at(-1).length + word.length > 48) lines.push(word);
-  else lines[lines.length - 1] += ` ${word}`;
-  return lines;
-}, []).join('<br/>');
 
 function embedSliceBody(body) {
   // Rebase document headings below the slice heading without rewriting fenced
@@ -163,7 +157,7 @@ export function renderSlices(input, prefix, { compact = false, grouped = false }
   const summary = summaryTable(reference);
   const diagram = ['```mermaid', 'flowchart LR'];
   for (const slice of input.slices) diagram.push(`  S${slice.id.slice(2)}["${slice.id}: ${mermaid(slice.title)}${input.architecture ? ` — phases: ${mermaid(slice.architecture_phases.join(', '))}` : ''}"]`);
-  for (const edge of graph.edges) diagram.push(`  S${edge.from.slice(2)} ${edge.kind === 'hard' ? '-->' : '-.->'}|"${diagramLabel(edge.reason)}"| S${edge.to.slice(2)}`);
+  for (const edge of graph.edges) diagram.push(`  S${edge.from.slice(2)} ${edge.kind === 'hard' ? '-->' : '-.->'} S${edge.to.slice(2)}`);
   diagram.push('```', '', 'Solid arrows: hard prerequisites. Dashed arrows: recommended sequence.');
   if (input.architecture) diagram.push('Phase labels identify delivery scope, not additional hard dependencies.');
   const parallelCandidates = graph.feasible.filter(wave => wave.length > 1);

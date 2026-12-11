@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Keep slice dependency-map arrows unlabeled for readability, retaining full dependency reasons in the implementation-flow table and slice briefs.
+
 - Let newly launched slice sessions ask for their implementation autonomy mode unless the user explicitly selected one at launch.
 
 ### Added
