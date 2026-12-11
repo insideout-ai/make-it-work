@@ -404,9 +404,13 @@ normal successful completion with the existing blocked/question route.
 
 Before dispatch, actually reopen the saved spec and record every authoritative
 input path with its SHA-256, including ticket, inspected source and decision logs
-used to establish requirements. After CLEAN, leave the reviewed spec unchanged.
-Applying even a wording advisory changes the candidate: use the remaining
-confirmation review and refresh its fingerprints before claiming completion.
+used to establish requirements. Finish the spec and actual decision log before
+review. After CLEAN, leave both unchanged and record any remaining advisories
+without applying them. A CLEAN first pass completes this review; do not invent
+a correction round, rewrite the source wording, or add decision options that
+were never offered. If a later user-directed change requires a new candidate,
+use the remaining confirmation review and refresh its fingerprints before
+claiming completion.
 If that review cannot finish, report incomplete rather than successful refinement.
 
 For a new product question found by review, return through the applicable Phase 5
