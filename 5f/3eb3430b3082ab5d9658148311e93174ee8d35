@@ -1,0 +1,37 @@
+evals/drive-the-epic/shared-checkout-offer/graders/approval-boundary.md
+  s_6f5b43009325ba::t_3212b0c5ea19e3 3
+scripts/epic-evidence.test.mjs
+  s_6f5b43009325ba::t_c94dd562635397 68
+  s_6f5b43009325ba::t_cf7a21f5c6b0d6 192-193
+  s_6f5b43009325ba::t_11110e5bf4b0ee 18-19,59-67,69-71
+scripts/artifact-lock.test.mjs
+  s_6f5b43009325ba::t_ed7901bd54a130 1-79
+scripts/epic-evidence-hook.mjs
+  s_6f5b43009325ba::t_ca7771cf826aca 39,49,56-60,62
+scripts/epic-evidence.mjs
+  s_6f5b43009325ba::t_cb4579836a2c42 18,56,113
+scripts/epic-implementation.mjs
+  s_6f5b43009325ba::t_303a2dba4df575 30,39,365
+scripts/epic-shared-integration.test.mjs
+  s_6f5b43009325ba::t_47c43af46d64a4 18-62
+scripts/epic-workflow.mjs
+  s_6f5b43009325ba::t_cc632f8c8a88ac 807,888,928
+scripts/lib/artifacts.mjs
+  s_6f5b43009325ba::t_66ef7691125e0b 8,29-32,36-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5f3eb3430b3082ab5d9658148311e93174ee8d35",
+  "prompts": {},
+  "sessions": {
+    "s_6f5b43009325ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a265fe-fc51-76b3-8414-a85d4f7b219f",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
