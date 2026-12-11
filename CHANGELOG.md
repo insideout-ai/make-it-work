@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Preserve implementation cost results across interrupted subprocesses and dashboard failures, enforce the full finalization budget, and recover verified abandoned accounting ownership without recalculation.
+
 - Share live stage timers and formatting across Epic and Implement dashboards, including Finalizing, paused/stopped stages and fixed completed durations.
 - Reinforce independent refinement review and the slicing approach preview before saving artifacts.
 

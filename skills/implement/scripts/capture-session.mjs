@@ -15,7 +15,8 @@ const unsettled = new Map();
 
 // No report, source analysis or transcript interpretation is required. The
 // archive helper only snapshots bytes and discovers known agent relationships.
-export async function captureSession(statePath, { transcriptPath } = {}) {
+export async function captureSession(statePath, { transcriptPath, archive: collectArchive = prepareFeedbackArchive, cost: calculateCost = finalizeCost,
+  refreshDashboard = refreshFeedbackDashboard } = {}) {
   statePath = artifactResolve(statePath);
   if (active.has(statePath)) return active.get(statePath);
   const pending = capture();
@@ -32,6 +33,8 @@ export async function captureSession(statePath, { transcriptPath } = {}) {
       binding = { runId: state.fields.start_time, stateHash: feedbackStateHash(state.fields, state.audit) };
       const key = `${statePath}:${binding.stateHash}`;
       if (unsettled.has(key)) return { ...unsettled.get(key), reused: true };
+      const settled = await readFeedbackFinalization(statePath, binding) ?? readCaptureAuditOutcome(statePath, state, binding);
+      if (settled) return { ...settled, reused: true };
       // Serialize independent CLI/hook invocations and check the binding again
       // under the lock so a replay never creates another snapshot.
       return await withLock(`${statePath}.capture`, async () => {
@@ -40,18 +43,18 @@ export async function captureSession(statePath, { transcriptPath } = {}) {
         if (previous) return { ...previous, reused: true };
         const run = { ...binding, pluginVersion: state.fields.plugin_version ?? 'not captured (legacy run)' };
         const directory = path.dirname(statePath);
-        const archive = await recordFeedbackArchive(statePath, binding, await prepareFeedbackArchive({
+        const archive = await recordFeedbackArchive(statePath, binding, await collectArchive({
           root: path.dirname(path.dirname(directory)), runDirectory: directory, ...(implementRunFor(statePath) ? { outputDirectory: path.dirname(implementOutputPath(directory, 'archive.zip', 'reports')) } : {}), transcriptPath, run,
         }), { captureOnly: true });
         const outcome = { ...binding, status: archive.status, kind: 'capture', archive,
           ...(archive.status === 'unavailable' ? { reason: archive.reason } : {}) };
-        try { await finalizeFeedback(statePath, outcome); }
+        try { await finalizeFeedback(statePath, outcome, { refresh: false }); }
         catch {
           outcome.warning = 'The capture outcome could not be persisted; disclose this limitation. Completion remains available.';
           unsettled.set(key, outcome);
         }
-        const cost = await finalizeCost(statePath, { archiveSettled: true });
-        const dashboard = await refreshFeedbackDashboard(statePath);
+        const cost = await calculateCost(statePath, { archiveSettled: true, refresh: false });
+        const dashboard = await refreshDashboard(statePath);
         return { ...outcome, cost, ...dashboard };
       });
     } catch (error) {
