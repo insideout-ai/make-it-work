@@ -1,0 +1,47 @@
+README.md
+  s_ab670fc8f33da8::t_1ce59714243dd0 340-341,344-345
+scripts/lib/feedback-archive-name.mjs
+  s_ab670fc8f33da8::t_1ce59714243dd0 1-7
+scripts/feedback-archive.mjs
+  s_ab670fc8f33da8::t_1ce59714243dd0 64-66,68
+  s_ab670fc8f33da8::t_c3b12edf3bbb0a 2,140-141
+skills/implement/references/feedback.md
+  s_ab670fc8f33da8::t_1ce59714243dd0 20
+skills/implement/scripts/implementation-cost-core.mjs
+  s_ab670fc8f33da8::t_1ce59714243dd0 1,90
+docs/artifact-observability.md
+  s_ab670fc8f33da8::t_1ce59714243dd0 111
+skills/feedback-on-session/SKILL.md
+  s_ab670fc8f33da8::t_1ce59714243dd0 164-165
+.claude-plugin/plugin.json
+  s_ab670fc8f33da8::t_b4712c4bfc6239 6
+CHANGELOG.md
+  s_ab670fc8f33da8::t_b4712c4bfc6239 9-10
+  s_ab670fc8f33da8::t_ea63fc3911d6fa 11-14
+skills/implement/scripts/render-status.mjs
+  s_ab670fc8f33da8::t_1ce59714243dd0 2,809-812,974-976
+scripts/feedback-archive.test.mjs
+  s_ab670fc8f33da8::t_26577ab71d7c8c 81,105,112-113,166,170,189-199
+skills/implement/scripts/implementation-cost.test.mjs
+  s_ab670fc8f33da8::t_984748232b34c0 26,36,41,98,255-276
+skills/implement/scripts/render-status.test.mjs
+  s_ab670fc8f33da8::t_387efd82fd663d 187-191,210-213,218-219
+skills/implement/scripts/write-feedback.test.mjs
+  s_ab670fc8f33da8::t_28069f76e53987 124,132,136-138,142,145-149,152,155,158-160,616-617
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4b9c2938080c3133db920939ef1967ac6222b348",
+  "prompts": {},
+  "sessions": {
+    "s_ab670fc8f33da8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22b31-5a9e-70a0-8e96-2f2ce14dd646",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

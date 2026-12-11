@@ -1,0 +1,90 @@
+skills/implement/scripts/epic-reporting.mjs
+  s_35d555072fff40::t_583108a91acafc 29-31,34
+  s_35d555072fff40::t_f737992d08572c 32-33
+  s_35d555072fff40::t_c62cf0ab107c2b 1-4,6-8,10-11,13-28,35-43
+  s_35d555072fff40::t_27670b8f5510c3 5,9,12
+scripts/epic-dashboard.mjs
+  s_35d555072fff40::t_f4da7aaeff3a5f 2,137,200,224,227
+skills/implement/references/epic-reporting.md
+  s_35d555072fff40::t_d04adb51f07ee1 1-33
+skills/drive-the-epic/references/implementation.md
+  s_35d555072fff40::t_d04adb51f07ee1 1-89
+skills/implement/scripts/workflow.mjs
+  s_35d555072fff40::t_27670b8f5510c3 903-904
+  s_35d555072fff40::t_c62cf0ab107c2b 3,905
+skills/implement/scripts/epic-reporting.test.mjs
+  s_35d555072fff40::t_27670b8f5510c3 16-17
+  s_35d555072fff40::t_6b1adb5d44fcaa 1-15,18-44
+scripts/epic-implementation-view.test.mjs
+  s_35d555072fff40::t_ac424a1e9a933a 1-30
+skills/implement/SKILL.md
+  s_35d555072fff40::t_d04adb51f07ee1 48-51
+skills/implement/references/orchestration/startup-fresh.md
+  s_35d555072fff40::t_19f8b3f1d0f9e0 110
+scripts/epic-workflow.mjs
+  s_35d555072fff40::t_c8c2c95d088ef9 131
+  s_35d555072fff40::t_afcc80df95b843 26,197-202,489,531
+docs/deterministic-artifacts.md
+  s_35d555072fff40::t_0b82da66167f9e 98
+CHANGELOG.md
+  s_35d555072fff40::t_b0977a7d4c5bea 11
+  s_35d555072fff40::t_6b5f49beb6ed96 12
+scripts/lib/epic-implementation-state.mjs
+  s_35d555072fff40::t_2f6a4ac4443bff 30
+  s_35d555072fff40::t_f737992d08572c 44-45
+  s_35d555072fff40::t_6964e06554f5e2 36,48
+  s_35d555072fff40::t_5d157811b835de 1-29,31-35,37-43,46-47,49-65
+skills/drive-the-epic/references/controller.md
+  s_35d555072fff40::t_19f8b3f1d0f9e0 73,278-286
+README.md
+  s_35d555072fff40::t_19f8b3f1d0f9e0 201-202
+  s_35d555072fff40::t_0b82da66167f9e 222
+skills/drive-the-epic/SKILL.md
+  s_35d555072fff40::t_0b82da66167f9e 196
+  s_35d555072fff40::t_d04adb51f07ee1 3
+  s_35d555072fff40::t_19f8b3f1d0f9e0 36,61,168,186-192
+  s_35d555072fff40::t_9eabddd9e5301b 193
+scripts/epic-implementation.mjs
+  s_35d555072fff40::t_8f4eb18d501a80 196-197
+  s_35d555072fff40::t_583108a91acafc 24,31,46,146,162-164,187,216,277-279,282-283
+  s_35d555072fff40::t_73043323eff132 156
+  s_35d555072fff40::t_9988fdaacca705 227,230,233,235
+  s_35d555072fff40::t_36e44e2e864e21 280-281
+  s_35d555072fff40::t_b0977a7d4c5bea 290
+  s_35d555072fff40::t_de1afc1dd2158a 117-132,274
+  s_35d555072fff40::t_3c3b4978f21a4c 14,244-265
+  s_35d555072fff40::t_53627333188016 106-109
+  s_35d555072fff40::t_68b12e32b544ed 1-13,15-22,25-30,32-45,47-105,110-116,133-145,147-155,157-161,165-166,168-183,186,188-189,199-207,211-215,217-226,228-229,231-232,234,236-243,266-273,275-276,284-289,291
+  s_35d555072fff40::t_6964e06554f5e2 190-195,198,208
+  s_35d555072fff40::t_e527f8386b6476 23,184-185,209-210
+  s_35d555072fff40::t_27670b8f5510c3 167
+scripts/epic-implementation-view.mjs
+  s_35d555072fff40::t_6964e06554f5e2 17
+  s_35d555072fff40::t_f4da7aaeff3a5f 1-16,18-29
+skills/implement/scripts/render-status.mjs
+  s_35d555072fff40::t_c62cf0ab107c2b 37,1475
+scripts/epic-implementation.test.mjs
+  s_35d555072fff40::t_8f4eb18d501a80 104
+  s_35d555072fff40::t_27670b8f5510c3 184
+  s_35d555072fff40::t_69650cc4ff6124 4,11,103,105-146,153-164
+  s_35d555072fff40::t_836f07847537e6 7,147-152
+  s_35d555072fff40::t_1935c18c622a15 166-181
+  s_35d555072fff40::t_6b1adb5d44fcaa 1-3,5-6,8-10,12-102,165,182-183,185-199,205
+  s_35d555072fff40::t_378483562b953e 200-204
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4210265f35b84cba930be3711cbb14cd18320b70",
+  "prompts": {},
+  "sessions": {
+    "s_35d555072fff40": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26462-8892-79d1-83b9-d753f05d9ce8",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

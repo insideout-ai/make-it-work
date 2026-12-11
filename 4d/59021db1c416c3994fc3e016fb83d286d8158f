@@ -1,0 +1,21 @@
+scripts/epic-continuation-hook.test.mjs
+  s_b898ca95f79b8b::t_84db4b6a65c8dc 98-115
+scripts/epic-continuation-hook.mjs
+  s_b898ca95f79b8b::t_72817f882681c4 77-78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4d59021db1c416c3994fc3e016fb83d286d8158f",
+  "prompts": {},
+  "sessions": {
+    "s_b898ca95f79b8b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25fb2-9f45-7882-b0d4-98dbbd1f25a0",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

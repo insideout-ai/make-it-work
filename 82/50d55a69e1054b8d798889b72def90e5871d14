@@ -1,0 +1,21 @@
+evals/README.md
+  s_22b580d126e30b::t_df9a4a065acb69 18-32
+evals/feedback-on-session/feedback-on-session-problems/graders/boundaries.md
+  s_22b580d126e30b::t_df9a4a065acb69 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8250d55a69e1054b8d798889b72def90e5871d14",
+  "prompts": {},
+  "sessions": {
+    "s_22b580d126e30b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25054-a3c3-7cc0-9ede-a7df5405b0d8",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+skills/slice-the-epic/SKILL.md
+  s_b898ca95f79b8b::t_7cfdfd7f4cd6f9 45-51
+skills/feedback-on-session/SKILL.md
+  s_b898ca95f79b8b::t_7cfdfd7f4cd6f9 106-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "373c0f4c98e79a8707780eb60a8b08bd364bd72a",
+  "prompts": {},
+  "sessions": {
+    "s_b898ca95f79b8b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25fb2-9f45-7882-b0d4-98dbbd1f25a0",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

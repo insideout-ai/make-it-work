@@ -1,0 +1,23 @@
+skills/implement/scripts/render-status.test.mjs
+  s_1d369a131318c8::t_978ee2c904658a 49,66,69,234
+skills/implement/scripts/implementation-cost.test.mjs
+  s_1d369a131318c8::t_978ee2c904658a 167-168,224,285-287,307,315,320
+docs/artifact-observability.md
+  s_1d369a131318c8::t_978ee2c904658a 151-153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "52b54f12e2ec2e79340e4b59e732e219eba33148",
+  "prompts": {},
+  "sessions": {
+    "s_1d369a131318c8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a255c0-55af-79a0-ab6c-b6ce57fe0ef1",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

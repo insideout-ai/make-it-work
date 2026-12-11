@@ -1,0 +1,47 @@
+scripts/epic-workflow.mjs
+  s_4f94eb039c6ebd::t_a192c23c55c727 547-550
+skills/slice-the-epic/SKILL.md
+  s_4f94eb039c6ebd::t_a192c23c55c727 130,142,150,152-154,160,163,167,183-186,188,196
+README.md
+  s_4f94eb039c6ebd::t_a192c23c55c727 241
+evals/slice-the-epic/well-specified-epic-autopilot/graders/dependency-map-and-flow.md
+  s_4f94eb039c6ebd::t_a192c23c55c727 7,10-11
+skills/slice-the-epic/references/jira-creation.md
+  s_4f94eb039c6ebd::t_a192c23c55c727 49,51,53,55
+scripts/artifact-preview.test.mjs
+  s_4f94eb039c6ebd::t_a192c23c55c727 205-208,232-297
+CHANGELOG.md
+  s_4f94eb039c6ebd::t_0d364fbc308355 55-62
+scripts/lib/artifact-preview.mjs
+  s_4f94eb039c6ebd::t_a192c23c55c727 57,77-113,129,131-132,146-147,154-159,164
+evals/slice-the-epic/jira-summary-comment-preparation/graders/full-overview-and-diagram.md
+  s_4f94eb039c6ebd::t_a192c23c55c727 11
+docs/deterministic-artifacts.md
+  s_4f94eb039c6ebd::t_a192c23c55c727 74
+evals/slice-the-epic/README.md
+  s_4f94eb039c6ebd::t_a192c23c55c727 29
+scripts/lib/artifact-diagrams-client.txt
+  s_4f94eb039c6ebd::t_a192c23c55c727 15,19,41-42,47
+scripts/slices.test.mjs
+  s_4f94eb039c6ebd::t_a192c23c55c727 39,41-42,118-119,136,155,163-165,169-270
+scripts/epic-workflow.test.mjs
+  s_4f94eb039c6ebd::t_a192c23c55c727 207,213-215,219-226
+scripts/slices.mjs
+  s_4f94eb039c6ebd::t_a192c23c55c727 4,96-123,137,149,152-158,161,166,168-242
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "da883b301051d56d9ccd70e5b64a08626e155282",
+  "prompts": {},
+  "sessions": {
+    "s_4f94eb039c6ebd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25bec-3db9-7272-89ef-2b4b68d9626f",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "emorabia <erezmo@papayaglobal.com>"
+    }
+  }
+}

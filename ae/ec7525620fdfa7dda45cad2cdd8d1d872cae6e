@@ -1,0 +1,81 @@
+scripts/lib/audit-presentation.mjs
+  s_0ad0c69b584bf4::t_263cb00c41d109 141,149-150
+evals/architect-the-epic/document-answer-reuse/graders/behavior.md
+  s_0ad0c69b584bf4::t_263cb00c41d109 1-7
+skills/architect-the-epic/references/spike-resolution.md
+  s_0ad0c69b584bf4::t_263cb00c41d109 1-11
+evals/architect-the-epic/document-answer-reuse/case.yaml
+  s_0ad0c69b584bf4::t_263cb00c41d109 1-4
+evals/architect-the-epic/document-answer-reuse/prompt.md
+  s_0ad0c69b584bf4::t_263cb00c41d109 1-11
+evals/slice-the-epic/delivery-phase-coverage/case.yaml
+  s_0ad0c69b584bf4::t_263cb00c41d109 1-4
+evals/slice-the-epic/standalone-spikes-no-offer/prompt.md
+  s_0ad0c69b584bf4::t_263cb00c41d109 1-11
+scripts/epic-architecture.test.mjs
+  s_0ad0c69b584bf4::t_263cb00c41d109 210-241
+evals/drive-the-epic/spike-answer-reslice/graders/behavior.md
+  s_0ad0c69b584bf4::t_263cb00c41d109 1-7
+evals/slice-the-epic/delivery-phase-coverage/graders/behavior.md
+  s_0ad0c69b584bf4::t_263cb00c41d109 1-7
+evals/suites.json
+  s_0ad0c69b584bf4::t_263cb00c41d109 26-29
+evals/drive-the-epic/spike-answer-reslice/fixture.sh
+  s_0ad0c69b584bf4::t_263cb00c41d109 1-5
+scripts/slices.mjs
+  s_0ad0c69b584bf4::t_263cb00c41d109 37-46,51,101-113,130-131
+skills/slice-the-epic/SKILL.md
+  s_0ad0c69b584bf4::t_263cb00c41d109 63,109,186
+evals/slice-the-epic/standalone-spikes-no-offer/graders/behavior.md
+  s_0ad0c69b584bf4::t_263cb00c41d109 1-7
+evals/drive-the-epic/spike-answer-reslice/prompt.md
+  s_0ad0c69b584bf4::t_263cb00c41d109 1-11
+evals/architect-the-epic/document-answer-reuse/fixture.sh
+  s_0ad0c69b584bf4::t_263cb00c41d109 1-5
+evals/workflow-extension-seed.mjs
+  s_0ad0c69b584bf4::t_263cb00c41d109 1-27
+skills/architect-the-epic/references/workflow.md
+  s_0ad0c69b584bf4::t_263cb00c41d109 40-41
+skills/drive-the-epic/references/controller.md
+  s_0ad0c69b584bf4::t_263cb00c41d109 97-104
+skills/drive-the-epic/SKILL.md
+  s_0ad0c69b584bf4::t_263cb00c41d109 67-78
+scripts/epic-workflow.mjs
+  s_0ad0c69b584bf4::t_263cb00c41d109 19,51,59,73-85,248,271-298,302-303,329-331,421,466
+evals/slice-the-epic/delivery-phase-coverage/fixture.sh
+  s_0ad0c69b584bf4::t_263cb00c41d109 1-5
+docs/deterministic-artifacts.md
+  s_0ad0c69b584bf4::t_263cb00c41d109 264-269
+evals/slice-the-epic/standalone-spikes-no-offer/case.yaml
+  s_0ad0c69b584bf4::t_263cb00c41d109 1-3
+evals/drive-the-epic/spike-answer-reslice/case.yaml
+  s_0ad0c69b584bf4::t_263cb00c41d109 1-4
+scripts/epic-workflow.test.mjs
+  s_0ad0c69b584bf4::t_263cb00c41d109 17,291-359
+evals/slice-the-epic/delivery-phase-coverage/prompt.md
+  s_0ad0c69b584bf4::t_263cb00c41d109 1-11
+scripts/slices.test.mjs
+  s_0ad0c69b584bf4::t_263cb00c41d109 91-114
+scripts/epic-dashboard.mjs
+  s_0ad0c69b584bf4::t_263cb00c41d109 17,28-29,67,71-75,136-137
+evals/workflow-extension.test.mjs
+  s_0ad0c69b584bf4::t_263cb00c41d109 1-27
+skills/architect-the-epic/SKILL.md
+  s_0ad0c69b584bf4::t_263cb00c41d109 30,59-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aeec7525620fdfa7dda45cad2cdd8d1d872cae6e",
+  "prompts": {},
+  "sessions": {
+    "s_0ad0c69b584bf4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235be-a1f3-7fe2-893a-79029cef07e8",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

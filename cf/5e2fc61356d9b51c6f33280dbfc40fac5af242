@@ -1,0 +1,19 @@
+CHANGELOG.md
+  s_b64a24169bba52::t_23ef64cd85bdb7 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cf5e2fc61356d9b51c6f33280dbfc40fac5af242",
+  "prompts": {},
+  "sessions": {
+    "s_b64a24169bba52": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23cae-cece-7380-89fd-6435f4fba8aa",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+skills/implement/references/epic-reporting.md
+  s_9c28640b71f21d::t_56e31cedf7449a 20-23
+skills/drive-the-epic/references/implementation.md
+  s_9c28640b71f21d::t_56e31cedf7449a 38-42,45-46
+CHANGELOG.md
+  s_9c28640b71f21d::t_56e31cedf7449a 9-12
+scripts/epic-implementation.mjs
+  s_9c28640b71f21d::t_56e31cedf7449a 106,111,116,158-159
+  s_9c28640b71f21d::t_ada0d314d134d7 117
+scripts/epic-implementation.test.mjs
+  s_9c28640b71f21d::t_3c64632a0ed52a 47-48,50-51,67-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c55389d9c1db6cf8b549cc04829d2bb4e03557c7",
+  "prompts": {},
+  "sessions": {
+    "s_9c28640b71f21d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a264e7-d07f-7bc2-8e68-75dfcb1e3a37",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_9e162a0c85ddd6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a264e3-e19c-7070-908d-c1d8aa095f8a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

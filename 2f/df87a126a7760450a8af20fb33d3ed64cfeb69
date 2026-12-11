@@ -1,0 +1,31 @@
+scripts/slices.mjs
+  s_1ce104866f34e3::t_2774fe9d96599b 77
+skills/close-the-gaps/SKILL.md
+  s_1ce104866f34e3::t_2774fe9d96599b 381-387
+evals/slice-the-epic/well-specified-epic-autopilot/graders/backlog-with-gherkin.md
+  s_1ce104866f34e3::t_2774fe9d96599b 3-4
+skills/slice-the-epic/SKILL.md
+  s_1ce104866f34e3::t_2774fe9d96599b 125-128
+skills/write-the-tests/SKILL.md
+  s_1ce104866f34e3::t_2774fe9d96599b 53-57
+CHANGELOG.md
+  s_1ce104866f34e3::t_2774fe9d96599b 16-17
+scripts/slices.test.mjs
+  s_1ce104866f34e3::t_2774fe9d96599b 29-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2fdf87a126a7760450a8af20fb33d3ed64cfeb69",
+  "prompts": {},
+  "sessions": {
+    "s_1ce104866f34e3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23cdd-fff5-7d81-9cc2-945382d4772f",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+scripts/test-strategy.mjs
+  s_c41b616e171e7e::t_106940dbacdb1a 43-44,46-47
+  s_c41b616e171e7e::t_5d1195f94846a5 45
+scripts/test-strategy.test.mjs
+  s_c41b616e171e7e::t_106940dbacdb1a 84-112
+CHANGELOG.md
+  s_c41b616e171e7e::t_106940dbacdb1a 13-16
+skills/define-test-strategy/SKILL.md
+  s_c41b616e171e7e::t_106940dbacdb1a 206-208
+  s_c41b616e171e7e::t_5d1195f94846a5 209-210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "23687bd9a64110619005073ba4ea3385481a493c",
+  "prompts": {},
+  "sessions": {
+    "s_c41b616e171e7e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23299-bd03-7ac1-8197-5ff94cb2fbd1",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+evals/architect-the-epic/autopilot/graders/publication.md
+  s_74a0e5f8aab9e9::t_9421e048481ce9 1-7
+evals/architect-the-epic/autopilot/graders/design.md
+  s_74a0e5f8aab9e9::t_9421e048481ce9 7-9
+evals/grade-headless.test.mjs
+  s_74a0e5f8aab9e9::t_9421e048481ce9 460-490
+CHANGELOG.md
+  s_74a0e5f8aab9e9::t_7a4960745169c8 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4da965199050b1f022938b76df67f35a19e97502",
+  "prompts": {},
+  "sessions": {
+    "s_74a0e5f8aab9e9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22dd9-bda6-7510-bf04-4ef665cfd525",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

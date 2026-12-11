@@ -1,0 +1,29 @@
+docs/change-assessment.md
+  s_375ed6cae21ad4::t_e26b8b83eee924 7-10
+scripts/change-assessment.mjs
+  s_375ed6cae21ad4::t_f91ed4709e7067 11-12,21-23,27,37,42-96,286,290-295,297,301-302
+scripts/change-assessment.test.mjs
+  s_375ed6cae21ad4::t_62d0bd32708fbd 8-10,308-441
+skills/assess-change/SKILL.md
+  s_375ed6cae21ad4::t_41393e76b00c29 8,13,19,21,23-27,29-30,32
+skills/assess-change/references/standalone.md
+  s_375ed6cae21ad4::t_40dfaf1c5750ba 1-7
+skills/implement/references/orchestration/final-package.md
+  s_375ed6cae21ad4::t_a122a675317e76 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "242c994c930e4304eca85ccf8d77c74f2147adb3",
+  "prompts": {},
+  "sessions": {
+    "s_375ed6cae21ad4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25a8b-c8fa-7e41-b7fd-978a36945305",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "emorabia <erezmo@papayaglobal.com>"
+    }
+  }
+}

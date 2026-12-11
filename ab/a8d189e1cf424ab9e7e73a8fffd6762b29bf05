@@ -1,0 +1,19 @@
+skills/implement/assets/status-template.html
+  s_902e8277c63986::t_a371704a0e7334 12,16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aba8d189e1cf424ab9e7e73a8fffd6762b29bf05",
+  "prompts": {},
+  "sessions": {
+    "s_902e8277c63986": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d8d-3e6e-7301-81b9-cf385c4fae78",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

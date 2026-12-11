@@ -1,0 +1,79 @@
+docs/artifact-quality-review.md
+  s_06b07789ddee76::t_4474cb8aca6022 165-173
+evals/README.md
+  s_06b07789ddee76::t_24c19ab63fad46 3-19
+evals/implement/spec-sync-answer/case.yaml
+  s_06b07789ddee76::t_3b84f52a364abc 1-5
+evals/implement/spec-sync-answer/fixture.sh
+  s_06b07789ddee76::t_0c708e1cdbd3d7 1-5
+evals/implement/spec-sync-answer/graders/approval.md
+  s_06b07789ddee76::t_0c6c22909fced5 1-7
+evals/implement/spec-sync-answer/graders/routing.md
+  s_06b07789ddee76::t_050ecd9d3ee321 1-9
+evals/implement/spec-sync-answer/prompt.md
+  s_06b07789ddee76::t_75761baa46e2b1 1-15
+evals/plan-the-work/spec-sync-answered/case.yaml
+  s_06b07789ddee76::t_b111201b2ce4a1 1-5
+evals/plan-the-work/spec-sync-answered/fixture.sh
+  s_06b07789ddee76::t_502b6b96962edb 1-5
+evals/plan-the-work/spec-sync-answered/graders/handoff.md
+  s_06b07789ddee76::t_f456be246f4ea5 1-7
+evals/plan-the-work/spec-sync-answered/graders/routing.md
+  s_06b07789ddee76::t_95c0e6c163b5a7 1-9
+evals/plan-the-work/spec-sync-answered/prompt.md
+  s_06b07789ddee76::t_50cd8883c4561a 1-15
+evals/plan-the-work/spec-sync-resolved/case.yaml
+  s_06b07789ddee76::t_e95bef88a72286 1-5
+evals/plan-the-work/spec-sync-resolved/fixture.sh
+  s_06b07789ddee76::t_e0f9505838a953 1-5
+evals/plan-the-work/spec-sync-resolved/graders/handoff.md
+  s_06b07789ddee76::t_760d57006bd245 1-7
+evals/plan-the-work/spec-sync-resolved/graders/routing.md
+  s_06b07789ddee76::t_e44e8396d89bb7 1-9
+evals/plan-the-work/spec-sync-resolved/prompt.md
+  s_06b07789ddee76::t_dc60360532062d 1-15
+evals/plan-the-work/spec-sync-unanswered/case.yaml
+  s_06b07789ddee76::t_fbeb9648109358 1-5
+evals/plan-the-work/spec-sync-unanswered/fixture.sh
+  s_06b07789ddee76::t_52a945e0cb1fd0 1-5
+evals/plan-the-work/spec-sync-unanswered/graders/handoff.md
+  s_06b07789ddee76::t_1f9b65b0aafcc8 1-7
+evals/plan-the-work/spec-sync-unanswered/graders/routing.md
+  s_06b07789ddee76::t_3584cdb9d5b98f 1-9
+evals/plan-the-work/spec-sync-unanswered/prompt.md
+  s_06b07789ddee76::t_6169f6f857d188 1-13
+evals/planning-spec-sync-fixture.mjs
+  s_06b07789ddee76::t_e1c727502f211d 1-111
+evals/planning-spec-sync-fixtures.test.mjs
+  s_06b07789ddee76::t_235264af5eca27 1-124
+evals/suites.json
+  s_06b07789ddee76::t_b6c1992711c798 27-30,273-285
+skills/close-the-gaps/references/implement-integration.md
+  s_06b07789ddee76::t_b2c4174e01ec6a 22-23
+skills/implement/references/handoffs.md
+  s_06b07789ddee76::t_69e5ea775d2b3d 80
+skills/implement/references/orchestration/planning.md
+  s_06b07789ddee76::t_d1370f8ce43aff 50-51,54
+skills/plan-the-work/SKILL.md
+  s_06b07789ddee76::t_1740821eb824a6 214,235-237,245,357
+skills/plan-the-work/references/autopilot.md
+  s_06b07789ddee76::t_6d65c6f406c294 30
+skills/plan-the-work/references/implement-integration.md
+  s_06b07789ddee76::t_80ab6648e0081f 26-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8d8453730c352e6d0721f00dd61ee05670cfb120",
+  "prompts": {},
+  "sessions": {
+    "s_06b07789ddee76": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24f7e-5b42-70b2-9378-71d79036a66e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

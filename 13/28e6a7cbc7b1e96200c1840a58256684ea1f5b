@@ -1,0 +1,56 @@
+skills/implement/scripts/handoff.test.mjs
+  s_de40a250fbe8cc::t_a3d5b3c870e086 431-432
+  s_de40a250fbe8cc::t_c651e6876bbc09 421-430,433-438
+skills/implement/scripts/handoff.mjs
+  s_de40a250fbe8cc::t_039df4d8a0b6b1 68-69,237,241-243
+  s_de40a250fbe8cc::t_a3d5b3c870e086 238-240
+skills/implement/references/controller.md
+  s_de40a250fbe8cc::t_97e2cda0f14ffd 330-335
+skills/implement/references/handoffs.md
+  s_de40a250fbe8cc::t_bbb5b20bfebcbb 89-92
+skills/implement/scripts/planning-tests.mjs
+  s_de40a250fbe8cc::t_3164032514c2b8 128
+  s_de40a250fbe8cc::t_039df4d8a0b6b1 11,37-62,82,129,136-143,148
+skills/write-the-tests/references/implement-integration.md
+  s_de40a250fbe8cc::t_bbb5b20bfebcbb 25,27,29
+  s_de40a250fbe8cc::t_00f976f5062c74 26,28,30
+skills/write-the-tests/scripts/preparation.test.mjs
+  s_de40a250fbe8cc::t_8241c18dfe7766 165-171
+  s_de40a250fbe8cc::t_5d9f3581cfcf7e 162-164,172-192
+skills/execute/SKILL.md
+  s_de40a250fbe8cc::t_bbb5b20bfebcbb 100-102
+skills/implement/scripts/implementation-guard.mjs
+  s_de40a250fbe8cc::t_039df4d8a0b6b1 7-8,74,76-77,79-88,90,92-96,173-186,188-190,192-198
+  s_de40a250fbe8cc::t_c7abc7d0ed900a 187,191,199
+skills/write-the-tests/SKILL.md
+  s_de40a250fbe8cc::t_bbb5b20bfebcbb 90-92
+  s_de40a250fbe8cc::t_5caa151cd1e2a4 93
+skills/implement/references/orchestration/planning.md
+  s_de40a250fbe8cc::t_bbb5b20bfebcbb 81-88
+skills/implement/scripts/workflow.mjs
+  s_de40a250fbe8cc::t_039df4d8a0b6b1 32,40,639-651
+skills/write-the-tests/references/authoring.md
+  s_de40a250fbe8cc::t_bbb5b20bfebcbb 40-47
+skills/implement/references/planning-tests.md
+  s_de40a250fbe8cc::t_bbb5b20bfebcbb 93-96
+skills/implement/scripts/planning-tests.test.mjs
+  s_de40a250fbe8cc::t_f1a1923b7f1067 4,250-350
+skills/write-the-tests/scripts/preparation.mjs
+  s_de40a250fbe8cc::t_2d18bfa00b20e9 21,27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1328e6a7cbc7b1e96200c1840a58256684ea1f5b",
+  "prompts": {},
+  "sessions": {
+    "s_de40a250fbe8cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22c88-f4c5-7831-80de-d5f20aebe550",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

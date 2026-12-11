@@ -1,0 +1,67 @@
+CHANGELOG.md
+  s_a1bf51c2d8219f::t_6ada0cbd15ac8f 9-12
+README.md
+  s_a1bf51c2d8219f::t_1faa4012337ec3 207-215,218
+docs/artifact-observability.md
+  s_a1bf51c2d8219f::t_c651ba4076a68b 240-250
+docs/deterministic-artifacts.md
+  s_a1bf51c2d8219f::t_8cf1f6feda1ee3 305-314
+scripts/epic-dashboard.mjs
+  s_a1bf51c2d8219f::t_f716be2a580825 12
+scripts/epic-evidence-state.mjs
+  s_a1bf51c2d8219f::t_f956bb5e95c9ca 2,26,30,33-34
+scripts/epic-evidence.mjs
+  s_a1bf51c2d8219f::t_a39ace99395d96 3,31-35,43,70,72,95
+scripts/epic-evidence.test.mjs
+  s_a1bf51c2d8219f::t_fb2c1c993f5482 72,77,100,135,146,180,207
+scripts/epic-layout.test.mjs
+  s_a1bf51c2d8219f::t_77e8debc3ec5dd 1-146
+scripts/epic-quality.mjs
+  s_a1bf51c2d8219f::t_f9d813e5341a74 1,35
+scripts/epic-timing.mjs
+  s_a1bf51c2d8219f::t_7a0848a2f25588 1,43-44
+scripts/epic-workflow.mjs
+  s_a1bf51c2d8219f::t_c89d2b210adc71 2,607,633,642,646,652,659,667,672,675-676,681-682,686-688,691-692,694-695,702-703,725,740
+scripts/feedback-archive.mjs
+  s_a1bf51c2d8219f::t_d1a8999a6f1023 2,6,58,73-79,84,145,156-183,186,190
+scripts/lib/artifact-preview.mjs
+  s_a1bf51c2d8219f::t_9eb3f8ad115345 7,49,69-70,74-75,235,244-247,253-266,270-271,273
+scripts/lib/artifacts.mjs
+  s_a1bf51c2d8219f::t_49376e8e124329 68-82,93-97
+scripts/lib/epic-layout.mjs
+  s_a1bf51c2d8219f::t_953766bdf6bc2a 1-22
+scripts/slices.mjs
+  s_a1bf51c2d8219f::t_782694fa76349b 2,126,128,136-140,210,216-217,224,228,230,247,251,254,256
+scripts/test-support/bound-epic.mjs
+  s_a1bf51c2d8219f::t_8ca4f2893a65a1 2,18-20
+scripts/test-support/legacy-epic.mjs
+  s_a1bf51c2d8219f::t_2c5518e9a5cd63 7
+skills/architect-the-epic/SKILL.md
+  s_a1bf51c2d8219f::t_48ca6988c0debd 78
+skills/architect-the-epic/references/workflow.md
+  s_a1bf51c2d8219f::t_395a2899fefe0d 9
+skills/drive-the-epic/SKILL.md
+  s_a1bf51c2d8219f::t_7d42de479b18dd 191-209
+skills/drive-the-epic/references/controller.md
+  s_a1bf51c2d8219f::t_79982e082ad147 249-267
+skills/drive-the-epic/references/quality-review.md
+  s_a1bf51c2d8219f::t_e149d0cc00faba 68-72
+skills/find-the-repos/SKILL.md
+  s_a1bf51c2d8219f::t_140ce9d507cd3e 250
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "68aba9aa3338f78cc72865bf48faf07f495d2550",
+  "prompts": {},
+  "sessions": {
+    "s_a1bf51c2d8219f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26440-f527-7981-a4b6-3c0063df2471",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

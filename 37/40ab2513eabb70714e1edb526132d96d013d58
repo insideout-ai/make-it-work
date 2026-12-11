@@ -1,0 +1,21 @@
+skills/implement/scripts/render-status.mjs
+  s_1d369a131318c8::t_7a31c41dae2a41 1042,1045,1098
+skills/implement/scripts/render-status.test.mjs
+  s_1d369a131318c8::t_7a31c41dae2a41 1398,1411,1436
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3740ab2513eabb70714e1edb526132d96d013d58",
+  "prompts": {},
+  "sessions": {
+    "s_1d369a131318c8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a255c0-55af-79a0-ab6c-b6ce57fe0ef1",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

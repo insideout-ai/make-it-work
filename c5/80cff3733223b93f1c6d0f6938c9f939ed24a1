@@ -1,0 +1,68 @@
+skills/implement/references/orchestration/final-package.md
+  s_3c54f991348ebf::t_2da4a4ef708ef7 21
+docs/artifact-observability.md
+  s_3c54f991348ebf::t_265eed798dc596 36-52
+skills/implement/scripts/render-status.mjs
+  s_3ae8570bd9c7a3::t_6506c649fd4bd4 26,1000,1011,1015,1196,1332-1340
+  s_3c54f991348ebf::t_467e096810fea7 1055,1127
+  s_3ae8570bd9c7a3::t_0a36f78e8ad539 1022,1171
+skills/implement/scripts/render-status.test.mjs
+  s_3ae8570bd9c7a3::t_6506c649fd4bd4 297,300,500,506-508,1692,1696-1698
+  s_3c54f991348ebf::t_2da4a4ef708ef7 391,395,1589
+  s_3c54f991348ebf::t_cf9c2909ac454d 287,298-299,301,403,463
+audit-log-review-plan.md
+  s_35b95414b796fb::t_f8d24014943b32 3,5
+  s_35b95414b796fb::t_472a3d9f1225b6 1-2,4,6-89
+audit-log-readability-refined.md
+  s_35b95414b796fb::t_f8d24014943b32 7
+  s_35b95414b796fb::t_472a3d9f1225b6 1-6,8-64
+skills/implement/scripts/final-package.test.mjs
+  s_3c54f991348ebf::t_2da4a4ef708ef7 613,626
+  s_3ae8570bd9c7a3::t_12f10c9a2301a3 269,499-500
+scripts/lib/workflow-dashboard.mjs
+  s_3c54f991348ebf::t_467e096810fea7 28-29,55-57
+docs/change-assessment.md
+  s_3c54f991348ebf::t_2da4a4ef708ef7 35
+README.md
+  s_3c54f991348ebf::t_40c9bb446066b0 592
+skills/implement/assets/status-template.html
+  s_3ae8570bd9c7a3::t_c2aaf326d8d3da 56
+skills/implement/scripts/implementation-cost.test.mjs
+  s_3ae8570bd9c7a3::t_ae5bdb0ed6f68b 94,105,127,156,215,244
+skills/implement/scripts/manual-waiver.test.mjs
+  s_3ae8570bd9c7a3::t_523ed65c082132 143-145
+skills/implement/scripts/verification.test.mjs
+  s_3ae8570bd9c7a3::t_4a318e616222ea 190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c580cff3733223b93f1c6d0f6938c9f939ed24a1",
+  "prompts": {},
+  "sessions": {
+    "s_35b95414b796fb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22245-47f4-7670-ac0c-0d40cdbbd725",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_3ae8570bd9c7a3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2238b-9a94-7600-a735-46a49f6e28ce",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_3c54f991348ebf": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2238b-3c1a-79b3-bb9b-3887dde33a2a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

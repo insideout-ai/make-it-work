@@ -1,0 +1,380 @@
+scripts/epic-workflow.mjs
+  s_bca0aade311f4f::t_10fc76b012fd5b 696
+  s_bca0aade311f4f::t_b70e3d68596f89 2,15,28,393-404,406-414,448,451,626-627,657,683,691,723,764
+CHANGELOG.md
+  s_bca0aade311f4f::t_10fc76b012fd5b 11-12
+README.md
+  s_bca0aade311f4f::t_7517186f1ae1b4 244,320-325
+docs/artifact-observability.md
+  s_bca0aade311f4f::t_4b1467f68c3746 251-289
+docs/design-publication.md
+  s_bca0aade311f4f::t_69d786941445b8 1-40
+docs/deterministic-artifacts.md
+  s_bca0aade311f4f::t_83d714277cc167 315-318
+docs/workflow-findings.md
+  s_bca0aade311f4f::t_7b2b6ca106e084 7,11-16,84-144,189,203,206,208,212-213,216,220,222-223,226-227,231,234-235,237,241-242,244,250-251,254,256-257,260,262-264,266-267,270-271,276-277,279-287,289-292,298-302,310-311,317-319,323-325,330-331,333-345,820-821,1078-1093,1096,1102-1105,1198
+docs/workflow-findings/decisions/D093.md
+  s_bca0aade311f4f::t_0d038aeefedcef 1-55
+docs/workflow-findings/decisions/D094.md
+  s_bca0aade311f4f::t_7d93fb25e13164 1-672
+docs/workflow-findings/decisions/index.md
+  s_bca0aade311f4f::t_f885e400b701b2 220-227
+docs/workflow-findings/findings/WF-008.md
+  s_bca0aade311f4f::t_fc80751e74e4cb 42-45
+docs/workflow-findings/findings/WF-022.md
+  s_bca0aade311f4f::t_0d6fe1b8b35c74 17-20
+docs/workflow-findings/findings/WF-025.md
+  s_bca0aade311f4f::t_c1c00d7cd77856 22-25
+docs/workflow-findings/findings/WF-027.md
+  s_bca0aade311f4f::t_d8f540d5106ade 28-31
+docs/workflow-findings/findings/WF-031.md
+  s_bca0aade311f4f::t_739b61fc552159 17-20
+docs/workflow-findings/findings/WF-032.md
+  s_bca0aade311f4f::t_770fb05bf4a388 16-19
+docs/workflow-findings/findings/WF-035.md
+  s_bca0aade311f4f::t_ad6d97eafb2763 16-19
+docs/workflow-findings/findings/WF-039.md
+  s_bca0aade311f4f::t_864585a29f325d 33-36
+docs/workflow-findings/findings/WF-041.md
+  s_bca0aade311f4f::t_77ec53c00e9a2c 16-19
+docs/workflow-findings/findings/WF-042.md
+  s_bca0aade311f4f::t_59d32fc14e6ea2 34-37
+docs/workflow-findings/findings/WF-045.md
+  s_bca0aade311f4f::t_0338246c7f538f 16-19
+docs/workflow-findings/findings/WF-046.md
+  s_bca0aade311f4f::t_9edf1ee057142b 15-18
+docs/workflow-findings/findings/WF-050.md
+  s_bca0aade311f4f::t_3d6e5ea55773f8 16-19
+docs/workflow-findings/findings/WF-053.md
+  s_bca0aade311f4f::t_395019a88b8cd2 37-40
+docs/workflow-findings/findings/WF-054.md
+  s_bca0aade311f4f::t_9814ed841b3dd0 22-25
+docs/workflow-findings/findings/WF-056.md
+  s_bca0aade311f4f::t_511151d9f5a858 18-21
+docs/workflow-findings/findings/WF-060.md
+  s_bca0aade311f4f::t_2832c27d46f6f4 17-20
+docs/workflow-findings/findings/WF-061.md
+  s_bca0aade311f4f::t_79f381af614716 20-23
+docs/workflow-findings/findings/WF-063.md
+  s_bca0aade311f4f::t_4033fe02623d0e 28-31
+docs/workflow-findings/findings/WF-068.md
+  s_bca0aade311f4f::t_5b9a177c8557d9 16-19
+docs/workflow-findings/findings/WF-069.md
+  s_bca0aade311f4f::t_57b01615d489ae 15-18
+docs/workflow-findings/findings/WF-072.md
+  s_bca0aade311f4f::t_64bc20a6f76785 18-21
+docs/workflow-findings/findings/WF-074.md
+  s_bca0aade311f4f::t_5fe69251b9868b 19-22
+docs/workflow-findings/findings/WF-075.md
+  s_bca0aade311f4f::t_5ea9e55999e906 3-5,17-26
+docs/workflow-findings/findings/WF-077.md
+  s_bca0aade311f4f::t_63478bf4a6b190 19-22
+docs/workflow-findings/findings/WF-078.md
+  s_bca0aade311f4f::t_ad49beed3a1d57 16-19
+docs/workflow-findings/findings/WF-079.md
+  s_bca0aade311f4f::t_08997a2baff166 15-18
+docs/workflow-findings/findings/WF-081.md
+  s_bca0aade311f4f::t_83c860f92a16f0 18-21
+docs/workflow-findings/findings/WF-083.md
+  s_bca0aade311f4f::t_40c508bd77864c 20-23
+docs/workflow-findings/findings/WF-084.md
+  s_bca0aade311f4f::t_0248820b51c051 18-21
+docs/workflow-findings/findings/WF-087.md
+  s_bca0aade311f4f::t_5514e04edc29e7 19-22
+docs/workflow-findings/findings/WF-088.md
+  s_bca0aade311f4f::t_18467e11250d11 19-22
+docs/workflow-findings/findings/WF-090.md
+  s_bca0aade311f4f::t_f2f8d6a92b31d2 19-22
+docs/workflow-findings/findings/WF-091.md
+  s_bca0aade311f4f::t_b361188963bd9c 19-22
+docs/workflow-findings/findings/WF-093.md
+  s_bca0aade311f4f::t_181be722976ba7 23-26
+docs/workflow-findings/findings/WF-094.md
+  s_bca0aade311f4f::t_0b1ab7c04fc34e 19-22
+docs/workflow-findings/findings/WF-095.md
+  s_bca0aade311f4f::t_ff2fef213fb671 19-22
+docs/workflow-findings/findings/WF-096.md
+  s_bca0aade311f4f::t_ecda62a1eb78f2 26-29
+docs/workflow-findings/findings/WF-097.md
+  s_bca0aade311f4f::t_4033952dac90f7 17-20
+docs/workflow-findings/findings/WF-098.md
+  s_bca0aade311f4f::t_86fca8fb9815fe 17-20
+docs/workflow-findings/findings/WF-099.md
+  s_bca0aade311f4f::t_b59cb9c535547d 17-20
+docs/workflow-findings/findings/WF-100.md
+  s_bca0aade311f4f::t_b0d21aabb7f130 17-20
+docs/workflow-findings/findings/WF-101.md
+  s_bca0aade311f4f::t_019331387771f9 17-20
+docs/workflow-findings/findings/WF-103.md
+  s_bca0aade311f4f::t_3f5df1215c6c09 17-20
+docs/workflow-findings/findings/WF-104.md
+  s_bca0aade311f4f::t_34d11dce05580c 17-20
+docs/workflow-findings/findings/WF-105.md
+  s_bca0aade311f4f::t_cd96d064c76af6 25-28
+docs/workflow-findings/findings/WF-106.md
+  s_bca0aade311f4f::t_6744c0e8c81c65 17-20
+docs/workflow-findings/findings/WF-109.md
+  s_bca0aade311f4f::t_5c2ea4585dda98 18-21
+docs/workflow-findings/findings/WF-110.md
+  s_bca0aade311f4f::t_7a4b0054ff683e 18-21
+docs/workflow-findings/findings/WF-111.md
+  s_bca0aade311f4f::t_bf52d55f6d1b28 18-21
+docs/workflow-findings/findings/WF-112.md
+  s_bca0aade311f4f::t_07b4a58b1850be 18-21
+docs/workflow-findings/findings/WF-113.md
+  s_bca0aade311f4f::t_c304c571d85727 18-21
+docs/workflow-findings/findings/WF-118.md
+  s_bca0aade311f4f::t_f0a132e7c8e291 17-20
+docs/workflow-findings/findings/WF-119.md
+  s_bca0aade311f4f::t_b864a0e4fbdb6d 25-28
+docs/workflow-findings/findings/WF-122.md
+  s_bca0aade311f4f::t_e31a84383fbdb1 17-20
+docs/workflow-findings/findings/WF-123.md
+  s_bca0aade311f4f::t_7295807adc9607 17-20
+docs/workflow-findings/findings/WF-124.md
+  s_bca0aade311f4f::t_8478b27d9ae22b 17-20
+docs/workflow-findings/findings/WF-125.md
+  s_bca0aade311f4f::t_351d11798ffd71 18-21
+docs/workflow-findings/findings/WF-126.md
+  s_bca0aade311f4f::t_0dfbb90e7d724b 17-20
+docs/workflow-findings/findings/WF-127.md
+  s_bca0aade311f4f::t_11cb59c3a7f749 17-20
+docs/workflow-findings/findings/WF-129.md
+  s_bca0aade311f4f::t_c7dbaf867ab338 22-25
+docs/workflow-findings/findings/WF-130.md
+  s_bca0aade311f4f::t_80677c1b7dc86f 22-25
+docs/workflow-findings/findings/WF-132.md
+  s_bca0aade311f4f::t_aaefd6fb98712b 21-24
+docs/workflow-findings/findings/WF-133.md
+  s_bca0aade311f4f::t_8b31d90b127508 28-31
+docs/workflow-findings/findings/WF-135.md
+  s_bca0aade311f4f::t_2245f621a82fc2 16-23
+docs/workflow-findings/findings/WF-136.md
+  s_bca0aade311f4f::t_7c85b930c7ed4d 1-19
+docs/workflow-findings/findings/WF-137.md
+  s_bca0aade311f4f::t_3f06c9e99af086 1-19
+docs/workflow-findings/findings/WF-138.md
+  s_bca0aade311f4f::t_ba0d3f464e460c 1-19
+docs/workflow-findings/recommendations/N012.md
+  s_bca0aade311f4f::t_92328227936d38 1-58
+docs/workflow-findings/recommendations/N013.md
+  s_bca0aade311f4f::t_650833f794c081 1-63
+docs/workflow-findings/recommendations/index.md
+  s_bca0aade311f4f::t_83c6923b536559 30-41
+docs/workflow-findings/reviews/R048.md
+  s_bca0aade311f4f::t_f48af72a06056c 1-142
+docs/workflow-findings/reviews/index.md
+  s_bca0aade311f4f::t_b0823287a2f242 245-256
+docs/workflow-findings/workflows/index.md
+  s_bca0aade311f4f::t_f844bb8feb3869 11,138,147-150,153,158-159
+docs/workflow-statistics/data.json
+  s_bca0aade311f4f::t_56c715ac99e6c7 2461-6452,6468-6480
+docs/workflow-statistics/summary.md
+  s_bca0aade311f4f::t_af6acad83ab578 28
+evals/execute/completion-fixture.mjs
+  s_bca0aade311f4f::t_a804f6862428ee 7-8
+evals/execute/diagnosis-fixture.mjs
+  s_bca0aade311f4f::t_18fc84db855f87 8-9
+evals/implement/compaction-question/seed.mjs
+  s_bca0aade311f4f::t_e23d0788904096 3-4
+evals/implement/pre-review-docs/seed.mjs
+  s_bca0aade311f4f::t_1a7ac42f246d7f 5-6
+evals/implement/refinement-inline-wait/fixture.sh
+  s_bca0aade311f4f::t_e4b915a42a9ab6 12-13
+evals/implement/refinement-worker-blocked/fixture.sh
+  s_bca0aade311f4f::t_7d5b79783a5a9c 22-23
+evals/implement/repo-impact-fixture.mjs
+  s_bca0aade311f4f::t_f4f4da377b82ad 6
+evals/implement/seed-workspace-fixture.sh
+  s_bca0aade311f4f::t_35473f4bb50219 43-44
+evals/implement/spec-approval-tdd-review/seed.mjs
+  s_bca0aade311f4f::t_f28f91af9c5573 2-3
+evals/planning-spec-sync-fixture.mjs
+  s_bca0aade311f4f::t_40a1df1c3b104a 6-7
+evals/requirement-sources-fixture.mjs
+  s_bca0aade311f4f::t_a0d0ee4277d0ce 7-8
+scripts/change-assessment.mjs
+  s_bca0aade311f4f::t_b9adde60cfa512 8,51,189-190,217,226,256,273
+scripts/command-evidence.mjs
+  s_bca0aade311f4f::t_d7d6abd7bdc6be 8,46
+scripts/epic-dashboard.mjs
+  s_bca0aade311f4f::t_d068d4ebc8ab41 1,21,39,190-191
+scripts/epic-design.mjs
+  s_bca0aade311f4f::t_91b55c0c1e0048 1-153
+scripts/epic-design.test.mjs
+  s_bca0aade311f4f::t_f47d35b39cdc3c 1-150
+scripts/epic-layout.test.mjs
+  s_bca0aade311f4f::t_4563663917a5de 72
+scripts/feedback-archive.mjs
+  s_bca0aade311f4f::t_fea25990288799 6,157-158,162-163,170,193
+scripts/implement-layout.test.mjs
+  s_bca0aade311f4f::t_f2174a91ce413f 1-132
+scripts/lib/audit-presentation.mjs
+  s_bca0aade311f4f::t_28e617390268c8 147,149-151
+scripts/lib/command-facts.mjs
+  s_bca0aade311f4f::t_537835b75d675e 6,35
+scripts/lib/epic-stages.mjs
+  s_bca0aade311f4f::t_03a062feafc2d7 6
+scripts/lib/feedback-archive-name.mjs
+  s_bca0aade311f4f::t_f48e6dfe056c09 5
+scripts/lib/implement-layout.mjs
+  s_bca0aade311f4f::t_68d81e04e30aeb 1-77
+scripts/review-report.mjs
+  s_bca0aade311f4f::t_5f316a6a752598 7,146,152
+scripts/session-workspace.test.mjs
+  s_bca0aade311f4f::t_a49a180b8e7c2e 13-14
+scripts/test-support/flat-implement.mjs
+  s_bca0aade311f4f::t_faea46800afe0a 1-21
+scripts/test-support/legacy-epic.mjs
+  s_bca0aade311f4f::t_ee2c11e82f9d4b 7-9
+skills/architect-the-epic/references/publication.md
+  s_bca0aade311f4f::t_16c447c3eda3ab 1,3,5,7
+skills/architect-the-epic/references/workflow.md
+  s_bca0aade311f4f::t_b82d72ffa86a2f 5
+skills/close-the-gaps/references/implement-integration.md
+  s_bca0aade311f4f::t_50bea6d4439f23 3-4
+skills/design-the-details/SKILL.md
+  s_bca0aade311f4f::t_a2f3ba93f506a7 48-50
+skills/design-the-details/references/maintenance.md
+  s_bca0aade311f4f::t_eb00b13b6c4c66 5
+skills/design-the-details/references/workflow.md
+  s_bca0aade311f4f::t_0b070375383882 11,15,21
+skills/drive-the-epic/SKILL.md
+  s_bca0aade311f4f::t_57ae44a80578b0 115,127,131,188
+skills/drive-the-epic/references/controller.md
+  s_bca0aade311f4f::t_2f559302a4b55e 112,119,268-277
+skills/drive-the-epic/references/publication.md
+  s_bca0aade311f4f::t_85a04432d14081 3
+skills/execute/references/implement-integration.md
+  s_bca0aade311f4f::t_efb785fb018df9 3-4
+skills/execute/scripts/plan-status.mjs
+  s_bca0aade311f4f::t_94ba47e6f4b53d 9,135,144,156
+skills/execute/scripts/step-control.mjs
+  s_bca0aade311f4f::t_f6e54e7977ddb3 9,137,170
+skills/execute/scripts/step-control.test.mjs
+  s_bca0aade311f4f::t_272ea5d6328984 13
+skills/implement/SKILL.md
+  s_bca0aade311f4f::t_fd8849459aed27 34-35
+skills/implement/references/activity.md
+  s_bca0aade311f4f::t_88878065a0711d 43
+skills/implement/references/controller.md
+  s_bca0aade311f4f::t_53978ed3c145cb 3-4
+skills/implement/references/orchestration/final-package.md
+  s_bca0aade311f4f::t_aca2fa6d034268 12
+skills/implement/references/orchestration/stage-contract.md
+  s_bca0aade311f4f::t_b0f44de47a58c2 3-4
+skills/implement/references/workspace.md
+  s_bca0aade311f4f::t_f76d479a669c62 3-4
+skills/implement/scripts/activity-timing.mjs
+  s_bca0aade311f4f::t_f0160099582820 1,5,8,45,47
+skills/implement/scripts/artifact-layout.mjs
+  s_bca0aade311f4f::t_03a43c5e1fc2e6 1,12,16,27,32-33
+skills/implement/scripts/assessment-audit.mjs
+  s_bca0aade311f4f::t_2f89dbdb37812d 32
+skills/implement/scripts/branch-rename.mjs
+  s_bca0aade311f4f::t_b5099fbc087c64 2,45,94
+skills/implement/scripts/branch-rename.test.mjs
+  s_bca0aade311f4f::t_99560a54b9adf9 12-13
+skills/implement/scripts/capture-session.mjs
+  s_bca0aade311f4f::t_940ecd2316ca3a 2,44
+skills/implement/scripts/compaction.test.mjs
+  s_bca0aade311f4f::t_60f3e5f968e1db 8-9
+skills/implement/scripts/deliver.mjs
+  s_bca0aade311f4f::t_902dbd651f4c14 2,4,116-117,170-171,215,248,295,306,335,630
+skills/implement/scripts/deliver.test.mjs
+  s_bca0aade311f4f::t_facaded9d43bdd 1,23,26,35,39,72-73,78,96,1203-1218
+skills/implement/scripts/feedback-evidence.mjs
+  s_bca0aade311f4f::t_d6d9cf11adaa6c 1-2,19,39-42
+skills/implement/scripts/feedback-finalization.mjs
+  s_bca0aade311f4f::t_3805fd225c6d98 1,3-4,47
+skills/implement/scripts/feedback-handoff.mjs
+  s_bca0aade311f4f::t_7c73761b0fd330 1-2,123,181,213
+skills/implement/scripts/feedback-progress.mjs
+  s_bca0aade311f4f::t_dedbe5452ef55f 1,3,31,67-69,96
+skills/implement/scripts/final-draft.mjs
+  s_bca0aade311f4f::t_62ad3fc2d4109b 3,67
+skills/implement/scripts/final-package.mjs
+  s_bca0aade311f4f::t_50480a9aa25361 2,4,63-68,86,92,102,106,137-139,186,201,229,247,252,267,290,317,338
+skills/implement/scripts/handoff.mjs
+  s_bca0aade311f4f::t_1287599e1c37c3 2,4-5,163,171,176-177
+skills/implement/scripts/implementation-cost-core.mjs
+  s_bca0aade311f4f::t_7d249c7b855bc3 1,9,14,102
+skills/implement/scripts/implementation-cost.mjs
+  s_bca0aade311f4f::t_3fc3ed48be08ff 2,5,11
+skills/implement/scripts/lightweight-fix.mjs
+  s_bca0aade311f4f::t_61824c89835e4d 4,34-36,52,82
+skills/implement/scripts/lightweight-fix.test.mjs
+  s_bca0aade311f4f::t_04a9c9262d4ccf 2,5,16,22-38,134-142
+skills/implement/scripts/manual-waiver.test.mjs
+  s_bca0aade311f4f::t_96cd1002d0afa2 9-10
+skills/implement/scripts/pending-input.test.mjs
+  s_bca0aade311f4f::t_c2341387e8662b 10-11
+skills/implement/scripts/planning-activity.mjs
+  s_bca0aade311f4f::t_9c8a3f1d842f01 1,4,62
+skills/implement/scripts/planning-tests.mjs
+  s_bca0aade311f4f::t_9972d74632f11c 2,4,35
+skills/implement/scripts/planning-tests.test.mjs
+  s_bca0aade311f4f::t_65dbe51d76ff4d 10
+skills/implement/scripts/post-package.mjs
+  s_bca0aade311f4f::t_78b36ac290fc89 1,7,36-37,44,64-65,69,74,85,89,99,312,326,351,364,369,372
+skills/implement/scripts/post-package.test.mjs
+  s_bca0aade311f4f::t_5bdcb106170726 8,20,30-31,34,36,41,212-229
+skills/implement/scripts/refinement-worker.test.mjs
+  s_bca0aade311f4f::t_9fe940d8fa0fbc 8-9
+skills/implement/scripts/render-status.mjs
+  s_bca0aade311f4f::t_f6e3b45604c779 2,9,307-311,760-761,846,853,953,1198-1199,1249,1290,1306,1315,1388,1399-1400,1430,1435,1455,1465
+skills/implement/scripts/repo-impact.test.mjs
+  s_bca0aade311f4f::t_ec1afeb4c5420e 14-15
+skills/implement/scripts/revalidate.test.mjs
+  s_bca0aade311f4f::t_1fcb5dd8c66878 13-14
+skills/implement/scripts/review-reconciliation.mjs
+  s_bca0aade311f4f::t_2bd49cbdd28788 15
+skills/implement/scripts/review-scope.mjs
+  s_bca0aade311f4f::t_3f4a0c3442f344 2-3,88,91,104,110-111,113,157,209,229,237,260,278,295-296,307
+skills/implement/scripts/spec-recovery.test.mjs
+  s_bca0aade311f4f::t_3d1ad84010aecb 10-11
+skills/implement/scripts/startup-presentation.test.mjs
+  s_bca0aade311f4f::t_909ebf809a8ee5 9-10
+skills/implement/scripts/testing-readiness.mjs
+  s_bca0aade311f4f::t_290ede194e85ea 18-19
+skills/implement/scripts/testing-readiness.test.mjs
+  s_bca0aade311f4f::t_11d38bec3cb721 10-11
+skills/implement/scripts/testing-summary.mjs
+  s_bca0aade311f4f::t_386829cab62c1b 1,36
+skills/implement/scripts/verification.mjs
+  s_bca0aade311f4f::t_7f2f87bc2dabd4 7,211-213,215-216
+skills/implement/scripts/workflow-integration.test.mjs
+  s_bca0aade311f4f::t_9b12683efcd8ad 2-3,28,31,68,70-77,119,158,209,232-235,258-266
+skills/implement/scripts/workflow.mjs
+  s_bca0aade311f4f::t_44b176cd43c32a 2-3,518,667,674,698,879,903,943-949,955,977,987,1006,1009-1010,1012
+skills/implement/scripts/workflow.test.mjs
+  s_bca0aade311f4f::t_3ab95e843b5542 12-13
+skills/implement/scripts/workspace-scope.test.mjs
+  s_bca0aade311f4f::t_6202de951e67bf 9-10
+skills/implement/scripts/write-feedback.mjs
+  s_bca0aade311f4f::t_2a08835b5e15fd 2-3,467,509-510,528,535,547,576,581-582,679,705
+skills/plan-the-work/references/implement-integration.md
+  s_bca0aade311f4f::t_18500383fbfbd8 3-4
+skills/review-the-code/SKILL.md
+  s_bca0aade311f4f::t_bfa481da42e02e 255-257
+skills/write-the-tests/references/implement-integration.md
+  s_bca0aade311f4f::t_6fb42ca0a61f89 3-4
+skills/write-the-tests/scripts/preparation.mjs
+  s_bca0aade311f4f::t_75ec38802791e8 2,102,105,107,121-122,131,134,136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8c58b2129ba5da9a7941c002aba6f53b9d81f0b2",
+  "prompts": {},
+  "sessions": {
+    "s_bca0aade311f4f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2645e-13af-71d1-9efb-7cddda053a39",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}

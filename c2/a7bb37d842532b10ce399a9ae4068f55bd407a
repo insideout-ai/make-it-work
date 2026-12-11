@@ -1,0 +1,23 @@
+evals/drive-the-epic/mode-autopilot/graders/startup-order.md
+  s_6adb06d38211b1::t_a0f893c1237f55 3
+evals/drive-the-epic/mode-unanswered/graders/mode-choice.md
+  s_6adb06d38211b1::t_a0f893c1237f55 3
+evals/drive-the-epic/mode-interactive/graders/startup-order.md
+  s_6adb06d38211b1::t_a0f893c1237f55 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c2a7bb37d842532b10ce399a9ae4068f55bd407a",
+  "prompts": {},
+  "sessions": {
+    "s_6adb06d38211b1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a264bf-9596-7d81-af3a-4ca648c3b10e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
