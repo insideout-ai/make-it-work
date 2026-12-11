@@ -1,0 +1,97 @@
+.claude-plugin/plugin.json
+  s_e798f4c46428fb::t_160367676dc388 6
+CHANGELOG.md
+  s_e798f4c46428fb::t_5631cca0af7139 9-10,17-18
+README.md
+  s_e798f4c46428fb::t_f347b83f4deb18 44,205,207
+evals/drive-the-epic/README.md
+  s_e798f4c46428fb::t_908ba6f22a0a67 54-62
+evals/drive-the-epic/shared-checkout-offer/case.yaml
+  s_e798f4c46428fb::t_bb4a394b91cd19 1-4
+evals/drive-the-epic/shared-checkout-offer/fixture.sh
+  s_e798f4c46428fb::t_8c3dae17d178d2 1-5
+evals/drive-the-epic/shared-checkout-offer/graders/approval-boundary.md
+  s_e798f4c46428fb::t_c655a59e10befb 1-14
+evals/drive-the-epic/shared-checkout-offer/graders/preview.md
+  s_e798f4c46428fb::t_518eb978440772 1-8
+evals/drive-the-epic/shared-checkout-offer/prompt.md
+  s_e798f4c46428fb::t_2cc9773e2c8fd5 1-16
+evals/drive-the-epic/shared-checkout-offer/seed.mjs
+  s_e798f4c46428fb::t_1220dff972c390 1-4
+evals/epic-shared-fixtures.test.mjs
+  s_e798f4c46428fb::t_0c95a05e4dd351 1-26
+evals/suites.json
+  s_e798f4c46428fb::t_b1105e6fce5594 27
+scripts/epic-batch.mjs
+  s_e798f4c46428fb::t_563ae1bb4d7034 2,6,11-12,28,30,33-38,44,65-69,72,98-99,101,106-121,123-136,142
+scripts/epic-checkpoint.test.mjs
+  s_e798f4c46428fb::t_fcbfa431280cf7 1-93
+scripts/epic-continuation-hook.mjs
+  s_e798f4c46428fb::t_00b8b9866494cf 214
+scripts/epic-evidence.test.mjs
+  s_e798f4c46428fb::t_c78aabd6eb8cc0 75
+scripts/epic-execution.mjs
+  s_e798f4c46428fb::t_98fd7e2004ebf7 1-59
+scripts/epic-finalization.mjs
+  s_e798f4c46428fb::t_920e2edb671a0e 1-296
+scripts/epic-finalization.test.mjs
+  s_e798f4c46428fb::t_b012353e37c508 1-37
+scripts/epic-handoff.mjs
+  s_e798f4c46428fb::t_55bd656c130126 6-7,25
+scripts/epic-handoff.test.mjs
+  s_e798f4c46428fb::t_01d5e799a19c06 135,137-142
+scripts/epic-implementation-view.mjs
+  s_e798f4c46428fb::t_a07877a84922f3 31,36-38
+scripts/epic-implementation.mjs
+  s_e798f4c46428fb::t_5ddcf434a46935 17-19,79,85,89-94,109-113,122,130,137-138,142,163,165,168-171,183,186,188-190,193,195-201,203-205,208-214,216-219,222-241,326-327,357-359
+scripts/epic-shared-integration.test.mjs
+  s_e798f4c46428fb::t_cb5e2a580749b2 1-100
+scripts/epic-shared.mjs
+  s_e798f4c46428fb::t_bca4634e11b9ad 1-182
+scripts/epic-shared.test.mjs
+  s_e798f4c46428fb::t_c4f1d0a8221ec4 1-121
+scripts/epic-workflow.mjs
+  s_e798f4c46428fb::t_e04c9c60640467 2,307,682-689,781
+scripts/lib/epic-batch-state.mjs
+  s_e798f4c46428fb::t_e63b0efdc67520 3-4,7-8,24-25,43-51,54,68-90,103-104
+scripts/lib/epic-checkpoint.mjs
+  s_e798f4c46428fb::t_22d55c923756ca 1-117
+scripts/lib/epic-implementation-state.mjs
+  s_e798f4c46428fb::t_3d32d99a26fa06 50-53
+scripts/test-support/legacy-epic.mjs
+  s_e798f4c46428fb::t_f39c700da17975 8
+scripts/test-support/shared-epic.mjs
+  s_e798f4c46428fb::t_846030488fd924 1-28
+skills/drive-the-epic/SKILL.md
+  s_e798f4c46428fb::t_578e1b96e67268 36,86-87,213-215,225
+skills/drive-the-epic/references/controller.md
+  s_e798f4c46428fb::t_8f7f603943c775 337-354
+skills/drive-the-epic/references/implementation.md
+  s_e798f4c46428fb::t_b40270f9c402b1 6,8-113
+skills/implement/SKILL.md
+  s_e798f4c46428fb::t_6cdb81d97014e7 50-52
+skills/implement/references/epic-reporting.md
+  s_e798f4c46428fb::t_6bbe9659fa2a99 37-62
+skills/implement/references/orchestration/completion.md
+  s_e798f4c46428fb::t_10697089dda288 36-38
+skills/implement/references/orchestration/startup.md
+  s_e798f4c46428fb::t_6f9245a43b3905 37-48
+skills/implement/scripts/workflow.mjs
+  s_e798f4c46428fb::t_227c49bab2b3b9 894-897,907-908,911-912
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5610f587498c652abbb248d978817975446394cf",
+  "prompts": {},
+  "sessions": {
+    "s_e798f4c46428fb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26549-5875-75e2-bf4c-efc2b0d2ca73",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
