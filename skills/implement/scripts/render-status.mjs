@@ -34,6 +34,7 @@ import { parseTestingSummary } from './testing-summary.mjs';
 import { finalScenarioResults, outcomeSentence, recordedWaiting } from './completion-summary.mjs';
 import { summarizeAcceptance, acceptanceMarkdown } from './acceptance-summary.mjs';
 import { atomicWrite } from '../../../scripts/lib/artifacts.mjs';
+import { reportEpicProgress } from './epic-reporting.mjs';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_PATH = artifactResolve(SCRIPT_DIR, '../assets/status-template.html');
@@ -1471,6 +1472,7 @@ export async function generateDashboard(statePath) {
     await unlink(temporaryPath).catch(() => {});
     throw error;
   }
+  if (state.fields.epic_launch) await reportEpicProgress(absoluteStatePath, state.fields);
   return outputPath;
 }
 

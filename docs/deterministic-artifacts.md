@@ -95,7 +95,7 @@ The writer saves a new timestamped collision-safe artifact. It does not publish,
 
 ## Epic orchestration
 
-When `drive-the-epic` runs the shaping and slicing stages, use `epic-workflow.mjs` and [its controller contract](../skills/drive-the-epic/references/controller.md). It calls the same artifact writers with the dedicated run directory, adds source references (the epic renderer accepts optional `source`), and checkpoints progress, decisions, HTML, review waits, and the future per-slice implementation handoff. Its stage-specific destination rules replace standalone root-level artifact/log destinations. It does not start implementation workers or grant Jira publication permission.
+When `drive-the-epic` runs the shaping and slicing stages, use `epic-workflow.mjs` and [its controller contract](../skills/drive-the-epic/references/controller.md). It calls the same artifact writers with the dedicated run directory, adds source references (the epic renderer accepts optional `source`), and checkpoints progress, decisions, HTML, review waits, and the per-slice implementation handoff. Its stage-specific destination rules replace standalone root-level artifact/log destinations. Preparation does not start implementation workers or grant Jira publication permission. After preparation, the opt-in [implementation-session helper](../skills/drive-the-epic/references/implementation.md) can launch and track one separate interactive run at a time; it grants no checkout or delivery approval.
 
 ## Repository assessment collection
 

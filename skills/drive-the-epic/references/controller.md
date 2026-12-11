@@ -70,7 +70,7 @@ flow before promoting it to a requirement. A global Needs refinement flag is not
 an exception to this content rule. These are uses of existing fields; the
 controller's readiness calculation and lifecycle are unchanged.
 
-The controller checks graph consistency and protects unaffected slice content during scoped revisions. Keep IDs stable through title refinements. Retire removed slices explicitly before saving a replacement set. Local `Complete` means preparation ended; epic/slice open items and external prerequisites keep affected slice preparation at `Needs refinement`. Every implementation status remains `Not started` in this version.
+The controller checks graph consistency and protects unaffected slice content during scoped revisions. Keep IDs stable through title refinements. Retire removed slices explicitly before saving a replacement set. Local `Complete` means preparation ended; epic/slice open items and external prerequisites keep affected slice preparation at `Needs refinement`. Preparation alone leaves implementation `Not started`. Optional linked implementation observations are maintained separately by the implementation-session helper; see [its contract](implementation.md).
 
 ## Stage logs and dashboard
 
@@ -275,3 +275,12 @@ Read [design publication](../../../docs/design-publication.md) before offering p
 - `epic-link` with `design: hld|lld`: requires verified current storage, preserves semantic acceptance, and writes the shared bounded index. Existing URL-only events keep their legacy HLD behavior. The controller does not perform remote writes or establish that an external operation succeeded.
 
 `design_publications` and `publication` retain outcomes and provenance. Report Epic sync separately from local preparation, including pending manual attachment. Publication receipt updates may be recorded after preparation completes without reopening it.
+
+## Optional implementation observations
+
+The `implementation` event is reserved for `scripts/epic-implementation.mjs`.
+Its `prepare`, `launch`, `claim`, `observe`, `exit`, and `cancel` operations maintain
+versioned attempt history and per-slice projections. They never change preparation
+phase/status, decisions, acceptance bindings, timing or evidence. Use the helper’s
+validated request/run binding; do not manufacture observations in a stage event.
+New and older Epic runs opt in only on explicit launch preparation.

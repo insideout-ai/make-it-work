@@ -23,6 +23,7 @@ import { qualifyAuditLinks } from './lib/audit-presentation.mjs';
 import { followupPhase, mergeQuestions, requireQuestionCoverage, requireProductDecisions, epicOpenItems, unresolvedQuestions, openQuestions, offerFollowup } from './epic-refinement.mjs';
 import { normalizeEntry } from './decision-log.mjs';
 import { epicStartup } from './epic-startup.mjs';
+import { applyImplementation, invalidateImplementations } from './lib/epic-implementation-state.mjs';
 
 const prose = (value, name) => { if (typeof value !== 'string' || !value.trim() || value.includes('\0')) fail(`${name} must be nonempty text.`); return value; };
 const phases = ['intake', 'shape', 'product-refinement', 'epic-review', 'architecture-choice', 'architecture-repos', 'architecture', 'architecture-review', 'architecture-publication', 'lld-choice', 'lld', 'lld-review', 'lld-publication', 'slice', 'spike-review', 'spike-resolution', 'followup-review', 'product-followup', 'architecture-followup', 'complete'];
@@ -127,6 +128,7 @@ function invalidateSlices(state, ids) {
     }
   }
   state.affected = [...affected];
+  invalidateImplementations(state, state.affected);
   for (const slice of state.slices) if (affected.has(slice.id)) slice.preparation = 'Needs revision';
 }
 function validateSliceExtras(input) {
@@ -190,6 +192,12 @@ export function evolve(previous, event) {
   const hash = digest(JSON.stringify(event));
   if (prior) {
     if (prior.hash !== hash) fail('Event ID reused with different content.');
+    return state;
+  }
+  // Observations cannot reopen preparation, grant consent or affect stage bindings.
+  if (event.type === 'implementation') {
+    applyImplementation(state, event);
+    state.events.push({ id: event.id, hash });
     return state;
   }
   if (state.stage_binding_version === 1 && STAGE_WRITES.has(event.type) && event.stage_binding !== epicStageBinding(previous)) fail('Stale or missing stage_binding. Inspect the current run, reconcile changed upstream inputs and regenerate affected work before saving.');
@@ -478,7 +486,7 @@ export function evolve(previous, event) {
         const slice = { ...original, open_items: [...new Set([...(original.open_items ?? []), ...(state.refinement_version === 1 ? unresolvedQuestions(state).filter(q => !(q.slice_ids ?? []).length || q.slice_ids.includes(original.id)).map(q => q.text) : []), ...blockers, ...sliceDetailsBlockers(state, event.input, original)])] };
         return { ...slice, artifact: event.artifacts?.[slice.id],
           preparation: (state.refinement_version === 1 && unresolvedQuestions(state).some(q => !(q.slice_ids ?? []).length)) || state.open_items.length || (event.input.open_items ?? []).length || (slice.open_items ?? []).length || (slice.external ?? []).length ? 'Needs refinement' : 'Prepared',
-          implementation: { status: 'Not started', run: null, dashboard: null, results: [] } };
+          implementation: state.slices.find(old => old.id === slice.id)?.implementation ?? { status: 'Not started', run: null, dashboard: null, results: [] } };
       });
       let blockedChanged = true;
       while (blockedChanged) {
@@ -520,6 +528,7 @@ export function evolve(previous, event) {
       active(); if (state.phase !== 'slice') fail('Retire slices during re-slicing.');
       requireText(event.reason, 'Retirement reason');
       if (!state.slices.some((slice) => slice.id === event.slice_id)) fail('Unknown slice ID.');
+      invalidateImplementations(state, [event.slice_id]);
       state.retired.push({ id: event.slice_id, reason: event.reason }); state.slices = state.slices.filter((s) => s.id !== event.slice_id);
       decision(state, event, `Retire ${event.slice_id}: ${event.reason}`); break;
     case 'revise': {

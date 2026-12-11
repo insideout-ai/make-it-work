@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Optional sequential slice launch in interactive macOS Terminal sessions, with checkpoint-based progress in the epic dashboard and isolated, best-effort reporting from linked Implement runs. Standalone Implement retains its existing workflow and approvals.
+
 - Self-contained slice briefs for standalone and orchestrated slicing, with epic context, direct downstream obligations, and full-content Jira description rules.
 
 - Group new Implement documents, reports and HTML previews into category folders, preserving saved flat runs, exact evidence references, and workflow controls.

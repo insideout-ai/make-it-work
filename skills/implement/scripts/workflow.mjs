@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { artifactDirectory } from '../../../scripts/lib/artifacts.mjs';
+import { epicLaunchMetadata } from './epic-reporting.mjs';
 import { IMPLEMENT_DIRECTORIES, implementOutputDirectories, implementReportDirectory } from '../../../scripts/lib/implement-layout.mjs';
 import { planTestingScope, assertStateTestingScope, validateScopeDecision } from '../../../scripts/lib/testing-scope.mjs';
 import { prepareCompaction, resolveCompaction, checkCompactionRecovery, compactionRequired, compactionAction } from './compaction.mjs';
@@ -899,6 +900,9 @@ export async function initializeWorkflow(root, input, revalidation = null) {
   if (input.refinement_worker !== undefined && typeof input.refinement_worker !== 'boolean') fail('refinement_worker must be boolean.');
   if (input.refinement_worker && (input.autonomy !== 'autopilot' || workspace || input.offline_pending || ![undefined, 'here'].includes(input.refinement_destination))) fail('Refinement worker requires a new local single-repository Autopilot run.');
   const fields = await workflowDefaults();
+  const epicLaunch = input.epic_launch ? epicLaunchMetadata(input.epic_launch)
+    : epicLaunchMetadata(process.env.MIW_EPIC_LAUNCH, input.ticket);
+  if (epicLaunch) fields.epic_launch = epicLaunch;
   fields.artifact_naming_version = '1';
   fields.artifact_layout_version = '1';
   fields.activity_timing_version = '1';

@@ -45,6 +45,10 @@ or similarly named plugin. Missing required resources are concrete blockers.
 
 ## Start and resume
 
+Only for an explicit `--epic-launch` input or saved `epic_launch` metadata, read
+[optional Epic reporting](references/epic-reporting.md). Standalone runs bypass
+this integration; parent tracking never gates Implement.
+
 For a fresh validation run of a completed single-repository implementation after
 separately completed alignment with main, use the [guided revalidation route](references/revalidation.md).
 Keep the same conversation and checkout, with a new artifact directory; do not

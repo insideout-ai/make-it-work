@@ -198,6 +198,8 @@ Orchestrates **source intake → shape-the-epic → full-epic review → optiona
 
 Every run keeps its epic, optional architecture, overview, complete slice files, `miw-state.json`, and `miw-dashboard.html` in a dedicated `make-it-work/drive-<title>-<timestamp>/` folder. The dashboard reflects saved progress and waits, links Requirement and Slicing summary plus Architecture when included, and places its decision/transition audit directly after them. Slice detail, dependencies, and parallel candidates live in the summary Markdown and linked slice files. The dashboard refreshes every 15 seconds while active or waiting, then stops refreshing at completion or a stop. The state file retains inputs, decisions, and history; one temporary event file is removed after successful checkpoints. Resume reuses decisions and revisits only affected work when requirements change.
 
+After preparation, you can opt to launch one slice at a time in a fresh interactive Claude Code session in macOS Terminal. Each session retains Implement’s normal checkout approvals, questions and delivery flow. Linked checkpoints update an implementation table in the epic dashboard, even while the epic conversation is idle. Return to the epic to reconcile progress and explicitly launch the next eligible slice. Hard prerequisites must be complete with their package-linked changes verified in the selected local base branches. Standalone Implement remains independent; parallel launching and automatic integration are not included.
+
 Generated Markdown names stay short because the run folder already identifies the epic:
 
 ```text
@@ -217,7 +219,7 @@ make-it-work/drive-order-exports-<timestamp>/
 
 New Epic runs group documents, slices, reports, and previews as shown; directories are created when needed. Existing runs keep their layout on resume and revision. Full titles remain inside the documents. Preserved revisions use `-v2`, `-v3`, and later suffixes; dashboard, overview, and prerequisite links use the actual generated paths. Existing artifacts keep their names until a new version is generated.
 
-The workflow ends with **preparation complete** and a starting slice for a separate `implement` run. Unresolved requirements remain visible. The handoff reserves per-slice implementation progress so a future phase can coordinate sequential and parallel `implement` runs; this version does not start them.
+Preparation ends with **preparation complete** and a recommended starting slice. Unresolved requirements remain visible. You can optionally approve a separate interactive `implement` session and track its saved progress here, one slice at a time. Parallel orchestration remains deferred.
 
 ---
 
