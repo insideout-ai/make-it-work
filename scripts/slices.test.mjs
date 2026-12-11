@@ -43,6 +43,47 @@ test('index, labeled diagram and per-slice links derive from the same edges', ()
   const second = output.files['slices-demo-S-2-resume-draft.md']; assert.match(second, /\[S-1\]\(slices-demo-S-1-create-draft.md\)/);
   assert.match(output.summary, /S-3/);
 });
+
+test('a single saved brief retains context, contracts, unknowns and direct relationships in both directions', async t => {
+  const dir = await mkdtemp(artifactJoin(os.tmpdir(), 'slice-brief-')); t.after(() => rm(dir, { recursive: true, force: true }));
+  const input = data();
+  input.slices.push({ id: 'S-4', title: 'Audit recovery', summary: 'Audit recovered drafts', content: 'Verify recovery audit evidence.',
+    hard: ['S-1', 'S-2'], recommended: [], reasons: { 'S-1': 'Consumes the immutable draft ID.', 'S-2': 'Consumes the recovered draft ID and version.' } });
+  input.slices[1].content += '\n\n## Scope\n\nResume owned drafts; exclude deleted drafts.\n\n## Applicable design\n\nGET /drafts/{id} returns {id, version, content}; preserve old IDs.';
+  input.slices[1].recommended = ['S-3'];
+  input.slices[1].reasons['S-3'] = 'Prefer recovery feedback before expanding resume.';
+  input.slices[1].external = ['Recovery environment supplies restart simulation.'];
+  input.slices[1].open_items = ['Retention duration remains undecided; do not promise a duration.'];
+  input.slices[1].preparation = 'Needs refinement';
+  const output = await writeSlices(dir, input, { compact: true, grouped: true });
+  const brief = await readFile(artifactJoin(dir, output.slice_files['S-2']), 'utf8');
+  const overview = await readFile(artifactJoin(dir, output.overview), 'utf8');
+  for (const text of [input.goal, input.slices[1].summary, 'Resume owned drafts; exclude deleted drafts.',
+    'GET /drafts/{id} returns {id, version, content}; preserve old IDs.', input.slices[1].external[0],
+    input.slices[1].open_items[0], 'Needs refinement', ...Object.values(input.slices[1].reasons), input.slices[3].reasons['S-2']]) {
+    assert.ok(brief.includes(text), text); assert.ok(overview.includes(text), text);
+  }
+  assert.match(brief, /## Hard prerequisites\n\n- \[S-1\].*— Create draft: Supplies the persisted draft\./);
+  assert.match(brief, /## Required by\n\n- \[S-4\].*— Audit recovery: Consumes the recovered draft ID and version\./);
+  assert.match(brief, /## Recommended after\n\nSequencing advice only; not a blocker\.[\s\S]*\[S-3\].*Independent feedback/);
+  assert.match(brief, /## Recommended before\n\nNone/);
+  const feedback = await readFile(artifactJoin(dir, output.slice_files['S-3']), 'utf8');
+  assert.match(feedback, /## Recommended before\n\nSequencing advice only; not a blocker\.[\s\S]*\[S-2\].*Resume draft/);
+  assert.match(feedback, /## Required by\n\nNone/);
+  assert.deepEqual(output.graph.feasible, [['S-1', 'S-3'], ['S-2'], ['S-4']]);
+});
+
+test('legacy briefs stay readable and reverse relationships contain no inferred transitive edges', () => {
+  const input = data(); delete input.goal;
+  input.slices[2].hard = ['S-2']; input.slices[2].reasons = { 'S-2': 'Consumes resumed content.' };
+  const output = renderSlices(input, 'legacy');
+  const first = output.files[output.slice_files['S-1']];
+  assert.match(first, /\*\*Epic:\*\* Save drafts/);
+  assert.doesNotMatch(first, /\*\*Goal:\*\*|undefined/);
+  assert.match(first, /## Required by\n\n- \[S-2\].*Resume draft/);
+  assert.doesNotMatch(first, /\[S-3\]/);
+  for (const section of ['Hard prerequisites', 'Recommended after', 'Recommended before']) assert.ok(first.includes(`## ${section}\n\nNone`));
+});
 test('writing a second set uses one collision-free prefix and preserves every earlier file', async (t) => {
   const root = await mkdtemp(artifactJoin(os.tmpdir(), 'slices-write-')); t.after(() => rm(root, { recursive: true, force: true }));
   const directory = path.join(root, 'Reader #check');

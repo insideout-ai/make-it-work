@@ -230,7 +230,10 @@ Semantic graders receive the runner's original user prompt separately from obser
 actions, plus the runtime's initial native-tool inventory when available. Each new
 case report retains `input-prompt.md`. A file/files-focused semantic grader can set
 `include_trace: true` to inspect saved artifacts together with actual tool use and
-final chat; missing artifacts still fail closed. Preserve original failures when
+final chat; missing artifacts still fail closed. For an isolated-reader check, set
+`include_user_prompt: false` and leave `include_trace` false so input facts and
+transcript context cannot fill gaps in the selected artifact. Other graders keep
+the existing user-prompt inclusion default. Preserve original failures when
 repairing grading evidence and record regrading as a separate report.
 
 Headless reports also save `context-metrics.json` when request usage can be

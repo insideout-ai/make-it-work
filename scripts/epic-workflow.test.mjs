@@ -119,6 +119,37 @@ test('slice-only changes preserve the epic, retain stable IDs, and protect unaff
   const right = backlog(); right.slices[1].content += ' Date boundaries are inclusive.';
   const result = await f.apply({ type: 'slices', input: right }); assert.equal(result.state.slices[0].id, 'S-1');
 });
+
+test('slice revisions refresh upstream briefs without editing unrelated authored content', async t => {
+  const f = await fixture(t, 'autopilot'); const old = await prepare(f);
+  await f.apply({ type: 'revise', scope: ['S-2'], reason: 'Date selection is independent', reference: 'Confirmed revised capability boundary' });
+  const next = backlog(); next.slices[1].hard = []; next.slices[1].reasons = {};
+  next.slices[1].content += ' Date selection can be verified without exporting.';
+  const result = await f.apply({ type: 'slices', input: next });
+  const first = result.state.slices.find(s => s.id === 'S-1');
+  assert.deepEqual(result.state.slices_input.slices[0], old.state.slices_input.slices[0]);
+  const prior = await readFile(artifactJoin(f.directory, old.state.slices[0].artifact.path), 'utf8');
+  const current = await readFile(artifactJoin(f.directory, first.artifact.path), 'utf8');
+  assert.match(prior, /## Required by\n\n- \[S-2\]/);
+  assert.doesNotMatch(current, /\[S-2\]/);
+  assert.match(current, /## Required by\n\n- \[S-3\].*Format amounts/);
+});
+
+test('parent saves a complete brief with context, scoped unknowns and inherited readiness', async t => {
+  const f = await fixture(t, 'autopilot');
+  await f.apply({ type: 'intake' }); await f.apply({ type: 'epic', input: epic() });
+  const next = backlog();
+  next.slices[0].content += '\n\nScope: own orders only; excludes refunds.\n\nContract: GET /exports returns CSV; keep existing column names.';
+  next.slices[0].open_items = ['Confirm maximum export size.'];
+  next.slices[1].reasons['S-1'] = 'Consumes the existing CSV columns from GET /exports.';
+  const result = await f.apply({ type: 'slices', input: next });
+  const first = await readFile(artifactJoin(f.directory, result.state.slices[0].artifact.path), 'utf8');
+  const second = await readFile(artifactJoin(f.directory, result.state.slices[1].artifact.path), 'utf8');
+  for (const text of [next.goal, 'own orders only; excludes refunds.', 'GET /exports returns CSV; keep existing column names.',
+    'Confirm maximum export size.', 'Needs refinement', next.slices[1].reasons['S-1']]) assert.ok(first.includes(text), text);
+  assert.match(second, /Needs refinement/);
+  assert.ok(second.includes(next.slices[1].reasons['S-1']));
+});
 test('affected prerequisites propagate to dependent slices', async (t) => {
   const f = await fixture(t, 'autopilot'); await prepare(f);
   const revised = await f.apply({ type: 'revise', scope: ['S-1'], reason: 'Export contract changes', reference: 'User clarification' });
@@ -359,6 +390,11 @@ test('spike Q&A survives stop/resume and replay; retirement and re-slicing prese
   assert.notEqual(final.state.overview.path, draft.state.overview.path);
   assert.deepEqual(final.state.epic, draft.state.epic);
   assert.ok(await readFile(path.join(f.directory, draft.state.overview.path), 'utf8'));
+  for (const s of final.state.slices) {
+    const brief = await readFile(artifactJoin(f.directory, s.artifact.path), 'utf8');
+    assert.doesNotMatch(brief, /\[S-1\]/);
+    assert.match(brief, /## Required by\n\nNone/);
+  }
   await f.apply({ type: 'revise', scope: 'slices', reason: 'Another round requested', reference: 'User explicitly requested further resolution' });
   const offered = await f.apply({ type: 'slices', input: next }); assert.equal(offered.state.phase, 'spike-review');
 });

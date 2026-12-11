@@ -207,16 +207,30 @@ export function renderSlices(input, prefix, { compact = false, grouped = false }
     }), '',
     ...(mvpStep ? [`**${mvpLabel}:** ${graph.mvp_closure.map(reviewLink).join(', ')} — after step ${mvpStep}, including all hard prerequisites; subject to resolving applicable open questions.`, '', ...(input.mvp_rationale ? [input.mvp_rationale, ''] : [])] : []),
   ];
+  const byId = new Map(input.slices.map(slice => [slice.id, slice]));
+  const relationshipLabel = (id, link) => `${link(id)} — ${byId.get(id).title}`;
+  const successors = (id, kind, link) => {
+    const edges = graph.edges.filter(edge => edge.from === id && edge.kind === kind);
+    return edges.length ? [
+      ...(kind === 'recommended' ? ['Sequencing advice only; not a blocker.', ''] : []),
+      ...edges.map(edge => `- ${relationshipLabel(edge.to, link)}: ${edge.reason}`),
+    ] : ['None'];
+  };
   const sliceBody = (slice, link, inSlice = false) => [
+    '## Epic context', '', `**Epic:** ${input.title}`, '',
+    ...(input.goal?.trim() ? [`**Goal:** ${input.goal.trim()}`, ''] : []),
+    `**Contribution:** ${slice.summary}`, '',
     slice.content.trim(), '',
     ...(slice.preparation ? [`**Readiness:** ${slice.preparation}`, ''] : []),
     ...(slice.open_items?.length ? ['## Open items', '', ...slice.open_items.map(q => `- ${q}`), ''] : []),
     ...questionLines(input.questions, slice.id),
     ...(slice.parallel ? ['## Parallel suitability', '', `${slice.parallel.suitability}: ${slice.parallel.reason}`, ''] : []),
     ...(input.architecture ? ['## Architecture context', '', `Architecture: ${contextReference(input.architecture.reference, inSlice)}`, `Delivery phases: ${slice.architecture_phases.join(', ')}`, '', ...(input.architecture.phases ?? []).filter(p => slice.architecture_phases.includes(p.id)).flatMap(p => [phaseContext(p), ''])] : []),
-    ...(input.details ? ['## Detailed-design context', '', contextReference(input.details.reference, inSlice), `Applicable sections: ${slice.lld_sections.join(', ')}`, '', 'Read the linked design and supporting decisions before planning. Proposed answers remain unconfirmed.', ''] : []),
-    '## Hard prerequisites', '', ...((slice.hard?.length || slice.external?.length) ? [...(slice.hard ?? []).map(id => `- ${link(id)}: ${slice.reasons[id]}`), ...(slice.external ?? []).map(item => `- ${item}`)] : ['None']), '',
-    '## Recommended after', '', ...(slice.recommended?.length ? slice.recommended.map(id => `- ${link(id)}: ${slice.reasons[id]}`) : ['None']), '',
+    ...(input.details ? ['## Detailed-design context', '', contextReference(input.details.reference, inSlice), `Applicable sections: ${slice.lld_sections.join(', ')}`, '', 'Design references provide provenance and further detail; applicable requirements and contracts belong in this brief. Proposed answers remain unconfirmed.', ''] : []),
+    '## Hard prerequisites', '', ...((slice.hard?.length || slice.external?.length) ? [...(slice.hard ?? []).map(id => `- ${relationshipLabel(id, link)}: ${slice.reasons[id]}`), ...(slice.external ?? []).map(item => `- ${item}`)] : ['None']), '',
+    '## Required by', '', ...successors(slice.id, 'hard', link), '',
+    '## Recommended after', '', ...(slice.recommended?.length ? ['Sequencing advice only; not a blocker.', '', ...slice.recommended.map(id => `- ${relationshipLabel(id, link)}: ${slice.reasons[id]}`)] : ['None']), '',
+    '## Recommended before', '', ...successors(slice.id, 'recommended', link), '',
   ].join('\n');
   const backlog = input.slices.flatMap(slice => [
     `### ${slice.id}`, '', `**${slice.title}**`, '',

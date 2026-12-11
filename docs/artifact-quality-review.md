@@ -253,6 +253,7 @@ or automatic upstream retry loop is added.
 
 - Intended requirement/design coverage, independently useful boundaries, complete criteria or spike completion evidence.
 - Summaries match full slice content; graph reasons, stage ordering, MVP and parallel assessments are consistent.
+- Read each individual slice as an implementation brief: it contains relevant epic context, scope/exclusions, complete criteria/evidence, applicable design constraints and concrete contracts without requiring local overview/design navigation. Unknowns are explicit rather than invented. Prerequisite reasons state what is consumed, producer criteria cover that obligation, and derived direct successors match the graph. Missing content is a backlog correction through the existing review flow, not a new approval gate.
 - Stable slice IDs, explicit retirements and preserved unrelated content.
 - Deferred questions remain scoped and outside firm criteria; dependency independence alone does not establish parallel implementation safety.
 

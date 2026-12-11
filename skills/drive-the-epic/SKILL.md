@@ -165,7 +165,7 @@ resolution and the corresponding update through the existing decision/revision
 flow. Use the latest resolved epic when a question has actually been answered;
 do not revive historical uncertainty or alter unrelated requirements.
 
-The saved handoff retains stable IDs, full requirements, source/epic context, hard prerequisites, recommended order, external prerequisites, open items, and proposed parallel groups. Each slice reserves its own implementation status/run/dashboard/results, initially **Not started**. Epic-level preparation progress remains distinct. Future implementation orchestration will reuse this handoff; it is outside this phase.
+The saved handoff retains stable IDs, full requirements, source/epic context, hard prerequisites, recommended order, external prerequisites, open items, and proposed parallel groups. Follow slice-the-epic's self-contained implementation-brief contract: supply the epic goal and preserve applicable scope, criteria, design constraints and concrete contracts in each slice's content. Overview/design links supplement that content. The shared writer derives direct downstream obligations and recommended successors from the graph; do not maintain a second relationship list. Check each producer's criteria against the contracts its dependents consume, and retain unresolved details in affected open items. Each slice reserves its own implementation status/run/dashboard/results, initially **Not started**. Epic-level preparation progress remains distinct. Future implementation orchestration will reuse this handoff; it is outside this phase.
 
 ## Checkpoints, changes, and failures
 

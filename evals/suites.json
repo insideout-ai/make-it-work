@@ -185,6 +185,8 @@
     "slice-the-epic-interactive-files-only",
     "slice-the-epic-jira-summary-comment-preparation",
     "slice-the-epic-jira-native-link-plan",
+    "slice-the-epic-self-contained-brief",
+    "slice-the-epic-jira-self-contained-description",
     "implement-switch-to-guided",
     "implement-switch-to-autopilot",
     "implement-resume-changed-autonomy",

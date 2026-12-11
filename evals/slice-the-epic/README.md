@@ -1,6 +1,8 @@
 # `slice-the-epic` behavior checks
 
-Seven cases cover the interactive choice, local completion, unattended backlog generation, authorized source-comment preparation, and native dependency-link planning:
+On-demand cases `self-contained-brief` and `jira-self-contained-description` check an isolated slice file and an isolated prepared Jira description. Their file-only graders cannot use the overview or transcript to fill missing scope, contracts, constraints, unknowns or dependency explanations. The Jira fixture uses the shared writer and includes a confirmed predecessor, failed successor creation and unavailable native linking. Local fixture/tests validate setup and rendering; model adherence and live Jira description read-back require separate runs. These cases are outside smoke/critical and do not add paid runs to local checks.
+
+Cases also cover the interactive choice, local completion, unattended backlog generation, authorized source-comment preparation, and native dependency-link planning:
 
 - **`slice-the-epic-well-specified-epic-autopilot`**: a coherent CSV-export epic. Offers candidate approaches, automatically picks the recommendation, and saves a linked overview plus a complete file per slice. Checks dependency consistency, skips Jira creation without questions, and logs one approach decision after all files, with no missing-fact guess.
 - **`slice-the-epic-ambiguous-epic-autopilot`**: an unclear enterprise outcome. Flags a best-guess assumption, then selects an approach and generates a consistent overview and individual slice files. Skips Jira and logs both decisions after delivery.
