@@ -1,0 +1,29 @@
+scripts/artifact-preview.test.mjs
+  s_481319a1cc7970::t_aca273f408abfb 11-17,169
+scripts/implement-layout.test.mjs
+  s_481319a1cc7970::t_a715168edbb51e 59,63,68-71
+scripts/lib/artifact-preview.mjs
+  s_481319a1cc7970::t_871d70e930cfea 49,219,235,270
+skills/implement/assets/status-template.html
+  s_481319a1cc7970::t_39b7e41967f0d9 68,73-74
+skills/implement/scripts/render-status.mjs
+  s_481319a1cc7970::t_4b5c281a87be14 558,561-567,1157-1158,1163-1164,1256,1286,1289,1295-1298,1472
+skills/implement/scripts/render-status.test.mjs
+  s_481319a1cc7970::t_89bd2bcc5e4dd4 354-356,1271,1274,1747,1750-1751,1782-1784
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b746565ed6b079f58f89074487ed3dc3a10864e1",
+  "prompts": {},
+  "sessions": {
+    "s_481319a1cc7970": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a265d3-3c63-7c60-a031-b8240da34f24",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
