@@ -804,7 +804,7 @@ export async function inspectEpicRun({ root, run }) {
   }
   return { directory: dir, state, problems, ...epicCompletionAction(state, root), ...epicOutputDirectories(state), design_bindings: Object.fromEntries(['hld', 'lld'].map(k => [k, designBinding(state, k)])), ...stageBindingResult(state), ...qualityAction(state) };
 }
-export async function updateEpicRun({ root, run, event }) {
+export async function updateEpicRun({ root, run, event, signal }) {
   const dir = await directory(root, run);
   return withLock(artifactJoin(dir, 'state.json'), async () => {
     const { state, problems } = await inspectEpicRun({ root, run });
@@ -885,7 +885,7 @@ export async function updateEpicRun({ root, run, event }) {
     }
     await checkpoint(dir, next);
     return { directory: dir, state: next, ...epicCompletionAction(next, root), ...epicOutputDirectories(next), design_bindings: Object.fromEntries(['hld', 'lld'].map(k => [k, designBinding(next, k)])), ...stageBindingResult(next), ...qualityAction(next), ...(summary ? { chat_summary: summary } : {}) };
-  });
+  }, { waitMs: 10_000, signal });
 }
 // Only this controller-owned scratch filename is consumed. Source documents and
 // legacy/custom input files are never removed implicitly.
@@ -925,7 +925,7 @@ cli(import.meta.url, async (argv) => {
       const result = await inspectEpicRun({ root, run: o.run });
       if (result.problems.length) fail(result.problems.join('; '));
       await checkpoint(dir, result.state); return result;
-    });
+    }, { waitMs: 10_000 });
   }
   fail('Usage: epic-workflow.mjs init|event|show|refresh --root PROJECT [--run RUN] [--input JSON] [--output startup (init only)]');
 });

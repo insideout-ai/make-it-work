@@ -27,6 +27,7 @@ const asQuote = value => `"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"
 const now = () => new Date().toISOString();
 const fileStamp = file => stat(file).then(s => [s.mtimeMs, s.size, s.ino], error => { if (error.code === 'ENOENT') return null; throw error; });
 let reportingCancelled = false;
+const reportingAbort = new AbortController();
 const identity = root => realpath(git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']));
 const explicit = input => {
   if (input.source !== 'user' || !['chat', 'question'].includes(input.via)) fail('Explicit user launch decision required.');
@@ -35,6 +36,7 @@ const explicit = input => {
 async function event(request, operation, data = {}, id = randomUUID()) {
   if (reportingCancelled) fail('Epic reporting budget expired.');
   return updateEpicRun({ root: request.root, run: request.run,
+    signal: reportingAbort.signal,
     event: { type: 'implementation', id, operation, at: now(), data: { attempt_id: request.attempt_id, ...data } } });
 }
 async function parent(root, run) {
@@ -360,7 +362,7 @@ cli(import.meta.url, async argv => {
   if (o.command === 'sync') {
     // A timeout stops new writes, but lets an in-flight locked checkpoint release
     // its lock normally. The caller has already stopped waiting after two seconds.
-    const cancel = () => { reportingCancelled = true; process.exitCode = 1; };
+    const cancel = () => { reportingCancelled = true; reportingAbort.abort(); process.exitCode = 1; };
     process.on('SIGTERM', cancel); process.on('SIGINT', cancel);
     return syncImplementation(o.state);
   }

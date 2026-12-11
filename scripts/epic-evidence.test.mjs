@@ -15,6 +15,8 @@ import { BUNDLED_PRICING } from './lib/cost-pricing.mjs';
 import { readCostArchive } from './lib/cost-archive.mjs';
 import { renderEpicDashboard } from './epic-dashboard.mjs';
 import { epicEvidenceHook, epicHookTarget } from './epic-evidence-hook.mjs';
+import { withLock } from './lib/artifacts.mjs';
+import { setTimeout as delay } from 'node:timers/promises';
 
 const t0 = Date.parse('2026-01-01T00:00:00Z');
 const at = seconds => new Date(t0 + seconds * 1000).toISOString();
@@ -53,6 +55,19 @@ async function transcript(f) {
 const pricedCompute = input => computeCost({ ...input, pricing: BUNDLED_PRICING });
 const fakeCost = { status: 'partial', usd: 1.25, pricedRequests: 2, limitations: ['Current session only.'], phaseBreakdown: { version: 1, rows: [{ phase: 'shape', label: 'Shape', usd: 1, requests: 1 }, { phase: 'slice', label: 'Slice', usd: .25, requests: 1 }] } };
 const capture = (f, options = {}) => captureEpicEvidence({ root: f.root, run: f.run, ...options });
+
+test('cancelled evidence projection releases its receipt lock without touching the busy state owner', async t => {
+  const f = await fixture(t), controller = new AbortController();
+  const before = await readFile(artifactJoin(f.directory, 'state.json'), 'utf8');
+  await withLock(artifactJoin(f.directory, 'state.json'), async () => {
+    const pending = capture(f, { signal: controller.signal, archive: () => assert.fail('cancelled projection must not start capture') });
+    await delay(100); controller.abort();
+    assert.equal((await pending).status, 'unavailable');
+    assert.equal(await readFile(artifactJoin(f.directory, 'state.json.lock'), 'utf8'), String(process.pid));
+    assert.equal(await readFile(artifactJoin(f.directory, 'state.json'), 'utf8'), before);
+    assert.equal((await readdir(f.directory, { recursive: true })).some(name => name.includes('epic-evidence') && name.endsWith('.lock')), false);
+  });
+});
 
 test('real archive and worker price the selected Epic session, group phases and retain verified child attribution', async t => {
   const f = await fixture(t); const main = await transcript(f);
@@ -174,7 +189,8 @@ test('Stop hook resolves only paired real controller results, with explicit fall
   assert.equal(epicHookTarget(events.map(e => ({ ...e, isSidechain: true }))), null);
   const main = path.join(f.root, 'hook-session.jsonl'); await writeFile(main, events.map(e => JSON.stringify(e)).join('\n'));
   let called = 0;
-  const result = await epicEvidenceHook({ hook_event_name: 'Stop', transcript_path: main }, { capture: async options => { called++; assert.equal(options.transcriptPath, main); return { status: 'not-eligible' }; } });
+  const controller = new AbortController();
+  const result = await epicEvidenceHook({ hook_event_name: 'Stop', transcript_path: main }, { signal: controller.signal, capture: async options => { called++; assert.equal(options.transcriptPath, main); assert.equal(options.signal, controller.signal); return { status: 'not-eligible' }; } });
   assert.deepEqual(result, {}); assert.equal(called, 1);
   assert.deepEqual(await epicEvidenceHook({ hook_event_name: 'Stop' }), {});
   assert.deepEqual(await epicEvidenceHook({ hook_event_name: 'PreToolUse', transcript_path: main }), {});

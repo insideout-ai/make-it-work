@@ -15,6 +15,51 @@ import { implementArtifactJoin } from './lib/implement-layout.mjs';
 import { prepareFinalization, saveFinalInventory, runFinalCheck, saveFinalResult, finalizeShared } from './epic-finalization.mjs';
 import { checkEligibility } from './epic-implementation.mjs';
 import { completionHandoff } from './epic-execution.mjs';
+import { withLock } from './lib/artifacts.mjs';
+import { artifactJoin } from './lib/artifact-path.mjs';
+import { setTimeout as delay } from 'node:timers/promises';
+import { captureEpicEvidence } from './epic-evidence.mjs';
+import { runSession } from './epic-implementation.mjs';
+
+test('evidence projection overlapping the first slice launch preserves both updates and starts one worker', async t => {
+  const f = await sharedEpicFixture(t);
+  const state = (await f.show()).state;
+  state.evidence_version = 1; state.evidence_history = [];
+  await writeFile(artifactJoin(f.directory, 'state.json'), JSON.stringify(state));
+  const preview = await prepareBatch(f.root, f.run, { execution: 'shared-checkout', repos: f.repos });
+  await startBatch(f.root, f.run, { source: 'user', via: 'chat', reference: 'Approve shared startup', approval_hash: preview.approval_hash }, { platform: 'linux' });
+  await tickBatch(f.root, f.run, preview.id);
+  let workers = 0;
+  const options = { reconcile: async () => ({ outcomes: [] }), launch: async (file, approval) => {
+    const request = JSON.parse(await readFile(file));
+    await f.apply({ type: 'implementation', operation: 'launch', data: { attempt_id: request.attempt_id, batch_id: preview.id, approval: { reference: approval.reference } } });
+    await runSession(file, { start: () => {
+      workers++;
+      const child = new EventEmitter();
+      queueMicrotask(() => child.emit('exit', 0));
+      return child;
+    } });
+    return { launched: true };
+  } };
+  let concurrent;
+  await withLock(artifactJoin(f.directory, 'state.json'), async () => {
+    concurrent = Promise.all([
+      captureEpicEvidence({ root: f.root, run: f.run, enabled: false, archive: async () => ({ status: 'unavailable', reason: 'Controlled fixture has no transcript' }) }),
+      tickBatch(f.root, f.run, preview.id, options),
+    ]);
+    await delay(150);
+  });
+  const [evidence, launched] = await concurrent;
+  assert.equal(evidence.cost.status, 'disabled');
+  assert.equal(launched.status, 'Running');
+  const saved = (await f.show()).state;
+  assert.equal(saved.evidence_history.length, 1);
+  assert.equal(saved.evidence_history[0].cost.status, 'disabled');
+  assert.equal(saved.implementation_orchestration.attempts.length, 1);
+  assert.ok(saved.events.some(e => e.id === `evidence-${evidence.stateHash}-complete`));
+  assert.equal((await tickBatch(f.root, f.run, preview.id, options)).status, 'Paused');
+  assert.equal(workers, 1);
+});
 
 test('two dependent slices checkpoint two repos and independently validate the combined tree without origin', async t => {
   const f = await sharedEpicFixture(t), packageChecks = [], launched = [];

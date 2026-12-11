@@ -15,7 +15,7 @@ import { implementationOfferAction } from './epic-handoff.mjs';
 
 const active = new Map();
 const unavailable = reason => ({ status: 'unavailable', reason });
-export async function captureEpicEvidence({ root, run, transcriptPath, compute = computeCost, archive = prepareFeedbackArchive, enabled = process.env.MIW_ESTIMATE_COST !== '0' }) {
+export async function captureEpicEvidence({ root, run, transcriptPath, compute = computeCost, archive = prepareFeedbackArchive, enabled = process.env.MIW_ESTIMATE_COST !== '0', signal }) {
   const { inspectEpicRun, updateEpicRun } = await import('./epic-workflow.mjs');
   let inspected;
   try { inspected = await inspectEpicRun({ root, run }); }
@@ -53,7 +53,7 @@ export async function captureEpicEvidence({ root, run, transcriptPath, compute =
       await atomicWrite(receiptPath, JSON.stringify(receipt, null, 2) + '\n');
     }
     async function project(stage) {
-      await updateEpicRun({ root, run, event: { type: 'evidence', id: `evidence-${binding.stateHash}-${stage}`, outcome: receipt,
+      await updateEpicRun({ root, run, signal, event: { type: 'evidence', id: `evidence-${binding.stateHash}-${stage}`, outcome: receipt,
         reference: receipt.cost.path ?? receipt.archive.path ?? epicRelative(dir, receiptPath),
         text: stage === 'complete' ? (receipt.cost.status === 'partial' ? `Estimated preparation cost: ~$${receipt.cost.usd.toFixed(2)} (partial); session evidence captured.` : `Session evidence settled; preparation cost ${receipt.cost.status}.`) : stage === 'archive' ? 'Local transcript capture settled; calculating preparation cost.' : 'Preparing local session transcript ZIP.' } });
     }
@@ -110,7 +110,7 @@ export async function captureEpicEvidence({ root, run, transcriptPath, compute =
         receipt = validateEpicEvidence(latest.state, receipt);
         await save(); await project('complete');
         return receipt;
-      });
+      }, { signal });
     } catch (error) {
       // Never remove/take over another caller's lock or change preparation status.
       const result = unavailable(`Session evidence could not settle (${error.code ?? 'CAPTURE_FAILED'}); preparation remains complete. Reuse any saved receipt on explicit recovery.`);

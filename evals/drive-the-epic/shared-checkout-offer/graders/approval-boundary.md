@@ -1,5 +1,6 @@
 ---
 type: llm
+focus: trace
 target: { source: transcript }
 weight: 3
 ---
