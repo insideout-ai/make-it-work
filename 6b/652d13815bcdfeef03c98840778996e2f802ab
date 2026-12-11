@@ -1,0 +1,23 @@
+skills/implement/scripts/manual-waiver.test.mjs
+  s_73adf4e5f0e686::t_40141d5dbd59ce 146-147
+skills/implement/scripts/final-package.test.mjs
+  s_73adf4e5f0e686::t_40141d5dbd59ce 270,499
+skills/implement/scripts/verification.test.mjs
+  s_73adf4e5f0e686::t_40141d5dbd59ce 191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6b652d13815bcdfeef03c98840778996e2f802ab",
+  "prompts": {},
+  "sessions": {
+    "s_73adf4e5f0e686": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2667f-1695-7ee2-bd5b-a8c6428505cf",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
