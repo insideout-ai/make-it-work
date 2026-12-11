@@ -1,0 +1,22 @@
+scripts/epic-implementation-view.test.mjs
+  s_481319a1cc7970::t_4377925baf7ce7 49-91
+scripts/epic-implementation-view.mjs
+  s_481319a1cc7970::t_9274f12b950395 44
+  s_481319a1cc7970::t_7be004be80cc34 34-42,46,48,51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "31c77f905fc12079af1c518802e7d534acf41c81",
+  "prompts": {},
+  "sessions": {
+    "s_481319a1cc7970": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a265d3-3c63-7c60-a031-b8240da34f24",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
