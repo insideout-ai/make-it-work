@@ -53,6 +53,15 @@ as text, executable links are disabled, and remote images are not loaded.
 
 Implementation dashboards contain six sections in order: title and badges, workflow circles, one status box, repositories, artifacts, and audit log. Activity, pending input and feedback progress stay inside the status box. Repository delivery outcomes stay with locations and branches; delivery records stay in Artifacts. The transcript ZIP download lives in the completed status box; historical feedback reports remain available when present. Detailed timing and qualifications stay in the audit section or linked reports. Epic dashboards retain their existing layout.
 
+Epic preparation steps show elapsed time from saved transition timestamps. The
+current step ticks every second, including while paused or stopped; completed
+steps stay fixed. Revisited stages combine their intervals and show **all rounds**.
+Pending, skipped and Prepared steps have no duration. Tooltips clarify that elapsed
+time includes recorded waits and stops, rather than measuring processing time.
+Completed-to-revision idle gaps are excluded. Legacy runs without timing coverage
+and runs with invalid or incomplete timestamps omit step durations. The completed
+preparation total and linked timing report remain available in the status box.
+
 Header badges use one semantic color convention across fields:
 
 | Color | Meaning | Examples |

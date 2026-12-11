@@ -1,6 +1,6 @@
 import { designSyncStatus } from './epic-design.mjs';
 import { implementationActive, renderImplementations } from './epic-implementation-view.mjs';
-import { currentEpicTiming } from './epic-timing.mjs';
+import { currentEpicTiming, epicStageTiming, formatStageDuration, EPIC_STAGE_TIMERS } from './epic-timing.mjs';
 import { currentEpicEvidence } from './epic-evidence-state.mjs';
 import { readPhaseBreakdown } from './lib/cost-phases.mjs';
 import { EPIC_STAGES as STAGES, refinementEnabled, stageForPhase } from './lib/epic-stages.mjs';
@@ -72,6 +72,7 @@ const EPIC_STYLES = `
   .complete, .next-action, .current-activity { padding: 0.6rem 0.8rem; margin: 0.6rem 0; font-size: 0.9rem; line-height: 1.4; }
   .current-activity .phase-activity { font-size: inherit; }
   .current-activity .activity-updated { margin: 0.2rem 0 0; }
+  .phase-duration .duration-rounds { display: block; font-size: inherit; }
   footer { margin: 1rem 0; font-size: 0.75rem; color: #596773; overflow-wrap: anywhere; }
   @media (max-width: 540px) {
     .artifact-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -89,6 +90,8 @@ function renderTimeline(state) {
     && !(id === 'architecture' && !state.architecture_mode));
   const current = timeline.findIndex(([id]) => id === stageForPhase(state, state.phase)?.[0]);
   const costs = new Map((readPhaseBreakdown(currentEpicEvidence(state)?.cost)?.rows ?? []).map(row => [row.phase, row]));
+  const timing = epicStageTiming(state);
+  const times = new Map((timing?.status === 'measured' ? timing.rows : []).map(row => [row.phase, row]));
   return timeline.map(([stage, label, skill], i) => {
     const active = i === current && state.status !== 'Complete';
     const passed = i < current || state.status === 'Complete'
@@ -103,11 +106,15 @@ function renderTimeline(state) {
     const dotClass = skipped ? 'skipped' : passed ? 'passed' : active ? state.status === 'Stopped' ? 'failed'
       : state.status === 'Paused' ? 'current paused' : 'current spinning' : '';
     const statusClass = skipped ? 'muted' : active ? `status-${state.status.toLowerCase().replaceAll(' ', '-')}` : passed ? 'status-complete' : '';
+    const time = times.get(stage);
+    const duration = time && !skipped && (active || passed) && stage !== 'complete'
+      ? `<div class="phase-duration" title="Elapsed time includes recorded waits and stops; it does not measure processing time."><span${active && Number.isFinite(timing.liveAt) ? ` data-stage-elapsed="${time.elapsedMs}" data-stage-since="${timing.liveAt}"` : ''}>${formatStageDuration(time.elapsedMs)}</span>${time.rounds > 1 ? '<small class="duration-rounds">all rounds</small>' : ''}</div>` : '';
     return `<li class="phase-step"${active ? ' aria-current="step"' : ''}>
       <span class="line${passed && !skipped ? ' line-green' : ''}" aria-hidden="true"></span>
       <span class="phase-dot ${dotClass}" aria-hidden="true">${skipped ? '' : passed ? '✓' : active && state.status === 'Stopped' ? '!' : i + 1}</span>
       <span class="phase-label${active ? ' current-label' : ''}">${label}${skill ? `<span class="phase-skill">${skill}</span>` : ''}</span>
       <span class="phase-status ${statusClass}">${escape(status)}</span>
+      ${duration}
       ${costs.has(stage) && !skipped ? `<div class="phase-cost" aria-label="Estimated preparation cost, partial coverage">~$${costs.get(stage).usd.toFixed(4)}<span class="phase-cost-rounds">all rounds</span></div>` : ''}
     </li>`;
   }).join('\n');
@@ -227,6 +234,7 @@ ${renderPublication(state)}
 ${state.implementation_orchestration ? '' : `<p class="future-phase"><strong>Future phase:</strong> ${state.workflow === 'architecture' ? 'Use slice-the-epic with this architecture and the shaped Epic before planning individual stories.' : 'Coordinate separate implement runs for each slice. This preparation workflow has not started implementation.'}</p>`}
 </main><footer>Saved locally in ${escape(state.run)}. ${refresh ? 'Refreshes every 15 seconds while active or waiting.' : 'Automatic refresh is off.'} Decisions remain in the orchestration conversation.</footer>
 ${WORKFLOW_TIMESTAMPS}
+${EPIC_STAGE_TIMERS}
 ${WORKFLOW_SCROLL_HINTS}
 </body></html>\n`;
 }

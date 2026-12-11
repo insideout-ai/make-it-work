@@ -12,6 +12,42 @@ const steps = (html) => [...timeline(html).matchAll(/<li class="phase-step"[^>]*
 const label = (step) => step.match(/class="phase-label[^"]*">([^<]+)/)[1];
 const stage = (html, name) => steps(html).find(step => label(step) === name);
 const withDesign = { architecture_mode: 'include', lld_mode: 'include' };
+const timedState = (overrides = {}) => state({ workflow: 'epic', timing_version: 1, refinement_version: 1,
+  phase: 'slice', updated_at: '2026-01-01T10:05:00Z', architecture_mode: 'skip', lld_mode: 'skip',
+  history: [
+    { event: 'intake', at: '2026-01-01T10:01:00Z', phase: 'shape', status: 'In Progress' },
+    { event: 'accept', at: '2026-01-01T10:03:00Z', phase: 'slice', status: 'In Progress' },
+  ], ...overrides });
+test('stage durations show completed elapsed and a live current timer; pending and skipped stages stay blank', () => {
+  const html = renderEpicDashboard(timedState());
+  assert.match(stage(html, 'Intake'), /class="phase-duration"[^>]*><span>1m<\/span>/);
+  assert.match(stage(html, 'Shape'), /class="phase-duration"[^>]*><span>2m<\/span>/);
+  assert.match(stage(html, 'Slice'), /data-stage-elapsed="120000" data-stage-since="1767261900000">2m/);
+  assert.match(stage(html, 'Slice'), /title="Elapsed time includes recorded waits and stops/);
+  for (const name of ['Refine', 'Architecture', 'Detailed design', 'Prepared']) assert.doesNotMatch(stage(html, name), /phase-duration/);
+  assert.equal((timeline(html).match(/data-stage-elapsed=/g) ?? []).length, 1);
+  assert.doesNotMatch(timeline(renderEpicDashboard(state())), /phase-duration/);
+});
+test('paused and stopped stages retain live elapsed, while completion freezes all stages', () => {
+  for (const status of ['Paused', 'Stopped', 'Complete']) {
+    const complete = status === 'Complete';
+    const value = timedState({ status, phase: complete ? 'complete' : 'slice' });
+    value.history.push({ event: complete ? 'slices' : 'question', at: value.updated_at, phase: value.phase, status });
+    const html = renderEpicDashboard(value);
+    assert.match(stage(html, 'Slice'), /class="phase-duration"/);
+    assert.equal(timeline(html).includes('data-stage-elapsed='), !complete);
+    assert.doesNotMatch(stage(html, 'Prepared'), /phase-duration/);
+  }
+});
+test('revisited stages show cumulative time and all rounds without timing skipped or future stages', () => {
+  const value = timedState({ phase: 'shape', updated_at: '2026-01-01T10:06:00Z' });
+  value.history.push({ event: 'revise', at: '2026-01-01T10:05:00Z', phase: 'shape', status: 'In Progress' });
+  const html = renderEpicDashboard(value);
+  assert.match(stage(html, 'Shape'), /data-stage-elapsed="180000"[\s\S]*>3m<\/span><small class="duration-rounds">all rounds/);
+  assert.doesNotMatch(stage(html, 'Slice'), /phase-duration/);
+  value.history[1].at = 'invalid';
+  assert.doesNotMatch(timeline(renderEpicDashboard(value)), /phase-duration/);
+});
 test('dashboard refreshes active and paused runs but leaves completed and stopped results stable', () => {
   for (const status of ['In Progress', 'Paused', 'Stopped', 'Complete']) {
     const html = renderEpicDashboard(state({ status, phase: status === 'Complete' ? 'complete' : 'shape' }));
