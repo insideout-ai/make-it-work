@@ -46,3 +46,46 @@ test('slice metrics show saved elapsed and partial cost, localizable timestamps 
   observation.cost = { status: 'calculating' };
   assert.match(renderImplementations(state), /Calculating…/);
 });
+
+test('batch progress keeps one count summary and puts technical details in a closed disclosure after the table', () => {
+  const batch = { status: 'Prepared', reason: 'Waiting for batch approval', slice_ids: ['S-1'], updated_at: '2026-12-11T10:00:00Z',
+    checkpoints: {}, shared: { testing: { mode: 'progression-only' }, repos: [{ id: 'repo', branch: 'epic/<branch>', root: '/tmp/epic checkout' }] } };
+  const state = { slices: [{ id: 'S-1', title: 'Export' }], implementation_orchestration: { attempts: [], batch } };
+  const html = renderImplementations(state);
+  const details = html.match(/<details aria-label="Slice Autopilot batch">[\s\S]*?<\/details>/)?.[0];
+  assert.ok(details);
+  assert.match(details, /<summary>Execution details<\/summary>/);
+  assert.doesNotMatch(details, /<details[^>]*\bopen\b/);
+  assert.ok(html.indexOf('</table>') < html.indexOf(details));
+  assert.match(details, /epic\/&lt;branch&gt;/);
+  assert.match(details, /\/tmp\/epic checkout/);
+  assert.match(details, /progression-only/);
+  assert.match(details, /Last coordinator checkpoint/);
+  const visible = html.replace(details, '');
+  assert.match(visible, /<strong>Waiting for batch approval<\/strong>/);
+  assert.equal((visible.match(/0 of 1 slices implemented/g) ?? []).length, 1);
+  assert.doesNotMatch(visible, /Sequential Autopilot|Shared Epic checkouts|coordinator checkpoint|Current slice:|Combined validation|completed ·|remaining/);
+  assert.match(visible, /<th>Slice<\/th>/);
+});
+
+test('batch actions and blockers remain visible while combined validation appears only when relevant', () => {
+  const batch = { status: 'Running', reason: 'Selecting the next eligible slice', shared: { testing: { mode: 'progression-only' }, repos: [] } };
+  const state = { slices: [], implementation_orchestration: { attempts: [], batch } };
+  const visible = () => renderImplementations(state).replace(/<details[\s\S]*?<\/details>/g, '');
+  assert.doesNotMatch(visible(), /Selecting the next eligible slice|batch-action|Combined validation/);
+  batch.finalization = { status: 'Pending' };
+  assert.doesNotMatch(visible(), /Combined validation/);
+  for (const status of ['Prepared', 'Paused', 'Waiting for input']) {
+    batch.status = status; batch.reason = 'Approve <checkout>';
+    batch.blockers = [{ id: 'S-1', reason: '<Blocked>' }];
+    assert.match(visible(), /<strong>Approve &lt;checkout&gt;<\/strong>/);
+    assert.match(visible(), /S-1: &lt;Blocked&gt;/);
+  }
+  batch.status = 'Running'; batch.blockers = []; batch.finalization = { status: 'running' };
+  assert.match(visible(), /Combined validation: running/);
+  batch.status = 'Complete'; batch.finalization = { status: 'complete', package: '/tmp/combined package.md' };
+  assert.match(visible(), /href="\/tmp\/combined%20package.md">Combined Epic package<\/a>/);
+  delete batch.shared;
+  assert.doesNotMatch(renderImplementations(state), /Shared Epic checkouts|Combined validation/);
+  assert.match(renderImplementations(state), /<summary>Execution details<\/summary>/);
+});
