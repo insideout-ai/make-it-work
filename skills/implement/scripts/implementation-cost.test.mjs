@@ -77,9 +77,11 @@ test('CLI opt-out leaves a finalized run untouched; an enabled CLI saves missing
   assert.equal(JSON.parse(await readFile(result.resultPath, 'utf8')).status, 'unavailable');
 });
 
-test('fresh CLI calculates a real archive offline, renders the estimate, and reuses the saved outcome', async t => {
+test('fresh CLI persists a real offline estimate before separate rendering and reuses the saved outcome', async t => {
   const f = await fixture(t);
   await generateDashboard(f.statePath);
+  const dashboardPath = f.statePath.replace('-state.md', '-status.html');
+  const originalDashboard = await readFile(dashboardPath, 'utf8');
   const preload = path.join(f.root, 'offline-pricing.mjs');
   await writeFile(preload, "globalThis.fetch = async () => { throw new Error('Offline pricing fixture'); };\n");
   const before = parseState(await readFile(f.statePath, 'utf8'), f.statePath);
@@ -93,7 +95,9 @@ test('fresh CLI calculates a real archive offline, renders the estimate, and reu
   assert.deepEqual(parseState(after, f.statePath).fields, before.fields);
   assert.deepEqual(await readFeedbackFinalization(f.statePath, f.binding), receipt);
   assert.equal(await readFile(path.join(f.dir, 'approved-package.json'), 'utf8'), '{"approved":true}');
-  assert.match(await readFile(f.statePath.replace('-state.md', '-status.html'), 'utf8'), /<dt>Cost<\/dt>/);
+  assert.equal(await readFile(dashboardPath, 'utf8'), originalDashboard);
+  await generateDashboard(f.statePath);
+  assert.match(await readFile(dashboardPath, 'utf8'), /<dt>Cost<\/dt>/);
   // Reuse must work even if the original archive can no longer be read.
   await rm(f.archivePath);
   assert.deepEqual(runCostCli(f.statePath, '1', preload), result);
