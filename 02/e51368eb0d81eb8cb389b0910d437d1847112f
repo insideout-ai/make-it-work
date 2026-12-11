@@ -1,0 +1,22 @@
+skills/implement/scripts/capture-session.mjs
+  s_3355303191cc25::t_d3e7515680ae2f 59
+  s_3355303191cc25::t_fcfc79117b2702 57-58
+skills/implement/scripts/cost-finalization-resilience.test.mjs
+  s_3355303191cc25::t_fcfc79117b2702 284-298
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "02e51368eb0d81eb8cb389b0910d437d1847112f",
+  "prompts": {},
+  "sessions": {
+    "s_3355303191cc25": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2668d-99a8-7c72-88e5-c839ded02fa3",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
