@@ -72,6 +72,10 @@ const EPIC_STYLES = `
   .complete, .next-action, .current-activity { padding: 0.6rem 0.8rem; margin: 0.6rem 0; font-size: 0.9rem; line-height: 1.4; }
   .current-activity .phase-activity { font-size: inherit; }
   .current-activity .activity-updated { margin: 0.2rem 0 0; }
+  .completion-summary { margin: .5rem 0 0; }
+  .completion-summary > div { display: flex; gap: .5rem; margin: .3rem 0; }
+  .completion-summary dt { flex: 0 0 5.5rem; font-weight: 600; white-space: nowrap; }
+  .completion-summary dd { margin: 0; min-width: 0; }
   .phase-duration .duration-rounds { display: block; font-size: inherit; }
   footer { margin: 1rem 0; font-size: 0.75rem; color: #596773; overflow-wrap: anywhere; }
   @media (max-width: 540px) {
@@ -119,10 +123,11 @@ function renderTimeline(state) {
     </li>`;
   }).join('\n');
 }
+const completionLine = (label, content) => `<div><dt>${label}</dt><dd>${content}</dd></div>`;
 function renderTiming(state) {
  const value=currentEpicTiming(state);if(!value)return '';
- const elapsed=value.status==='measured'?`${(value.totalMs/60000).toFixed(1)} min; recorded user waits ${(value.waitMs/60000).toFixed(1)} min; recorded stops ${(value.stoppedMs/60000).toFixed(1)} min`:'Unavailable';
- return `<p><strong>Preparation elapsed:</strong> ${elapsed}${value.path ? ` · ${localLink({path:value.path},'Time details')}` : ''}</p><small>Elapsed includes recorded waits and stops; it does not measure processing time.</small>`;
+ const elapsed=value.status==='measured'?`${(value.totalMs/60000).toFixed(1)} min elapsed (includes waits and stops); recorded waits ${(value.waitMs/60000).toFixed(1)} min; stops ${(value.stoppedMs/60000).toFixed(1)} min.`:'Unavailable';
+ return completionLine('Time', `<span title="Elapsed time does not measure processing time.">${elapsed}</span>${value.path ? ` ${localLink({path:value.path},'Time details')}` : ''}`);
 }
 function renderEvidence(state) {
   const evidence = currentEpicEvidence(state);
@@ -130,11 +135,12 @@ function renderEvidence(state) {
   const archive = evidence.archive;
   const cost = evidence.cost;
   const download = archive.status === 'saved'
-    ? `<a download href="${escape(encodeURIComponent(archive.path))}">Local transcript ZIP</a><small>Raw, potentially sensitive data. Review before deliberately sharing.</small>`
+    ? `<a download aria-label="Local transcript ZIP" href="${escape(encodeURIComponent(archive.path))}">Download transcripts ZIP</a> <span class="muted">(raw, potentially sensitive; review before sharing)</span>`
     : archive.status === 'capturing' ? 'Preparing local transcript ZIP…' : `Local transcript ZIP unavailable: ${escape(archive.reason ?? 'Capture failed.')}`;
   const details = cost.path ? ` · ${localLink({ path: cost.path }, 'Cost details')}` : '';
   const amount = cost.status === 'partial' ? `~$${cost.usd.toFixed(2)} (partial)` : cost.status === 'calculating' ? 'Calculating cost…' : cost.status === 'disabled' ? 'Disabled' : cost.status === 'pending' ? 'Pending' : 'Unavailable';
-  return `<p>${download}</p><p><strong>Estimated preparation cost:</strong> ${amount}${details}</p>${cost.status === 'partial' ? '<small>Current captured session only; excludes earlier resumed sessions and work after capture. API-equivalent estimate, not a bill.</small>' : cost.reason ? `<small>${escape(cost.reason)}</small>` : ''}`;
+  const explanation = cost.status === 'partial' ? ' — current captured session only; excludes earlier resumed sessions and work after capture. API-equivalent estimate, not a bill.' : cost.reason ? ` — ${escape(cost.reason)}` : '';
+  return completionLine('Cost', `<span aria-label="Estimated preparation cost">${amount}${explanation}</span>${details}`) + completionLine('Downloads', download);
 }
 function renderPendingInput(state, next) {
   const options = state.pending?.options?.map((o) => typeof o === 'string' ? o : `${o.label}${o.description ? `: ${o.description}` : ''}`) ?? [];
@@ -154,7 +160,7 @@ function renderBanner(state, next) {
   if (state.status === 'Complete') {
     const unresolved = state.slices.filter((s) => s.preparation !== 'Prepared').length;
     return `<div class="complete" role="status"><strong>Preparation complete.</strong>
-      ${state.slices.length} slices saved.${unresolved ? ` ${unresolved} need refinement before implementation.` : ''} ${state.implementation_orchestration ? 'See implementation progress below.' : 'Implementation has not started.'}${renderTiming(state)}${renderEvidence(state)}</div>`;
+      <dl class="completion-summary">${completionLine('Prepared', `${state.slices.length} slices saved.${unresolved ? ` ${unresolved} need refinement before implementation.` : ''} ${state.implementation_orchestration ? 'See implementation progress above.' : 'Implementation has not started.'}`)}${renderTiming(state)}${renderEvidence(state)}</dl></div>`;
   }
   if (state.pending || state.status === 'Paused' || state.status === 'Stopped') return renderPendingInput(state, next);
   return `<div class="current-activity" role="status"><strong>Current activity: ${escape(phaseLabel(state.phase))}.</strong>
@@ -228,11 +234,11 @@ ${refresh ? '<meta http-equiv="refresh" content="15">' : ''}
 ${renderWorkflowHeader({ workflow: state.workflow === 'architecture' ? 'Epic Architecture' : 'Epic Workflow', title: state.title, pluginVersion: state.plugin_version, usageSnapshot: state.evidence_version === 1 && usageSnapshot ? { ...usageSnapshot, estimated_cost_usd: null } : usageSnapshot, logoBase64: logo, badges })}
 <main><ol class="phase-timeline" tabindex="0" aria-label="Workflow phases">${renderTimeline(state)}</ol>
 <p class="timeline-scroll-hint">Scroll the timeline to see later steps.</p>
+${renderImplementations(state)}
 ${renderBanner(state, next)}
 ${blockers.length ? `<div class="readiness-summary"><strong>Before implementation:</strong>${bullets([...new Set(blockers)])}</div>` : ''}
 <h2>Artifacts</h2><div class="artifact-grid">${artifacts}</div>
 <h2>Audit log</h2>${audit}
-${renderImplementations(state)}
 <p class="session-timing">Started ${timestamp(state.created_at)}. Last saved ${timestamp(state.updated_at)}.</p>
 ${renderPublication(state)}
 ${state.implementation_orchestration ? '' : `<p class="future-phase"><strong>Future phase:</strong> ${state.workflow === 'architecture' ? 'Use slice-the-epic with this architecture and the shaped Epic before planning individual stories.' : 'Coordinate separate implement runs for each slice. This preparation workflow has not started implementation.'}</p>`}

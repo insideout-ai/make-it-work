@@ -8,7 +8,9 @@ import { args, artifactDirectory, atomicWrite, cli, digest, fail, jsonInput, req
 import { artifactOutputJoin } from './lib/artifact-path.mjs';
 import { activeAttempt, attempts, sliceBinding } from './lib/epic-implementation-state.mjs';
 import { inspectEpicRun, updateEpicRun } from './epic-workflow.mjs';
-import { parseState } from '../skills/implement/scripts/render-status.mjs';
+import { parseState, timingDetails } from '../skills/implement/scripts/render-status.mjs';
+import { readImplementationCost } from '../skills/implement/scripts/implementation-cost-core.mjs';
+import { readFeedbackProgress } from '../skills/implement/scripts/feedback-progress.mjs';
 import { implementArtifactJoin } from './lib/implement-layout.mjs';
 import { readDelivery, deliveryPaths } from '../skills/implement/scripts/delivery-progress.mjs';
 import { listSessions } from './session-workspace.mjs';
@@ -184,10 +186,18 @@ export async function observe(statePath) {
   if (!binding || !uuid(binding.attempt_id) || !uuid(binding.session_id)) fail('Implementation is not linked to an Epic.');
   const directory = path.dirname(statePath), root = path.dirname(path.dirname(directory));
   const info = await stat(statePath);
-  const observedFiles = [statePath, ...Object.values(deliveryPaths(root, f.ticket)), implementArtifactJoin(directory, `${f.ticket}-final-package.json`)];
+  const costPath = implementArtifactJoin(directory, 'implementation-cost.json');
+  const observedFiles = [statePath, costPath, ...Object.values(deliveryPaths(root, f.ticket)), implementArtifactJoin(directory, `${f.ticket}-final-package.json`)];
   const before = await Promise.all(observedFiles.map(fileStamp));
+  const [cost, feedback] = await Promise.all([readImplementationCost(statePath, state), readFeedbackProgress(statePath, state)]);
+  const timingFeedback = cost ? { ...feedback,
+    status: cost.status === 'calculating' ? 'collecting' : feedback?.status,
+    finalizedAt: [feedback?.finalizedAt, cost.finishedAt].filter(value => Number.isFinite(Date.parse(value))).sort().at(-1),
+  } : feedback;
+  const invalidTimestampFrom = state.audit.find(row => row.epoch > info.mtimeMs + 60_000)?.number ?? Infinity;
+  const timing = timingDetails(state, invalidTimestampFrom, timingFeedback, null);
   const delivery = await readDelivery(root, f.ticket);
-  const deliveryTimes = await Promise.all(Object.values(deliveryPaths(root, f.ticket)).map(file => stat(file).then(s => s.mtimeMs, () => 0)));
+  const checkpointTime = Math.max(info.mtimeMs, ...before.filter(Boolean).map(stamp => stamp[0]));
   let commits = [], packagePath = null;
   try {
     const candidatePackage = implementArtifactJoin(directory, `${f.ticket}-final-package.json`);
@@ -216,7 +226,9 @@ export async function observe(statePath) {
     status: f.status, phase: f.phase, activity: f.current_activity === 'none' ? null : f.current_activity,
     waiting: pending || (f.pause_reason !== 'none' ? f.pause_reason : null),
     dashboard: statePath.replace(/-state\.md$/, '-status.html'), package: packagePath,
-    checkpoint_at: new Date(Math.max(info.mtimeMs, ...deliveryTimes)).toISOString(), sequence: Math.max(info.mtimeMs, ...deliveryTimes),
+    elapsed_ms: timing?.elapsedMs ?? null,
+    cost: cost ? { status: cost.status, usd: cost.usd ?? null, reason: cost.reason ?? null, path: costPath } : null,
+    checkpoint_at: new Date(checkpointTime).toISOString(), sequence: checkpointTime,
     delivery: { status: delivery.status, lifecycle: delivery.lifecycle, repos: delivery.repos }, commits,
     workspace: JSON.parse(f.workspace_snapshot ?? '[]') };
 }

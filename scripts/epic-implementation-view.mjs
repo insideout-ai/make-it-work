@@ -1,7 +1,15 @@
 import { attempts, activeAttempt } from './lib/epic-implementation-state.mjs';
 import { escapeHtml as escape } from './lib/workflow-dashboard.mjs';
+import { formatStageDuration } from './epic-timing.mjs';
 
 const link = (file, label) => file ? `<a href="${escape(file.split('/').map(encodeURIComponent).join('/'))}">${label}</a>` : '—';
+const timestamp = value => value ? `<span class="ts" data-ts="${escape(value)}">${escape(value)}</span>` : '—';
+const elapsed = observation => Number.isFinite(observation?.elapsed_ms) && observation.elapsed_ms >= 0
+  ? formatStageDuration(observation.elapsed_ms) : 'Unavailable';
+function costSummary(cost) {
+  if (cost?.status === 'partial' && Number.isFinite(cost.usd) && cost.usd >= 0) return `~$${cost.usd.toFixed(2)} (partial)`;
+  return cost?.status === 'calculating' ? 'Calculating…' : 'Unavailable';
+}
 export const implementationActive = state => attempts(state).some(activeAttempt);
 export function renderImplementations(state) {
   if (!state.implementation_orchestration) return '';
@@ -15,14 +23,16 @@ export function renderImplementations(state) {
     return `<tr><td>${escape(slice.id)} — ${escape(slice.title)}</td><td>${escape(status)}${a?.session_exit ? `<small>Session exited (${escape(a.session_exit.code)})</small>` : ''}</td>
       <td>${escape(o?.phase ?? '—')}${o?.activity ? `<small>${escape(o.activity)}</small>` : ''}</td>
       <td>${escape(a?.warning ?? o?.scope_warning ?? o?.waiting ?? (a?.needs_reconciliation ? 'Reconcile this attempt before launch' : a?.status === 'Prepared' ? 'Launch session / Choose another slice / Not now' : '—'))}</td>
-      <td>${escape(o?.checkpoint_at ?? a?.created_at ?? '—')}${a && activeAttempt(a) ? `<small data-implementation-updated="${escape(o?.checkpoint_at ?? a.created_at)}">Last saved observation</small>` : ''}</td>
+      <td title="Elapsed time includes waits and pauses; measured through the saved checkpoint.">${o ? elapsed(o) : '—'}</td>
+      <td${o?.cost?.reason ? ` title="${escape(o.cost.reason)}"` : ''}>${o ? costSummary(o.cost) : '—'}${o?.cost?.path ? `<small>${link(o.cost.path, 'Cost details')}</small>` : ''}</td>
+      <td>${timestamp(o?.checkpoint_at ?? a?.created_at)}${a && activeAttempt(a) ? `<small data-implementation-updated="${escape(o?.checkpoint_at ?? a.created_at)}">Last saved observation</small>` : ''}</td>
       <td>${link(o?.dashboard, 'Implementation dashboard')}${o?.package ? `<br>${link(o.package, 'Final package')}` : ''}</td>
       <td>${escape(o?.delivery?.lifecycle ?? o?.delivery?.status ?? 'Not recorded')}</td></tr>`;
   }).join('');
   const historical = records.filter(a => !current.some(c => c.record === a));
   return `<section aria-label="Slice implementation progress"><h2>Implementation</h2>
     <p><strong>${completed} of ${state.slices.length} slices implemented</strong> · ${waiting} waiting for input.</p>
-    <div class="table-scroll"><table><thead><tr><th>Slice</th><th>Implementation</th><th>Stage / activity</th><th>Waiting / blocker</th><th>Last update</th><th>Details</th><th>Delivery</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="table-scroll"><table><thead><tr><th>Slice</th><th>Implementation</th><th>Stage / activity</th><th>Waiting / blocker</th><th>Elapsed</th><th>Estimated cost</th><th>Last update</th><th>Details</th><th>Delivery</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${historical.length ? `<h3>Earlier / retired attempts</h3><ul>${historical.map(a => `<li>${escape(a.slice_id)} · ${escape(a.status)} · ${escape(a.attempt_id)} · ${link(a.observation?.dashboard, 'Dashboard')}</li>`).join('')}</ul>` : ''}
     </section><script>(() => { const refresh = () => { document.querySelectorAll('[data-implementation-updated]').forEach(el => { const at = Date.parse(el.dataset.implementationUpdated); el.textContent = !Number.isFinite(at) || Date.now() - at > 10800000 ? 'No recent update — current session state unknown' : 'Last saved observation'; }); }; refresh(); setInterval(refresh, 15000); })();</script>`;
 }

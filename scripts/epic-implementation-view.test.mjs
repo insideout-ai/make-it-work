@@ -28,3 +28,21 @@ test('unlinked dashboards remain unchanged and launched sessions do not imply co
   assert.match(renderImplementations(state), /Launch unconfirmed/);
   assert.match(renderImplementations(state), /0 of 1 slices implemented/);
 });
+test('slice metrics show saved elapsed and partial cost, localizable timestamps and missing values', () => {
+  const observation = { elapsed_ms: 119000, checkpoint_at: '2026-12-11T11:58:54.847Z',
+    cost: { status: 'partial', usd: 0.42, path: '/tmp/implementation-cost.json' } };
+  const state = { slices: [{ id: 'S-1', title: 'Export' }], implementation_orchestration: {
+    attempts: [{ slice_id: 'S-1', status: 'Complete', observation }] } };
+  const html = renderImplementations(state);
+  assert.match(html, /<th>Elapsed<\/th><th>Estimated cost<\/th>/);
+  assert.match(html, /1m 59s/);
+  assert.match(html, /~\$0\.42 \(partial\)/);
+  assert.match(html, /href="\/tmp\/implementation-cost.json">Cost details/);
+  assert.match(html, /class="ts" data-ts="2026-12-11T11:58:54.847Z"/);
+  observation.elapsed_ms = null; observation.cost = null;
+  const missing = renderImplementations(state);
+  assert.match(missing, /Unavailable/);
+  assert.doesNotMatch(missing, /0s|\$0\.00/);
+  observation.cost = { status: 'calculating' };
+  assert.match(renderImplementations(state), /Calculating…/);
+});

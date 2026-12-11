@@ -20,7 +20,7 @@ const approval = hash => ({ source: 'user', via: 'question', reference: 'User se
 const git = (root, ...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: 'pipe' }).trim();
 async function fixture(t) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'epic-launch-'));
-  t.after(() => rm(root, { recursive: true, force: true }));
+  t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
   git(root, 'init', '-b', 'main'); git(root, 'config', 'user.email', 'test@example.invalid'); git(root, 'config', 'user.name', 'Test');
   await writeFile(path.join(root, 'source.txt'), 'original'); git(root, 'add', '.'); git(root, 'commit', '-m', 'initial');
   const f = await initLegacyEpicRun({ root, input: { title: 'Export orders', goal: 'Export records', architecture: 'skip', sources: [{ id: 'brief', reference: 'chat', available: true, content: 'Export orders' }] } });
@@ -224,4 +224,26 @@ test('observations are monotonic and cannot change preparation decisions or stag
   const unconfirmed = structuredClone(state); unconfirmed.implementation_orchestration.attempts[0].status = 'Launch unconfirmed';
   const claimed = evolve(unconfirmed, claim);
   assert.throws(() => evolve(claimed, { ...claim, id: 'claim-2' }), /twice/);
+});
+
+test('slice observations capture run-bound cost and retain checkpoint timing', async t => {
+  const f = await fixture(t), p = await f.prepare();
+  await launchSession(p.request, approval(p.approval_hash), { platform: 'darwin', execute: () => '' });
+  const child = await initializedChild(f, p.request);
+  const { observe } = await import('./epic-implementation.mjs');
+  const { parseState } = await import('../skills/implement/scripts/render-status.mjs');
+  const { feedbackStateHash } = await import('../skills/implement/scripts/feedback-handoff.mjs');
+  const parsed = parseState(await readFile(child.state, 'utf8'), child.state);
+  const before = await observe(child.state);
+  assert.equal(before.cost, null);
+  const costPath = implementArtifactJoin(path.dirname(child.state), 'implementation-cost.json');
+  await writeFile(costPath, JSON.stringify({ version: 1, runId: parsed.fields.start_time,
+    stateHash: feedbackStateHash(parsed.fields, parsed.audit), status: 'partial', usd: 0.42,
+    startedAt: new Date().toISOString() }));
+  const after = await observe(child.state);
+  assert.equal(after.cost.usd, 0.42);
+  assert.equal(after.cost.status, 'partial');
+  assert.equal(after.cost.path, costPath);
+  assert.ok(after.sequence > before.sequence, 'cost-only updates advance the saved observation');
+  assert.ok(Object.hasOwn(after, 'elapsed_ms'));
 });

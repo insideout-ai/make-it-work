@@ -725,7 +725,7 @@ function feedbackEndpoint(feedback, now, fallback) {
   const value = Date.parse(feedback?.finalizedAt);
   return Number.isFinite(value) && value >= fallback ? value : fallback;
 }
-function timingDetails(state, invalidTimestampFrom, feedback, now) {
+export function timingDetails(state, invalidTimestampFrom, feedback, now) {
   if (state.audit.length < 2 || state.realRowsFrom > state.audit.length || Number.isFinite(invalidTimestampFrom)) return null;
   const first = state.audit[state.realRowsFrom - 1];
   const last = state.fields.status === 'Complete'
@@ -737,7 +737,7 @@ function timingDetails(state, invalidTimestampFrom, feedback, now) {
   // Stable source bytes preserve feedback evidence; the existing page-load script hydrates live elapsed values.
   const live = state.fields.status === 'Complete' && feedback?.status === 'collecting' && now === null;
   const total = live ? `<span data-elapsed-start="${first.epoch}" data-elapsed-min-end="${last.epoch}">${formatted}</span>` : formatted;
-  return { total, first, last, feedbackCollecting: feedback?.status === 'collecting', feedbackEndpoint: state.fields.status === 'Complete' && (feedback?.status === 'collecting' || Number.isFinite(Date.parse(feedback?.finalizedAt))), feedbackExcluded: state.fields.status === 'Complete' && feedback?.status !== 'collecting' && !Number.isFinite(Date.parse(feedback?.finalizedAt)) };
+  return { total, elapsedMs: end - first.epoch, first, last, feedbackCollecting: feedback?.status === 'collecting', feedbackEndpoint: state.fields.status === 'Complete' && (feedback?.status === 'collecting' || Number.isFinite(Date.parse(feedback?.finalizedAt))), feedbackExcluded: state.fields.status === 'Complete' && feedback?.status !== 'collecting' && !Number.isFinite(Date.parse(feedback?.finalizedAt)) };
 }
 
 const displayOutcome = auditMessage;
