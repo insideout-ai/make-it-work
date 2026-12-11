@@ -1,0 +1,48 @@
+skills/implement/scripts/cost-finalization-resilience.test.mjs
+  s_3355303191cc25::t_ad6c12e7b3a0ba 54,73,75,78,81,84-86,108,111-112,121-125,127,131,156,159,165-166,169,176,217-283
+  s_3355303191cc25::t_fc298a5ad3cc9f 1-53,55-72,74,76-77,79-80,82-83,87-107,109-110,113-120,126,128-130,132-155,157-158,160-164,167-168,170-175,177-216
+CHANGELOG.md
+  s_3c69b2737e6d94::t_1c14121f131923 11-12
+skills/implement/SKILL.md
+  s_3c69b2737e6d94::t_6af38e82182117 11,17,22
+skills/implement/assets/status-template.html
+  s_3c69b2737e6d94::t_b45489f366dedb 19-20
+skills/implement/references/orchestration/feedback.md
+  s_3c69b2737e6d94::t_6e024759b8ebe6 7,10-11
+skills/implement/scripts/capture-session.mjs
+  s_3c69b2737e6d94::t_1c95422f142ca5 18-19,36-37,46,51,56-57
+skills/implement/scripts/cost-ownership.mjs
+  s_3c69b2737e6d94::t_8637ee71f4f3bb 1-30
+skills/implement/scripts/finalization-cost.mjs
+  s_3c69b2737e6d94::t_2da62a6b3437cf 2,14-34,40-41,46-56,67,74-87,94-95,117
+skills/implement/scripts/implementation-cost-core.mjs
+  s_3c69b2737e6d94::t_acfa2c8540833a 13,19,35,48-99,102-103,106,115,119-121,126-136,146,148-152,155-156,158,161-166,168
+skills/implement/scripts/implementation-cost.mjs
+  s_3c69b2737e6d94::t_f0eb68f30cc8ab 18-23
+skills/implement/scripts/write-feedback.mjs
+  s_3c69b2737e6d94::t_d7e58da6be78b7 548
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "548eeba55cad2e6a86a6449684430353e71f3807",
+  "prompts": {},
+  "sessions": {
+    "s_3355303191cc25": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2668d-99a8-7c72-88e5-c839ded02fa3",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_3c69b2737e6d94": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26699-d082-7e50-a60e-85863bedc8a4",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
