@@ -1,7 +1,8 @@
 import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
+import { implementCategory, implementReference } from '../../../scripts/lib/implement-layout.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, realpath, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -12,13 +13,29 @@ import { parseState } from './render-status.mjs';
 import { applyWorkflow } from './workflow.mjs';
 
 const input = () => ({ findings: [{ id: '#1', failure: 'Nonempty choices gain the fallback.', evidence: 'DIAG-1-initial-failure.txt; src/selection.js:choose', cause: 'choose appends the fallback unconditionally.', next_change: 'Return selected choices when nonempty; otherwise use the fallback.', expected_result: 'Selected-choice assertions pass and the empty case remains green.', related_cases: ['Nonempty selection preserves exactly one result; empty selection retains the fallback; run both assertions'] }] });
-async function fixture(t) {
+async function fixture(t, grouped = false) {
   const root = await realpath(await mkdtemp(artifactJoin(os.tmpdir(), 'lightweight-checkpoint-')));
   t.after(() => rm(root, { recursive: true, force: true }));
   const env = { ...process.env }; delete env.NODE_TEST_CONTEXT;
   execFileSync('bash', [fileURLToPath(new URL('../../../evals/implement/diagnosis-lightweight/fixture.sh', import.meta.url))], { cwd: root, env, stdio: 'pipe' });
   const prefix = artifactJoin(root, 'make-it-work/DIAG-1/miw-DIAG-1');
-  const statePath = `${prefix}-state.md`, report = `${prefix}-lightweight.md`;
+  const statePath = `${prefix}-state.md`;
+  let report = `${prefix}-lightweight.md`;
+  if (grouped) {
+    const directory = path.dirname(statePath);
+    const fields = { artifact_naming_version: 1, artifact_layout_version: 1, workflow: 'implement' };
+    await writeFile(path.join(directory, 'miw-run.json'), JSON.stringify(fields));
+    for (const category of ['artifacts', 'reports', 'previews']) await mkdir(path.join(directory, category), { recursive: true });
+    let markdown = await readFile(statePath, 'utf8');
+    for (const name of await readdir(directory)) {
+      const category = implementCategory('DIAG-1', name);
+      if (!category) continue;
+      await rename(path.join(directory, name), path.join(directory, category, name));
+      markdown = markdown.replaceAll(`make-it-work/DIAG-1/${name}`, implementReference('DIAG-1', name, fields));
+    }
+    await writeFile(statePath, markdown.replace('artifact_naming_version: 1', 'artifact_naming_version: 1\nartifact_layout_version: 1'));
+    report = path.join(directory, 'reports', path.basename(report));
+  }
   const inspect = () => inspectLightweightFix(root, statePath);
   const checkpoint = (value = input()) => checkpointLightweightFix(root, statePath, value);
   const notes = async () => parseState(await readFile(statePath, 'utf8')).audit.filter((row) => row.note?.id.startsWith('lightweight-diagnosis-'));
@@ -112,5 +129,14 @@ test('final feedback is an allowed fix source; unrelated report paths are reject
   await writeFile(`${f.prefix}-final-feedback.md`, '# Requested correction\nPreserve the accepted selection behavior.\n');
   await assert.rejects(f.checkpoint({ ...input(), source: 'package.json' }), /review or final feedback/);
   await f.checkpoint({ ...input(), source: 'make-it-work/DIAG-1/miw-DIAG-1-final-feedback.md' });
+  assert.equal((await f.inspect()).round, 1);
+});
+
+
+test('grouped Lightweight fixes bind review and final-feedback sources across categories', async t => {
+  const f = await fixture(t, true);
+  const checkpoint = await f.checkpoint();
+  assert.equal(checkpoint.report, 'make-it-work/DIAG-1/reports/miw-DIAG-1-lightweight.md');
+  assert.match(await readFile(f.report, 'utf8'), /make-it-work\/DIAG-1\/reports\/miw-DIAG-1-review.md/);
   assert.equal((await f.inspect()).round, 1);
 });

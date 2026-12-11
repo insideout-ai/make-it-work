@@ -1,3 +1,4 @@
+import { initLegacyEpicRun as initEpicRun } from './test-support/legacy-epic.mjs';
 import { artifactJoin } from './lib/artifact-path.mjs';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, readdir, rm, mkdir, writeFile, symlink } from 'node:fs/promises';
@@ -5,7 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { HLD_SECTIONS, validateArchitecture, renderArchitecture, writeArchitecture, linkArchitecture } from './epic-architecture.mjs';
-import { initEpicRun, updateEpicRun, inspectEpicRun } from './epic-workflow.mjs';
+import { applyBoundEpicEvent as updateEpicRun } from './test-support/bound-epic.mjs';
+import { initEpicRun as initCurrentEpicRun, inspectEpicRun, evolve } from './epic-workflow.mjs';
 import { renderSlices } from './slices.mjs';
 
 const repos = () => [{ name: 'orders', path: '/workspace/orders', available: true, evidence: 'Order controller and export contract.' }];
@@ -15,12 +17,15 @@ const design = (repositories = repos()) => ({ version: 1, title: 'Order export',
     { id: 'AP-2', title: 'Filtered export', state: 'Customers can filter their exports.', changes: 'Filter requests reach order queries.', contracts: 'Optional filter parameters extend the CSV operation.', transition: 'Requests without filters keep their behavior.', depends_on: ['AP-1'], evidence: 'Verify old clients and inclusive filter boundaries.' }],
   open_items: [{ id: 'AQ-1', question: 'Verify retention of filtered exports.', blocking: true, phases: ['AP-2'] }],
   decisions: [{ topic: 'Export location', decision: 'Keep exports in the order service.', rationale: 'Order data already lives there.', status: 'Confirmed', source: 'user', reference: 'Architect selected the existing service.' }] });
+const technicalQuestions = input => (input.open_items ?? []).map(item => ({ id: item.id, text: item.question, category: 'architecture', design_scope: 'hld', origin_stage: 'architect-the-epic', reference: 'Retention evidence is not yet verified.' }));
+const saveDesign = (input = design()) => ({ type: 'architecture', input, questions: technicalQuestions(input) });
 const epic = () => ({ version: 1, title: 'Order export', mode: 'product', categories: [{ id: 3, assessed: true, ready: true, content: 'Customers reconcile their own orders.' }] });
 const slice = (id, phase, hard = []) => ({ id, title: id, summary: 'Export orders', content: 'Given my own orders\nWhen I export\nThen I receive my orders.', architecture_phases: [phase], hard, reasons: Object.fromEntries(hard.map(id => [id, 'Needs the export operation.'])), parallel: { suitability: 'unassessed', reason: 'Not assessed for concurrent implementation.' } });
 const slices = () => ({ version: 1, title: 'Order export', slices: [slice('S-1', 'AP-1'), slice('S-2', 'AP-2', ['S-1']), slice('S-3', 'AP-1', ['S-2']), slice('S-4', 'AP-1')] });
 async function fixture(t, extra = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'miw-architecture-test-')); t.after(() => rm(root, { recursive: true, force: true }));
-  const initial = await initEpicRun({ root, input: { title: 'Order export', goal: 'Reconcile orders', lld: 'skip', sources: [{ id: 'brief', reference: 'APP-1', available: true, content: 'Export only my orders.' }], ...extra } });
+  const { refinement, ...input } = extra;
+  const initial = await (refinement ? initCurrentEpicRun : initEpicRun)({ root, input: { title: 'Order export', goal: 'Reconcile orders', lld: 'skip', sources: [{ id: 'brief', reference: 'APP-1', available: true, content: 'Export only my orders.' }], ...input } });
   let next = 0;
   return { ...initial, root, apply: event => updateEpicRun({ root, run: initial.run, event: { id: `a-${++next}`, ...event } }), show: () => inspectEpicRun({ root, run: initial.run }) };
 }
@@ -28,6 +33,7 @@ async function start(f) {
   await f.apply({ type: 'intake' });
   if (f.state.workflow !== 'architecture') {
     let r = await f.apply({ type: 'epic', input: epic() });
+    if (r.state.phase === 'product-refinement') r = await f.apply({ type: 'epic-refined' });
     if (r.state.autonomy === 'interactive') r = await f.apply({ type: 'accept', pending_id: r.state.pending.id, reference: 'Accepted the full Epic.' });
     if (r.state.phase === 'architecture-choice') await f.apply({ type: 'architecture-choice', pending_id: r.state.pending.id, include: true, reference: 'Include design.' });
   }
@@ -43,7 +49,7 @@ async function documents(f) {
 }
 async function accepted(f, input = design()) {
   await start(f); await discover(f, input.repositories); await documents(f);
-  const r = await f.apply({ type: 'architecture', input });
+  const r = await f.apply(saveDesign(input));
   if (r.state.autonomy === 'interactive') await f.apply({ type: 'accept-architecture', pending_id: r.state.pending.id, reference: 'Accept design with the recorded retention uncertainty.' });
   return f.show();
 }
@@ -70,7 +76,7 @@ test('writer preserves existing revisions and cannot follow a colliding symlink'
 test('requires repository confirmation, allows additions and removals, and resumes the revised pending set', async t => {
   const f = await fixture(t); await start(f);
   const initial = await f.apply({ type: 'repositories', repositories: repos(), report: 'Single evidence report.' });
-  await assert.rejects(f.apply({ type: 'architecture', input: design() }), /pending input/);
+  await assert.rejects(f.apply(saveDesign()), /pending input/);
   await assert.rejects(f.apply({ type: 'answer', pending_id: initial.state.pending.id, answer: 'yes', reference: 'chat' }), /matching acceptance/);
   const adjusted = [...repos(), { name: 'ui', path: '/workspace/ui', available: false, evidence: 'User added UI; checkout unavailable.' }];
   const changed = await f.apply({ type: 'repositories', repositories: adjusted, report: 'Single evidence report.' });
@@ -82,12 +88,12 @@ test('requires repository confirmation, allows additions and removals, and resum
   await f.apply({ type: 'confirm-repositories', pending_id: removed.state.pending.id, reference: 'Confirm UI only.' });
   await assert.rejects(f.apply({ type: 'question', question: 'Which database?' }), /first architecture interview/);
   await documents(f);
-  await assert.rejects(f.apply({ type: 'architecture', input: design() }), /confirmed set/);
+  await assert.rejects(f.apply(saveDesign()), /confirmed set/);
   assert.equal((await f.show()).state.repositories.length, 1);
 });
 test('full architecture review gates slicing, acceptance survives restart, and phase blockers remain scoped', async t => {
   const f = await fixture(t); await start(f); await discover(f); await documents(f);
-  const r = await f.apply({ type: 'architecture', input: design() });
+  const r = await f.apply(saveDesign());
   assert.equal(r.state.pending.kind, 'architecture-review');
   await assert.rejects(f.apply({ type: 'architecture-ready' }), /pending input/);
   await f.apply({ type: 'accept-architecture', pending_id: r.state.pending.id, reference: 'Accept.' });
@@ -141,14 +147,14 @@ test('architecture edits invalidate review; repository revisions reopen confirma
   await assert.rejects(f.apply({ type: 'architecture-ready' }), /Changed artifact/);
   await f.apply({ type: 'revise', scope: 'repositories', reason: 'Reconcile repository scope and document.', reference: 'User revision.' });
   assert.equal((await f.show()).state.phase, 'architecture-repos'); await discover(f); await documents(f);
-  const next = await f.apply({ type: 'architecture', input: design() });
+  const next = await f.apply(saveDesign());
   assert.notEqual(next.state.architecture.path, old.path); assert.equal(next.state.pending.kind, 'architecture-review');
   assert.equal(await readFile(artifactJoin(f.directory, old.path), 'utf8'), 'Unreviewed content');
 });
 test('architecture checkpoint replay repairs a failed dashboard without duplicate documents or decisions', async t => {
   const f = await fixture(t, { autonomy: 'autopilot' }); await start(f); await discover(f); await documents(f);
   const dashboard = artifactJoin(f.directory, 'dashboard.html'); await rm(dashboard); await mkdir(dashboard);
-  const event = { id: 'save-exactly-once', type: 'architecture', input: design() };
+  const event = { id: 'save-exactly-once', ...saveDesign() };
   await assert.rejects(f.apply(event), /Not a regular file/);
   const saved = await f.show(); const files = await readdir(f.directory);
   await rm(dashboard, { recursive: true }); const replay = await f.apply(event);
@@ -217,7 +223,7 @@ test('active spike interview survives architecture revision and requires reviewe
   assert.equal(revision.state.phase, 'architecture'); assert.equal(revision.state.spike_resolution.status, 'active');
   assert.equal(revision.state.architecture_supporting_complete, true);
   const d = design(); d.open_items = []; d.phases[0].contracts = 'Verified versioned CSV contract';
-  const saved = await f.apply({ type: 'architecture', input: d });
+  const saved = await f.apply(saveDesign(d));
   await assert.rejects(f.apply({ type: 'spike-resolution-complete', text: 'done', reference: 'chat' }), /pending input/);
   await f.apply({ type: 'accept-architecture', pending_id: saved.state.pending.id, reference: 'Accept updated design' });
   const ready = await f.apply({ type: 'architecture-ready' }); assert.equal(ready.state.phase, 'spike-resolution');
@@ -238,4 +244,85 @@ test('architecture handoff rejects an uncovered delivery state without inventing
   const b = slices(); b.slices.forEach(s => { s.architecture_phases = ['AP-1']; });
   await assert.rejects(f.apply({ type: 'slices', input: b }), /Uncovered architecture phase AP-2/);
   assert.equal((await f.show()).state.phase, 'slice');
+});
+
+const productQuestion = () => ({ id: 'OI-customers', text: 'Should internal customers be excluded from the charts?', category: 'product', origin_stage: 'architect-the-epic', reference: 'Product documentation conflicts with current chart behavior.' });
+function productDesign() {
+  const input = design();
+  input.open_items.push({ id: 'OI-customers', question: productQuestion().text, blocking: false, phases: ['AP-1', 'AP-2'] });
+  return input;
+}
+const productOutcome = (disposition, source = 'user') => ({ type: 'refinement-result', question_id: productQuestion().id, disposition, source, text: disposition === 'resolved' ? 'Exclude internal customers as the product policy requires.' : 'Leave the internal-customer decision unresolved.', reference: source === 'user' ? 'User explicitly chose Defer in the saved question.' : 'Product policy reference or automatic recommendation.' });
+
+test('non-blocking product items cannot bypass architecture Q&A through missing classification or supplied status', async t => {
+  const f = await fixture(t); await start(f); await discover(f); await documents(f);
+  const input = productDesign();
+  await assert.rejects(f.apply({ type: 'architecture', input }), /Classify unresolved item/);
+  await assert.rejects(f.apply({ type: 'architecture', input, questions: [...technicalQuestions(design()), { ...productQuestion(), status: 'deferred', resolution: { source: 'user' } }] }), /explicitly defer product question/);
+  assert.equal((await f.show()).state.phase, 'architecture');
+  assert.equal((await readdir(f.directory)).some(file => /epic-architecture.*\.md$/.test(file)), false);
+});
+
+test('explicit product deferral survives question stop/resume and permits review with technical uncertainty', async t => {
+  for (const inputMode of [{ workflow: 'epic' }, { workflow: 'architecture' }, { refinement: true }]) {
+    const f = await fixture(t, inputMode); await start(f); await discover(f); await documents(f);
+    const input = productDesign();
+    await f.apply({ type: 'refinement-questions', questions: [...technicalQuestions(design()), productQuestion()] });
+    const q = await f.apply({ type: 'question', question_id: productQuestion().id, question: productQuestion().text, options: ['Exclude internal customers (Recommended)', 'Include them', 'Defer'] });
+    await f.apply({ type: 'stop', reason: 'Resume the decision later.' });
+    assert.deepEqual((await f.apply({ type: 'resume' })).state.pending, q.state.pending);
+    await f.apply({ type: 'answer', pending_id: q.state.pending.id, answer: 'Defer', reference: 'User selected Defer.' });
+    await f.apply(productOutcome('deferred'));
+    const saved = await f.apply({ type: 'architecture', input });
+    const markdown = await readFile(artifactJoin(f.directory, saved.state.architecture.path), 'utf8');
+    assert.match(markdown, /Product question — deferred[\s\S]*Source: user; User explicitly chose Defer/);
+    const accepted = await f.apply({ type: 'accept-architecture', pending_id: saved.state.pending.id, reference: 'Accept the design with the explicit product deferral and scoped technical blocker.' });
+    assert.equal(accepted.state.phase, 'architecture-publication');
+    assert.equal(accepted.state.questions.find(q => q.id === 'AQ-1').status, 'open');
+    assert.equal((await f.show()).state.questions.find(q => q.id === productQuestion().id).resolution.source, 'user');
+  }
+});
+
+test('research and non-user product deferrals cannot substitute for an interactive answer', async t => {
+  const f = await fixture(t); await start(f); await discover(f); await documents(f);
+  const input = productDesign();
+  await f.apply({ type: 'refinement-questions', questions: [...technicalQuestions(design()), productQuestion()] });
+  for (const [disposition, source] of [['deferred', 'automatic'], ['deferred', 'policy'], ['research', 'policy'], ['research', 'user']]) {
+    await f.apply(productOutcome(disposition, source));
+    await assert.rejects(f.apply({ type: 'architecture', input }), /explicitly defer product question/);
+  }
+  await assert.rejects(f.apply(productOutcome('resolved', 'automatic')), /Automatic proposals/);
+});
+
+test('evidence-backed product answers are reused without a question and stale open items must be reconciled', async t => {
+  const f = await fixture(t, { workflow: 'architecture' }); await start(f); await discover(f); await documents(f);
+  await f.apply({ type: 'refinement-questions', questions: [...technicalQuestions(design()), productQuestion()] });
+  await f.apply(productOutcome('resolved', 'policy'));
+  await assert.rejects(f.apply({ type: 'architecture', input: productDesign() }), /Remove resolved question OI-customers/);
+  const saved = await f.apply({ type: 'architecture', input: design() });
+  await f.apply({ type: 'accept-architecture', pending_id: saved.state.pending.id, reference: 'Accept the design using the cited policy.' });
+  assert.equal((await f.show()).state.questions.find(q => q.id === productQuestion().id).status, 'resolved');
+});
+
+test('pending architecture acceptance rechecks older drafts instead of treating acceptance as blanket deferral', async t => {
+  const f = await fixture(t); await start(f); await discover(f); await documents(f);
+  const saved = await f.apply(saveDesign());
+  const event = { id: 'accept-older-draft', type: 'accept-architecture', pending_id: saved.state.pending.id, reference: 'Accept with open items.' };
+  const older = structuredClone(saved.state); older.architecture_input = productDesign();
+  assert.throws(() => evolve(older, event), /Classify unresolved item/);
+  older.questions.push({ ...productQuestion(), status: 'open' });
+  assert.throws(() => evolve(older, event), /explicitly defer product question/);
+  assert.equal(older.pending.id, saved.state.pending.id);
+});
+
+test('Autopilot retains unanswered product questions with automatic provenance and no live review', async t => {
+  const f = await fixture(t, { workflow: 'architecture', autonomy: 'autopilot' });
+  await start(f); await discover(f); await documents(f);
+  await f.apply({ type: 'refinement-questions', questions: [...technicalQuestions(design()), productQuestion()] });
+  await f.apply(productOutcome('deferred', 'automatic'));
+  const saved = await f.apply({ type: 'architecture', input: productDesign() });
+  assert.equal(saved.state.phase, 'architecture-publication'); assert.equal(saved.state.pending, null);
+  assert.equal(saved.state.questions.find(q => q.id === productQuestion().id).resolution.source, 'automatic');
+  assert.match(await readFile(artifactJoin(f.directory, saved.state.architecture.path), 'utf8'), /Product question — deferred[\s\S]*Source: automatic/);
+  assert.match(saved.state.decisions.at(-1).text, /no human design approval/);
 });

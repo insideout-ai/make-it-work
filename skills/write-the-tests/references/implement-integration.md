@@ -1,5 +1,7 @@
 # Fresh test-writing worker
 
+**Output layout:** Follow [Implement output layout](../../../docs/artifact-observability.md#implement-output-layout) for an Implement-owned run. The parent supplies saved layout and exact output paths: documents go to the returned `artifacts` directory, stage/worker evidence to `reports`, and generated previews to `previews`. Preserve folder components in returned references. Filename examples below describe logical roles; resolve manual writes in the supplied category directory. Missing layout version retains flat outputs. Standalone behavior is unchanged.
+
 Implement's coordinator dispatches this skill in a fresh context, without inherited chat, after applicable plan approval. The dispatch starts with the task, source precedence and edit restrictions, then supplies authoritative references: exact plan/spec paths, workflow state path and implement directory, current mode, plan version, selected repository/workspace contract, readiness evidence and accepted setup baseline, authorization receipts, relevant prior preparation report, and context-discovery/activity contracts. Do not preload unrelated guides or old logs.
 
 Read the supplied workspace and context-discovery contracts before source access. Work only in approved repositories and plan-declared paths. Missing mandatory project guidance remains a blocker. Do not run go-deep or broaden onboarding.

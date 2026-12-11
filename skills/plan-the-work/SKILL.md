@@ -11,7 +11,9 @@ disable-model-invocation: true
 
 **Completion contract:** before claiming successful plan completion, reopen the
 saved candidate and perform [bounded artifact quality review](../../docs/artifact-quality-review.md),
-then save and link its review record in the final response. This applies in
+then save and link its review record in the final response. Read that procedure
+in full before drafting so the required inspection and review fit within the
+available budget. This applies in
 Autopilot too; structural validation, writing the artifact and remembering its
 contents do not substitute for review. For Implement-owned refinement only, the
 parent defers spec review until TDD mode selection; Lightweight skips it. Existing
@@ -281,6 +283,8 @@ If no gap rises to this bar, say "No open planning questions — proceeding to d
 
 ## Step 5 — Draft the plan
 
+**Credential references:** When referring to a credential, use its descriptive name, never its value, including in assumptions, examples and scan summaries. If reporting a credential scan, state the inspected scope and observed match count without quoting the searched value. If no scan was performed, do not imply one was. This reporting rule does not require retrieving credentials or running a scan.
+
 **Under Implement:** Announce drafting now and checkpoint the identical sentence with `--planning-activity drafting` in a separate Bash call before resolving or writing the plan. Narrating that you are reading this skill does not announce the later drafting work.
 
 **Progress:** narrate drafting or amendment before fleshing out the steps and coverage, following Planning progress above.
@@ -364,6 +368,8 @@ Follow [bounded artifact quality review](../../docs/artifact-quality-review.md) 
 
 Reopen the saved plan and authoritative inputs before review; computing their hashes alone is not inspection. A small remaining budget does not make an exposed `Agent` or `Task` tool unavailable. If the required fresh review cannot be completed within the available budget, save the candidate as review-incomplete and stop without claiming CLEAN or emitting a completed handoff.
 
+During that existing saved-plan readback, check that explanatory text and scan summaries have not introduced a credential value. Reopen the saved artifact after its final write, including any scan summary; rereading mentally while composing is not saved-file readback. Keep this check within the current artifact; do not retrieve credentials, inspect historical transcripts or add another scan or approval step.
+
 ---
 
 ## Step 5.6 — Context update
@@ -387,7 +393,12 @@ Write the updates directly, without a confirmation step. Most plans will have no
 
 ## Step 6 — Final output
 
-After saving and self-reviewing, respond with:
+After the saved-artifact quality review completes CLEAN, respond with the
+following handoff and link the actual review record. A saved candidate with an
+unfinished review remains review-incomplete: report that status and the remaining
+review work without a completed handoff or recommendation to start the next stage.
+
+For a completed plan, respond with:
 
 ```
 Ticket: <TICKET>

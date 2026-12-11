@@ -6,7 +6,7 @@ Maintain stable question IDs (`Q1`, `Q2`, …) mapped to detailed-design IDs (`L
 
 For each round select only questions that can be decided using available evidence and prior answers. Discuss prerequisite choices before their consequences. Group independent questions only when the resulting round is easy to answer. If one research task is unfinished, continue unrelated questions and name the waiting dependency. Delegate research only when permitted by the current environment; otherwise inspect it directly.
 
-Use the available interactive question tool for meaningful options, with a recommended choice and concrete tradeoff. For a round larger than the tool supports, split into manageable batches without changing IDs. Without the tool, present numbered options in chat and wait. Persist the complete round before asking under drive-the-epic.
+Use the available interactive question tool for meaningful options, with a recommended choice and concrete tradeoff. For a round larger than the tool supports, split into manageable batches without changing IDs. Without the tool, present numbered options in chat and wait. Under drive-the-epic, follow its [interview batching](../../drive-the-epic/references/interview-batching.md): ask independent choice questions together in batches of up to four and persist each complete batch before asking.
 
 After answers, update the affected design content, not just its status. A different choice can require additional questions. A qualified answer settles only what was explicitly agreed; keep deferred details open. Record partial answers and their reference. Never interpret silence as agreement. If an answer is ambiguous, clarify its material consequence before treating it as settled.
 

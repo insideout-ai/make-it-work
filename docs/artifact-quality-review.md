@@ -1,6 +1,6 @@
 # Bounded artifact quality review
 
-Read this procedure when refinement, planning or test preparation calls it. This
+Read this procedure when refinement, planning, test preparation or versioned Epic artifact review calls it. This
 is part of the producing skill, not a workflow phase or final code review.
 Standalone calls review their output. Implement calls review TDD artifacts only;
 Lightweight skips it. Follow the caller's explicit artifact root, approved source
@@ -8,7 +8,7 @@ roots, activity ownership, authorization and accepted decisions.
 
 ## Inputs and ownership
 
-Supply the stage (`spec`, `plan`, or `tests`), exact current spec/plan/preparation
+Supply the stage (`spec`, `plan`, `tests`, or Epic `hld`, `lld`, `backlog`), exact current spec/plan/preparation
 paths as applicable, relevant loaded project rules, coverage policy, prior review
 record and any explicit retry direction. The accepted spec controls requirements;
 the plan cannot amend it. Read actual assertions for test review. Pass retained
@@ -142,6 +142,17 @@ Do not reopen recorded decisions without changed evidence or invent requirements
 A draft with unresolved in-scope decisions retains the existing draft/wait route;
 review cannot bless TBDs or supply unapproved product answers.
 
+For drive-the-epic product refinement, reconcile the saved epic's acceptance
+criteria, inline/consolidated open items, readiness and decision log with current
+answers and question outcomes. Confirmed answers must not remain assumptions or
+TBDs. Split mixed items: record/data-source mechanics may be technical, while
+missing-data inclusion, fallback and visible error behavior are product decisions.
+Every remaining product gap must be answered or explicitly user-deferred before
+interactive epic review; a technical/research label cannot substitute for this.
+Keep genuine technical uncertainty visible without inventing implementation
+answers or reopening already settled product decisions. This check is part of
+the existing spec review, not an additional pass or user approval gate.
+
 ### Plan
 
 Check [verification feasibility](../skills/plan-the-work/references/verification-feasibility.md)
@@ -224,3 +235,26 @@ Only explicit user authorization of another attempt resets the local allowance;
 a retry request must supply corrective direction or resolve the named blocker.
 Retain previous findings and reuse valid work. No generic continue-anyway waiver
 or automatic upstream retry loop is added.
+
+### HLD (Epic integration)
+
+- Consistency with accepted product behavior, scope, business rules and recorded decisions.
+- Grounded system boundaries/contracts, viable delivery states, real prerequisites and explicit transition/evidence limits.
+- Source-supported assertions versus proposals; uncertainty stays visible and scoped rather than becoming an unconditional contract.
+- No silent requirement changes, invented feasibility or mandatory ownership questions. Missing code access is disclosed.
+
+### LLD (Epic integration)
+
+- Consistency with accepted Epic and HLD, shared interfaces/data/security behavior and delivery phases.
+- Supporting documents agree with the main design and decision provenance.
+- Open proposals and research retain their qualifications; a concrete conflict returns to the owning upstream stage.
+
+### Backlog (Epic integration)
+
+- Intended requirement/design coverage, independently useful boundaries, complete criteria or spike completion evidence.
+- Summaries match full slice content; graph reasons, stage ordering, MVP and parallel assessments are consistent.
+- Read each individual slice as an implementation brief: it contains relevant epic context, scope/exclusions, complete criteria/evidence, applicable design constraints and concrete contracts without requiring local overview/design navigation. Unknowns are explicit rather than invented. Prerequisite reasons state what is consumed, producer criteria cover that obligation, and derived direct successors match the graph. Missing content is a backlog correction through the existing review flow, not a new approval gate.
+- Stable slice IDs, explicit retirements and preserved unrelated content.
+- Deferred questions remain scoped and outside firm criteria; dependency independence alone does not establish parallel implementation safety.
+
+These Epic checklists use [the parent quality integration](../skills/drive-the-epic/references/quality-review.md). They do not create Implement gates or alter standalone skills.

@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile, writeFile } from '../../../scripts/lib/artifact-io.mjs';
 import { lstat, realpath, rename, unlink } from 'node:fs/promises';
 import path from 'node:path';
+import { implementRunFor } from '../../../scripts/lib/implement-layout.mjs';
 import { fileURLToPath } from 'node:url';
 
 import { checkpointDashboard } from '../../implement/scripts/dashboard-checkpoint.mjs';
@@ -131,7 +132,7 @@ async function dashboardStateForPlan(planPath) {
   const filename = logicalArtifactName(planPath);
   const match = filename.match(/^(.+)-plan(?:-v\d+)?\.md$/);
   if (!match) return null;
-  const directory = path.dirname(artifactResolve(planPath));
+  const directory = implementRunFor(planPath)?.directory ?? path.dirname(artifactResolve(planPath));
   if (path.basename(directory) !== match[1] || path.basename(path.dirname(directory)) !== 'make-it-work') return null;
   const statePath = artifactJoin(directory, `${match[1]}-state.md`);
   const dashboardPath = artifactJoin(directory, `${match[1]}-status.html`);
@@ -140,7 +141,7 @@ async function dashboardStateForPlan(planPath) {
     if (!dashboard.isFile()) return null;
     const state = parseState(markdown, statePath);
     return state.fields.status === 'In Progress' && state.fields.phase === 'execute' &&
-      state.fields.plan === `make-it-work/${match[1]}/${filename}` ? statePath : null;
+      artifactResolve(path.dirname(path.dirname(directory)), state.fields.plan) === artifactResolve(planPath) ? statePath : null;
   } catch (error) {
     if (error.code === 'ENOENT') return null;
     throw error;
@@ -152,7 +153,7 @@ export async function executionDashboardState(planPath, supplied, allowInactive 
   if (!target) return null;
   const state = parseState(await readFile(target, 'utf8'), target);
   if (state.fields.phase !== 'execute' || !(state.fields.status === 'In Progress' || allowInactive && ['Paused', 'Stopped'].includes(state.fields.status)) ||
-      await realpath(artifactResolve(path.dirname(target), path.basename(state.fields.plan))) !== await realpath(planPath)) fail('Execution dashboard must belong to this active plan.');
+      await realpath(implementRunFor(planPath) ? artifactResolve(path.dirname(path.dirname(path.dirname(target))), state.fields.plan) : artifactResolve(path.dirname(target), path.basename(state.fields.plan))) !== await realpath(planPath)) fail('Execution dashboard must belong to this active plan.');
   // Activity reporting must not create a dashboard for an older run.
   try { if (!(await lstat(target.replace(/-state\.md$/, '-status.html'))).isFile()) fail('Dashboard must be a regular file.'); }
   catch (error) { if (error.code === 'ENOENT') return null; throw error; }

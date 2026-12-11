@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { artifactJoin, artifactResolve, logicalArtifactName } from '../../../scripts/lib/artifact-path.mjs';
+import { implementArtifactJoin, implementOutputPath, implementRunFor } from '../../../scripts/lib/implement-layout.mjs';
+import { artifactResolve, logicalArtifactName } from '../../../scripts/lib/artifact-path.mjs';
 
 import { randomUUID } from 'node:crypto';
 import { prepareFeedbackArchive } from '../../../scripts/feedback-archive.mjs';
@@ -463,7 +464,7 @@ export function upsertBlock(existing, summary, block) {
 export async function inspectFeedback(statePath, { limitStop = false } = {}) {
   const state = await readFile(statePath, 'utf8');
   const summary = inspectState(state, { limitStop });
-  if (path.basename(statePath) !== path.basename(artifactJoin(path.dirname(statePath), `${summary.ticket}-state.md`))) fail('State filename and ticket field disagree.');
+  if (path.basename(statePath) !== path.basename(implementArtifactJoin(path.dirname(statePath), `${summary.ticket}-state.md`))) fail('State filename and ticket field disagree.');
   assertRunState(path.dirname(path.dirname(path.dirname(artifactResolve(statePath)))), statePath, summary.ticket);
   let hookEvents;
   try { hookEvents = await readHookEvents(statePath); }
@@ -505,8 +506,8 @@ export async function writeFeedback(statePath, { analysis = null, sessionReview 
     await recordFeedbackReceipt(statePath, summary, { dispatches: runtime.dispatches });
   }
   const block = renderBlock(summary, analysis, sessionReview);
-  const outputPath = artifactJoin(path.dirname(path.dirname(statePath)), 'implement-feedback.md');
-  const sessionOutputPath = artifactJoin(path.dirname(statePath), 'workflow-feedback.md');
+  const outputPath = implementArtifactJoin(path.dirname(path.dirname(statePath)), 'implement-feedback.md');
+  const sessionOutputPath = implementArtifactJoin(path.dirname(statePath), 'workflow-feedback.md');
   try {
     const info = await lstat(sessionOutputPath);
     if (!info.isFile()) fail('Session feedback path must be a regular file, not a symlink or directory.', 'FEEDBACK_OUTPUT');
@@ -524,14 +525,14 @@ export async function writeFeedback(statePath, { analysis = null, sessionReview 
     if (error.code !== 'ENOENT') throw error;
   }
   const result = upsertBlock(existing, summary, block);
-  const temporary = artifactJoin(path.dirname(outputPath), `.implement-feedback.${randomUUID()}.tmp`);
+  const temporary = implementArtifactJoin(path.dirname(outputPath), `.implement-feedback.${randomUUID()}.tmp`);
   try {
     await writeFile(temporary, result.text, { flag: 'wx', mode: mode ?? 0o600 });
     await rename(temporary, outputPath);
   } finally {
     await unlink(temporary).catch((error) => { if (error.code !== 'ENOENT') throw error; });
   }
-  const sessionTemporary = artifactJoin(path.dirname(sessionOutputPath), `.workflow-feedback.${randomUUID()}.tmp`);
+  const sessionTemporary = implementArtifactJoin(path.dirname(sessionOutputPath), `.workflow-feedback.${randomUUID()}.tmp`);
   try {
     await writeFile(sessionTemporary, `${HEADER}\n${block}\n`, { flag: 'wx', mode: 0o600 });
     await rename(sessionTemporary, sessionOutputPath);
@@ -543,7 +544,7 @@ export async function writeFeedback(statePath, { analysis = null, sessionReview 
   if (sessionReview && !summary.analysisRequired && !summary.evidenceRequired) await finalizeFeedback(statePath,
     { runId: summary.runId, stateHash: summary.stateHash, status: 'saved', kind: 'legacy-minimal' }, { refresh: false });
   const archive = await recordFeedbackArchive(statePath, summary, await prepareFeedbackArchive({ root: path.dirname(path.dirname(path.dirname(artifactResolve(statePath)))),
-    reportPath: artifactResolve(sessionOutputPath), transcriptPath }));
+    ...(implementRunFor(statePath) ? { runDirectory: path.dirname(statePath), outputDirectory: path.dirname(sessionOutputPath) } : { reportPath: artifactResolve(sessionOutputPath) }), transcriptPath }));
   const cost = await finalizeCost(statePath, { archiveSettled: true });
   // Keep the inspected dashboard snapshot stable through any required repair.
   // Verified finalization refreshes it after parent readback, including the ZIP
@@ -572,13 +573,13 @@ export async function unavailableFeedback(statePath, { reason, transcriptPath, f
   const stateHash = feedbackStateHash(fields, audit);
   let reportStatus = 'missing';
   try {
-    const existing = await readFile(artifactJoin(path.dirname(statePath), 'workflow-feedback.md'), 'utf8');
+    const existing = await readFile(implementArtifactJoin(path.dirname(statePath), 'workflow-feedback.md'), 'utf8');
     if (existing.includes(`<!-- feedback-state:${stateHash} -->`)) reportStatus = 'unverified';
   } catch { /* A missing/unreadable current report cannot establish a saved retrospective. */ }
   const receipt = { version: 1, feedbackAttempt: 'unavailable', runId: fields.start_time,
     stateHash, ...failure, reason: safeReason, reportSaved: false, reportStatus };
-  const receiptPath = artifactJoin(path.dirname(artifactResolve(statePath)), 'feedback-unavailable.json');
-  const temporary = artifactJoin(path.dirname(receiptPath), `.feedback-unavailable.${randomUUID()}.tmp`);
+  const receiptPath = implementArtifactJoin(path.dirname(artifactResolve(statePath)), 'feedback-unavailable.json');
+  const temporary = implementArtifactJoin(path.dirname(receiptPath), `.feedback-unavailable.${randomUUID()}.tmp`);
   try {
     try { if (!(await lstat(receiptPath)).isFile()) throw new Error('Receipt path is not a regular file.'); }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
@@ -675,7 +676,7 @@ async function main() {
     // Validate identity and eligibility before adding the informational start note.
     const initial = inspectState(await readFile(statePath, 'utf8'), { limitStop });
     assertRunState(path.dirname(path.dirname(path.dirname(artifactResolve(statePath)))), statePath, initial.ticket);
-    if (path.basename(artifactResolve(statePath)) !== path.basename(artifactJoin(path.dirname(statePath), `${initial.ticket}-state.md`))) fail('State filename and ticket field disagree.');
+    if (path.basename(artifactResolve(statePath)) !== path.basename(implementArtifactJoin(path.dirname(statePath), `${initial.ticket}-state.md`))) fail('State filename and ticket field disagree.');
     await startFeedbackCollection(statePath);
     const summary = await inspectFeedback(statePath, { limitStop });
     await recordFeedbackReceipt(statePath, summary, { inspect: true, analysisRequired: summary.analysisRequired });
@@ -701,7 +702,7 @@ async function main() {
       evidenceOutputPath = artifactResolve(evidenceOutputPath);
       try { if (!(await lstat(evidenceOutputPath)).isFile()) fail('Evidence output must be a regular file.'); }
       catch (error) { if (error.code !== 'ENOENT') throw error; }
-      if (path.dirname(artifactResolve(evidenceOutputPath)) !== path.dirname(artifactResolve(statePath)) || !/^feedback-evidence(?:-[A-Za-z0-9_-]+)?\.txt$/.test(logicalArtifactName(evidenceOutputPath))) fail('Evidence output must be feedback-evidence[-NAME].txt beside the state file.');
+      if (path.dirname(artifactResolve(evidenceOutputPath)) !== path.dirname(implementOutputPath(path.dirname(statePath), 'evidence.txt', 'reports')) || !/^feedback-evidence(?:-[A-Za-z0-9_-]+)?\.txt$/.test(logicalArtifactName(evidenceOutputPath))) fail('Evidence output must be feedback-evidence[-NAME].txt in the run report directory.');
       const temporary = `${evidenceOutputPath}.${randomUUID()}.tmp`;
       try { await writeFile(temporary, text, { mode: 0o600, flag: 'wx' }); await rename(temporary, evidenceOutputPath); }
       finally { await unlink(temporary).catch(() => {}); }

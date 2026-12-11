@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import { artifactDirectory } from '../../../scripts/lib/artifacts.mjs';
+import { epicLaunchMetadata } from './epic-reporting.mjs';
+import { IMPLEMENT_DIRECTORIES, implementOutputDirectories, implementReportDirectory } from '../../../scripts/lib/implement-layout.mjs';
 import { planTestingScope, assertStateTestingScope, validateScopeDecision } from '../../../scripts/lib/testing-scope.mjs';
 import { prepareCompaction, resolveCompaction, checkCompactionRecovery, compactionRequired, compactionAction } from './compaction.mjs';
 import { closeActivityTiming } from './activity-timing.mjs';
@@ -513,7 +516,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
     const prior = state.audit.find((row) => row.outcome.includes(`[workflow-event: ${input.id};`));
     if (prior) {
       if (!prior.outcome.includes(marker)) fail('Event id already records a different event.');
-      return { replayed: true, ...(input.event === 'context-ready' ? contextAction(state.fields) : reviewScopeAction(state.fields, input.event)), ...specReviewAction(state.fields, input), ...feedbackAction(statePath, state.fields), ...compactionAction(state.fields, statePath), fields: state.fields, pending: pendingInputs(state.fields), dashboard: await render(statePath) };
+      return { replayed: true, ...(input.event === 'context-ready' ? contextAction(state.fields) : reviewScopeAction(state.fields, input.event)), ...specReviewAction(state.fields, input), ...feedbackAction(statePath, state.fields), ...compactionAction(state.fields, statePath), ...implementOutputDirectories(state.fields), fields: state.fields, pending: pendingInputs(state.fields), dashboard: await render(statePath) };
     }
     if (input.expected_hash !== digest(original)) fail('Workflow state changed; inspect and recompute the event.');
     let workingState = state, effective = input, resolution = null, replaced = null;
@@ -662,14 +665,14 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
     if (effective.event === 'preparation-saved') {
       const file = await within(root, effective.preparation);
       const planPath = await within(root, state.fields.plan);
-      if (path.dirname(file) !== path.dirname(planPath)) fail('Preparation must be in the plan directory.');
+      if (path.dirname(file) !== implementReportDirectory(planPath)) fail('Preparation must be in the run report directory.');
       const plan = await readFile(planPath, 'utf8');
       const data = validatePreparation(JSON.parse(await readFile(file, 'utf8')), plan);
       const coverage = coverageSummary(plan);
       const coverageNote = !coverage ? '' : coverage.unavailable ? 'unavailable' : `${coverage.progression} progression / ${coverage.regression} regression scenarios planned`;
       const { latestPreparation } = await import('../../write-the-tests/scripts/preparation.mjs');
       if (file !== await latestPreparation(planPath)) fail('Preparation artifact is stale.');
-      const report = await within(path.dirname(planPath), data.report);
+      const report = await within(implementReportDirectory(planPath), data.report);
       effective = { ...effective, report: path.relative(root, report), preparation_status: data.status, coverage_note: coverageNote };
     }
     let previousReview = effective.previous_review ? JSON.parse(await readFile(await within(root, effective.previous_review), 'utf8')) : null;
@@ -693,7 +696,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
     }
     const next = transition(workingState, effective, handoff, { relatedFailures: effective.related_failures ?? null, previousReview });
     if (next.pending && !next.fields) return next; // Internal regression triage is work, not a question to the user.
-    if (next.unchanged) return { ...compactionAction(state.fields, statePath), fields: state.fields, pending: pendingInputs(state.fields), dashboard: await render(statePath) };
+    if (next.unchanged) return { ...compactionAction(state.fields, statePath), ...implementOutputDirectories(state.fields), fields: state.fields, pending: pendingInputs(state.fields), dashboard: await render(statePath) };
     const f = next.fields;
     const saveRecovery = async recovery => {
       const bytes = JSON.stringify(recovery, null, 2) + '\n';
@@ -874,7 +877,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
     await atomicWrite(statePath, updated);
     if (f.phase !== state.fields.phase || effective.event === 'resume' || ['complete', 'stop'].includes(effective.event)) await captureUsage(path.dirname(statePath));
     // Keep the event on render failure. Replaying its id refreshes without recounting.
-    return { fields: f, pending: pendingInputs(f), ...(effective.event === 'context-ready' ? contextAction(f) : reviewScopeAction(f, effective.event)), ...specReviewAction(f, effective), ...feedbackAction(statePath, f), ...compactionAction(f, statePath), ...(resolution ? { resolved: resolution.record.id, response: resolution.response.value, continuation: resolution.record.continuation?.event ?? 'resume-stage' } : {}), dashboard: await render(statePath), event: input.id };
+    return { ...implementOutputDirectories(f), fields: f, pending: pendingInputs(f), ...(effective.event === 'context-ready' ? contextAction(f) : reviewScopeAction(f, effective.event)), ...specReviewAction(f, effective), ...feedbackAction(statePath, f), ...compactionAction(f, statePath), ...(resolution ? { resolved: resolution.record.id, response: resolution.response.value, continuation: resolution.record.continuation?.event ?? 'resume-stage' } : {}), dashboard: await render(statePath), event: input.id };
   });
 }
 export async function workflowDefaults() {
@@ -897,7 +900,11 @@ export async function initializeWorkflow(root, input, revalidation = null) {
   if (input.refinement_worker !== undefined && typeof input.refinement_worker !== 'boolean') fail('refinement_worker must be boolean.');
   if (input.refinement_worker && (input.autonomy !== 'autopilot' || workspace || input.offline_pending || ![undefined, 'here'].includes(input.refinement_destination))) fail('Refinement worker requires a new local single-repository Autopilot run.');
   const fields = await workflowDefaults();
+  const epicLaunch = input.epic_launch ? epicLaunchMetadata(input.epic_launch)
+    : epicLaunchMetadata(process.env.MIW_EPIC_LAUNCH, input.ticket);
+  if (epicLaunch) fields.epic_launch = epicLaunch;
   fields.artifact_naming_version = '1';
+  fields.artifact_layout_version = '1';
   fields.activity_timing_version = '1';
   const manifest = JSON.parse(await readFile(fileURLToPath(new URL('../../../.claude-plugin/plugin.json', import.meta.url)), 'utf8'));
   requireText(manifest.version, 'Plugin version');
@@ -937,12 +944,19 @@ export async function initializeWorkflow(root, input, revalidation = null) {
   const directory = path.join(artifactRoot, input.ticket);
   await mkdir(directory, { recursive: true });
   if (!(await lstat(directory)).isDirectory()) fail('Run directory must not be a symlink.');
-  const marker = { artifact_naming_version: 1, ...(revalidation ? { revalidation_id: revalidation.id } : {}) };
+  // Refusing an existing state must not add a layout marker to a legacy run.
+  for (const name of new Set([`${input.ticket}-state.md`, `miw-${input.ticket}-state.md`])) {
+    try { await lstat(path.join(directory, name)); }
+    catch (error) { if (error.code === 'ENOENT') continue; throw error; }
+    throw Object.assign(new Error('EEXIST: Workflow state already exists; resume its saved run.'), { code: 'EEXIST' });
+  }
+  const marker = { artifact_naming_version: 1, artifact_layout_version: 1, workflow: 'implement', ...(revalidation ? { revalidation_id: revalidation.id } : {}) };
   try { await writeFile(artifactJoin(directory, 'miw-run.json'), JSON.stringify(marker), { flag: 'wx' }); }
   catch (error) {
     if (error.code !== 'EEXIST' || !revalidation ||
         JSON.stringify(JSON.parse(await readFile(artifactJoin(directory, 'miw-run.json'), 'utf8'))) !== JSON.stringify(marker)) throw error;
   }
+  for (const category of Object.keys(IMPLEMENT_DIRECTORIES)) await artifactDirectory(directory, category);
   const statePath = artifactJoin(directory, `${input.ticket}-state.md`);
   const markdown = `# Workflow state — ${input.ticket}\n\n\`\`\`\n${Object.entries(fields).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\`\`\`\n\n## Known regressions\n\nNone\n\n## Decided findings\n\nNone\n\n## Context discoveries\n\nNone\n\n## Audit log\n\n| # | Time | From | To | Outcome / reason |\n| --- | --- | --- | --- | --- |\n| 1 | ${time} | start | ${fields.phase} | New ${input.autonomy} run; ${requireText(input.branch_guard, 'Branch guard outcome').replaceAll('|', '&#124;')}${input.refinement_worker ? '; Decision: Refinement worker enabled; source: user; via: flag; scope: local Autopilot refinement' : ''} |\n`;
   parseState(markdown, statePath);
@@ -964,7 +978,7 @@ export async function initializeWorkflow(root, input, revalidation = null) {
   }
   const dashboard = await generateDashboard(statePath);
   const target = encodeURI(dashboard).replace(/[?#]/g, (character) => encodeURIComponent(character));
-  return { state: statePath, dashboard,
+  return { state: statePath, dashboard, output_directories: { ...IMPLEMENT_DIRECTORIES },
     startup_message: `[Open implementation dashboard](<${target}>)`,
     implementation_baseline: baseline, fields };
 }
@@ -974,7 +988,7 @@ export function startupEnvelope(initialized) {
     next_action: { type: 'assistant_message', delivery_status: 'not_sent', text: initialized.startup_message,
       instruction: 'Emit this clickable dashboard link now as a standalone assistant response with no tool calls, then finish the response. The Stop hook verifies actual chat and continues Context check automatically; no user acknowledgment is needed. Preserve an offline answer wait when applicable.' },
     continuation: offline ? 'wait_for_offline_answers' : 'continue_context_check_without_user_reply',
-    runId: initialized.fields.start_time, state: initialized.state, dashboard: initialized.dashboard,
+    runId: initialized.fields.start_time, state: initialized.state, dashboard: initialized.dashboard, ...implementOutputDirectories(initialized.fields),
     implementation_baseline: initialized.implementation_baseline };
 }
 
@@ -993,12 +1007,13 @@ cli(import.meta.url, async (argv) => {
       },
       continuation: offline ? 'wait_for_offline_answers' : 'continue_context_check_without_user_reply',
       runId: initialized.fields.start_time,
-      state: initialized.state, dashboard: initialized.dashboard, implementation_baseline: initialized.implementation_baseline };
+      state: initialized.state, dashboard: initialized.dashboard, ...implementOutputDirectories(initialized.fields), implementation_baseline: initialized.implementation_baseline };
   }
   if (!o.state) fail('--state is required.');
-  const saved = parseState(await readFile(await within(o.root, o.state), 'utf8'), o.state);
+  const savedPath = await within(o.root, o.state);
+  const saved = parseState(await readFile(savedPath, 'utf8'), savedPath);
   if (saved.fields.testing_scope_version !== '1') fail('Start a fresh run with this plugin version; cross-version resume is unsupported.');
-  if (o.command === 'inspect') { const markdown = await readFile(await within(o.root, o.state), 'utf8'); return { ...parseState(markdown, o.state), state_hash: digest(markdown) }; }
+  if (o.command === 'inspect') { const markdown = await readFile(savedPath, 'utf8'); return { ...implementOutputDirectories(saved.fields), ...parseState(markdown, savedPath), state_hash: digest(markdown) }; }
   if (o.command === 'apply') return applyWorkflow({ root: o.root, statePath: o.state, input: await jsonInput(o.input) });
   fail('Unknown workflow command.');
 });

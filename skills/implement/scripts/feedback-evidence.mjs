@@ -1,4 +1,5 @@
-import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
+import { implementArtifactJoin } from '../../../scripts/lib/implement-layout.mjs';
+import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 // Read-only source evidence. No HTML execution, asset fetching, or state writes.
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import { lstat } from 'node:fs/promises';
@@ -15,7 +16,7 @@ async function source(file, label) {
 
 export async function feedbackEvidence(statePath, summary) {
   const directory = path.dirname(artifactResolve(statePath));
-  const dashboard = await source(artifactJoin(directory, `${summary.ticket}-status.html`), 'Dashboard');
+  const dashboard = await source(implementArtifactJoin(directory, `${summary.ticket}-status.html`), 'Dashboard');
   const sections = { styles: [], markup: [], embedded: [] };
   let style = false, script = false, comment = false, remaining = 64000;
   const omitted = [];
@@ -35,10 +36,10 @@ export async function feedbackEvidence(statePath, summary) {
   }
   const sources = await Promise.all([
     source(statePath, 'State'),
-    source(artifactJoin(directory, `${summary.ticket}-review.md`), 'Review'),
-    source(artifactJoin(directory, `${summary.ticket}-lightweight.md`), 'Implementation'),
-    source(artifactJoin(directory, `${summary.ticket}-execute.md`), 'Execution'),
-    source(artifactJoin(directory, `${summary.ticket}-final-package.md`), 'Package'),
+    source(implementArtifactJoin(directory, `${summary.ticket}-review.md`), 'Review'),
+    source(implementArtifactJoin(directory, `${summary.ticket}-lightweight.md`), 'Implementation'),
+    source(implementArtifactJoin(directory, `${summary.ticket}-execute.md`), 'Execution'),
+    source(implementArtifactJoin(directory, `${summary.ticket}-final-package.md`), 'Package'),
   ]);
   const packetHash = digest(JSON.stringify({ stateHash: summary.stateHash, dashboard: dashboard.sha256 ?? dashboard.status,
     // Delivery decisions after completion may refresh HTML later. Bind the saved

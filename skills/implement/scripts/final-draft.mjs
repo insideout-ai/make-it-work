@@ -1,5 +1,6 @@
 // Prose is read as data, never interpolated into shell or executable code.
 import path from 'node:path';
+import { implementOutputPath } from '../../../scripts/lib/implement-layout.mjs';
 import { readFile, realpath } from 'node:fs/promises';
 import { atomicWrite } from '../../../scripts/lib/artifacts.mjs';
 import { resolveArtifactOutput } from '../../../scripts/artifact-output.mjs';
@@ -63,7 +64,7 @@ export async function prepareFinalDraft(root, statePath, inputs, width) {
   if (Object.keys(draft).length !== 3 || /[\r\n]/.test(draft.pr_title.trim())) throw new Error('Supply all three prose files and a single-line PR title.');
   draft.pr_title = draft.pr_title.trim();
   draft.commit_message = formatCommitMessage(draft.commit_message, width);
-  const output = await resolveArtifactOutput({ root, directory: path.relative(root, directory), name: `${f.ticket}-final-draft.json` });
+  const output = await resolveArtifactOutput({ root, directory: path.relative(root, path.dirname(implementOutputPath(directory, `${f.ticket}-final-draft.json`, 'artifacts'))), name: `${f.ticket}-final-draft.json` });
   if (inputPaths.includes(output.file)) throw new Error('Draft output cannot replace an input.');
   await atomicWrite(output.file, JSON.stringify(draft, null, 2) + '\n');
   return { ...output, body_width: width ?? null, overlong_commit_lines: width === undefined ? [] : draft.commit_message.split(/\r?\n/).flatMap((line, index) => line.length > width ? [index + 1] : []), draft };

@@ -53,6 +53,15 @@ as text, executable links are disabled, and remote images are not loaded.
 
 Implementation dashboards contain six sections in order: title and badges, workflow circles, one status box, repositories, artifacts, and audit log. Activity, pending input and feedback progress stay inside the status box. Repository delivery outcomes stay with locations and branches; delivery records stay in Artifacts. The transcript ZIP download lives in the completed status box; historical feedback reports remain available when present. Detailed timing and qualifications stay in the audit section or linked reports. Epic dashboards retain their existing layout.
 
+Epic preparation steps show elapsed time from saved transition timestamps. The
+current step ticks every second, including while paused or stopped; completed
+steps stay fixed. Revisited stages combine their intervals and show **all rounds**.
+Pending, skipped and Prepared steps have no duration. Tooltips clarify that elapsed
+time includes recorded waits and stops, rather than measuring processing time.
+Completed-to-revision idle gaps are excluded. Legacy runs without timing coverage
+and runs with invalid or incomplete timestamps omit step durations. The completed
+preparation total and linked timing report remain available in the status box.
+
 Header badges use one semantic color convention across fields:
 
 | Color | Meaning | Examples |
@@ -95,9 +104,9 @@ entries unchanged.
 
 ## Version and optional usage
 
-Both dashboards show the plugin version captured at run creation; legacy attribution remains Unknown. Upgrades do not relabel an existing run. Context usage is shown when available. Epic dashboards additionally retain optional estimated session cost; implementation dashboards omit session cost and use the separate end-of-workflow estimate below. A capture timestamp appears only when a usage value is shown.
+Both dashboards show the plugin version captured at run creation; legacy attribution remains Unknown. Upgrades do not relabel an existing run. Context usage is shown when available. Legacy Epic dashboards additionally retain optional estimated session cost; new evidence-enabled Epic runs show a separate partial preparation estimate instead; implementation dashboards omit session cost and use the separate end-of-workflow estimate below. A capture timestamp appears only when a usage value is shown.
 
-Claude Code's optional status-line integration supplies context percentage/capacity and, for epic dashboards, estimated session cost. No token pricing table, network request or transcript collection is needed for these status-line metrics. Session cost can include work outside a workflow; it is not a subscription charge or a per-ticket bill.
+Claude Code's optional status-line integration supplies context percentage/capacity and, for legacy Epic dashboards, estimated session cost. No token pricing table, network request or transcript collection is needed for these status-line metrics. Session cost can include work outside a workflow; it is not a subscription charge or a per-ticket bill.
 
 Configure a status-line command to pass its stdin JSON to:
 
@@ -122,7 +131,7 @@ Cost estimation runs by default for eligible workflow completions. Set
 `MIW_ESTIMATE_COST=0` in the Claude Code host environment to disable new
 calculations; existing `MIW_ESTIMATE_COST=1` settings remain supported. No
 status-line setup or cost API is used. Once deterministic session evidence capture settles, the runtime automatically awaits this existing CLI for at
-most ten seconds before the summary/delivery offer:
+most fifteen seconds before the summary/delivery offer:
 
 ```sh
 node /absolute/plugin/path/skills/implement/scripts/implementation-cost.mjs --state /absolute/project/path/make-it-work/DEMO/miw-DEMO-state.md
@@ -155,9 +164,15 @@ estimate is saved in the run's `implementation-cost.json` (with the usual `miw-`
 prefix for new runs). Refresh/resume reuse that outcome, including unavailable
 outcomes, without recalculation. Without a saved snapshot, rendering shows no
 cost placeholder and never starts a calculation. Existing saved estimates remain
-visible when new calculations are disabled. Interrupted progress expires after ten seconds
+visible when new calculations are disabled. Interrupted progress expires after fifteen seconds
 so it cannot leave a permanent spinner. Historic runs are not backfilled
-automatically. The same helper supports eligible retry-limit stops while keeping
+automatically. Epic preparation and Implement share a fifteen-second finalization
+budget, with 1.5 seconds reserved for saving results and finalization overhead.
+The official pricing fetch remains capped at five seconds before using bundled
+rates. New worker results include `diagnostics` with the last stage, elapsed time
+and completed stage timings for archive reading, validation, pricing and estimation;
+timeout results retain the last reported stage to make delays diagnosable.
+The same helper supports eligible retry-limit stops while keeping
 their stopped presentation.
 
 New estimates also include a **Phase / Estimated cost / % of total** table in
@@ -201,7 +216,7 @@ This is a documentation-based API-equivalent token estimate, not a bill.
 
 Pricing retrieval has a five-second timeout. A worker isolates archive parsing
 and calculation with the remaining budget, reserving roughly 1.5 seconds of a
-ten-second target for saving/rendering. Filesystem stalls cannot be given a hard
+fifteen-second target for saving/rendering. Filesystem stalls cannot be given a hard
 wall-clock guarantee. There are no additional model calls, polling, archive
 rewrites or changes to existing workflow hooks. A CLI failure is informational,
 never permission to repeat feedback collection.
@@ -225,3 +240,65 @@ Explicit Paused intervals count as waiting; resumed or interrupted work remains 
 On each successful Lightweight/Execute handoff to Review, the controller writes one Result line listing category totals and a supporting interval JSON artifact. Later fix passes get separate entries. It uses host timestamps and stable phase-entry IDs so replay does not duplicate a result. Zero categories are omitted; unknown time is disclosed rather than invented. This informational result changes no readiness gate, approval, status or retry counter.
 
 Evaluation file targets resolve the same saved naming formats; wildcard evidence preserves actual filenames, checks marker-backed logical aliases, and still rejects ambiguity and symlink escapes. Exact prefix assertions are covered separately by literal on-disk inventory tests.
+
+## Epic preparation evidence and costs
+
+New drive-the-epic runs capture a local transcript/artifact ZIP after final
+preparation, before optional backlog publication, and estimate partial API cost
+from that current-session archive. See [the Epic evidence contract](../skills/drive-the-epic/references/session-evidence.md).
+Costs follow current dashboard stage groups, combine repeated rounds, retain
+launching-stage attribution for verified child agents, and preserve Unattributed
+coverage. Versioned per-completion receipts/reports keep prior revisions without
+summing overlapping estimates. Existing runs and standalone architecture are not
+backfilled. Capture, pricing and technical failures never change preparation
+readiness or grant publication permission; refresh only reads saved outcomes.
+
+## Epic output layout
+
+New `drive-the-epic` state uses `artifact_layout_version: 1`, independently of the
+filename naming version. Documents and slicing summaries are in `artifacts/`,
+individual slices in `slices/`, assessments/reviews/timing/cost/evidence/ZIPs in
+`reports/`, and HTML previews mirror their sources below `previews/`. Root metadata
+and entry points retain their paths. Returned artifact references are run-relative
+paths, not basenames. Existing runs without this field stay flat. Archive capture
+includes root files and the three content directories, excluding generated previews
+and archives; it does not scan neighboring runs or follow directory symlinks.
+
+New design-enabled runs additionally use `artifacts/design/` for the current human-accepted HLD/LLD and supporting documents. The controller retains immutable review/revision snapshots in `artifacts/design-history/`; drafts and automatically continued proposals never appear in the attachment folder. See [design publication](design-publication.md) for folder handoff, publication and compatibility rules.
+
+## Implement output layout
+
+New `implement` runs save `artifact_layout_version: 1` in state and `miw-run.json`,
+whose workflow is `implement`. This is independent of `artifact_naming_version`.
+State and marker must agree; unsupported versions stop the workflow.
+
+The controller returns run-relative `output_directories`: `artifacts`, `reports`
+and `previews`. Resolve them below the returned run directory, not a repository
+worker's cwd. Existing artifact references remain relative to the artifact root.
+Always pass and consume the exact returned paths, retaining folder components.
+
+| Location | Outputs |
+| --- | --- |
+| Run root | Dashboard, workflow state, run marker, operational journals, permissions, approvals, test authorizations and locks; existing handoff folders |
+| `artifacts/` | Refinement questions, specs, plan versions, final feedback, delivery prose/draft and final package Markdown/JSON |
+| `reports/` | Readiness, test preparation, implementation/execution/review, verification and acceptance evidence, assessments and diffs, worker evidence and raw command captures, timing/cost, feedback and transcript ZIPs |
+| `previews/` | HTML previews mirroring the source paths |
+
+Pre-initialization repository-selection inputs keep their approved paths.
+Plan-associated execution sidecars retain their existing association with the plan.
+Revisions and numbered reports remain alongside their originals. For manual outputs,
+pass the appropriate returned directory to `artifact-output.mjs resolve|allocate`;
+logical filename examples elsewhere do not override that directory. Assign each
+worker an exact allocated path within `reports/` before dispatch. Control receipts
+and journals keep their existing root paths.
+
+A missing layout version means the saved flat layout, even when category folders
+exist. This includes existing prefixed runs. Never add the version to an existing
+run, rename its inputs, or move its saved history. Standalone stage skills retain
+their existing layout. Shared helpers use the owning Implement marker only when
+called with an artifact belonging to that run.
+
+Capture includes root files and the document/evidence trees of grouped Implement
+runs. Generated previews, archives, temporary files, symlinks and neighboring runs
+remain excluded. Delivery and publication consume the saved exact paths; grouping
+adds no new workflow stage or approval.

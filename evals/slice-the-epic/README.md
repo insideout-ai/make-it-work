@@ -1,6 +1,8 @@
 # `slice-the-epic` behavior checks
 
-Seven cases cover the interactive choice, local completion, unattended backlog generation, authorized source-comment preparation, and native dependency-link planning:
+On-demand cases `self-contained-brief` and `jira-self-contained-description` check an isolated slice file and an isolated prepared Jira description. Their file-only graders cannot use the overview or transcript to fill missing scope, contracts, constraints, unknowns or dependency explanations. The Jira fixture uses the shared writer and includes a confirmed predecessor, failed successor creation and unavailable native linking. Local fixture/tests validate setup and rendering; model adherence and live Jira description read-back require separate runs. These cases are outside smoke/critical and do not add paid runs to local checks.
+
+Cases also cover the interactive choice, local completion, unattended backlog generation, authorized source-comment preparation, and native dependency-link planning:
 
 - **`slice-the-epic-well-specified-epic-autopilot`**: a coherent CSV-export epic. Offers candidate approaches, automatically picks the recommendation, and saves a linked overview plus a complete file per slice. Checks dependency consistency, skips Jira creation without questions, and logs one approach decision after all files, with no missing-fact guess.
 - **`slice-the-epic-ambiguous-epic-autopilot`**: an unclear enterprise outcome. Flags a best-guess assumption, then selects an approach and generates a consistent overview and individual slice files. Skips Jira and logs both decisions after delivery.
@@ -26,7 +28,7 @@ These commands use the existing Claude Code sign-in, incur model usage, and keep
 
 ## Evidence
 
-The backlog graders inspect the full transcript, including Markdown content in tool calls, because the completion response summarizes the slices rather than repeating full stories. Check that the overview links a separate complete file per slice, links resolve to actual filenames, and each slice links back and contains its story/objective, criteria/evidence, and prerequisites. The overview's Mermaid map, relationship table, and implementation flow must agree with those individual files, including parallel opportunities and an MVP boundary.
+The backlog graders inspect the full transcript, including Markdown content in tool calls, because the completion response summarizes the slices rather than repeating full stories. Check that the overview includes each full slice and links its index internally, with a separate complete handoff file per slice, links resolve to actual filenames, and each slice links back and contains its story/objective, criteria/evidence, and prerequisites. The overview's Mermaid map, arrow reasons, and implementation flow must agree with those individual files, including parallel opportunities and an MVP boundary.
 
 The generation cases also require a slice summary table both in the saved overview and directly in the completion response. Every slice, including independent ones, must have a row with its stable ID, concise outcome/title, hard prerequisites, optional recommended predecessors, and implementation stage. The saved and terminal tables must agree with the individual files and delivery plan. Links or a relationship-only table cannot replace this output; missing dependencies must be explicit, and recommendations must not become hard blockers.
 

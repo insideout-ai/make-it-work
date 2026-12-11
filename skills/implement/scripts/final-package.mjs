@@ -1,6 +1,7 @@
 #!/usr/bin/env node
+import { implementArtifactJoin, implementLayoutVersion } from '../../../scripts/lib/implement-layout.mjs';
 import { planTestingScope, assertStateTestingScope, regressionOmission } from '../../../scripts/lib/testing-scope.mjs';
-import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
+import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
@@ -59,6 +60,12 @@ function textFileName(ticket, name) { return `${ticket}-final-${name}`; }
 const PACKAGE_PURPOSE = 'This report brings together the changes, review results, and verification evidence for your approval decision. Check the limitations and any pending verification before responding in the workflow conversation.';
 
 export function packageMarkdown(pkg, { purpose = true } = {}) {
+  const linkForReport = reference => {
+    if (!pkg.artifact_layout_version) return reference;
+    const prefix = `make-it-work/${pkg.ticket}/`;
+    const relative = reference.startsWith(prefix) ? reference.slice(prefix.length) : reference;
+    return path.posix.relative('artifacts', relative);
+  };
   const acceptance = summarizeAcceptance(pkg.acceptance);
   const cell = (value) => String(value).replaceAll('|', '\\|').replaceAll('\n', ' ');
   const lines = [
@@ -76,13 +83,13 @@ export function packageMarkdown(pkg, { purpose = true } = {}) {
       ...acceptance.pendingCriteria.flatMap(({ criterion, scenarios }) => scenarios.map(({ scenario, clause, note }) => `| ${cell(criterion)} | ${cell(clause ? `${clause} — ${scenario}` : scenario)} | ${cell(note)} |`)), '',
     ] : [])] : []),
     ...(pkg.adaptive ? [`Mode: ${MODE_LABEL[pkg.adaptive.mode]} (${pkg.adaptive.mode_source}) · Risk: ${pkg.adaptive.risk} · Escalations: ${pkg.adaptive.escalations} / 1`, ''] : []),
-    ...(pkg.change_assessment ? ['## Change assessment', '', assessmentSummary(pkg.change_assessment), '', pkg.change_assessment.rationale ?? pkg.change_assessment.reason, '', ...Object.values(pkg.change_assessment.reports ?? {}).map(link => `[${path.basename(link)}](${path.basename(link)})`), ...(pkg.change_assessment.stale_history ? [`[Stale history — previous assessment](${pkg.change_assessment.stale_history})`] : []), ''] : []),
+    ...(pkg.change_assessment ? ['## Change assessment', '', assessmentSummary(pkg.change_assessment), '', pkg.change_assessment.rationale ?? pkg.change_assessment.reason, '', ...Object.values(pkg.change_assessment.reports ?? {}).map(link => `[${path.basename(link)}](${pkg.artifact_layout_version ? linkForReport(link) : path.basename(link)})`), ...(pkg.change_assessment.stale_history ? [`[Stale history — previous assessment](${pkg.artifact_layout_version ? linkForReport(pkg.change_assessment.stale_history) : pkg.change_assessment.stale_history})`] : []), ''] : []),
     '## Changes',
     '',
   ];
   for (const repo of pkg.repos) {
     lines.push(`### ${repo.name}`, '', `Branch: \`${repo.branch}\` · Base: \`${repo.base}\` (${repo.base_sha.slice(0, 12)})`, '');
-    lines.push(`Diff: [${repo.diff_file}](${repo.diff_file})`, '');
+    lines.push(`Diff: [${repo.diff_file}](${linkForReport(repo.diff_file)})`, '');
     lines.push(repo.paths.length ? repo.paths.map((p) => `- \`${p}\``).join('\n') : '- No changed paths', '');
   }
   for (const row of pkg.repo_impact ?? []) lines.push(`Repository impact — ${row.repo}: ${row.classification}; ${row.reason}; checks: ${row.checks.map(c => `${c.id}: ${c.result}`).join(', ') || 'not required (context only)'}`, '');
@@ -92,11 +99,11 @@ export function packageMarkdown(pkg, { purpose = true } = {}) {
   if (pkg.review_scope) lines.push(reviewDisclosure(pkg.review_scope, pkg.ui_verification, pkg.validation_notes), '');
   if (pkg.command_facts) {
     lines.push('### Private captured validation records', '', 'Exact command arguments and raw outputs remain private artifacts. Recorded outcomes above do not certify the current tree.', '');
-    for (const record of pkg.command_facts.records) lines.push(record.sha256 ? `- Capture ${record.id}: [record](${path.basename(record.path)})` : `- Capture ${record.id}: record unavailable; outcome unknown.`);
+    for (const record of pkg.command_facts.records) lines.push(record.sha256 ? `- Capture ${record.id}: [record](${pkg.artifact_layout_version ? linkForReport(record.path) : path.basename(record.path)})` : `- Capture ${record.id}: record unavailable; outcome unknown.`);
     lines.push('');
   }
   for (const record of pkg.test_map_maintenance ?? []) lines.push(`Test-map maintenance — ${path.basename(record.repo)}: ${record.status}; ${record.reason}`, '');
-  for (const [name, item] of Object.entries(pkg.evidence)) lines.push(`- ${name}: [${item.path}](${path.basename(item.path)})`);
+  for (const [name, item] of Object.entries(pkg.evidence)) lines.push(`- ${name}: [${item.path}](${pkg.artifact_layout_version ? linkForReport(item.path) : path.basename(item.path)})`);
   lines.push(`- Known unrelated regressions: ${pkg.known_regressions.length ? pkg.known_regressions.join('; ') : 'none'}`);
   lines.push(`- Open review nits (unfixed): ${pkg.open_nits.length ? pkg.open_nits.join('; ') : 'none'}`);
   lines.push(`- Decided findings: ${pkg.decided_findings.length ? pkg.decided_findings.join('; ') : 'none'}`, '');
@@ -127,9 +134,9 @@ async function atomicWrite(target, bytes) {
 function names(root, ticket) {
   const dir = runDirectory(root, ticket);
   return {
-    json: artifactJoin(dir, textFileName(ticket, 'package.json')),
-    md: artifactJoin(dir, textFileName(ticket, 'package.md')),
-    approval: artifactJoin(dir, textFileName(ticket, 'approval.json')),
+    json: implementArtifactJoin(dir, textFileName(ticket, 'package.json')),
+    md: implementArtifactJoin(dir, textFileName(ticket, 'package.md')),
+    approval: implementArtifactJoin(dir, textFileName(ticket, 'approval.json')),
   };
 }
 
@@ -176,7 +183,7 @@ async function packageFromState(root, statePath, repoInputs, baseInputs, draftPa
     spec: await artifact(root, f.spec),
     plan: await artifact(root, f.plan),
     execute: await artifact(root, f.execute_report),
-    review: await artifact(root, runArtifact(f.ticket, `${f.ticket}-review.md`, f.artifact_naming_version)),
+    review: await artifact(root, runArtifact(f.ticket, `${f.ticket}-review.md`, f)),
   };
   if (adaptive && f.implementation_report !== 'none') evidence.implementation = await artifact(root, f.implementation_report);
   if (f.testing_readiness !== undefined) {
@@ -191,7 +198,7 @@ async function packageFromState(root, statePath, repoInputs, baseInputs, draftPa
   if (unrelatedGate && !acceptedUnrelatedGate(state)) fail('A failed gate can be packaged only after triage classified every failure as unrelated and recorded it under Known regressions.');
   if (f.verification_version === '1') {
     if (!EXECUTION_OUTCOMES[f.execution]) fail('Final package requires completed execution, an accepted manual gate, or a gate whose only failures are recorded as unrelated.');
-    const relative = runArtifact(f.ticket, `${f.ticket}-verification-v${f.plan_version}.json`, f.artifact_naming_version);
+    const relative = runArtifact(f.ticket, `${f.ticket}-verification-v${f.plan_version}.json`, f);
     verification = await readVerification(root, relative, {
       ticket: f.ticket, planVersion: Number(f.plan_version), plan: await readFile(artifactResolve(root, f.plan), 'utf8'),
       outcome: EXECUTION_OUTCOMES[f.execution], requireComplete: true, requireClauses: f.acceptance_evidence_version === '1',
@@ -219,7 +226,7 @@ async function lightweightPackage(root, state, repoInputs, baseInputs, draftArti
   const evidence = {
     spec: await artifact(root, f.spec),
     implementation: await artifact(root, f.implementation_report),
-    review: await artifact(root, runArtifact(f.ticket, `${f.ticket}-review.md`, f.artifact_naming_version)),
+    review: await artifact(root, runArtifact(f.ticket, `${f.ticket}-review.md`, f)),
   };
   return assemble(root, state, repoInputs, baseInputs, draftArtifact, draft, evidence, { mode: 'lightweight', result: LIGHTWEIGHT_VALIDATION }, {}, assuranceVersion);
 }
@@ -237,12 +244,12 @@ async function assemble(root, state, repoInputs, baseInputs, draftArtifact, draf
     const snap = await snapshotDeliveryRepo(repoInputs[i], baseInputs[i] ?? f.base, selected ? { name: selected.id } : {});
     if (seen.has(snap.name)) fail(`Duplicate repo name: ${snap.name}`);
     seen.add(snap.name);
-    snap.diff_file = path.basename(artifactJoin(runDirectory(root, f.ticket), textFileName(f.ticket, `${snap.name}.diff`)));
+    snap.diff_file = path.relative(runDirectory(root, f.ticket), implementArtifactJoin(runDirectory(root, f.ticket), textFileName(f.ticket, `${snap.name}.diff`))).split(path.sep).join('/');
     repos.push(snap);
   }
   repos.sort((a, b) => a.name.localeCompare(b.name));
   let reviewEvidence = null;
-  const reviewEvidencePath = runArtifact(f.ticket, `${f.ticket}-review-evidence.json`, f.artifact_naming_version);
+  const reviewEvidencePath = runArtifact(f.ticket, `${f.ticket}-review-evidence.json`, f);
   const repoImpact = await checkRepoImpact(root, f, { requireChecks: f.mode === 'lightweight' });
   if (repoImpact) evidence.repo_impact = await artifact(root, f.repo_impact);
   const maintenance = await checkContextMaintenance(root, f);
@@ -257,7 +264,7 @@ async function assemble(root, state, repoInputs, baseInputs, draftArtifact, draf
     requireCommandFacts(commandFacts, reviewEvidence.command_facts, reviewEvidence.validation_notes, reviewReport);
   }
   if (f.review_scope_version === '1') {
-    const checked = await checkReviewScope(root, artifactJoin(root, runArtifact(f.ticket, `${f.ticket}-state.md`, f.artifact_naming_version)));
+    const checked = await checkReviewScope(root, implementArtifactJoin(root, runArtifact(f.ticket, `${f.ticket}-state.md`, f)));
     evidence.review_target = await artifact(root, checked.target.path);
     for (const [index, relative] of checked.target_diffs.entries()) evidence[`review_target_diff_${index}`] = await artifact(root, relative);
     if (JSON.stringify(repos.map(({ diff, diff_file, ...repo }) => repo)) !== JSON.stringify(checked.repos)) fail('Final package repositories or bases differ from the reviewed delivery scope.');
@@ -280,6 +287,7 @@ async function assemble(root, state, repoInputs, baseInputs, draftArtifact, draf
     } catch { if (f.test_coverage_version === '1') testCoverage = { unavailable: true }; }
   }
   const pkg = {
+    ...(implementLayoutVersion(f) ? { artifact_layout_version: 1 } : {}),
     ...(testCoverage ? { test_coverage: testCoverage } : {}),
     ...(commandFacts ? { command_facts: commandFacts } : {}),
     ...(changeAssessment ? { change_assessment: changeAssessment } : {}),
@@ -306,7 +314,7 @@ async function build(root, statePath, repos, bases, draftPath) {
   result.pkg.presentation_version = 1;
   result.md = packageMarkdown(result.pkg);
   const target = names(root, result.pkg.ticket);
-  for (const repo of result.repos) await atomicWrite(artifactJoin(runDirectory(root, result.pkg.ticket), repo.diff_file), repo.diff);
+  for (const repo of result.repos) await atomicWrite(implementArtifactJoin(runDirectory(root, result.pkg.ticket), repo.diff_file), repo.diff);
   await atomicWrite(target.md, result.md);
   await atomicWrite(target.json, `${JSON.stringify(result.pkg, null, 2)}\n`);
   const hash = sha(JSON.stringify(result.pkg));
@@ -327,7 +335,7 @@ export async function checkFinalPackage(root, statePath, requireApproval = false
   if (JSON.stringify(result.pkg) !== JSON.stringify(saved)) fail('Final package is stale; rebuild it and seek approval again.');
   if (!packageMarkdownMatches(await readFile(target.md, 'utf8'), saved)) fail('Final package Markdown changed; rebuild it.');
   for (const repo of result.repos) {
-    const disk = await readFile(artifactJoin(runDirectory(root, saved.ticket), repo.diff_file));
+    const disk = await readFile(implementArtifactJoin(runDirectory(root, saved.ticket), repo.diff_file));
     if (sha(disk) !== repo.diff_sha256) fail(`Final diff changed: ${repo.name}.`);
   }
   const hash = sha(JSON.stringify(saved));

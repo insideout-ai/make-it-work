@@ -139,6 +139,8 @@ Invoke each status-script command in its own Bash tool call. Do not join it with
 
 ## Phase 1 — Guardrail and retry-limit policy
 
+**Credential references:** In both execution modes, when referring to a credential, use its descriptive name, never its value, including in saved evidence, handbacks and scan summaries. If reporting a credential scan, state the inspected scope and observed match count without quoting the searched value. During existing artifact readback and report review, reopen the saved artifact after its final write and check that explanatory text and scan summaries have not introduced the credential; rereading mentally while composing is not saved-file readback. If no scan was performed, do not imply one was. This reporting rule does not require retrieving credentials, running another scan, reading historical transcripts or adding an approval step. Include it in the complete Phase 1 policy already passed to step workers.
+
 Every step in Phase 2 applies the two stop conditions defined here, plus the one standing rule at the end of this section. Do not proceed past either stop condition on your own judgment — both hand control to Phase 3, which owns how the halt is reported.
 
 ### Diagnosis before a corrective attempt

@@ -12,11 +12,11 @@
         primaryBorderColor: '#6d95b5', lineColor: '#596773' },
       flowchart: { htmlLabels: false, useMaxWidth: false } });
     for (const [index, figure] of [...figures].entries()) {
-      const source = figure.querySelector('details');
+      const source = figure.querySelector('.diagram-source');
       const status = figure.querySelector('.diagram-status');
       const output = figure.querySelector('.diagram-output');
       try {
-        const { svg } = await mermaid.render(`miw-diagram-${index}`, source.querySelector('code').textContent);
+        const { svg } = await mermaid.render(`miw-diagram-${index}`, source.textContent);
         // Keep the preview SVG-only even if a diagram type emits rich labels.
         // Links and embedded content are unnecessary in a read-only overview.
         const document = new DOMParser().parseFromString(svg, 'image/svg+xml');
@@ -35,18 +35,16 @@
         output.replaceChildren(window.document.importNode(root, true));
         output.hidden = false;
         status.hidden = true;
-        source.open = false;
       } catch {
         output.replaceChildren();
         output.hidden = true;
-        status.textContent = 'Diagram could not be rendered. View the source below.';
-        source.open = true;
+        status.hidden = false;
+        status.querySelector('span').textContent = 'Diagram could not be rendered.';
       }
     }
   } catch {
     for (const figure of figures) {
-      figure.querySelector('.diagram-status').textContent = 'Diagram could not be rendered. View the source below.';
-      figure.querySelector('details').open = true;
+      figure.querySelector('.diagram-status span').textContent = 'Diagram could not be rendered.';
     }
   }
 })();

@@ -5,9 +5,12 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from './lib/artifact-io.mjs';
 import { access, rename } from 'node:fs/promises';
 import path from 'node:path';
+import { implementRunFor } from './lib/implement-layout.mjs';
 import { fileURLToPath } from 'node:url';
 import { snapshotDeliveryRepo } from './lib/delivery-scope.mjs';
 import { reportOpening } from './lib/report-opening.mjs';
+import { assertArtifactIgnored } from './lib/artifact-git.mjs';
+import { writeSet } from './lib/artifacts.mjs';
 
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const fail = message => { throw new Error(message); };
@@ -16,9 +19,13 @@ const max = values => values.some(v => v == null) || !values.length ? null : lev
 const text = (value, label) => { if (typeof value !== 'string' || !value.trim()) fail(`${label} requires evidence.`); return value; };
 export const RUBRIC = 'conservative-v1';
 export async function captureScope(scope) {
+  return (await captureScopeWithDiffs(scope)).snapshot;
+}
+async function captureScopeWithDiffs(scope, retainDiffs = false) {
   text(scope.label, 'Scope label');
   if (!Array.isArray(scope.repos) || !scope.repos.length) fail('Explicit repository and base scope required.');
   const repos = [];
+  const diffs = new Map();
   const seen = new Set();
   for (const item of scope.repos) {
     const root = artifactResolve(text(item.path, 'Repository'));
@@ -28,11 +35,66 @@ export async function captureScope(scope) {
     try {
       const { diff, ...snapshot } = await snapshotDeliveryRepo(root, item.base);
       repos.push(snapshot);
+      if (retainDiffs) diffs.set(snapshot.path, diff);
     } catch (error) { repos.push({ path: root, base: item.base, error: error.message }); }
   }
   repos.sort((a, b) => a.path.localeCompare(b.path));
   const snapshot = { label: scope.label, reference: scope.reference ?? null, repos };
-  return { ...snapshot, snapshot_id: hash(snapshot) };
+  return { snapshot: { ...snapshot, snapshot_id: hash(snapshot) }, diffs };
+}
+
+// Preparation is for initialized Implement runs only. Standalone/PR commands
+// retain their existing behavior; never repair source ignore rules this late.
+export async function prepareAssessment(root, ticket, scope) {
+  const files = await assessmentPaths(root, ticket);
+  const { parseState } = await import('../skills/implement/scripts/render-status.mjs');
+  const statePath = artifactOutputJoin(root, 'make-it-work', ticket, `${ticket}-state.md`);
+  const { fields } = parseState(await readFile(statePath, 'utf8'), statePath);
+  if (fields.ticket !== ticket || fields.change_assessment_version !== '1') fail('Preparation requires an assessment-enabled Implement run.');
+  await assertArtifactIgnored(path.join(root, 'make-it-work'));
+  const { snapshot, diffs } = await captureScopeWithDiffs(scope, true);
+  const current = await readAssessment(root, ticket, snapshot.repos);
+  const sameRequest = current.scope?.label === snapshot.label && hash(current.scope?.reference ?? null) === hash(snapshot.reference);
+  if (sameRequest && current.completeness !== 'unavailable') return { status: 'reused', ...compactAssessment(current) };
+
+  // Deliberately invalid until the agent supplies inspection and measurements.
+  // In particular, no path is pre-labelled assessed and no rating defaults Low.
+  const input = { snapshot_id: snapshot.snapshot_id, rationale: '', limitations: [], repos: snapshot.repos.map(repo => repo.error
+    ? { path: repo.path, assessed: false, reason: repo.error }
+    : { path: repo.path, assessed: true, full_scope: false,
+      coverage: repo.paths.map(file => ({ file, status: null, evidence: '' })),
+      dependencies: '', verification: '', complexity_dimensions: [], risk_dimensions: [],
+      measurements: null, metrics: [], measurement_limitation: '' }) };
+  let outputs;
+  const allocation = await writeSet(files.dir, `${ticket}-assessment-inputs-${snapshot.snapshot_id.slice(0, 12)}`, name => {
+    outputs = { scope: `${name}-scope.json`, snapshot: `${name}-snapshot.json`, input: `${name}-evidence.json`,
+      diffs: snapshot.repos.map((repo, i) => ({ path: repo.path, ...(repo.error ? { error: repo.error } : { file: `${name}-repo-${i + 1}.diff` }) })) };
+    return {
+      [outputs.scope]: JSON.stringify({ label: snapshot.label, reference: snapshot.reference, repos: snapshot.repos.map(repo => ({ path: repo.path, base: repo.base })) }, null, 2) + '\n',
+      [outputs.snapshot]: JSON.stringify(snapshot, null, 2) + '\n',
+      [outputs.input]: JSON.stringify(input, null, 2) + '\n',
+      ...Object.fromEntries(outputs.diffs.filter(repo => repo.file).map(repo => [repo.file, diffs.get(repo.path)])),
+    };
+  });
+  const relative = file => path.relative(root, path.join(path.dirname(allocation.files[0]), file));
+  return { status: 'prepared', snapshot_id: snapshot.snapshot_id,
+    scope: relative(outputs.scope), snapshot: relative(outputs.snapshot), input: relative(outputs.input),
+    diffs: outputs.diffs.map(repo => repo.file ? { ...repo, file: relative(repo.file) } : repo) };
+}
+
+export function compactAssessment(report) {
+  const result = {};
+  for (const key of ['complexity', 'risk', 'completeness', 'rationale', 'reason', 'stale', 'stale_history', 'reports', 'audit_warning']) {
+    if (report[key] !== undefined) result[key] = report[key];
+  }
+  if (report.scope) result.snapshot_id = report.scope.snapshot_id;
+  result.limitations = [...new Set([...(report.limitations ?? []), ...(report.repos ?? []).flatMap(repo => [
+    ...(repo.reason ? [`${repo.path}: ${repo.reason}`] : []),
+    ...(repo.measurement_limitation && repo.measurements === 'missing' ? [`${repo.path}: ${repo.measurement_limitation}`] : []),
+    ...(repo.full_scope === false ? [`${repo.path}: relevant scope was not fully assessed.`] : []),
+    ...(repo.coverage ?? []).filter(item => item.status === 'unsupported').map(item => `${repo.path} / ${item.file}: ${item.evidence}`),
+  ])])];
+  return result;
 }
 function dimensions(items, name) {
   if (!Array.isArray(items) || !items.length) fail(`${name} dimensions required.`);
@@ -124,7 +186,8 @@ export function assessmentSummary(report) {
 }
 export async function assessmentPaths(root, ticket) {
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(ticket)) fail('Unsafe assessment identifier.');
-  const dir = artifactOutputJoin(root, 'make-it-work', ticket);
+  const runDir = artifactOutputJoin(root, 'make-it-work', ticket);
+  const dir = implementRunFor(path.join(runDir, 'probe.json')) ? path.join(runDir, 'reports') : runDir;
   const paths = suffix => {
     const stem = `${ticket}-${suffix}`;
     return { dir, stem, json: artifactOutputJoin(dir, `${stem}.json`), md: artifactOutputJoin(dir, `${stem}.md`) };
@@ -151,7 +214,7 @@ export async function saveAssessment(root, ticket, report) {
     const history = `${files.stem}-stale-${hash(previous).slice(0, 16)}`;
     await atomic(artifactOutputJoin(files.dir, `${history}.json`), JSON.stringify(previous, null, 2) + '\n');
     await atomic(artifactOutputJoin(files.dir, `${history}.md`), '# Stale history — not a current assessment\n\n' + assessmentMarkdown({ ...previous, json_name: path.basename(artifactOutputJoin(files.dir, `${history}.json`)) }));
-    report.stale_history = path.basename(artifactOutputJoin(files.dir, `${history}.md`));
+    report.stale_history = implementRunFor(path.join(files.dir, 'probe.json')) ? path.relative(root, artifactOutputJoin(files.dir, `${history}.md`)) : path.basename(artifactOutputJoin(files.dir, `${history}.md`));
   } else if (previous?.stale_history) report.stale_history = previous.stale_history;
   report.json_name = path.basename(files.json);
   const markdown = assessmentMarkdown(report);
@@ -160,7 +223,7 @@ export async function saveAssessment(root, ticket, report) {
   const result = { ...report, reports: { json: path.relative(root, files.json), markdown: path.relative(root, files.md) } };
   // Only an assessment-enabled Implement run at its final boundary gets audit/UI
   // updates. Standalone and legacy assessments remain report-only.
-  const statePath = artifactOutputJoin(files.dir, `${ticket}-state.md`);
+  const statePath = artifactOutputJoin(root, 'make-it-work', ticket, `${ticket}-state.md`);
   let stateMarkdown;
   try {
     stateMarkdown = await readFile(statePath, 'utf8');
@@ -190,7 +253,7 @@ async function implementContentMatches(files, ticket, saved, current) {
     !repo.error && typeof repo.head === 'string' && repo.head.length > 0))) return false;
   if (hash(withoutHeads(saved)) !== hash(withoutHeads(current))) return false;
   try {
-    const statePath = artifactOutputJoin(files.dir, `${ticket}-state.md`);
+    const statePath = artifactOutputJoin(implementRunFor(path.join(files.dir, 'probe.json'))?.directory ?? files.dir, `${ticket}-state.md`);
     const markdown = await readFile(statePath, 'utf8');
     const { parseState } = await import('../skills/implement/scripts/render-status.mjs');
     const { fields } = parseState(markdown, statePath);
@@ -207,7 +270,7 @@ export async function readAssessment(root, ticket, snapshots = null) {
     if (report.version !== 1 || report.rubric_version !== RUBRIC) fail('Unsupported assessment report.');
     const current = snapshots ? { ...report.scope, repos: snapshots.map(({ diff, diff_file, ...r }) => r).sort((a,b) => a.path.localeCompare(b.path)) } : await captureScope(report.scope);
     const id = snapshots ? hash({ label: current.label, reference: current.reference, repos: current.repos }) : current.snapshot_id;
-    if (id !== report.scope.snapshot_id && !await implementContentMatches(files, ticket, report.scope, current)) return { completeness: 'unavailable', complexity: null, risk: null, stale: true, reason: 'Delivery snapshot changed; reassessment required.', stale_history: path.basename(files.md) };
+    if (id !== report.scope.snapshot_id && !await implementContentMatches(files, ticket, report.scope, current)) return { completeness: 'unavailable', complexity: null, risk: null, stale: true, reason: 'Delivery snapshot changed; reassessment required.', stale_history: implementRunFor(path.join(files.dir, 'probe.json')) ? path.relative(root, files.md) : path.basename(files.md) };
     if (await readFile(files.md, 'utf8') !== assessmentMarkdown(report)) fail('Markdown and JSON reports disagree.');
     return { ...report, reports: { json: path.relative(root, files.json), markdown: path.relative(root, files.md) } };
   } catch (error) {
@@ -222,15 +285,22 @@ async function main(args) {
   const command = args.shift(), options = {};
   while (args.length) {
     const key = args.shift();
+    if (key === '--compact') { options.compact = true; continue; }
     if (!['--scope', '--input', '--root', '--ticket', '--reason'].includes(key) || !args.length) fail('Invalid assessment option.');
     options[key.slice(2)] = args.shift();
   }
-  if (!['snapshot', 'write', 'fail', 'check'].includes(command)) fail('Use snapshot|write|fail|check.');
-  if (command === 'check') return readAssessment(options.root, options.ticket);
+  if (!['prepare', 'snapshot', 'write', 'fail', 'check'].includes(command)) fail('Use prepare|snapshot|write|fail|check.');
+  if (options.compact && !['write', 'fail', 'check'].includes(command)) fail('--compact applies to write|fail|check.');
+  if (command === 'check') {
+    const result = await readAssessment(options.root, options.ticket);
+    return options.compact ? compactAssessment(result) : result;
+  }
   const scope = JSON.parse(await readFile(options.scope, 'utf8'));
+  if (command === 'prepare') return prepareAssessment(options.root, options.ticket, scope);
   const snapshot = await captureScope(scope);
   if (command === 'snapshot') return snapshot;
   const report = command === 'fail' ? unavailable(snapshot, text(options.reason, 'Failure reason')) : assess(snapshot, JSON.parse(await readFile(options.input, 'utf8')));
-  return saveAssessment(options.root, options.ticket, report);
+  const result = await saveAssessment(options.root, options.ticket, report);
+  return options.compact ? compactAssessment(result) : result;
 }
 if (process.argv[1] && artifactResolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).then(r => console.log(JSON.stringify(r))).catch(e => { console.error(e.message); process.exitCode = 1; });

@@ -1,6 +1,7 @@
+import { implementArtifactJoin } from '../../../scripts/lib/implement-layout.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
+import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 
 export const planningActivities = new Set(['discovery', 'drafting', 'validation']);
 const helper = fileURLToPath(new URL('./dashboard-checkpoint.mjs', import.meta.url));
@@ -58,7 +59,7 @@ export function planningActivityCheck(input, events, state, statePath) {
   const current = boundary => activities.at(-1)?.note.id.startsWith(`planning-${boundary}:`);
   const root = path.dirname(path.dirname(path.dirname(statePath)));
   const plan = f.plan && f.plan !== 'none' ? artifactResolve(root, f.plan)
-    : artifactJoin(path.dirname(statePath), `${f.ticket}-plan${f.plan_version === '1' ? '' : `-v${f.plan_version}`}.md`);
+    : implementArtifactJoin(path.dirname(statePath), `${f.ticket}-plan${f.plan_version === '1' ? '' : `-v${f.plan_version}`}.md`);
   const file = input.tool_input?.file_path;
   const target = file ? artifactResolve(input.cwd ?? root, file) : null;
   const writing = ['Write', 'Edit'].includes(input.tool_name) && target === plan;

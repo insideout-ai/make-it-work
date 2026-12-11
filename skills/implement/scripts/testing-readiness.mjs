@@ -15,8 +15,8 @@ import { checkpointResult } from './dashboard-checkpoint.mjs';
 export const readinessMutationCommand = (input) => input.tool_name === 'Bash' && /testing-readiness\.mjs["']?\s+(?:begin|complete)\b/.test(input.tool_input?.command ?? '');
 const enabled = (f) => f.testing_readiness_version === '1';
 export const readinessPaths = (f) => ({
-  receipt: runArtifact(f.ticket, `${f.ticket}-readiness-v${f.plan_version}.json`, f.artifact_naming_version),
-  report: runArtifact(f.ticket, `${f.ticket}-testing-readiness${f.plan_version === '1' ? '' : `-v${f.plan_version}`}.md`, f.artifact_naming_version),
+  receipt: runArtifact(f.ticket, `${f.ticket}-readiness-v${f.plan_version}.json`, f),
+  report: runArtifact(f.ticket, `${f.ticket}-testing-readiness${f.plan_version === '1' ? '' : `-v${f.plan_version}`}.md`, f),
 });
 function binding(f) {
   const selected = f.workspace_version === '1' ? JSON.parse(f.workspace_contract).repos : JSON.parse(f.workspace_snapshot);

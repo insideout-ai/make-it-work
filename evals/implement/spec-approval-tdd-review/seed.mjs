@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { initializeWorkflow, applyWorkflow } from '../../../skills/implement/scripts/workflow.mjs';
+import { applyWorkflow } from '../../../skills/implement/scripts/workflow.mjs';
+import { initializeFlatWorkflow as initializeWorkflow } from '../../../scripts/test-support/flat-implement.mjs';
 import { digest } from '../../../scripts/lib/artifacts.mjs';
 
 const root = process.cwd();

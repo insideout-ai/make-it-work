@@ -12,7 +12,7 @@ import { SENSITIVE_PATH } from '../../../scripts/lib/delivery-scope.mjs';
 
 const git = (root, args) => execFileSync('git', ['-C', root, ...args], { maxBuffer: 100 * 1024 * 1024 });
 const list = (root, args) => git(root, args).toString('utf8').split('\0').filter(Boolean);
-const receiptPath = f => runArtifact(f.ticket, `${f.ticket}-scope-decisions.json`, f.artifact_naming_version);
+const receiptPath = f => runArtifact(f.ticket, `${f.ticket}-scope-decisions.json`, f);
 const candidate = facts => ({ id: digest(JSON.stringify(facts)), facts });
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const literal = file => file && !path.isAbsolute(file) && !file.split('/').includes('..') && !/[\x00-\x1f]/.test(file) && !file.endsWith('/');

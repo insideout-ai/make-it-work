@@ -17,6 +17,10 @@ Adapted output reference: [High Level Design (HLD) - Template](https://papayaglo
 
 Within Architecture Overview, make **Delivery Phases** an explicit subsection. Each phase describes a coherent, viable system state, changes from the preceding state, affected repositories and contracts, compatibility and transition constraints, dependencies, and conditions for moving forward. The template's use-case/processing phases (for example, ingestion followed by validation) are flow steps; they do not by themselves establish architectural delivery phases. Keep these concepts distinct.
 
+Also include an explicit **Use cases and flows** subsection in `sections.overview.content`. Visualize the principal flows with fenced Mermaid diagrams: use flowcharts for steps, decisions and outcomes, and sequence diagrams when interaction order between actors or components matters. Choose by flow rather than enforcing one diagram type throughout. Group related use cases, preserve existing use-case identifiers where available, and split complex flows into small, readable diagrams. A component/context diagram alone does not show a use-case flow.
+
+Keep short supporting text for business rules and exceptions that would clutter the diagrams. Show material branches and outcomes without expanding into code-level design. Label proposed behavior and unresolved decisions explicitly; do not invent interactions or resolve open questions to complete a diagram. If no meaningful flow applies, explain briefly in the subsection instead of manufacturing one.
+
 The HLD sections guide coverage, not boilerplate volume. Keep relevant sections concise, explain when a section is not applicable, and identify unresolved content honestly. The reference does not mandate new approval gates, separate ADR creation, or numerical targets absent an actual requirement.
 
 

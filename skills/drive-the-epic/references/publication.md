@@ -1,6 +1,6 @@
 # Optional Jira publication
 
-Architecture-only Confluence publication is handled earlier by [the architecture publication contract](../../architect-the-epic/references/publication.md), after full-design acceptance. Do not repeat that offer here. Preserve its recorded page URL in the local Epic and in any later full description update; reread the latest remote description so backlog publication does not erase an already added architecture link.
+HLD and LLD publication/attachment offers are handled after design acceptance by the shared [design publication contract](../../../docs/design-publication.md). Do not repeat those offers here. Preserve the Design artifacts index, both current design references, and any legacy Architecture link in the local Epic and in any later full description update; reread the latest remote description so backlog publication does not erase an already added architecture link.
 
 Read only after the interactive run has a complete saved local epic and slice set. Autopilot never enters this phase.
 
@@ -8,6 +8,10 @@ Make one concrete offer using the available Jira connector's actual capabilities
 
 Reuse explicit scoped authorization already given; otherwise wait for permission on the concrete offer. A general request to run the skill or read Jira is not publication authorization. Declining publication or missing Jira access leaves local preparation complete. Do not ask for unavailable capabilities or promise them.
 
+Before asking for permission or a missing destination/value, save `question` with `scope: post-preparation`, exact question/options and `multi_select`. The run stays Complete with a pending input and refreshing waiting card; do not reopen preparation. Save the actual `answer` with the returned pending ID before publication. A publication decision logged after the answer cannot represent the preceding wait. Reuse existing explicit scoped consent instead of asking again.
+
 For an epic description update, follow `shape-the-epic`'s full saved description and read-back rules, including its decision log. For slice creation, follow `slice-the-epic/references/jira-creation.md`, including Story/Task choice, parenting constraints, required values, hard-dependency links, and any separately scoped complete-overview source comment. Suppress the stages' duplicate offers. Stage logs and local workflow state are not ticket attachments unless specifically authorized.
+
+Each slice ticket receives its complete self-contained rendered brief, not an overview link or summary. Preserve applicable design constraints, contracts, readiness/open items and both directions of direct dependency context. Remove local navigation/hyperlinks, retaining readable slice IDs/titles and source labels; use confirmed remote URLs where available. Follow the shared description comparison/read-back rules and disclose incomplete or unverified descriptions separately from issue/link creation. Native blockers supplement the prose, and recommended relationships stay informational. Do not add automatic updates to previously published tickets.
 
 Before the first external operation, save a `publication` event recording the user's scoped consent and concrete operation list. Save each operation's target and outcome afterward. Record returned keys/URLs before the next operation. Report created, reused, failed, pending, and uncertain results separately. On interruption, reconcile the saved journal with Jira before retrying; do not create duplicate tickets, links, or comments. Retry uncertain/failed writes only under the user's request or authorization that explicitly covers those retries. Include local deliverable links regardless of Jira results.

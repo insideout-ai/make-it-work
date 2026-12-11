@@ -4,6 +4,7 @@ import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import { realpath } from 'node:fs/promises';
 import path from 'node:path';
+import { implementRunFor, implementReference } from '../../../scripts/lib/implement-layout.mjs';
 import { cli } from '../../../scripts/lib/artifacts.mjs';
 import { createHash } from 'node:crypto';
 import { runArtifact, runDirectory } from './artifact-layout.mjs';
@@ -207,10 +208,12 @@ export function acceptedUnrelatedGate(state) {
 }
 
 export async function readVerification(root, relative, options) {
-  if (typeof relative !== 'string' || path.isAbsolute(relative) ||
+  const run = implementRunFor(path.join(root, 'make-it-work', options.ticket, 'probe.json'));
+  const fields = run ? run.marker : 0;
+  if (typeof relative !== 'string' || path.isAbsolute(relative) || path.posix.normalize(relative) !== relative || relative.includes('\\') ||
       !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(options.ticket) ||
-      !/^make-it-work\/[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9._-]+-verification-v\d+\.json$/.test(relative) ||
-      relative !== runArtifact(options.ticket, path.posix.basename(relative))) fail('Invalid verification artifact path.');
+      !/^(?:miw-)?[A-Za-z0-9._-]+-verification-v[1-9]\d*\.json$/.test(path.posix.basename(relative)) ||
+      artifactResolve(root, relative) !== artifactResolve(root, implementReference(options.ticket, `${options.ticket}-verification-v${options.planVersion}.json`, fields))) fail('Invalid verification artifact path.');
   const rootPath = await realpath(root);
   const resolved = artifactResolve(rootPath, relative);
   const actual = await realpath(resolved);

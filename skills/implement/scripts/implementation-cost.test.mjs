@@ -342,3 +342,15 @@ test('cost reads only the latest safe archive outcome, including legacy filename
     assert.equal(result.status, safe ? 'partial' : 'unavailable');
   }
 });
+
+
+test('Implement progress stays calculating past ten seconds and expires at fifteen seconds', async t => {
+  const f = await fixture(t);
+  const file = path.join(f.dir, 'implementation-cost.json');
+  const result = { version: 1, ...f.binding, status: 'calculating', startedAt: new Date(Date.now() - 11000).toISOString() };
+  await writeFile(file, JSON.stringify(result));
+  assert.equal((await readImplementationCost(f.statePath, f.state)).status, 'calculating');
+  result.startedAt = new Date(Date.now() - 15000).toISOString();
+  await writeFile(file, JSON.stringify(result));
+  assert.equal((await readImplementationCost(f.statePath, f.state)).status, 'unavailable');
+});

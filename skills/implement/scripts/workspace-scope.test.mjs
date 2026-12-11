@@ -6,7 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { prepareScope, approveScope, runScope, readScope, approvedScope } from './workspace-scope.mjs';
-import { initializeWorkflow, applyWorkflow } from './workflow.mjs';
+import { applyWorkflow } from './workflow.mjs';
+import { initializeFlatWorkflow as initializeWorkflow } from '../../../scripts/test-support/flat-implement.mjs';
 import { digest } from '../../../scripts/lib/artifacts.mjs';
 
 const git = (root, ...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: 'pipe' }).trim();

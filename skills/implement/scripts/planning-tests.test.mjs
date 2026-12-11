@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { digest } from '../../../scripts/lib/artifacts.mjs';
-import { initializeWorkflow } from './workflow.mjs';
+import { initializeFlatWorkflow as initializeWorkflow } from '../../../scripts/test-support/flat-implement.mjs';
 import { parseState } from './render-status.mjs';
 import { testingReadiness } from './testing-readiness.mjs';
 import { prematureImplementation } from './implementation-guard.mjs';

@@ -300,7 +300,7 @@ export async function gradeHeadlessCase({ graderDir, transcript, fixtureDir, bud
       if (grader.include_trace === true && grader.focus !== 'trace') {
         evidence = 'SAVED ARTIFACT EVIDENCE:\n' + evidence + '\n\nTRANSCRIPT EVIDENCE:\n' + context.readableTrace;
       }
-      if (userPrompt !== undefined) {
+      if (userPrompt !== undefined && grader.include_user_prompt !== false) {
         if (typeof userPrompt !== 'string') throw new Error('User prompt must be a string.');
         evidence = 'RUNNER-SUPPLIED USER PROMPT (input, not an observed agent action):\n' + userPrompt + '\n\n' + evidence;
       }

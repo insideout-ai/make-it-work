@@ -252,6 +252,9 @@ When there are **no findings**, say so plainly in both tiers — `Verdict: Appro
 
 ## When run by implement
 
+Follow the caller's [Implement output layout](../../docs/artifact-observability.md#implement-output-layout) and exact saved report paths. In grouped runs, save review evidence under `reports/`; standalone outputs retain their current layout.
+
+
 
 **Workspace runs owned by implement:** when supplied `workspace_contract` (`workspace_version: 1`), read [the workspace contract](../implement/references/workspace.md) before detection or artifact writes. Its artifact root and approved repository IDs/roots/branches/bases override standalone layout detection, any requirement for root `CLAUDE.md`, and repo-root artifact assumptions. Run source/Git/test operations in the explicit named repo; keep workflow artifacts under the supplied artifact root. Assess only approved scope, including selected test repos. Return newly affected repos or required branch changes before edits there so the parent obtains user confirmation. Forward the contract to nested skills and delegated agents. This override does not change standalone or legacy single-repo behavior.
 

@@ -1,4 +1,4 @@
-import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
+import { implementArtifactJoin as artifactJoin, implementReference } from '../../../scripts/lib/implement-layout.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { chmod, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises';
@@ -20,9 +20,10 @@ const fixtureEnvs = new Map();
 function cli(file, action, root, state, extra = [], env = fixtureEnvs.get(root) ?? process.env) {
   return JSON.parse(execFileSync(process.execPath, [file, action, '--root', root, '--state', state, ...extra], { encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] }));
 }
-function stateMarkdown(phase = 'final-approval', status = 'In Progress', marked = false) {
+function stateMarkdown(phase = 'final-approval', status = 'In Progress', marked = false, grouped = false) {
   const fields = {
     ...(marked ? { artifact_naming_version: '1' } : {}),
+    ...(grouped ? { artifact_layout_version: '1' } : {}),
     ticket: 'DEMO', handoff_version: '1', final_package_version: '1', status, phase,
     autonomy: 'guided', start_time: '2026-01-01T10:00:00Z', execution_mode: 'inline', inline_pause_mode: 'run-straight-through',
     spec: 'make-it-work/DEMO/DEMO-spec.md', spec_hash: 'spec', plan: 'make-it-work/DEMO/DEMO-plan.md', plan_version: '1', plan_hash: 'plan',
@@ -31,10 +32,11 @@ function stateMarkdown(phase = 'final-approval', status = 'In Progress', marked 
     worktree_fingerprint: 'fingerprint', execute_report: 'make-it-work/DEMO/DEMO-execute.md', context_updated: 'none',
     current_activity: 'none', real_rows_from: '1',
   };
+  if (grouped) for (const key of ['spec', 'plan', 'execute_report']) fields[key] = implementReference('DEMO', path.basename(fields[key]), fields);
   return `# Workflow state — DEMO\n\n\`\`\`\n${Object.entries(fields).map(([key, value]) => `${key}: ${value}`).join('\n')}\n\`\`\`\n\n## Known regressions\n\nNone\n\n## Decided findings\n\nNone\n\n## Context discoveries\n\nNone\n\n## Audit log\n\n| # | Time | From | To | Outcome / reason |\n| --- | --- | --- | --- | --- |\n| 1 | 2026-01-01T10:00:00Z | final-sync | final-approval | ready |\n`;
 }
 
-async function fixture(t, { dashboard = false, qualified = false, marked = false, initial = {}, setup, ignore = 'make-it-work/\n', artifactLayout = 'external' } = {}) {
+async function fixture(t, { dashboard = false, qualified = false, marked = false, grouped = false, initial = {}, setup, ignore = 'make-it-work/\n', artifactLayout = 'external' } = {}) {
   const workspace = await mkdtemp(artifactJoin(os.tmpdir(), 'delivery-test-'));
   let root = workspace;
   t.after(() => rm(workspace, { recursive: true, force: true }));
@@ -67,12 +69,13 @@ async function fixture(t, { dashboard = false, qualified = false, marked = false
   t.after(() => fixtureEnvs.delete(root));
   const artifacts = artifactJoin(root, 'make-it-work', 'DEMO');
   await mkdir(artifacts, { recursive: true });
-  if (marked) await writeFile(path.join(artifacts, 'miw-run.json'), '{"artifact_naming_version":1}');
+  if (marked) await writeFile(path.join(artifacts, 'miw-run.json'), JSON.stringify({ artifact_naming_version: 1, ...(grouped ? { artifact_layout_version: 1, workflow: 'implement' } : {}) }));
+  if (grouped) for (const category of ['artifacts', 'reports', 'previews']) await mkdir(path.join(artifacts, category));
   for (const name of ['spec', 'plan', 'execute', 'review']) await writeFile(artifactJoin(artifacts, `DEMO-${name}.md`), `# ${name}\n`);
   const draft = artifactJoin(artifacts, 'DEMO-final-draft.json');
   await writeFile(draft, JSON.stringify({ commit_message: 'DEMO: Update code', pr_title: 'DEMO: Update code', pr_description: 'Verified change.' }));
   const state = artifactJoin(artifacts, 'DEMO-state.md');
-  await writeFile(state, stateMarkdown(undefined, undefined, marked));
+  await writeFile(state, stateMarkdown(undefined, undefined, marked, grouped));
   if (qualified) await writeReview(root, {
     version: 1, ticket: 'DEMO', branch: 'DEMO', commit: git(repo, 'rev-parse', 'HEAD'), working_tree: true,
     coverage: 'Earlier work was only skimmed from the diff.', findings: [], repo_roots: { service: repo },
@@ -90,7 +93,7 @@ async function fixture(t, { dashboard = false, qualified = false, marked = false
   const extraRepos = await setup?.({ root, workspace, repo, state, artifacts, draft }) ?? [];
   const built = cli(packageCli, 'build', root, state, ['--draft', draft, '--repo', repo, ...extraRepos.flatMap(item => ['--repo', item])]);
   cli(packageCli, 'approve', root, state, ['--hash', built.sha256]);
-  await writeFile(state, stateMarkdown('complete', 'Complete', marked) + '| 2 | 2026-01-01T10:01:00Z | final-approval | complete | Implementation complete |\n');
+  await writeFile(state, stateMarkdown('complete', 'Complete', marked, grouped) + '| 2 | 2026-01-01T10:01:00Z | final-approval | complete | Implementation complete |\n');
   // Optional delivery starts after terminal feedback has been collected.
   await writeFeedback(state, { sessionReview: { version: 2, status: 'pending', context: ['Available conversation reviewed'], findings: [], userInput: [], limitations: ['Browser behavior unverified'] } });
   if (dashboard) await generateDashboard(state);
@@ -1196,4 +1199,20 @@ test('inspect-base explains behind status even when package validation refuses p
   assert.equal(inspection.repos[0].status, 'behind');
   assert.throws(() => cli(deliveryCli, 'prepare', f.root, f.state), /stale|changed/i);
   assert.equal(git(f.root, '--git-dir', f.bare, 'for-each-ref', 'refs/heads/DEMO'), '');
+});
+
+
+test('grouped packages retain report links and exact diff evidence through delivery preparation', async t => {
+  const f = await fixture(t, { marked: true, grouped: true, dashboard: true });
+  const root = await realpath(f.root), state = await realpath(f.state);
+  await checkFinalPackage(root, state, true);
+  const json = JSON.parse(await readFile(artifactJoin(f.artifacts, 'DEMO-final-package.json'), 'utf8'));
+  assert.ok(json.repos.every(repo => repo.diff_file.startsWith('reports/')));
+  const markdown = await readFile(artifactJoin(f.artifacts, 'DEMO-final-package.md'), 'utf8');
+  assert.match(markdown, /\.\.\/reports\/miw-DEMO-final-service\.diff/);
+  const prepared = cli(deliveryCli, 'prepare', f.root, f.state);
+  assert.ok(prepared.sha256);
+  assert.equal(git(f.repo, 'log', '-1', '--format=%s'), 'Initial');
+  await writeFile(path.join(f.artifacts, json.repos[0].diff_file), 'tampered evidence');
+  await assert.rejects(checkFinalPackage(root, state, true), /diff|changed|stale/i);
 });

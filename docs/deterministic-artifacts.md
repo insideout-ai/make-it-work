@@ -69,9 +69,17 @@ Present the approach choices directly in assistant chat before running artifact 
 
 Draft semantic slices in one version-1 JSON object with `title`, `goal`, optional `source`, `approach`, `rationale`, `assumptions`, `open_items`, and `slices`. `open_items` renders a separate **Open questions** section; do not classify unresolved questions as assumptions. Each slice has stable `id` (`S-1`), `title`, `summary`, complete story/technical-task `content`, `hard` predecessor IDs, `recommended` predecessor IDs, `reasons` keyed by predecessor, and optional named `external` prerequisites. Select boundaries, value, actual dependencies and risk ordering with the existing skill analysis; do not invent relations to fill a graph. Derive each `summary` from its slice `content` and check that every promised behavior has acceptance criteria or completion evidence there. Keep unresolved questions out of promised outcomes and retain proposal/assumption qualifications. Graph validation and saved-byte verification do not establish this semantic consistency.
 
+### Self-contained slice briefs
+
+Newly authored sets supply `goal`. Each individual file and overview backlog entry includes the epic title, goal when supplied, and slice contribution (`summary`). Each slice's existing `content` carries its story/objective, scope and relevant exclusions, complete criteria/evidence, and applicable design constraints, concrete interface contracts, compatibility rules and accepted decisions. Copy the applicable substance, with provenance, rather than relying on opening the overview or design. Unavailable context and unresolved contracts remain explicit open items, outside firm promises. These are authoring and semantic-review requirements; the graph checker cannot prove completeness from prose or file verification.
+
+Hard-edge `reasons` explain exactly what the dependent consumes from its prerequisite. The same graph renders **Hard prerequisites**, **Required by** (direct hard successors), **Recommended after**, and **Recommended before** (direct recommended successors), using readable IDs, titles and full reasons. Empty sections say `None`; recommended relationships are sequencing advice only. External prerequisites remain named text under hard prerequisites. No reverse-dependency input, inferred transitive edges, or per-slice full graph is added. The overview retains the full map, flow and MVP boundary. All briefs derive from the same data; revisions regenerate reverse relationships for neighbors as well as the edited slice without changing unrelated authored content.
+
+This extends rendering and authoring without changing schema version 1 or adding required JSON fields. Legacy inputs remain readable without a fabricated goal or invented design detail; rendering alone does not certify them as self-contained. Existing saved artifacts are not rewritten except through the normal explicit revision flow. Jira descriptions preserve the complete substantive brief while replacing local navigation with readable IDs/titles and confirmed remote links where available; publication does not provide ongoing synchronization.
+
 Run `slices.mjs check --input <json>` to validate references/reasons and hard cycles. Optional `stages` is an ordered array of arrays of IDs, each slice once with every hard predecessor earlier; otherwise the helper derives feasible parallel waves. Optional `mvp` IDs receive their hard-prerequisite closure. If that closure includes every slice in a multi-slice epic, supply `mvp_rationale` explaining why an earlier useful outcome is unavailable; this rationale is rendered in the overview. The overview always states dependency-feasible parallel candidates (with a separate safety qualification), or explicitly that none exist, and identifies the absence of recommended sequencing. Recommendations remain advice, not execution barriers.
 
-Use `slices.mjs write --input <json> --directory <project-root>/make-it-work` instead of independently authoring diagrams/tables/files. The helper allocates one timestamped collision-safe prefix for the entire set and generates the overview, summary, Mermaid, dependency table, stages and complete linked slice files from that same graph. The writer reads back every saved file and verifies its bytes against the graph-rendered content before returning `saved_files_verified: true`. This verifies the saved diagram, relationship table, flow and local link targets. Include its returned `chat_summary` verbatim in chat; this keeps the table identical to the saved overview, names the first slice in the initial stage as the recommended starting point, and includes a clickable absolute link to the verified saved overview. Every generated local link names a file in the set. Jira opt-in and publish/link operations remain separate and use the generated IDs/content; a saved artifact never authorizes publication.
+Use `slices.mjs write --input <json> --directory <project-root>/make-it-work` instead of independently authoring diagrams/tables/files. The helper allocates one timestamped collision-safe prefix for the entire set and generates the overview, index, reason-labeled Mermaid, a compact implementation-flow table and complete slice content in both the overview and linked handoff files from that same graph. The writer reads back every saved file and verifies its bytes against the graph-rendered content before returning `saved_files_verified: true`. This verifies the saved diagram, arrow reasons, flow and local link targets. Include its returned `chat_summary` verbatim in chat; this keeps the index rows and values consistent with the saved overview (chat links individual files; overview links its full sections internally), names the first slice in the initial stage as the recommended starting point, and includes a clickable absolute link to the verified saved overview. Generated slice links target a file in the set or an ID-based section anchor in its overview. Jira opt-in and publish/link operations remain separate and use the generated IDs/content; a saved artifact never authorizes publication.
 
 ## Epic artifacts
 
@@ -87,7 +95,7 @@ The writer saves a new timestamped collision-safe artifact. It does not publish,
 
 ## Epic orchestration
 
-When `drive-the-epic` runs the shaping and slicing stages, use `epic-workflow.mjs` and [its controller contract](../skills/drive-the-epic/references/controller.md). It calls the same artifact writers with the dedicated run directory, adds source references (the epic renderer accepts optional `source`), and checkpoints progress, decisions, HTML, review waits, and the future per-slice implementation handoff. Its stage-specific destination rules replace standalone root-level artifact/log destinations. It does not start implementation workers or grant Jira publication permission.
+When `drive-the-epic` runs the shaping and slicing stages, use `epic-workflow.mjs` and [its controller contract](../skills/drive-the-epic/references/controller.md). It calls the same artifact writers with the dedicated run directory, adds source references (the epic renderer accepts optional `source`), and checkpoints progress, decisions, HTML, review waits, and the per-slice implementation handoff. Its stage-specific destination rules replace standalone root-level artifact/log destinations. Preparation does not start implementation workers or grant Jira publication permission. After preparation, the opt-in [implementation-session helper](../skills/drive-the-epic/references/implementation.md) can launch and track one separate interactive run at a time; it grants no checkout or delivery approval.
 
 ## Repository assessment collection
 
@@ -256,6 +264,21 @@ Version-1 input:
 - Optional `open_items`: `{id,question,blocking,phases:[AP-1]}`. Blocking items require affected phases. Keep deferrable or informational items distinct from blockers.
 - Optional `decisions`: `{topic,decision,rationale,status,source,reference}`. Status is Confirmed, Proposed, or Deferred. For Confirmed, `source` must be the literal string `user` or `project-policy`, and `reference` must identify the actual answer or rule. For automatic recommendations use `status: Proposed` and `source: automatic`; do not substitute descriptive source labels for those exact confirmed-source values.
 
+The architecture workflow additionally requires each explicit open item to be
+covered by a shared question record (`text` or exact `covers` match). Register via
+`refinement-questions` during architecture or the `architecture` event's `questions`
+array. Classify product behavior separately from technical design. Before
+interactive full-document review and acceptance, every registered unresolved
+product question must have an explicit user deferral; otherwise answer it from
+real user input or authoritative evidence and remove the resolved open item.
+`blocking: false` is not consent to defer, and neither policy nor automatic
+deferral satisfies this check. Technical research/blockers may remain. Autopilot
+retains unresolved product questions without a live wait or human-approval claim.
+Standalone and legacy architecture submissions use the same checks; old artifacts
+remain readable and incomplete drafts can use normal architecture revision.
+Workflow-generated HLDs show the matched question's category, disposition and
+recorded outcome/source beside each remaining open item.
+
 The renderer supplies repository and delivery-phase sections, scoped open items and the decision log alongside the HLD prose. Mermaid stays in Markdown fences. The saved workflow records full-document acceptance separately; rendering never manufactures an Approved status.
 
 Slice inputs optionally accept `architecture: {reference,phase_ids:[AP-1,...]}` and per-slice `architecture_phases`. The renderer includes context in overview and individual files. The Epic controller supplies its accepted architecture reference, checks known phases, copies blocking phase questions into affected slices, and propagates unreadiness through hard prerequisites. Architecture questions do not populate global Epic blockers automatically. Existing `stages` remain implementation waves, not architectural delivery phases.
@@ -283,3 +306,21 @@ Explicit post-completion repackaging can use `revalidate.mjs prepare --intent po
 A skip creates separate delivery-only storage, a version-2 exception package and a mandatory exact-package approval for every autonomy mode. Current validation/review is not-run/waived; original acceptance/coverage/checks remain historical. No ordinary gate is marked passed. Existing package check/build behavior stays strict; only this explicit bound exception contract permits changed source. Version-2 delivery plans use observation contract 2 so older execution readers reject them before publication, including on partial retry. Existing version-1 journals, packages and plans retain their contract. The full candidate, index, branch, outgoing-artifact protection, exact-plan approval, commit-tree and retry checks remain enforced. Selected-file exception delivery is unsupported.
 
 See [post-package recovery](../skills/implement/references/post-package.md) for inputs, consent, interrupted recovery and scope. These records contain private source/evidence and remain ignored local artifacts. Do not migrate completed originals or partially executed delivery records.
+
+### Orchestrated question provenance
+
+Version-1 Epic refinement adds a parent-owned structured question registry alongside existing `open_items` text lists. See [the controller refinement events](../skills/drive-the-epic/references/controller.md#refinement-events-new-epic-runs) for fields and transitions. The parent passes the current registry as slice-writer `questions`; the overview groups unresolved questions by Product and Architecture and individual slices show their scoped questions, discovery/source references and disposition. Resolved questions remain in state history. Standalone callers may omit `questions` and retain the existing rendering. Metadata does not prove semantic coverage or authorize resolving a requirement.
+
+### Grouped Epic writer outputs
+
+For new Epic runs only, the controller selects the versioned layout and passes
+`grouped: true` to the compact slice writer. Its `overview` and `slice_files` values
+are run-relative paths (`artifacts/…`, `slices/…`); version reservation and rollback
+cover the entire output set. Markdown links resolve from their containing document.
+Standalone writers and saved runs without `artifact_layout_version` retain flat
+output. HTML preview generation optionally accepts `previewDirectory`, mirrors
+run-relative source paths there, and rebases source-relative links and images.
+
+## Accepted design folder and publication receipts
+
+See [design publication](design-publication.md) for current HLD/LLD documents, the `artifacts/design/` attachment handoff, revision-bound controller receipts and the standalone `epic-design.mjs prepare|invalidate|record` helper. Immutable writer snapshots remain available for review history and existing links. Accepted-folder links are rebased by the shared helper; attachment receipts use the actual accepted-folder file hashes.

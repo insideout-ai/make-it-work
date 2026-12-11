@@ -1,6 +1,7 @@
 #!/usr/bin/env node
+import { implementArtifactJoin } from '../../../scripts/lib/implement-layout.mjs';
 import { compactionRequired } from './compaction.mjs';
-import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
+import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 // Narrow, pre-edit authorizations for planning's test-writing sub-phase.
 import { execFileSync } from 'node:child_process';
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
@@ -31,7 +32,7 @@ export async function dedicatedTestFile(repo, file, productRoots) {
   }
   return false;
 }
-export const draftPlanPath = (statePath, f) => artifactJoin(path.dirname(statePath), `${f.ticket}-plan${f.plan_version === '1' ? '' : `-v${f.plan_version}`}.md`);
+export const draftPlanPath = (statePath, f) => implementArtifactJoin(path.dirname(statePath), `${f.ticket}-plan${f.plan_version === '1' ? '' : `-v${f.plan_version}`}.md`);
 export function declaredTest(steps, step, file) { return steps.find((item) => item.number === step)?.tests?.includes(`\`${file}\``); }
 export const STUB_MARKER = 'plan-the-work stub — pending implementation';
 export const STUB_MAX_LINES = 120;

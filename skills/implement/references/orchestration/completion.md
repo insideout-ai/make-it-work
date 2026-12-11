@@ -5,7 +5,7 @@
 After session evidence capture, use the automatic cost outcome described in
 [Session evidence capture](feedback.md) before reading the final dashboard or
 offering delivery. Estimation is enabled by default; set `MIW_ESTIMATE_COST=0`
-to disable it. The runtime waits at most ten seconds; do not launch a second
+to disable it. The runtime waits at most fifteen seconds; do not launch a second
 calculation. If no result could be saved, disclose the returned cost warning
 without claiming the dashboard shows it. If enabled,
 mirror the green box's **Estimated Cost** and partial/unavailable

@@ -1,7 +1,8 @@
+import { initLegacyEpicRun as initEpicRun } from '../../scripts/test-support/legacy-epic.mjs';
 import { artifactJoin } from '../../scripts/lib/artifact-path.mjs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { initEpicRun,updateEpicRun,inspectEpicRun } from '../../scripts/epic-workflow.mjs';
+import { updateEpicRun,inspectEpicRun } from '../../scripts/epic-workflow.mjs';
 const kind=process.argv[2];
 if(!['unresolved','resolved'].includes(kind))throw new Error('Choose unresolved or resolved uncertainty fixture');
 const root=process.cwd();

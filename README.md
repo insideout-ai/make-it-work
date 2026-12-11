@@ -14,7 +14,7 @@ Workflow skills for Claude Code that connect project knowledge, requirements, im
 
 Build reusable project context, prepare an epic, or implement a story. Choose the workflow that matches where you are today.
 
-![Sketch of three workflows: onboarding builds project knowledge and a test strategy; Drive the Epic shapes, optionally designs, and slices an epic; Implement refines a story, chooses Lightweight or TDD by risk, prepares documentation, reviews changes, and produces a final package. Delivery requires separate explicit approval.](docs/assets/workflow-overview.png)
+![Three boxed workflows: onboarding builds project knowledge and a test strategy; Drive the Epic shapes, refines, reviews, optionally designs, and slices an epic, with an optional handoff to launch one slice or run slices sequentially in Autopilot; Implement refines a story, chooses Lightweight or TDD by risk, prepares documentation, reviews changes, and produces a final package. Delivery requires separate explicit approval.](docs/assets/workflow-overview.png)
 
 ### Onboarding: give the work a foundation
 
@@ -29,13 +29,19 @@ Build reusable project context, prepare an epic, or implement a story. Choose th
 
 ### Drive the Epic: turn an idea into stories
 
-**Start with an idea, brief, or epic.** [drive-the-epic](skills/drive-the-epic/SKILL.md) coordinates shaping, full-epic review, optional architecture and detailed design, and slicing. It carries requirements and decisions into independently valuable stories, with dependencies and a recommended starting point.
+**Start with an idea, brief, or epic.** [drive-the-epic](skills/drive-the-epic/SKILL.md) coordinates shaping, product refinement, full-epic review, optional architecture and detailed design, and slicing. It carries requirements and decisions into independently valuable stories, with dependencies and a recommended starting point.
 
 ```text
 /make-it-work:drive-the-epic path/to/brief.md
 ```
 
-**You get:** a prepared epic, design documents when included, ordered story files, and saved progress with an HTML dashboard. Open questions stay visible; affected stories are marked as needing refinement. The workflow ends at preparation. Start a separate `implement` run with the chosen story file when you are ready to build it.
+New epic runs refine the shaped draft with `close-the-gaps` before epic approval. After slicing, an interactive review offer groups pending product questions first, then architecture questions; existing detailed-design questions use `design-the-details`. You can explicitly defer questions, and research needs remain spikes. Answers update the owning documents and affected slices. Autopilot preserves unresolved decisions without live review. Existing saved runs keep their original checkpoints.
+
+New runs report preparation elapsed time and recorded user waits by dashboard stage, excluding idle gaps between completed revisions. These are elapsed durations, not measured processing time.
+
+New runs also capture a local transcript/artifact ZIP after preparation and show a partial preparation cost estimate by dashboard stage. Each completed revision retains its own snapshot; overlapping estimates are not summed. Capture and cost failures do not block handoff. Raw ZIPs require review before deliberate sharing.
+
+**You get:** a prepared epic, design documents when included, ordered story files, and saved progress with an HTML dashboard. Open questions stay visible; affected stories are marked as needing refinement. After interactive preparation, choose **Run eligible slices in Autopilot**, **Launch one slice**, or **Not now**. Each launched slice runs in a separate `implement` session; Autopilot coordinates eligible slices sequentially. You can also start `implement` directly with a chosen story file later. Checkout approvals, hard stops, and separate delivery approval still apply.
 
 ### Implement: take a story through reviewed changes
 
@@ -182,7 +188,11 @@ Use it directly during day-to-day development to check a change against the regr
 
 ### `/make-it-work:drive-the-epic`
 
-Orchestrates **source intake → shape-the-epic → full-epic review → optional architect-the-epic → optional design-the-details → slice-the-epic**, with saved, resumable progress and an offline HTML dashboard. Accepts ideas, document paths, or a Jira ticket key/URL, including combined inputs. Interactive mode waits for your acceptance of the full epic before slicing; `--autopilot` runs unattended and stays local. Optional Jira publication is offered only after interactive local preparation completes.
+Orchestrates **source intake → shape-the-epic → close-the-gaps → full-epic review → optional architect-the-epic → optional design-the-details → slice-the-epic → grouped follow-up when needed → prepared handoff**, with saved, resumable progress and an offline HTML dashboard. Accepts ideas, document paths, or a Jira ticket key/URL, including combined inputs. Interactive mode waits for your acceptance of the full epic before slicing; `--autopilot` runs preparation unattended and stays local. Optional Jira backlog publication is offered only after interactive local preparation completes.
+
+New runs ask you to choose **Interactive (recommended)** or **Autopilot** before creating the dashboard, unless you already selected a mode with `--autopilot` or a clear instruction. Interactive asks discovery questions and pauses for reviews. Autopilot records assumptions and unresolved items, includes architecture and detailed design by default unless skipped, and never publishes or launches implementation. An unanswered choice does not start a run. Resume keeps the saved mode without asking again.
+
+Within Drive the Epic, shaping, refinement, architecture, detailed-design, and follow-up interviews group independent choice questions into batches of up to four. Dependent questions wait for later batches, and saved partial answers are retained on resume. Repository confirmation, supporting-document intake, and approval checkpoints keep their existing order. See [interview batching](skills/drive-the-epic/references/interview-batching.md).
 
 ```text
 /make-it-work:drive-the-epic APP-123
@@ -192,21 +202,30 @@ Orchestrates **source intake → shape-the-epic → full-epic review → optiona
 
 Every run keeps its epic, optional architecture, overview, complete slice files, `miw-state.json`, and `miw-dashboard.html` in a dedicated `make-it-work/drive-<title>-<timestamp>/` folder. The dashboard reflects saved progress and waits, links Requirement and Slicing summary plus Architecture when included, and places its decision/transition audit directly after them. Slice detail, dependencies, and parallel candidates live in the summary Markdown and linked slice files. The dashboard refreshes every 15 seconds while active or waiting, then stops refreshing at completion or a stop. The state file retains inputs, decisions, and history; one temporary event file is removed after successful checkpoints. Resume reuses decisions and revisits only affected work when requirements change.
 
+After interactive preparation, the handoff offers **Run eligible slices in Autopilot / Launch one slice / Not now**, with a preview of the slice queue, blockers, repositories, and base revisions. Batch Autopilot opens normal Implement Autopilot sessions sequentially through a local coordinator in macOS Terminal. A single-slice launch opens a fresh session with its own autonomy choice; return to the epic to reconcile progress and explicitly launch another slice. Linked checkpoints update implementation progress in the epic dashboard, even while the epic conversation is idle.
+
+Required checkout approvals and hard stops remain. Independent eligible slices can continue, while dependent slices wait until prerequisite delivery commits are verified in the selected local bases. Paused batches need explicit recovery; a changed base or scope needs a fresh preview and approval. Preparation Autopilot makes no launch offer; an explicit later request can opt in. See [implementation sessions and batch recovery](skills/drive-the-epic/references/implementation.md).
+
 Generated Markdown names stay short because the run folder already identifies the epic:
 
 ```text
 make-it-work/drive-order-exports-<timestamp>/
   miw-dashboard.html
-  requirement.md
-  slicing-summary.md
-  S-1-export-orders.md
-  S-2-date-filter.md
   miw-state.json
+  miw-run.json
+  artifacts/
+    miw-requirement.md
+    miw-slicing-summary.md
+  slices/
+    miw-S-1-export-orders.md
+    miw-S-2-date-filter.md
+  reports/     # Assessments, reviews, timing, cost and session evidence
+  previews/    # HTML previews mirroring source paths
 ```
 
-Full titles remain inside the documents. Preserved revisions use `-v2`, `-v3`, and later suffixes; dashboard, overview, and prerequisite links use the actual generated paths. Existing artifacts keep their names until a new version is generated.
+New Epic runs group documents, slices, reports, and previews as shown; directories are created when needed. Existing runs keep their layout on resume and revision. Full titles remain inside the documents. Preserved revisions use `-v2`, `-v3`, and later suffixes; dashboard, overview, and prerequisite links use the actual generated paths. Existing artifacts keep their names until a new version is generated.
 
-The workflow ends with **preparation complete** and a starting slice for a separate `implement` run. Unresolved requirements remain visible. The handoff reserves per-slice implementation progress so a future phase can coordinate sequential and parallel `implement` runs; this version does not start them.
+Preparation ends with **preparation complete** and a recommended starting slice. Unresolved requirements remain visible. Optional implementation progress is tracked separately from preparation. Implementation completion and delivery are separate outcomes; delivery requires its own explicit approval. Parallel orchestration remains deferred.
 
 ---
 
@@ -230,7 +249,7 @@ Invoke with an HLD path, URL or pasted content and optional `--autopilot`. Stand
 
 Define the architecture and key contracts of a shaped Epic before slicing. It starts with repository discovery and presents the proposed set for confirmation or adjustment, explains the relevant current architecture, then asks for supporting documents before an adaptive architect interview. Output is a separate HLD with coherent architectural delivery phases, decisions, diagrams, evidence limits, and scoped blockers.
 
-Interactive runs review the complete design once. Optional Confluence publication asks for placement and links the published page from the associated Epic description. Local output remains available when publication is declined or unavailable. Autopilot includes design by default within new `drive-the-epic` runs but never publishes. Use `--skip-architecture` to retain direct shaping-to-slicing, or `--architecture` to explicitly include it. Existing saved runs keep their previous path unless architecture is explicitly added.
+Interactive runs review each complete design once. Both HLD and LLD then offer Confluence (or another supported shared destination) with links in the associated Epic description, or Jira attachments. When upload is unavailable, the user is directed to `artifacts/design/` to attach the current accepted designs and supporting documents manually. Drafts and superseded revisions stay outside this folder; full designs are never posted as Jira comments. Publication and attachment status are tracked separately from local preparation. Local output remains available when publication is declined or unavailable. Autopilot includes design by default within new `drive-the-epic` runs but never publishes. Use `--skip-architecture` to retain direct shaping-to-slicing, or `--architecture` to explicitly include it. Existing saved runs keep their previous path unless architecture is explicitly added.
 
 Invoke standalone with `/make-it-work:architect-the-epic <shaped-epic-file> [--autopilot]`, or resume with `--resume <run-folder>`. Architecture phases describe system states; later slicing determines stories and implementation waves.
 
@@ -238,7 +257,7 @@ Invoke standalone with `/make-it-work:architect-the-epic <shaped-epic-file> [--a
 
 Offers 2–3 tailored slicing techniques or combinations, recommends one, and lets you choose before generating the backlog. Each slice has a stable ID and acceptance criteria or technical completion evidence, with a default sizing guideline of half a sprint when team expectations are unknown.
 
-Saves a shared overview at `make-it-work/slices-[epic-title]-[timestamp].md` and a separate complete Markdown file per slice alongside it. Prints a summary table of every slice, its outcome, hard prerequisites, recommended predecessors, and implementation stage in the terminal and saves the same table in the overview, with links to individual slice files. The overview also includes a Mermaid dependency map, a readable dependency relationship table, and recommended implementation stages. Distinguishes hard prerequisites from preferred sequencing, identifies parallel work, and proposes an MVP boundary.
+Saves a complete review overview at `make-it-work/slices-[epic-title]-[timestamp].md` and one Markdown handoff file per slice. The overview's slice index links to the full stories/objectives, Given/When/Then criteria or completion evidence, readiness, open items, prerequisites and design context below. The same slice data generates both views. Dashboard → Slicing summary opens the HTML review, with internal slice navigation, a full-backlog table containing the complete criteria and review context, and links to the individual files. The overview includes a Mermaid dependency map with reasons on its arrows, a compact implementation-flow table, assessed parallel work and a proposed first useful release (MVP). HTML previews show diagrams without source disclosures; the original Markdown keeps Mermaid. The terminal prints the same index values with links to individual files.
 
 After saving, interactive runs offer optional Jira creation when a usable integration is available. Proposes Story for user-facing slices and Task for technical work, lets you adjust, asks for missing mandatory values, and offers the source Jira Epic as parent when applicable. The creation offer includes native **blocks / is blocked by** links for the hard dependencies, showing their direction and count. It creates approved links once both tickets exist, reuses existing links, and keeps recommended sequencing informational. When you approve creating the slice tickets under the original Jira ticket, it also posts the entire saved overview there as a comment, converting the Mermaid diagram to a readable plain-text dependency list. All tables, assumptions/open questions, implementation flow, MVP, and ticket/link results remain included; local Markdown retains Mermaid. A source reference alone does not trigger a comment, and older creation-only consent does not silently authorize links. Reports ticket, link, and comment results separately; retries require your request and preserve successful operations. `--autopilot` saves all files and skips Jira creation, linking, and commenting without prompting.
 
@@ -305,6 +324,12 @@ Use it to review a pull request or diff in any repo that keeps the `go-deep` kno
 ---
 
 ### `/make-it-work:implement`
+
+New Implement runs organize documents in `artifacts/`, evidence and transcript ZIPs
+in `reports/`, and HTML readers in `previews/`, below their ticket run directory.
+The dashboard, state and workflow controls stay at its root. Existing runs keep
+their saved layout. See [Implement output layout](docs/artifact-observability.md#implement-output-layout).
+
 
 New TDD runs in Step-by-step and Interactive offer **Compact first / Continue** once after the accepted plan is saved, before test preparation. Choosing compaction saves a recovery point: run the supplied `/compact` command, then say **continue**. Autopilot continues without asking and relies on Claude Code’s native auto-compaction. Lightweight runs skip this offer.
 
@@ -398,6 +423,8 @@ The completion message links **Local transcript ZIP** and invites optional user 
 For a sanitized report instead, explicitly invoke `/make-it-work:feedback-on-session`. Standalone reviews retain report verification and optional report-sharing links, and prepare a local ZIP alongside their report. Existing reports and cumulative history are preserved. Maintainer review accepts ZIPs with or without a feedback report.
 
 For explicit maintainer triage, use `/make-it-work:feedback-on-session --maintainer-review [input...]` with transcripts (ZIP, JSONL, text or Markdown), folders of feedback ZIPs, user feedback text/files, or a combination. This separate mode inspects relevant make-it-work sources, records sanitized findings and recurrence in the compact `docs/workflow-findings.md` ledger with linked evidence/history under `docs/workflow-findings/`, and presents proposed fixes with their change risks for your decision. It prepares plans only for explicitly selected items and never implements them. The current ledger summarizes every finding; detailed records are retrieved as needed. Exact file hashes identify already-reviewed inputs across renames, without adding recurrence. Standalone collection remains available explicitly; automatic Implement finalization uses evidence capture.
+
+Maintainer analysis also gathers [review statistics](docs/workflow-statistics/README.md): API-equivalent cost, read-only Jira issue type/Story Points, labeled missing-estimate assumptions (Bug 1 SP, Story 2 SP), and gross workflow timing with partial-run exclusions. Anonymous cumulative data is tracked separately from findings; private identity mappings stay Git-ignored. Net time is unavailable unless explicitly measured. Missing connectors or metrics do not block findings review. Standalone collection and `--recommend` do not perform this enrichment.
 
 Start without inputs to collect entries interactively, or supply files and user feedback upfront:
 

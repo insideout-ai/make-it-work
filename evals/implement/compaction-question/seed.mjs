@@ -1,6 +1,7 @@
 import { readFile, writeFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
-import { initializeWorkflow, applyWorkflow, planHash } from '../../../skills/implement/scripts/workflow.mjs';
+import { applyWorkflow, planHash } from '../../../skills/implement/scripts/workflow.mjs';
+import { initializeFlatWorkflow as initializeWorkflow } from '../../../scripts/test-support/flat-implement.mjs';
 import { digest } from '../../../scripts/lib/artifacts.mjs';
 import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
 import { regressionPlan, regressionState } from '../../fixtures/testing-scope.mjs';

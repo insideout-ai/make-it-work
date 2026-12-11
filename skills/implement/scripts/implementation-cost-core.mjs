@@ -1,15 +1,18 @@
+import { implementArtifactJoin } from '../../../scripts/lib/implement-layout.mjs';
 import { feedbackArchiveName } from '../../../scripts/lib/feedback-archive-name.mjs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { open, rename, unlink, lstat } from 'node:fs/promises';
-import { Worker } from 'node:worker_threads';
+import { COST_COMPUTE_BUDGET_MS, COST_FINALIZATION_TIMEOUT_MS } from '../../../scripts/lib/cost-limits.mjs';
+import { computeCost } from '../../../scripts/lib/cost-runner.mjs';
+export { computeCost } from '../../../scripts/lib/cost-runner.mjs';
 import { readFile, writeFile } from '../../../scripts/lib/artifact-io.mjs';
-import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
+import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 import { feedbackEligible, feedbackStateHash } from './feedback-handoff.mjs';
 import { readFeedbackFinalization } from './feedback-finalization.mjs';
 import { readPhaseBreakdown } from '../../../scripts/lib/cost-phases.mjs';
 
-const snapshotPath = statePath => artifactJoin(path.dirname(statePath), 'implementation-cost.json');
+const snapshotPath = statePath => implementArtifactJoin(path.dirname(statePath), 'implementation-cost.json');
 export const costEnabled = () => process.env.MIW_ESTIMATE_COST !== '0';
 
 export async function readImplementationCost(statePath, state) {
@@ -28,7 +31,7 @@ export async function readImplementationCost(statePath, state) {
             !Number.isSafeInteger(row.tokens[key]) || row.tokens[key] < 0 || !Number.isFinite(row.rates[key]) || row.rates[key] < 0)))) return null;
     if (result.phaseBreakdown !== undefined && !readPhaseBreakdown(result)) delete result.phaseBreakdown;
     // A killed command must not leave a permanent Finalizing spinner.
-    if (result.status === 'calculating' && (Date.now() < Date.parse(result.startedAt) || Date.now() - Date.parse(result.startedAt) >= 10000)) return { ...result, status: 'unavailable', reason: 'Cost calculation was interrupted or timed out.' };
+    if (result.status === 'calculating' && (Date.now() < Date.parse(result.startedAt) || Date.now() - Date.parse(result.startedAt) >= COST_FINALIZATION_TIMEOUT_MS)) return { ...result, status: 'unavailable', reason: 'Cost calculation was interrupted or timed out.' };
     return result;
   } catch { return null; }
 }
@@ -39,18 +42,6 @@ async function save(file, value) {
   const temporary = `${file}.${randomUUID()}.tmp`;
   try { await writeFile(temporary, JSON.stringify(value, null, 2) + '\n', { flag: 'wx', mode: 0o600 }); await rename(temporary, file); }
   finally { await unlink(temporary).catch(() => {}); }
-}
-
-export function computeCost(input, timeout = 8000) {
-  return new Promise(resolve => {
-    const worker = new Worker(new URL('../../../scripts/lib/cost-worker.mjs', import.meta.url), { workerData: input, resourceLimits: { maxOldGenerationSizeMb: 512 } });
-    let done = false;
-    const finish = result => { if (done) return; done = true; clearTimeout(timer); void worker.terminate(); resolve(result); };
-    const timer = setTimeout(() => finish({ status: 'unavailable', usd: null, reason: 'Cost calculation timed out.' }), timeout);
-    worker.once('message', finish);
-    worker.once('error', () => finish({ status: 'unavailable', usd: null, reason: 'Cost calculator failed.' }));
-    worker.once('exit', () => finish({ status: 'unavailable', usd: null, reason: 'Cost calculator exited without a result.' }));
-  });
 }
 
 // Called by the bounded finalization adapter or the explicit CLI after feedback
@@ -96,7 +87,7 @@ export async function calculateImplementationCost(statePath, { enabled = costEna
     let estimate;
     try {
       estimate = archiveName && archiveNote.note.id.startsWith('feedback-archive-saved:')
-        ? await compute({ ...binding, ticket: state.fields.ticket, phaseIntervals, archivePath: path.join(path.dirname(statePath), archiveName) }, Math.max(1, 8500 - (Date.now() - Date.parse(initial.startedAt))))
+        ? await compute({ ...binding, ticket: state.fields.ticket, phaseIntervals, archivePath: path.join(path.dirname(statePath), archiveName) }, Math.max(1, COST_COMPUTE_BUDGET_MS - (Date.now() - Date.parse(initial.startedAt))))
         : { status: 'unavailable', usd: null, reason: 'No current saved transcript archive is available.' };
     } catch { estimate = { status: 'unavailable', usd: null, reason: 'Cost calculator failed.' }; }
     const result = { ...estimate, ...binding, version: 1, startedAt: initial.startedAt, finishedAt: new Date().toISOString() };
@@ -109,7 +100,7 @@ export async function calculateImplementationCost(statePath, { enabled = costEna
       try {
         await checkpointAuditNote(statePath, { kind: 'result', id: `cost-result:${binding.stateHash}`,
           text: result.status === 'partial' ? `Estimated implementation cost: ~$${result.usd.toFixed(2)} (partial)` : `Implementation cost unavailable: ${result.reason}`,
-          reference: path.basename(file) }, { refresh: false });
+          reference: path.relative(path.dirname(statePath), file).split(path.sep).join('/') }, { refresh: false });
       } catch { /* Informational audit I/O never changes completion or delivery. */ }
     }
   } catch {

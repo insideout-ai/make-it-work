@@ -2,7 +2,8 @@
 import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile, lstat } from 'node:fs/promises';
 import path from 'node:path';
-import { initializeWorkflow, applyWorkflow } from '../../../skills/implement/scripts/workflow.mjs';
+import { applyWorkflow } from '../../../skills/implement/scripts/workflow.mjs';
+import { initializeFlatWorkflow as initializeWorkflow } from '../../../scripts/test-support/flat-implement.mjs';
 import { resolveArtifactOutput } from '../../../scripts/artifact-output.mjs';
 import { digest } from '../../../scripts/lib/artifacts.mjs';
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import path from 'node:path';
+import { implementReference } from '../../../scripts/lib/implement-layout.mjs';
 import { args, atomicWrite, cli, digest, fail, jsonInput, requireText, withLock, within } from '../../../scripts/lib/artifacts.mjs';
 import { parseState } from './render-status.mjs';
 import { checkpointResult } from './dashboard-checkpoint.mjs';
@@ -30,9 +31,9 @@ async function context(root, statePath) {
   const state = parseState(await readFile(await within(root, statePath), 'utf8'), statePath);
   const f = state.fields;
   if (f.status !== 'In Progress' || f.phase !== 'lightweight' || f.mode !== 'lightweight' || Number(f.fix_cycle) < 1) fail('A Lightweight fix round must be active.');
-  const prefix = `make-it-work/${f.ticket}/${f.artifact_naming_version === '1' && !f.ticket.startsWith('miw-') ? 'miw-' : ''}${f.ticket}`;
-  if (f.implementation_report !== `${prefix}-lightweight.md`) fail('Lightweight fix requires its existing implementation report.');
-  return { state, prefix, report: await within(root, f.implementation_report), spec: await within(root, f.spec) };
+  const reference = name => implementReference(f.ticket, `${f.ticket}-${name}`, f);
+  if (f.implementation_report !== reference('lightweight.md')) fail('Lightweight fix requires its existing implementation report.');
+  return { state, reference, report: await within(root, f.implementation_report), spec: await within(root, f.spec) };
 }
 
 const marker = (round) => `<!-- lightweight-fix-diagnosis:${round} -->`;
@@ -48,7 +49,7 @@ function savedRecord(report, round) {
 async function validateRecord(root, ctx, record) {
   const f = ctx.state.fields;
   if (![1, 2].includes(record.version) || record.ticket !== f.ticket || record.plan_version !== Number(f.plan_version) || record.round !== Number(f.fix_cycle)) fail('Lightweight diagnosis belongs to another fix round.');
-  const allowed = [`${ctx.prefix}-review.md`, `${ctx.prefix}-final-feedback.md`];
+  const allowed = [ctx.reference('review.md'), ctx.reference('final-feedback.md')];
   if (!allowed.includes(record.source)) fail('Diagnosis source must be this run\'s review or final feedback.');
   const source = await readFile(await within(root, record.source), 'utf8');
   if (record.spec_hash !== digest(await readFile(ctx.spec)) || record.source_hash !== digest(source)) fail('Lightweight diagnosis is stale; inspect the changed spec or fix source before dispatch.');
@@ -78,7 +79,7 @@ export async function checkpointLightweightFix(root, statePath, input) {
   statePath = await within(root, statePath);
   return withLock(statePath, async () => {
     const ctx = await context(root, statePath), f = ctx.state.fields;
-    const source = input.source ?? `${ctx.prefix}-review.md`;
+    const source = input.source ?? ctx.reference('review.md');
     const prior = await readFile(ctx.report, 'utf8');
     const version = prior.includes(marker(Number(f.fix_cycle))) ? savedRecord(prior, Number(f.fix_cycle)).version : 2;
     const record = { version, ticket: f.ticket, plan_version: Number(f.plan_version), round: Number(f.fix_cycle), source,

@@ -6,6 +6,7 @@ import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-pat
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import { lstat } from 'node:fs/promises';
 import path from 'node:path';
+import { implementRunFor, implementReportDirectory } from '../../../scripts/lib/implement-layout.mjs';
 import { randomUUID } from 'node:crypto';
 import { args, atomicWrite, cli, digest, fail, integer, jsonInput, requireText, withLock } from '../../../scripts/lib/artifacts.mjs';
 import { parseSteps, nextBatch, planHash } from '../../../scripts/lib/plan.mjs';
@@ -133,7 +134,7 @@ async function readJournal(file, hash, steps, completed, allowEditedStop = false
 }
 export async function executionControl(planPath, event, { ledgerPath, ticket, planVersion = 1, dashboardState, requireClauses = false } = {}) {
   if (!(await lstat(planPath)).isFile()) fail('Execution plan must be a regular file.');
-  if (ledgerPath && (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(ticket ?? '') || !Number.isSafeInteger(planVersion) || planVersion < 1 || path.dirname(artifactResolve(ledgerPath)) !== path.dirname(artifactResolve(planPath)) || path.basename(artifactResolve(ledgerPath)) !== path.basename(artifactJoin(path.dirname(artifactResolve(planPath)), `${ticket}-verification-v${planVersion}.json`)))) fail('Verification ledger must match ticket/version beside its plan.');
+  if (ledgerPath && (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(ticket ?? '') || !Number.isSafeInteger(planVersion) || planVersion < 1 || path.dirname(artifactResolve(ledgerPath)) !== implementReportDirectory(artifactResolve(planPath)) || path.basename(artifactResolve(ledgerPath)) !== path.basename(artifactJoin(path.dirname(artifactResolve(planPath)), `${ticket}-verification-v${planVersion}.json`)))) fail('Verification ledger must match ticket/version beside its plan.');
   const journalPath = `${planPath}.execution.json`;
   return withLock(journalPath, async () => {
     const plan = await readFile(planPath, 'utf8');
@@ -166,7 +167,7 @@ export async function executionControl(planPath, event, { ledgerPath, ticket, pl
     }
     await checkpointGuardrails(planPath, dashboardState, journal);
     if (event.action === 'complete' || status.completed || journal.amendment_pending) {
-      const directory = path.dirname(artifactResolve(planPath));
+      const directory = implementRunFor(planPath)?.directory ?? path.dirname(artifactResolve(planPath));
       const inferredTicket = logicalArtifactName(planPath).match(/^(.+)-plan(?:-v\d+)?\.md$/)?.[1];
       const statePath = dashboardState ?? (path.basename(directory) === inferredTicket && path.basename(path.dirname(directory)) === 'make-it-work' ? artifactJoin(directory, `${inferredTicket}-state.md`) : null);
       if (statePath) {

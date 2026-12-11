@@ -1,24 +1,42 @@
+import { designSyncStatus } from './epic-design.mjs';
+import { implementationActive, renderImplementations } from './epic-implementation-view.mjs';
+import { currentEpicTiming, epicStageTiming, formatStageDuration, EPIC_STAGE_TIMERS } from './epic-timing.mjs';
+import { currentEpicEvidence } from './epic-evidence-state.mjs';
+import { readPhaseBreakdown } from './lib/cost-phases.mjs';
+import { EPIC_STAGES as STAGES, refinementEnabled, stageForPhase } from './lib/epic-stages.mjs';
+import { unresolvedQuestions } from './epic-refinement.mjs';
 import { readFileSync } from 'node:fs';
 import { escapeHtml as escape, renderWorkflowHeader, WORKFLOW_STYLES, WORKFLOW_TIMESTAMPS, WORKFLOW_SCROLL_HINTS } from './lib/workflow-dashboard.mjs';
 import { epicAuditMessage, epicDecisionMessage, auditLink } from './lib/audit-presentation.mjs';
 
 const logo = readFileSync(new URL('../skills/implement/assets/insideout-ai-logo-base64.txt', import.meta.url), 'utf8').trim();
 const localLink = (artifact, label) => artifact
-  ? `<a href="${escape(encodeURIComponent(artifact.path))}">${escape(label)}</a>`
+  ? `<a href="${escape(artifact.path.split('/').map(encodeURIComponent).join('/'))}">${escape(label)}</a>`
   : `<span class="none">${escape(label)} pending</span>`;
-const bullets = (items, empty) => items.length
-  ? `<ul>${items.map((item) => `<li>${escape(item)}</li>`).join('')}</ul>`
-  : `<p class="muted">${escape(empty)}</p>`;
+function designTile(state, kind, label) {
+  const artifact = kind === 'hld' ? state.architecture : state.lld;
+  const document = localLink(artifact, label);
+  if (state.design_layout_version !== 1 || !artifact) return document;
+  const folder = state.design_folder?.files?.length && (kind === 'hld' || !state.architecture)
+    ? `<small>${localLink({ path: 'artifacts/design/' }, 'Accepted design folder')}</small>` : '';
+  return `${document}<small>${escape(designSyncStatus(state, kind))}</small>${folder}`;
+}
+const bullets = (items) => `<ul>${items.map((item) => `<li>${escape(item)}</li>`).join('')}</ul>`;
 const timestamp = (value) => `<span class="ts" data-ts="${escape(value)}">${escape(value)}</span>`;
 const PHASES = [
-  ['intake', 'Intake', ''], ['shape', 'Shape', 'shape-the-epic'], ['epic-review', 'Epic review', ''],
+  ['intake', 'Intake', ''], ['shape', 'Shape', 'shape-the-epic'], ['product-refinement', 'Product refinement', 'close-the-gaps'], ['epic-review', 'Epic review', ''],
   ['architecture-choice', 'Design choice', ''], ['architecture-repos', 'Repositories', 'find-the-repos'],
   ['architecture', 'Architecture', 'architect-the-epic'], ['architecture-review', 'Design review', ''],
-  ['architecture-publication', 'Save / publish', ''], ['lld-choice', 'Detail choice', ''], ['lld', 'Detailed design', 'design-the-details'], ['lld-review', 'Detail review', ''], ['slice', 'Slice', 'slice-the-epic'], ['spike-review', 'Resolve spikes?', ''], ['spike-resolution', 'Spike Q&A', 'architect-the-epic'], ['complete', 'Prepared', ''],
+  ['architecture-publication', 'Save / publish', ''], ['lld-choice', 'Detail choice', ''], ['lld', 'Detailed design', 'design-the-details'], ['lld-review', 'Detail review', ''], ['lld-publication', 'Publish detailed design', ''], ['slice', 'Slice', 'slice-the-epic'], ['spike-review', 'Resolve spikes?', ''], ['spike-resolution', 'Spike Q&A', 'architect-the-epic'], ['followup-review', 'Review questions?', ''], ['product-followup', 'Product questions', 'close-the-gaps'], ['architecture-followup', 'Architecture questions', 'architect-the-epic'], ['complete', 'Prepared', ''],
 ];
 const phaseLabel = (phase) => PHASES.find(([id]) => id === phase)?.[1] ?? phase;
+// Presentation groups only: saved phases and audit labels remain unchanged.
 const NEXT = {
   intake: 'Read the supplied sources.', shape: 'Continue the shaping interview or generate the epic.',
+  'product-refinement': 'Refine unresolved product behavior through close-the-gaps.',
+  'followup-review': 'Review the draft backlog questions or explicitly defer them.',
+  'product-followup': 'Resolve product questions before reviewing architecture questions.',
+  'architecture-followup': 'Resolve technical tradeoffs using evidence and the current product decisions.',
   'epic-review': 'Review the saved epic.', slice: 'Choose an approach and prepare the slices.',
   'architecture-choice': 'Choose architecture design or direct slicing.',
   'architecture-repos': 'Assess repositories and confirm the proposed set.',
@@ -27,6 +45,7 @@ const NEXT = {
   'architecture-publication': 'Choose a save destination or optional Confluence publication.',
   'lld-choice': 'Choose shared detailed design or continue to slicing.',
   lld: 'Resolve shared design details and save the complete LLD.',
+  'lld-publication': 'Publish the accepted LLD or attach the design documents to the Epic.',
   'lld-review': 'Review the complete detailed design and its open items.',
   'spike-review': 'Choose spike Q&A or keep the saved backlog.',
   'spike-resolution': 'Resolve answerable spike questions, then re-slice.',
@@ -42,13 +61,16 @@ const EPIC_STYLES = `
   .phase-timeline { list-style: none; padding-left: 0; }
   .phase-dot.paused { border-color: #e65100; box-shadow: 0 0 0 4px rgba(230,81,0,0.12); }
   .table-scroll { width: 100%; overflow-x: auto; }
-  .artifact-grid { grid-template-columns: repeat(2, minmax(0,1fr)); max-width: 720px; }
+  .artifact-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); max-width: none; }
   .artifact-tile .label { text-transform: none; letter-spacing: normal; }
   .audit-table td { overflow-wrap: anywhere; }
   .audit-table { min-width: 700px; }
   .audit-table td { vertical-align: top; }
   .audit-table td:last-child { min-width: 360px; }
   .audit-table .ts { white-space: nowrap; }
+  .audit-table th:first-child, .audit-table td:first-child {
+    white-space: nowrap; overflow-wrap: normal; word-break: normal;
+  }
   .audit-table th:nth-child(3), .audit-table td:nth-child(3),
   .audit-table th:nth-child(4), .audit-table td:nth-child(4) {
     white-space: nowrap; overflow-wrap: normal; word-break: normal; min-width: 5rem;
@@ -56,9 +78,13 @@ const EPIC_STYLES = `
   .audit-decision { margin: 0.35rem 0; white-space: pre-wrap; }
   .future-phase { margin: 1rem 0; color: #596773; font-size: 0.85rem; }
   .complete, .next-action, .current-activity { padding: 0.6rem 0.8rem; margin: 0.6rem 0; font-size: 0.9rem; line-height: 1.4; }
-  .status-options { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; list-style: none; padding: 0; margin: 0.25rem 0; }
   .current-activity .phase-activity { font-size: inherit; }
   .current-activity .activity-updated { margin: 0.2rem 0 0; }
+  .completion-summary { margin: .5rem 0 0; }
+  .completion-summary > div { display: flex; gap: .5rem; margin: .3rem 0; }
+  .completion-summary dt { flex: 0 0 5.5rem; font-weight: 600; white-space: nowrap; }
+  .completion-summary dd { margin: 0; min-width: 0; }
+  .phase-duration .duration-rounds { display: block; font-size: inherit; }
   footer { margin: 1rem 0; font-size: 0.75rem; color: #596773; overflow-wrap: anywhere; }
   @media (max-width: 540px) {
     .artifact-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -67,51 +93,97 @@ const EPIC_STYLES = `
 `;
 
 function renderTimeline(state) {
-  const timeline = PHASES.filter(([id]) => !(id.startsWith('lld') && (!state.lld_mode || state.workflow === 'architecture')) && !(state.workflow === 'architecture' && ['shape', 'epic-review', 'architecture-choice', 'slice'].includes(id)) && !(id.startsWith('spike-') && !state.spike_resolution) && !(!state.architecture_mode && id.startsWith('architecture')));
-  const current = timeline.findIndex(([phase]) => phase === state.phase);
-  return timeline.map(([phase, label, skill], i) => {
+  const hasRefinement = refinementEnabled(state);
+  const timeline = STAGES.filter(([id]) => !(id === 'lld' && (!state.lld_mode || state.workflow === 'architecture'))
+    && !(state.workflow === 'architecture' && ['shape', 'refine', 'slice'].includes(id))
+    && !(id === 'refine' && !hasRefinement)
+    && !(id === 'followup' && !state.followup)
+    && !(id === 'spikes' && !state.spike_resolution)
+    && !(id === 'architecture' && !state.architecture_mode));
+  const current = timeline.findIndex(([id]) => id === stageForPhase(state, state.phase)?.[0]);
+  const costs = new Map((readPhaseBreakdown(currentEpicEvidence(state)?.cost)?.rows ?? []).map(row => [row.phase, row]));
+  const timing = epicStageTiming(state);
+  const times = new Map((timing?.status === 'measured' ? timing.rows : []).map(row => [row.phase, row]));
+  return timeline.map(([stage, label, skill], i) => {
     const active = i === current && state.status !== 'Complete';
     const passed = i < current || state.status === 'Complete'
-      || (phase === 'lld-review' && !state.lld_stale && state.lld?.hash && state.lld_accepted_hash === state.lld.hash)
-      || (phase === 'spike-review' && state.spike_resolution?.status !== 'offered')
-      || (phase.startsWith('lld') && (state.lld_mode === 'skip' || state.architecture_mode === 'skip'))
-      || (phase === 'spike-resolution' && ['reslicing', 'complete'].includes(state.spike_resolution?.status));
-    const skipped = (phase.startsWith('architecture') && state.architecture_mode === 'skip')
-      || (phase.startsWith('lld') && (state.lld_mode === 'skip' || state.architecture_mode === 'skip'))
-      || (phase === 'spike-resolution' && state.spike_resolution?.status === 'declined');
-    const automatic = ['epic-review', 'architecture-review', 'lld-review'].includes(phase) && state.autonomy === 'autopilot';
-    const status = skipped ? 'Skipped' : automatic ? passed ? 'Automatic continuation' : ['architecture-review', 'lld-review'].includes(phase) ? 'Automatic after design' : 'Automatic after shaping'
-      : active ? state.status : passed ? 'Complete' : 'Pending';
-    const dotClass = passed ? 'passed' : active ? state.status === 'Stopped' ? 'failed'
+      || (stage === 'followup' && ['reslicing', 'complete'].includes(state.followup?.status))
+      || (stage === 'spikes' && ['reslicing', 'complete'].includes(state.spike_resolution?.status));
+    const skipped = (stage === 'architecture' && state.architecture_mode === 'skip')
+      || (stage === 'lld' && (state.lld_mode === 'skip' || state.architecture_mode === 'skip'))
+      || (stage === 'spikes' && state.spike_resolution?.status === 'declined')
+      || (stage === 'followup' && state.followup?.status === 'declined');
+    const automatic = active && ['epic-review', 'architecture-review', 'lld-review'].includes(state.phase) && state.autonomy === 'autopilot';
+    const status = skipped ? 'Skipped' : active ? `${state.status}${automatic ? ' · Automatic continuation' : ''}` : passed ? 'Complete' : 'Pending';
+    const dotClass = skipped ? 'skipped' : passed ? 'passed' : active ? state.status === 'Stopped' ? 'failed'
       : state.status === 'Paused' ? 'current paused' : 'current spinning' : '';
-    const statusClass = active ? `status-${state.status.toLowerCase().replaceAll(' ', '-')}` : passed ? 'status-complete' : '';
+    const statusClass = skipped ? 'muted' : active ? `status-${state.status.toLowerCase().replaceAll(' ', '-')}` : passed ? 'status-complete' : '';
+    const time = times.get(stage);
+    const duration = time && !skipped && (active || passed) && stage !== 'complete'
+      ? `<div class="phase-duration" title="Elapsed time includes recorded waits and stops; it does not measure processing time."><span${active && Number.isFinite(timing.liveAt) ? ` data-stage-elapsed="${time.elapsedMs}" data-stage-since="${timing.liveAt}"` : ''}>${formatStageDuration(time.elapsedMs)}</span>${time.rounds > 1 ? '<small class="duration-rounds">all rounds</small>' : ''}</div>` : '';
     return `<li class="phase-step"${active ? ' aria-current="step"' : ''}>
-      <span class="line${passed ? ' line-green' : ''}" aria-hidden="true"></span>
-      <span class="phase-dot ${dotClass}" aria-hidden="true">${passed ? '✓' : active && state.status === 'Stopped' ? '!' : i + 1}</span>
+      <span class="line${passed && !skipped ? ' line-green' : ''}" aria-hidden="true"></span>
+      <span class="phase-dot ${dotClass}" aria-hidden="true">${skipped ? '' : passed ? '✓' : active && state.status === 'Stopped' ? '!' : i + 1}</span>
       <span class="phase-label${active ? ' current-label' : ''}">${label}${skill ? `<span class="phase-skill">${skill}</span>` : ''}</span>
       <span class="phase-status ${statusClass}">${escape(status)}</span>
+      ${duration}
+      ${costs.has(stage) && !skipped ? `<div class="phase-cost" aria-label="Estimated preparation cost, partial coverage">~$${costs.get(stage).usd.toFixed(4)}<span class="phase-cost-rounds">all rounds</span></div>` : ''}
     </li>`;
   }).join('\n');
 }
+const completionLine = (label, content) => `<div><dt>${label}</dt><dd>${content}</dd></div>`;
+function renderTiming(state) {
+ const value=currentEpicTiming(state);if(!value)return '';
+ const elapsed=value.status==='measured'?`${(value.totalMs/60000).toFixed(1)} min elapsed (includes waits and stops); recorded waits ${(value.waitMs/60000).toFixed(1)} min; stops ${(value.stoppedMs/60000).toFixed(1)} min.`:'Unavailable';
+ return completionLine('Time', `<span title="Elapsed time does not measure processing time.">${elapsed}</span>${value.path ? ` ${localLink({path:value.path},'Time details')}` : ''}`);
+}
+function renderEvidence(state) {
+  const evidence = currentEpicEvidence(state);
+  if (!evidence) return '';
+  const archive = evidence.archive;
+  const cost = evidence.cost;
+  const download = archive.status === 'saved'
+    ? `<a download aria-label="Local transcript ZIP" href="${escape(encodeURIComponent(archive.path))}">Download transcripts ZIP</a> <span class="muted">(raw, potentially sensitive; review before sharing)</span>`
+    : archive.status === 'capturing' ? 'Preparing local transcript ZIP…' : `Local transcript ZIP unavailable: ${escape(archive.reason ?? 'Capture failed.')}`;
+  const details = cost.path ? ` · ${localLink({ path: cost.path }, 'Cost details')}` : '';
+  const amount = cost.status === 'partial' ? `~$${cost.usd.toFixed(2)} (partial)` : cost.status === 'calculating' ? 'Calculating cost…' : cost.status === 'disabled' ? 'Disabled' : cost.status === 'pending' ? 'Pending' : 'Unavailable';
+  const explanation = cost.status === 'partial' ? ' — current captured session only; excludes earlier resumed sessions and work after capture. API-equivalent estimate, not a bill.' : cost.reason ? ` — ${escape(cost.reason)}` : '';
+  return completionLine('Cost', `<span aria-label="Estimated preparation cost">${amount}${explanation}</span>${details}`) + completionLine('Downloads', download);
+}
+function renderPendingInput(state, next) {
+  const options = state.pending?.options?.map((o) => typeof o === 'string' ? o : `${o.label}${o.description ? `: ${o.description}` : ''}`) ?? [];
+  const workflow = state.workflow === 'architecture' ? 'Architecture' : state.status === 'Complete' ? 'Epic workflow' : 'Epic preparation';
+  const stopped = state.status === 'Stopped';
+  const questions = state.pending?.questions?.map(q => {
+    const answered = Object.hasOwn(state.pending.answers ?? {}, q.id);
+    const answer = state.pending.answers?.[q.id];
+    return `<li><p class="pending-question">${escape(q.id)}: ${escape(q.question)}</p>${answered
+      ? `<p><strong>Answered:</strong> ${escape(Array.isArray(answer) ? answer.join(', ') : answer)}</p>`
+      : `<p>Awaiting answer${q.multi_select ? ' (select multiple)' : ''}</p><ul aria-label="Available choices">${q.options.map(o => `<li>${escape(typeof o === 'string' ? o : `${o.label}${o.description ? `: ${o.description}` : ''}`)}</li>`).join('')}</ul>`}</li>`;
+  }).join('');
+  return `<section class="next-action pending-input" aria-label="Pending input"><strong class="pending-title">${workflow} ${stopped ? 'is stopped — action needed' : 'is waiting for your input'}</strong>
+    <details class="pending-details"><summary>${stopped ? 'View details' : questions ? 'View questions' : 'View question'}</summary>
+    ${questions ? `<ol aria-label="Interview questions">${questions}</ol>` : `<p class="pending-question">${escape(next)}</p>`}
+    ${options.length ? `<ul aria-label="Available choices">${options.map((o) => `<li>${escape(o)}</li>`).join('')}</ul>` : ''}
+    <p class="pending-qualifier">Reply in the orchestration conversation.</p></details></section>`;
+}
 function renderBanner(state, next) {
+  if (state.status === 'Complete' && state.pending) {
+    return renderBanner({ ...state, pending: null }, next) + renderPendingInput(state, next);
+  }
   if (state.status === 'Complete' && state.workflow === 'architecture') return '<div class="complete" role="status"><strong>Architecture saved.</strong> See the document for decisions, evidence limitations, and open items. Implementation has not started.</div>';
   if (state.status === 'Complete') {
     const unresolved = state.slices.filter((s) => s.preparation !== 'Prepared').length;
     return `<div class="complete" role="status"><strong>Preparation complete.</strong>
-      ${state.slices.length} slices saved.${unresolved ? ` ${unresolved} need refinement before implementation.` : ''} Implementation has not started.</div>`;
+      <dl class="completion-summary">${completionLine('Prepared', `${state.slices.length} slices saved.${unresolved ? ` ${unresolved} need refinement before implementation.` : ''} ${state.implementation_orchestration ? 'See implementation progress above.' : 'Implementation has not started.'}`)}${renderTiming(state)}${renderEvidence(state)}</dl></div>`;
   }
-  if (state.pending || state.status === 'Paused' || state.status === 'Stopped') {
-    const options = state.pending?.options?.map((o) => typeof o === 'string' ? o : `${o.label}${o.description ? `: ${o.description}` : ''}`) ?? [];
-    return `<div class="next-action" role="status"><strong>${state.status === 'Stopped' ? 'Action needed — stopped:' : 'Waiting for you:'}</strong>
-      <span class="pending-question">${escape(next)}</span>
-      ${options.length ? `<ul class="status-options" aria-label="Available choices">${options.map((o) => `<li>${escape(o)}</li>`).join('')}</ul>` : ''}
-      <small>Reply in the orchestration conversation.</small></div>`;
-  }
+  if (state.pending || state.status === 'Paused' || state.status === 'Stopped') return renderPendingInput(state, next);
   return `<div class="current-activity" role="status"><strong>Current activity: ${escape(phaseLabel(state.phase))}.</strong>
-    <span class="phase-activity">${escape(next)}</span><small class="activity-updated">Saved ${timestamp(state.updated_at)}</small></div>`;
+    <span class="phase-activity">${escape(state.activity?.text ?? next)}</span><small class="activity-updated">${state.activity?.at ? `Last updated ${timestamp(state.activity.at)}` : 'Activity update unavailable'}</small></div>`;
 }
 
 function renderAudit(state) {
+  const stageLabel = phase => stageForPhase(state, phase)?.[1] ?? phaseLabel(phase);
   const consumed = new Set();
   const decisions = state.decisions ?? [];
   const entries = state.history.map((h, i) => {
@@ -132,45 +204,61 @@ function renderAudit(state) {
   return `<div class="table-scroll" tabindex="0" aria-label="Process history"><table class="audit-table">
     <thead><tr><th>#</th><th>Time</th><th>From</th><th>To</th><th>Outcome / reason</th></tr></thead><tbody>
     ${entries.map((e, i) => `<tr><td>${entries.length - i}</td><td>${e.at ? timestamp(e.at) : 'Not captured'}</td>
-      <td>${escape(phaseLabel(e.from))}</td><td>${escape(phaseLabel(e.to))}</td><td>${escape(e.outcome)}
+      <td>${escape(stageLabel(e.from))}</td><td>${escape(stageLabel(e.to))}</td><td>${escape(e.outcome)}${phaseLabel(e.to) !== stageLabel(e.to) ? `<small class="audit-phase">Activity: ${escape(phaseLabel(e.to))}</small>` : ''}
       ${e.decisions.map((d) => `<div class="audit-decision">${escape(epicDecisionMessage(d))}${d.reference ? ` <small>${auditLink(d.reference, 'View decision details', state.run) || escape(d.reference)}</small>` : ''}</div>`).join('')}
       </td></tr>`).join('')}
     </tbody></table></div>`;
 }
 
+function renderPublication(state) {
+  const links = new Map();
+  for (const publication of state.publication ?? []) {
+    if (publication.outcome && !['published', 'linked', 'link-failed'].includes(publication.outcome)) continue;
+    try {
+      const url = new URL(publication.url ?? publication.reference);
+      if (!['http:', 'https:'].includes(url.protocol) || links.has(url.href)) continue;
+      links.set(url.href, `<li><a href="${escape(url.href)}">${escape(publication.text)}</a></li>`);
+    } catch { /* Records without a published URL stay in the audit log. */ }
+  }
+  return (links.size ? `<h2>Publication</h2><ul>${[...links.values()].join('')}</ul>` : '');
+}
+
 export function renderEpicDashboard(state, { usageSnapshot = null } = {}) {
-  const next = state.pending?.question ?? state.stop_reason ?? (state.phase === 'slice' && state.spike_resolution?.status === 'reslicing'
+  const next = state.pending?.question ?? state.stop_reason ?? (state.quality_pending ? `Saved ${state.quality_pending.stage} candidate: ${state.quality_pending.status === 'pending' ? 'artifact quality review pending' : 'review corrections required'}.` : null) ?? (state.phase === 'slice' && state.spike_resolution?.status === 'reslicing'
     ? 'Re-slice using the resolved spike decisions and latest reviewed architecture.' : NEXT[state.phase]);
-  const refresh = ['In Progress', 'Paused'].includes(state.status);
+  const savedEvidence = currentEpicEvidence(state);
+  const pendingCost = savedEvidence?.cost?.status === 'calculating' && Date.now() - Date.parse(savedEvidence.cost.startedAt) < 10000;
+  const refresh = ['In Progress', 'Paused'].includes(state.status) || Boolean(state.pending) || Boolean(pendingCost) || implementationActive(state);
   const badges = `<span class="pill autonomy-pill" title="${state.autonomy === 'autopilot' ? 'Unattended Epic preparation; all outputs stay local.' : 'Interactive Epic preparation with repository and design review when architecture is included.'}">Autonomy: ${escape(state.autonomy)}</span>`;
   const artifacts = [
     ['Requirement', localLink(state.epic, state.epic_stale ? 'Requirement (needs revision)' : 'Requirement')],
-    ...(state.architecture_mode && state.architecture_mode !== 'skip' ? [['Architecture', localLink(state.architecture, state.architecture_stale ? 'Architecture (needs revision)' : 'Architecture')]] : []),
-    ...(state.lld_mode === 'include' && state.architecture_mode !== 'skip' ? [['Detailed design', localLink(state.lld, state.lld_stale ? 'Detailed design (needs revision)' : 'Detailed design')], ...(state.lld_documents ?? []).map(doc => ['Supporting design document', localLink(doc, doc.path)])] : []),
-    ['Slicing summary', localLink(state.overview, state.phase === 'complete' ? 'Slicing summary' : state.overview ? 'Earlier slicing summary' : 'Slicing summary')],
+    ...(state.architecture_mode && state.architecture_mode !== 'skip' ? [['Architecture', designTile(state, 'hld', state.architecture_stale ? 'Architecture (needs revision)' : 'Architecture')]] : []),
+    ...(state.lld_mode === 'include' && state.architecture_mode !== 'skip' ? [['Detailed design', designTile(state, 'lld', state.lld_stale ? 'Detailed design (needs revision)' : 'Detailed design')], ...(state.lld_documents ?? []).map(doc => ['Supporting design document', localLink(doc, doc.path)])] : []),
+    ['Slicing summary', localLink(state.overview, state.phase === 'complete' ? 'Slicing summary' : state.overview ? (state.phase === 'followup-review' || state.phase.endsWith('-followup') ? 'Draft slicing summary' : 'Earlier slicing summary') : 'Slicing summary')],
   ].filter(([label]) => state.workflow !== 'architecture' || label === 'Architecture').map(([label, content]) => `<div class="artifact-tile"><div class="label">${label}</div>${content}</div>`).join('\n');
   const blockers = [...state.open_items, ...(state.slice_open_items ?? []), ...(state.architecture_input?.open_items ?? []).map(q => q.question), ...(state.lld_mode === 'include' ? (state.lld_input?.open_items ?? []).map(q => q.question) : []), ...state.slices.flatMap((s) => [
     ...(s.open_items ?? []).map((x) => `${s.id}: ${x}`), ...(s.external ?? []).map((x) => `${s.id} prerequisite: ${x}`),
-  ]), ...(state.stop_reason ? [state.stop_reason] : [])];
+  ]), ...unresolvedQuestions(state).map(q => q.text)];
   const audit = renderAudit(state);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 ${refresh ? '<meta http-equiv="refresh" content="15">' : ''}
 <title>${escape(state.title)} — ${state.workflow === 'architecture' ? 'architect-the-epic' : 'drive-the-epic'} status</title>
 <style>${WORKFLOW_STYLES}\n${EPIC_STYLES}</style></head><body>
-${renderWorkflowHeader({ workflow: state.workflow === 'architecture' ? 'Epic Architecture' : 'Epic Workflow', title: state.title, pluginVersion: state.plugin_version, usageSnapshot, logoBase64: logo, badges })}
-<p>${state.workflow === 'architecture' ? 'This dashboard tracks preparation of the technical design for an epic, a larger piece of work.' : 'This dashboard tracks preparation of an epic, a larger piece of work, and its slices, smaller pieces that can be implemented separately.'} Read the status for current activity or a decision needed from you, then open the documents for details. This workflow prepares work for implementation.</p>
+${renderWorkflowHeader({ workflow: state.workflow === 'architecture' ? 'Epic Architecture' : 'Epic Workflow', title: state.title, pluginVersion: state.plugin_version, usageSnapshot: state.evidence_version === 1 && usageSnapshot ? { ...usageSnapshot, estimated_cost_usd: null } : usageSnapshot, logoBase64: logo, badges })}
 <main><ol class="phase-timeline" tabindex="0" aria-label="Workflow phases">${renderTimeline(state)}</ol>
 <p class="timeline-scroll-hint">Scroll the timeline to see later steps.</p>
+${renderImplementations(state)}
 ${renderBanner(state, next)}
-<h2>Artifacts</h2><p>Documents and reports prepared during this workflow. Review their decisions, open questions, and limitations before using them to plan implementation.</p><div class="artifact-grid">${artifacts}</div>
-<h2>Audit log</h2><p>Activity history showing recorded steps and decisions. Reply to requests for input in the workflow conversation.</p>${audit}
+${blockers.length ? `<div class="readiness-summary"><strong>Before implementation:</strong>${bullets([...new Set(blockers)])}</div>` : ''}
+<h2>Artifacts</h2><div class="artifact-grid">${artifacts}</div>
+<h2>Audit log</h2>${audit}
 <p class="session-timing">Started ${timestamp(state.created_at)}. Last saved ${timestamp(state.updated_at)}.</p>
-<section><h2>Open items and blockers</h2>${blockers.length ? `<p>${new Set(blockers).size} open items or prerequisites. ${state.workflow === 'architecture' ? 'See the architecture document for details.' : 'See the requirement, architecture, detailed design, and slicing summary for details.'}</p>` : '<p class="muted">None recorded.</p>'}</section>
-<h2>Publication</h2>${bullets(state.publication.map((p) => p.text), state.autonomy === 'autopilot' ? 'Skipped: autopilot stays local.' : 'No publication recorded. Local deliverables remain available.')}
-<p class="future-phase"><strong>Future phase:</strong> ${state.workflow === 'architecture' ? 'Use slice-the-epic with this architecture and the shaped Epic before planning individual stories.' : 'Coordinate separate implement runs for each slice. This preparation workflow has not started implementation.'}</p>
+${renderPublication(state)}
+${state.implementation_orchestration ? '' : `<p class="future-phase"><strong>Future phase:</strong> ${state.workflow === 'architecture' ? 'Use slice-the-epic with this architecture and the shaped Epic before planning individual stories.' : 'Coordinate separate implement runs for each slice. This preparation workflow has not started implementation.'}</p>`}
 </main><footer>Saved locally in ${escape(state.run)}. ${refresh ? 'Refreshes every 15 seconds while active or waiting.' : 'Automatic refresh is off.'} Decisions remain in the orchestration conversation.</footer>
 ${WORKFLOW_TIMESTAMPS}
+${EPIC_STAGE_TIMERS}
 ${WORKFLOW_SCROLL_HINTS}
 </body></html>\n`;
 }

@@ -4,6 +4,8 @@ Read this guide only at the loading point in [the skill entrypoint](../SKILL.md)
 
 ### Dispatch mechanics, by mode
 
+**Credential-safe report review.** During the coordinator's existing report review, before relaying a handback, check that credential references use descriptive names rather than values, including in scan summaries. Where saved evidence is already read, inspect its final text including any scan note; a pre-note check does not cover text written afterward. Preserve the reported scan scope, actual counts and limitations; do not turn an unperformed scan into a clean result. Use Phase 1's reporting rule without retrieving credentials or adding scans, pauses or approval steps.
+
 How points 1–4 above are actually carried out differs by the `Mode` Phase 0 point 3 resolved:
 
 **Controller-enabled ownership override.** For `controller_version: 1`, follow [Worker evidence and coordinator completion](step-control.md#worker-evidence-and-coordinator-completion). Pass that contract, the applicable verification-schema requirements and actual command/result expectations to every step worker. Workers return evidence and failure/unknown limitations; only the coordinator invokes step-control completion and writes shared Progress/ledger through it, for single steps and batches alike. In the procedures below, instructions for a single worker to write/correct Progress or ledger apply only to standalone/legacy runs. For controller-enabled runs, replace those instructions in the worker prompt with return-only evidence; replace the parent's direct Progress repair/write with helper completion and successful-result handling. Preserve actual verification, reporting order, batch atomicity, retry limits and saved pause choices.

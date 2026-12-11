@@ -1,4 +1,5 @@
-import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
+import { implementArtifactJoin } from '../../../scripts/lib/implement-layout.mjs';
+import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import { lstat } from 'node:fs/promises';
 import path from 'node:path';
@@ -119,7 +120,7 @@ export function feedbackCommands(statePath, { analysisRequired, limitStop = fals
   const result = { inspect: [...command('inspect'), '--compact'].join(' '), evidence: command('evidence').join(' '),
     finalize: [...command('finalize'), '--transcript', '<session-jsonl>'].join(' ') };
   if (typeof analysisRequired === 'boolean') {
-    const sessionReview = artifactJoin(directory, 'feedback-session.json'), analysis = artifactJoin(directory, 'feedback-analysis.json');
+    const sessionReview = implementArtifactJoin(directory, 'feedback-session.json'), analysis = implementArtifactJoin(directory, 'feedback-analysis.json');
     const inputs = [...(analysisRequired ? ['--analysis', quote(analysis)] : []), '--session-review', quote(sessionReview)];
     Object.assign(result, { input_paths: { sessionReview, ...(analysisRequired ? { analysis } : {}) },
       check: [...command('check'), ...inputs].join(' '), write: [...command('write'), ...inputs, '--compact'].join(' ') });
@@ -177,7 +178,7 @@ async function answeredDelivery(events, statePath, fields, audit) {
   const terminal = Date.parse(feedbackTerminalRow(fields, audit)?.time);
   let offered;
   try {
-    const journal = JSON.parse(await readFile(artifactJoin(path.dirname(statePath), `${fields.ticket}-delivery-progress.json`), 'utf8'));
+    const journal = JSON.parse(await readFile(implementArtifactJoin(path.dirname(statePath), `${fields.ticket}-delivery-progress.json`), 'utf8'));
     offered = Date.parse(journal.offered_at);
     if (journal.ticket !== fields.ticket || !Number.isFinite(offered) || offered < terminal) return false;
   } catch { return false; }
@@ -209,7 +210,7 @@ export async function verifyLegacyFeedbackReport(input, statePath, fields, event
   if (persist && runtime.dispatches.length) await recordFeedbackReceipt(statePath, binding, { dispatches: runtime.dispatches });
   const finalized = await readFeedbackFinalization(statePath, binding);
   const settle = async outcome => { if (persist) await finalizeFeedback(statePath, { ...binding, ...outcome }); };
-  const reportPath = artifactJoin(path.dirname(statePath), 'workflow-feedback.md');
+  const reportPath = implementArtifactJoin(path.dirname(statePath), 'workflow-feedback.md');
   const hold = reason => input.hook_event_name === 'Stop' ? { decision: 'block', reason } :
     input.hook_event_name === 'PreToolUse' && (input.tool_name === 'AskUserQuestion' ||
       input.tool_name === 'Bash' && /\bdeliver\.mjs["']?\s+offer\b/.test(input.tool_input?.command ?? ''))

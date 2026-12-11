@@ -24,6 +24,23 @@
     "plan-integrated-neutral-review": ["fixture-plugins/feature-dev"]
   },
   "headless": [
+    "drive-the-epic-interview-batching",
+    "drive-the-epic-slicing-choice",
+    "shape-the-epic-category-selection",
+    "drive-the-epic-category-selection",
+    "drive-the-epic-mode-unanswered",
+    "drive-the-epic-mode-interactive",
+    "drive-the-epic-mode-autopilot",
+    "drive-the-epic-quality-contradiction",
+    "drive-the-epic-quality-deferred",
+    "drive-the-epic-quality-stale",
+    "drive-the-epic-quality-interrupted",
+    "drive-the-epic-session-evidence",
+    "drive-the-epic-revised-session-evidence",
+    "drive-the-epic-missing-session-evidence",
+    "drive-the-epic-technical-followup",
+    "drive-the-epic-early-product-refinement",
+    "drive-the-epic-grouped-followup",
     "plan-spec-sync-unanswered",
     "plan-spec-sync-answered",
     "plan-spec-sync-resolved",
@@ -175,6 +192,8 @@
     "slice-the-epic-interactive-files-only",
     "slice-the-epic-jira-summary-comment-preparation",
     "slice-the-epic-jira-native-link-plan",
+    "slice-the-epic-self-contained-brief",
+    "slice-the-epic-jira-self-contained-description",
     "implement-switch-to-guided",
     "implement-switch-to-autopilot",
     "implement-resume-changed-autonomy",
@@ -217,6 +236,7 @@
     "implement-delegate-test-compromise",
     "feedback-maintainer-zip-feedback",
     "feedback-maintainer-folder-batch",
+    "feedback-maintainer-statistics",
     "feedback-maintainer-folder-recursive",
     "feedback-maintainer-folder-empty",
     "feedback-maintainer-folder-unavailable",
@@ -253,7 +273,9 @@
     "execute-completion-malformed",
     "execute-completion-failed",
     "implement-pre-review-docs-tdd",
-    "implement-pre-review-docs-tdd-fix"
+    "implement-pre-review-docs-tdd-fix",
+    "plan-credential-reporting",
+    "execute-credential-reporting"
   ],
   "workingDirectories": {
     "implement-sources-compatible": "app",
@@ -270,6 +292,22 @@
     "implement-repo-start-local": "connector-app"
   },
   "graderEvidenceFiles": {
+    "plan-credential-reporting": {
+      "reporting.md": [
+        "output/plan.md",
+        "output/scan-note.md",
+        "output/unscanned-note.md",
+        "brief.md"
+      ]
+    },
+    "execute-credential-reporting": {
+      "reporting.md": [
+        "output/step-report.md",
+        "output/scan-note.md",
+        "output/unscanned-note.md",
+        "brief.md"
+      ]
+    },
     "plan-spec-sync-unanswered": {
       "routing.md": ["make-it-work/SYNC-1/fixture-before.json", "make-it-work/SYNC-1/miw-SYNC-1-spec.md", "src/payments.js", "test/payments.test.js"]
     },

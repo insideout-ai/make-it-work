@@ -1,6 +1,7 @@
 # Workflow findings
 
 ## Review/source history
+Sources A–D below explicitly describe Implement runs; shared helper ownership is not evidence of other affected workflows.
 R001: source A, transcript with paired tool evidence, captured 1.0.
 R002: source B, independent transcript, captured 1.0.
 R003: source C, independent transcript, captured 1.1.

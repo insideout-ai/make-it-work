@@ -10,7 +10,7 @@ import { executionControl, mutateExecution } from './step-control.mjs';
 import { inspectPlan } from './plan-status.mjs';
 import { parseSteps, nextBatch } from '../../../scripts/lib/plan.mjs';
 import { validateVerification } from '../../implement/scripts/verification.mjs';
-import { initializeWorkflow } from '../../implement/scripts/workflow.mjs';
+import { initializeFlatWorkflow as initializeWorkflow } from '../../../scripts/test-support/flat-implement.mjs';
 import { generateDashboard, parseState } from '../../implement/scripts/render-status.mjs';
 import { checkpointDashboard } from '../../implement/scripts/dashboard-checkpoint.mjs';
 import { inspectState } from '../../implement/scripts/write-feedback.mjs';

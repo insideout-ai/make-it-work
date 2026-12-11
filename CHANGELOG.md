@@ -6,7 +6,37 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Let newly launched slice sessions ask for their implementation autonomy mode unless the user explicitly selected one at launch.
+
 ### Added
+
+- Offer opt-in sequential slice Autopilot after interactive Epic preparation, with approval-bound scope, resumable local coordination, dependency blockers and separate dashboard progress.
+
+- Optional sequential slice launch in interactive macOS Terminal sessions, with checkpoint-based progress in the epic dashboard and isolated, best-effort reporting from linked Implement runs. Standalone Implement retains its existing workflow and approvals.
+
+- Self-contained slice briefs for standalone and orchestrated slicing, with epic context, direct downstream obligations, and full-content Jira description rules.
+
+- Group new Implement documents, reports and HTML previews into category folders, preserving saved flat runs, exact evidence references, and workflow controls.
+
+- Group new drive-the-epic outputs into artifacts, slices, reports and mirrored previews, preserving existing run layouts and nested links.
+
+## [5.22.0] — 2026-12-10
+
+### Added
+
+- Review new orchestrated HLD, LLD and backlog candidates through bounded, revision-bound semantic QA before existing approval or handoff gates, retaining records and explicit deferrals.
+
+- Report Epic preparation elapsed time, recorded user waits and stops by dashboard stage, excluding completed-to-revision gaps and preserving timing coverage limitations.
+
+- Bind new Epic stage submissions to their revision and semantic inputs; reject stale work before writing artifacts while preserving informational updates and exact retries.
+
+- Persist meaningful Epic activity descriptions and last-update timestamps without changing workflow gates or approvals.
+
+- Capture local session evidence for new completed Epic runs and show partial preparation costs by dashboard stage, with bound revision snapshots, replay-safe finalization and non-blocking failure handling.
+
+- Refine new orchestrated epic drafts with close-the-gaps before approval; offer grouped product and architecture follow-up after slicing, with source-tracked questions, explicit deferrals, resumable document review and scoped re-slicing. Legacy runs and standalone skills retain their existing routes.
 
 - Accept natural-language lists of requirement sources in Implement, retaining
   source requirements and decision provenance through refinement and resume.
@@ -14,7 +44,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Break down new implementation cost estimates by dashboard phase, including repeated rounds, launching-phase agent costs and an Unattributed bucket; preserve existing totals and older saved records.
 - Support Draft / Ready for review choices in optional delivery, including an Adjust PR readiness question, approval-bound previews and verified GitHub/Bitbucket creation. Preserve existing PR readiness and historical delivery plans.
 
+- Gather cost, Story Points and evidenced workflow timing during maintainer ZIP reviews, with labeled missing-estimate assumptions, anonymous cumulative statistics and partial-run exclusions. Keep private identity mappings Git-ignored and net time unavailable unless explicitly measured.
+
+### Changed
+
+- Organize maintainer findings by evidenced workflow, separately from component ownership; provide Implement, Drive the Epic and Shared recommendation shortlists while retaining standalone/unknown cases and existing history.
+
+- Make slicing summaries complete review documents with internal slice navigation,
+  reason-labeled dependency arrows, a compact implementation-flow table and a
+  full-backlog HTML table. Use the available page width, retain complete Markdown
+  handoff files, and remove duplicate preparation sections and diagram-source
+  disclosures from HTML previews.
+
 ### Fixed
+
+- Reconcile Epic refinement answers with current inline and consolidated open items before approval; split mixed product/technical gaps early and require explicit user deferral for unanswered interactive product decisions.
 
 - Close unused stdin for headless evaluation commands after supplying the prompt,
   so completed CLI sessions do not keep waiting for interactive input.
@@ -45,6 +89,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Preserve final spec-review coverage and require actual reviewer discovery before test self-review; reject slice stages that reverse their own recommended sequence.
 - Automatically attempt cost estimation after feedback and transcript collection, with a ten-second limit and nonblocking failure warnings; reuse saved results and retain existing locks and delivery cutoffs.
 - Reject unfinished refresh commands in saved test strategies before pointer registration; retain report links and resolved commands.
+
+- Clarify credential-safe wording in plan prose, execution evidence and scan
+  summaries, with final-text checking during existing readbacks and truthful
+  scope/counts without adding scans or approval steps.
 
 ## [5.21.3] — 2026-12-08
 

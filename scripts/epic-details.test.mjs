@@ -1,3 +1,4 @@
+import { initLegacyEpicRun as initEpicRun } from './test-support/legacy-epic.mjs';
 import assert from 'node:assert/strict';
 import { artifactJoin } from './lib/artifact-path.mjs';
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
@@ -6,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { DETAIL_SECTIONS, validateDetails, renderDetails, writeDetails } from './epic-details.mjs';
 import { HLD_SECTIONS } from './epic-architecture.mjs';
-import { initEpicRun, updateEpicRun, inspectEpicRun } from './epic-workflow.mjs';
+import { updateEpicRun, inspectEpicRun } from './epic-workflow.mjs';
 import { normalizeEntry } from './decision-log.mjs';
 
 const repositories = [{ name: 'garden-ui', path: '/workspace/garden-ui', available: true, evidence: 'Map component and print stylesheet.' }];

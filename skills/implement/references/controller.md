@@ -1,5 +1,7 @@
 # Scripted workflow checkpoints
 
+**Output layout:** Follow [Implement output layout](../../../docs/artifact-observability.md#implement-output-layout) for an Implement-owned run. The parent supplies saved layout and exact output paths: documents go to the returned `artifacts` directory, stage/worker evidence to `reports`, and generated previews to `previews`. Preserve folder components in returned references. Filename examples below describe logical roles; resolve manual writes in the supplied category directory. Missing layout version retains flat outputs. Standalone behavior is unchanged.
+
 New runs use `controller_version: 1`. Older runs keep their existing checkpoint and fingerprint rules; do not retrofit this field.
 
 Resolve the controller to `<implement-base>/scripts/workflow.mjs`. After Start's autonomy, refinement-destination and branch-guard choices, save an initialization JSON object with `ticket`, `autonomy`, `refinement_destination`, `base`, explicit absolute `repos` (all affected Git roots), and a one-line `branch_guard` outcome. Use `offline_pending: true` for the pending-offline Start path. Only an explicit new-run `--refinement-worker` flag supplies `refinement_worker: true`; it is validated as local single-repository Autopilot and captures `refinement_worker_version: 1`. Ordinary initialization and saved runs do not gain this opt-in marker. Run:
@@ -123,6 +125,8 @@ Existing same-phase workflow decisions, narration, publication and delivery keep
 Activity checkpoints follow [activity.md](activity.md). Phase/status boundaries and blocking input waits clear both `current_activity` and its optional `current_activity_updated_at` timestamp. Same-phase decisions and ordinary renders preserve both. The activity helper owns timestamp capture; a dashboard render never invents a newer activity time.
 
 ## Pending input lifecycle
+
+Follow [question presentation](../../../docs/question-presentation.md) when showing a saved human decision: present context and artifact links in chat first, then use `AskUserQuestion` or the available equivalent with the saved question and choices. Do not replace a usable question tool with a prose invitation. Preserve existing autonomy exceptions, free-text discovery and already supplied answers; add no new checkpoint.
 
 Once a workflow state exists, every blocking question or approval uses this lifecycle before the question is shown. Stage questions, uncertain human regression classification, inline step pauses and saved Slack/offline refinement waits all participate. Intake/autonomy/branch questions before the first state file exists retain Start's existing rules; there is no dashboard to update yet.
 

@@ -1,3 +1,7 @@
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { computeCost } from './lib/cost-runner.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -221,4 +225,50 @@ test('official pricing parser accepts the documented table only and fallback ret
   assert.equal(live.origin, 'fetched');
   const fallback = await loadPricing(async () => { throw new Error('offline'); });
   assert.equal(fallback.origin, 'bundled'); assert.equal(fallback.verifiedAt, '2026-11-28'); assert.ok(fallback.fallbackReason);
+});
+
+test('Epic invocation scope excludes other workflows and other Epic runs while retaining compaction and quoted resume', () => {
+  const a = archive([user(1, '/make-it-work:drive-the-epic brief.md'), assistant('startup', 2), assistant('own', 6),
+    user(7, '/compact'), assistant('after-compact', 8), user(9, '/implement OTHER'), assistant('other-workflow', 10),
+    user(11, '/drive-the-epic other-brief.md'), assistant('other-epic', 12),
+    user(13, '/drive-the-epic --resume "./make-it-work/drive-example/"'), assistant('resumed', 14)]);
+  const r = estimateArchive(a, { runId: at(5), pricing: BUNDLED_PRICING, workflow: 'drive-the-epic', runReferences: ['make-it-work/drive-example'], phaseIntervals });
+  assert.equal(r.pricedRequests, 4); assert.ok(readPhaseBreakdown(r));
+});
+
+test('Epic resumed sessions exclude work before the actual matching resume and disclose missing earlier sessions', () => {
+  const a = archive([assistant('unrelated-introduction', 10), user(11, '/drive-the-epic --resume other-run'), assistant('wrong-run', 12),
+    user(13, '<command-name>/make-it-work:drive-the-epic</command-name>\n<command-args>--resume /workspace/make-it-work/drive-example/miw-state.json</command-args>'), assistant('own-resumed-work', 14)]);
+  const r = estimateArchive(a, { runId: at(5), pricing: BUNDLED_PRICING, workflow: 'drive-the-epic', runReferences: ['/workspace/make-it-work/drive-example/miw-state.json'] });
+  assert.equal(r.pricedRequests, 1);
+  assert.ok(r.limitations.some(s => /Earlier resumed sessions/.test(s)));
+});
+
+
+test('worker progress does not settle the result early and diagnostics survive success and failure', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'cost-diagnostics-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const archivePath = path.join(root, 'session.zip');
+  const a = archive([user(1, '/implement DEMO'), assistant('request', 6)]);
+  a.manifest.run = { runId: at(5), stateHash: 'test-boundary' };
+  await writeFile(archivePath, zip([...a.files].map(([name, data]) => ({ name, data })).concat({ name: 'miw-manifest.json', data: JSON.stringify(a.manifest) })));
+  const input = { archivePath, runId: at(5), stateHash: 'test-boundary', pricing: BUNDLED_PRICING };
+  const result = await computeCost(input);
+  assert.equal(result.status, 'partial');
+  assert.equal(result.pricedRequests, 1);
+  assert.equal(result.diagnostics.stage, 'estimate');
+  for (const stage of ['readArchive', 'validateArchive', 'loadPricing', 'estimate']) {
+    assert.ok(Number.isFinite(result.diagnostics.timingsMs[stage]) && result.diagnostics.timingsMs[stage] >= 0);
+  }
+  assert.ok(result.diagnostics.totalMs >= result.diagnostics.timingsMs.estimate);
+  await writeFile(archivePath, 'invalid ZIP');
+  const failed = await computeCost(input);
+  assert.equal(failed.status, 'unavailable');
+  assert.equal(failed.diagnostics.stage, 'validateArchive');
+  assert.ok(failed.diagnostics.timingsMs.readArchive >= 0);
+  const timedOut = await computeCost(input, 1);
+  assert.equal(timedOut.status, 'unavailable');
+  assert.match(timedOut.reason, /timed out/);
+  assert.equal(typeof timedOut.diagnostics.stage, 'string');
+  assert.ok(timedOut.diagnostics.totalMs >= 0);
 });

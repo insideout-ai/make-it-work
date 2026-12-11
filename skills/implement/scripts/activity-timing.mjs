@@ -1,10 +1,11 @@
+import { implementArtifactJoin } from '../../../scripts/lib/implement-layout.mjs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { atomicWrite } from '../../../scripts/lib/artifacts.mjs';
-import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
+
 import { summarizeIntervals, timingText, validateCategory } from '../../../scripts/lib/activity-timing.mjs';
 import { appendAuditCell, noteCell } from './audit-notes.mjs';
-const journalPath = statePath => artifactJoin(path.dirname(statePath), 'activity-timing.json');
+const journalPath = statePath => implementArtifactJoin(path.dirname(statePath), 'activity-timing.json');
 export async function recordActivityTiming(statePath, state, category, at = new Date().toISOString()) {
   if (state.fields.activity_timing_version !== '1' || !['execute', 'lightweight'].includes(state.fields.phase)) return;
   validateCategory(category);
@@ -41,7 +42,7 @@ export async function closeActivityTiming(statePath, state, markdown, nextPhase,
   const entry = [...state.audit].reverse().find(row => row.to === state.fields.phase && row.from !== row.to);
   if (journal.pass !== `${state.fields.phase}:${entry?.number}`) return markdown;
   const summary = { version: 1, pass: journal.pass, phase: state.fields.phase, ...summarizeIntervals(journal.events, at) };
-  const filename = artifactJoin(path.dirname(statePath), `time-breakdown-${state.fields.phase}-${entry.number}.json`);
+  const filename = implementArtifactJoin(path.dirname(statePath), `time-breakdown-${state.fields.phase}-${entry.number}.json`);
   await atomicWrite(filename, JSON.stringify(summary, null, 2));
-  return appendAuditCell(markdown, state, noteCell({ kind: 'result', id: `time-breakdown:${state.fields.phase}:${entry.number}`, text: timingText(state.fields.phase, summary), reference: path.basename(filename) }), at);
+  return appendAuditCell(markdown, state, noteCell({ kind: 'result', id: `time-breakdown:${state.fields.phase}:${entry.number}`, text: timingText(state.fields.phase, summary), reference: path.relative(path.dirname(statePath), filename).split(path.sep).join('/') }), at);
 }

@@ -7,15 +7,13 @@ import { lstat, open, rename, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { assertRunState } from './artifact-layout.mjs';
 import { parseState } from './render-status.mjs';
+import { hasStartupLink } from '../../../scripts/lib/startup-link.mjs';
 
 const sha = (text) => createHash('sha256').update(text).digest('hex');
 const receiptPath = (statePath) => artifactJoin(path.dirname(statePath), 'startup-confirmation.json');
 
 export function hasDashboardLink(text, dashboard) {
-  const prose = text.replace(/```[\s\S]*?```/g, '').replace(/`[^`]*`/g, '');
-  return [...prose.matchAll(/\[Open implementation dashboard\]\(<?([^>\n]*?)>?\)/g)].some((match) => {
-    try { return decodeURIComponent(match[1]) === dashboard; } catch { return false; }
-  });
+  return hasStartupLink(text, dashboard, 'Open implementation dashboard');
 }
 
 async function binding(input, progress) {

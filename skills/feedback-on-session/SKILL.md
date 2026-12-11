@@ -1,6 +1,6 @@
 ---
 name: feedback-on-session
-description: Collect session feedback, analyze supplied transcripts, reports or folders of ZIPs as a maintainer, or recommend next actions from the accumulated findings ledger. Does not implement fixes.
+description: Collect session feedback, review transcripts or ZIP batches with maintainer findings and cost/SP/timing statistics, or recommend next actions from the findings ledger. Does not implement fixes.
 ---
 
 # Feedback on session
@@ -16,9 +16,11 @@ The default standalone collection remains available on explicit invocation. A su
 Use these separate maintainer operations **instead of** the collection procedure below:
 
 - `/make-it-work:feedback-on-session --maintainer-review [input...]` collects one or more evidence-and-user-feedback entries, then analyzes them sequentially and merges findings into the repository ledger. Inputs are optional at invocation; ask for the first file when none are supplied. Retain candidate remedies and fix risks, but do not rank work, ask for fix selections, or automatically prepare plans.
-- `/make-it-work:feedback-on-session --recommend` prioritizes the existing ledger without requiring a transcript. It presents an explained shortlist and asks for explicit decisions; it does not implement them.
+- `/make-it-work:feedback-on-session --recommend` prioritizes the existing ledger without requiring a transcript. It presents separate Implement, Drive the Epic and Shared shortlists and asks for explicit decisions; it does not implement them.
 
 Follow [maintainer analysis, recommendations and decisions](references/maintainer-review.md) for either operation and for explicit natural-language requests for the same work. Inputs to analysis may be ZIP bundles, folders of ZIP bundles, JSONL/text/Markdown, or pasted evidence. A folder selects complete-batch review: discover direct-child ZIPs in filename order, use supplied user feedback, record missing perspective without prompting, and proceed without a continuation question. Recurse only on explicit request. For individual inputs, collect each entry’s session user feedback or an explicit skip, then ask whether to add another entry. For interactive intake, wait until the maintainer says No/Done (or explicitly declares all inputs supplied) before analyzing the batch or writing the ledger. Review each entry with its own user feedback in sequence, then merge findings and present one combined summary. `--recommend` is standalone: if combined with `--maintainer-review` or analysis inputs, explain the separate commands and request separation without performing either. Maintainer operations use a compact ledger with linked evidence and a source-hash index, following the reference’s retrieval and duplicate-input rules. Neither operation runs automatically after `implement`. Preparing selected plans requires a separate explicit request; supplied decisions alone are recorded without automatically planning.
+
+Every maintainer analysis also follows [statistics during maintainer review](references/statistics.md): gather available cost/SP and timing statistics, read referenced Jira issue type/SP when possible, apply labeled missing-estimate defaults (Bug 1 SP, Story 2 SP), and maintain anonymous cumulative statistics separately from findings. The helper runs from the confirmed maintainer checkout. Unavailable statistics never block review. Standalone collection and `--recommend` do not perform this enrichment.
 
 ## Feedback collection (existing default)
 
@@ -100,6 +102,8 @@ Include the minimum context needed for an owner to assess the issue:
 - **Impact and uncertainty:** state observed consequences separately from possible risks. Name a suspected cause only when supported, with confidence; otherwise write **Cause unknown**. Do not invent explanations about instruction complexity or unseen helper internals. Name an implicated skill only when evidenced. Frame untested explanations as investigation questions, not findings of implementation defects.
 - **Investigation scenario:** when the evidence supports a useful generic scenario, give the preconditions, action and expected/observed difference that an owner could try in a disposable project. Label it **Proposed reproduction — not independently tested**. Otherwise state which conditions are missing; do not manufacture reproduction steps or execute them during this review. Suggest an investigation or remediation direction; do not implement it during the review.
 - **Suggested next step:** give a concrete action, a suggested owning skill or maintainer (or ownership unknown), how to verify the action helped, and recommendation confidence. Separate the supported problem from an untested remedy. When an existing instruction was ignored, suggest investigating its enforcement rather than adding the same instruction again. For compliant safeguards or optional efficiency observations, preserve the safeguard and label any proposed optimization as such. If the cause is uncertain, recommend the smallest useful investigation; if no change is warranted, say why. Recommendations are proposals and are never implemented by this skill.
+
+Make every recommendation understandable from the report alone: explain any workflow-specific procedure and its relevance to that finding, or omit it. Instructions for collecting this report, such as the bounded closing check above, govern your work; do not copy them into findings as generic maintainer directives without evidence that they address the observed problem. Check this during the existing saved-file readback.
 
 The proposed/untested label applies to reproduction or verification scenarios wherever they appear, including a finding's next step. Describe the expected result and the failure observed in the reviewed session without implying that the suggested experiment was run.
 

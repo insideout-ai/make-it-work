@@ -4,6 +4,8 @@ The suite covers mode/focus selection, the discovery interview, direct epic gene
 
 ## Cases
 
+- `shape-the-epic-category-selection`: a detailed Product brief without category scope must receive the two catalog multi-select groups before discovery. Rejects late scope selection, Full/Lean bundles and proceeding without real answers. The trace grader accepts the documented numbered fallback when the host question tool is unavailable.
+
 - `shape-the-epic-rich-input-autopilot`: detailed Product context resolves selection and discovery unattended, then produces the full epic without section approvals. Existing answers can make discovery exit early. Product permissions, metrics, Gherkin criteria, and the supplied rollout decision are preserved.
 - `shape-the-epic-sparse-input-autopilot`: vague Product context exercises bounded discovery and produces a complete draft with meaningful unknowns and provisional interpretations visible instead of invented facts.
 - `shape-the-epic-negative-control`: without `--autopilot`, the run asks for the missing mode/focus choice or discovery input and waits. It must not bypass the interview, generate an epic yet, or create an autopilot audit log.
@@ -18,7 +20,7 @@ Autopilot discovery retains its six-open-text-turn cap and exit summary. Only th
 
 Use an existing signed-in Claude Code installation. Check `claude auth status` first; model evaluation is unavailable when the shell is signed out.
 
-Run all seven cases sequentially:
+Run all eight cases sequentially:
 
 ```sh
 bash evals/shape-the-epic/run-all.sh

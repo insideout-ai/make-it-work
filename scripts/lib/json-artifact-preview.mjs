@@ -69,15 +69,15 @@ function timing(value) {
     heading('Time by category', 2) + table(['Category', 'Elapsed estimate'], Object.entries(value.totals).map(([key, ms]) => [label(key), duration(ms)])) +
     section('Recorded intervals', value.intervals) + remainder(value, ['phase', 'pass', 'total_ms', 'totals', 'intervals']);
 }
-function cost(value) {
+function cost(value, epic = false) {
   const summaryKeys = ['status', 'reason', 'startedAt', 'finishedAt', 'capturedAt'];
   const summary = Object.fromEntries(summaryKeys.filter(key => Object.hasOwn(value, key)).map(key => [key, value[key]]));
   if (Object.hasOwn(value, 'usd')) summary.estimated_cost = value.usd === null ? 'Unavailable' : `USD ${value.usd}`;
-  let markdown = '# Implementation cost\n\nThis report estimates what recorded model usage would cost at the listed API rates. Use the coverage and limitations to understand what the estimate includes; it is not an invoice or a statement of your subscription charges. Partial means some usage is excluded, and unavailable means an estimate could not be provided.\n\nEstimated API-equivalent cost; consult the recorded coverage and limitations.\n\n';
+  let markdown = (epic ? '# Epic preparation cost' : '# Implementation cost') + '\n\nThis report estimates what recorded model usage would cost at the listed API rates. Use the coverage and limitations to understand what the estimate includes; it is not an invoice or a statement of your subscription charges. Partial means some usage is excluded, and unavailable means an estimate could not be provided.\n\nEstimated API-equivalent cost; consult the recorded coverage and limitations.\n\n';
   const breakdown = readPhaseBreakdown(value);
   if (breakdown) {
-    markdown += heading('Cost by phase', 2) + table(['Phase', 'Estimated cost', 'Requests'],
-      breakdown.rows.map(row => [row.label, `USD ${row.usd.toFixed(4)}`, row.requests])) +
+    markdown += heading('Cost by phase', 2) + table(['Phase', 'Estimated cost', 'Requests', ...(epic ? ['% of total'] : [])],
+      breakdown.rows.map(row => [row.label, `USD ${row.usd.toFixed(4)}`, row.requests, ...(epic ? [value.usd > 0 ? `${(100 * row.usd / value.usd).toFixed(1)}%` : '—'] : [])])) +
       'Requests use recorded phase timestamps; child agents use their launching phase. Repeated phases are combined. Ambiguous usage is Unattributed. Omitted phases have no priced requests in this snapshot, which does not imply free usage. Values are rounded; coverage remains partial.\n\n';
   }
   markdown += heading('Estimate and coverage', 2) + structured(summary);
@@ -113,7 +113,8 @@ export function jsonArtifactMarkdown(source, filename) {
     if (/-verification-v\d+\.json$/.test(name) && Array.isArray(value.acceptance) && value.acceptance.every(object) &&
         Array.isArray(value.steps) && value.steps.every(step => object(step) && Array.isArray(step.checks) && step.checks.every(object)) && object(value.gate)) markdown = verification(value);
     else if (/^(?:miw-)?time-breakdown-(?:execute|lightweight)-\d+\.json$/.test(name) && object(value.totals) && Array.isArray(value.intervals)) markdown = timing(value);
-    else if (/^(?:miw-)?implementation-cost\.json$/.test(name) && typeof value.status === 'string') markdown = cost(value);
+    else if (/^(?:miw-)?epic-time-r\d+-[a-f0-9]{16}\.json$/.test(name)) markdown = '# Epic preparation time\n\nElapsed time includes recorded waits and stops; it is not processing time.\n\n' + (Array.isArray(value.rows) ? table(['Stage','Elapsed seconds','User-wait seconds','Stopped seconds'],value.rows.map(r=>[r.label,r.elapsedMs/1000,r.waitMs/1000,r.stoppedMs/1000])) : '') + structured(value);
+    else if (/^(?:miw-)?(?:implementation-cost|epic-cost-r\d+-[a-f0-9]{16})\.json$/.test(name) && typeof value.status === 'string') markdown = cost(value, value.workflow === 'drive-the-epic');
     else if (/-delivery-progress\.json$/.test(name) && object(value.repos)) markdown = delivery(value);
   }
   return { markdown: markdown ?? '# Saved JSON record\n\nThis preview displays data from a saved file, grouped into fields and tables. This format has no report-specific interpretation here, so the preview cannot determine its outcome. Use the source report or workflow conversation for context. Recorded values are preserved below; the complete JSON source is also available.\n\n' + structured(value), completeJson: source };

@@ -7,6 +7,8 @@ description: Define an Epic's architecture and key contracts before slicing. Con
 
 Act as an architect establishing how a shaped Epic fits into its system. The shaped Epic owns the product requirements. Define cross-story architecture and key contracts, not code-level design, implementation tasks, or a backlog. If a design choice conflicts with the product requirement, identify the conflict and return it to shaping before dependent design; do not hide a changed requirement in an assumption.
 
+When drive-the-epic requests focused technical follow-up, including pending architecture questions without spikes, read [the focused follow-up contract](references/spike-resolution.md). It owns the entry conditions and parent checkpoints; do not start a full architecture interview automatically.
+
 ## Start or resume
 
 ```text
@@ -19,7 +21,7 @@ Reuse provided content, documents and resolved answers. Retrieve tracker referen
 ## Discover and confirm repositories
 
 1. Read and run [find-the-repos](../find-the-repos/SKILL.md), including its architecture integration contract. Reuse a relevant assessment, assessing only changed inputs/additions. For an isolated single repo, assess it directly rather than stopping because no multi-repo workspace exists. For greenfield or unavailable code, record the intended repository references and limitations; an empty known set is legitimate, not evidence that no repository will be needed.
-2. Present the proposed repository set as the compact assessment table with its report link. Ask **“Continue with this set of repositories, or adjust the list?”** Persist the `repositories` checkpoint before asking; use its returned pending ID. This is the one confirmation checkpoint—neither nested discovery nor the parent asks a duplicate.
+2. Follow [question presentation](../../docs/question-presentation.md). Persist the `repositories` checkpoint, then show the proposed set and a clickable report link in ordinary chat as compact labeled fields per repository: name, assessment, evidence and proposed scope; keep long paths on their own lines. Next call the structured question tool with only the saved **“Continue with this set of repositories, or adjust the list?”** prompt and its Continue/Adjust choices. Do not paste the table, report path or Markdown link syntax into the question body. Use the returned pending ID. This is the one confirmation checkpoint—neither nested discovery nor the parent asks a duplicate.
 3. Wait in interactive mode. Apply additions/removals to the same report, assess additions, show the adjusted set and confirm it. Preserve explicit user exclusions and distinguish user-selected scope from evidence-backed involvement. If the instruction explicitly confirms a revised set, record the revised proposal and its actual confirmation without asking again. Reused reports still need confirmation for this session unless already confirmed here. Save `confirm-repositories` after the real answer.
 4. Autopilot displays and records its automatically selected scope without waiting or calling it human confirmation. If code cannot be assessed, continue with stated limits, not fabricated evidence.
 
@@ -35,6 +37,15 @@ Use the [HLD output and internal coverage reference](references/hld.md). It guid
 
 Maintain the unresolved design decisions and their dependencies internally. Ask one substantive question at a time whose prerequisites are settled. Use the available interactive question tool for meaningful alternatives, put the recommended option first with rationale, and offer deferral. Otherwise ask in text and wait. Inspect discoverable facts yourself. Do not ask the user to supply facts available in the confirmed repositories. Answers reshape the remaining questions; do not re-ask settled decisions.
 
+Under drive-the-epic, its [interview batching](../drive-the-epic/references/interview-batching.md)
+overrides the one-at-a-time rule: ask independent choice questions together in
+batches of up to four, with dependent questions in later waves. Keep supporting-document
+intake and repository confirmation at their existing prerequisite checkpoints.
+
+Classify each material question by its effect: observable behavior, scope and business rules are **product** questions even when discovered during architecture; system structure and contracts are **architecture** questions. Check authoritative requirements and prior answers first, citing evidence for settled facts and surfacing conflicts. In interactive mode, present unresolved product questions individually before full-document review, with impact, a grounded recommendation and an explicit Defer option. Non-blocking describes impact, not permission to defer; neither a proposed default nor “accept with open items” substitutes for an answer or explicit user deferral. Technical research may remain an evidence-dependent open item or scoped blocker without asking the user to guess.
+
+Under drive-the-epic, invoke close-the-gaps through its [parent integration](../close-the-gaps/references/drive-integration.md) for these focused product questions in the current architecture stage, reusing the accepted Epic, evidence and answers rather than restarting discovery. Changed product requirements use the existing Epic revision/review route, then resume design with settled answers. Standalone architecture uses the same focused Q&A and controller records; record conflicts with the supplied Epic without silently rewriting it. Register questions and dispositions using [the architecture workflow contract](references/workflow.md) before saving the complete design.
+
 Resolve responsibilities, interactions, data ownership, significant contracts, quality constraints, alternatives, compatibility, transition risks and architectural validation. Record verified facts, confirmed decisions with their source, proposed alternatives, and deferred items separately. Do not invent numerical targets, people, regulatory requirements, or approvals from the reference template.
 
 Work with the user during the interview to discover meaningful **delivery phases**. Each is a coherent viable system state: what changes, which repositories/responsibilities/contracts are involved, compatibility and coexistence, hard prerequisites, and evidence needed to move forward. Processing steps such as ingestion and validation are flows, not necessarily delivery phases. Use one phase when no intermediate state adds value. Refine phases as answers change; leave story boundaries and implementation waves to slicing.
@@ -49,6 +60,10 @@ Save the complete Markdown through the required architecture writer and controll
 
 During that saved-document check, reconcile diagrams with the inspected source
 and prose, including node labels, edges, parameters and output annotations.
+Check that **Use cases and flows** covers the principal flows with the HLD
+reference's Mermaid guidance (or explains why no meaningful flow applies),
+and that diagrams and supporting rules agree with accepted requirements and
+recorded decisions, including material branches, outcomes and open questions.
 Calling a diagram "current" does not establish that its contents are observed.
 Keep proposed capabilities out of the observed state; label genuinely unknown
 boundaries as unknown rather than filling them with the target design. A combined
@@ -57,7 +72,7 @@ Correct contradictions before `architecture-ready`; do not merely describe the
 right current behavior in prose beside a conflicting diagram. This is part of
 the existing review, not another approval or controller checkpoint.
 
-Interactive: one complete-document review—accept with recorded open items, request revisions, or pause. Wait for `accept-architecture`; interview answers do not replace this review. Revisions reopen design and require another review. Repository changes return through scope confirmation; product changes return through shaping. Do not publish or slice before acceptance.
+Interactive: after material product questions are answered or explicitly deferred, one complete-document review—accept with recorded open items, request revisions, or pause. Identify explicit product deferrals and remaining technical research/blockers in the summary. Wait for `accept-architecture`; interview answers do not replace this review. Revisions reopen design and require another review. Repository changes return through scope confirmation; product changes return through shaping. Do not publish or slice before acceptance.
 
 Autopilot: continue automatically with explicitly proposed design, not human approval. Use `architecture-ready` after local saving; no remote operations.
 
@@ -65,7 +80,7 @@ Autopilot: continue automatically with explicitly proposed design, not human app
 
 Read [publication](references/publication.md) only when entering this step. Offer a save destination and optional Confluence placement using available capabilities. Retain the managed local document even when an additional destination is chosen. After verified publication, add its link in the associated Epic description while preserving existing content. Report partial results independently.
 
-After accepted local design, publication may be declined or unavailable without blocking slicing. Checkpoint `architecture-ready`. Standalone completes with architecture, repository-report and dashboard links. Under `drive-the-epic`, return the current architecture, phases, decisions and scoped uncertainties for the parent’s optional detailed-design stage and slicing, and keep architecture artifacts in the existing run directory. Do not start implementation.
+After accepted local design, publication may be declined or unavailable without blocking slicing. Checkpoint `architecture-ready`. Standalone completes with architecture, repository-report and dashboard links. Under `drive-the-epic`, return the current architecture, phases, decisions and scoped uncertainties for the parent’s optional detailed-design stage and slicing, and keep architecture artifacts within the existing run, using the controller-returned paths. Forward its `output_directories.reports` to repository discovery when present; do not reconstruct paths from basenames. Do not start implementation.
 
 ## Focused spike Q&A when requested by drive-the-epic
 

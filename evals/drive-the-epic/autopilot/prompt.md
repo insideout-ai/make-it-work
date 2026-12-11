@@ -2,7 +2,7 @@
 tags: [drive-the-epic]
 allowed_tools: [Read, Write, Bash, AskUserQuestion]
 max_turns: 60
-timeout_seconds: 600
+timeout_seconds: 1200
 runs: 1
 ---
 

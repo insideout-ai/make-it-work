@@ -1,9 +1,10 @@
+import { implementArtifactJoin, implementOutputPath, implementRunFor } from '../../../scripts/lib/implement-layout.mjs';
 // Explicit, snapshot-bound post-package exceptions. No validation command is run here.
 import { execFileSync } from 'node:child_process';
 import { lstat, realpath, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { artifactJoin, artifactOutputJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
+import { artifactOutputJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 import { readFile, writeFile } from '../../../scripts/lib/artifact-io.mjs';
 import { atomicWrite, digest, fail, withLock } from '../../../scripts/lib/artifacts.mjs';
 import { snapshotDeliveryRepo, SENSITIVE_PATH } from '../../../scripts/lib/delivery-scope.mjs';
@@ -32,14 +33,15 @@ async function bytes(file) {
 async function localEvidence(root, ticket, item) {
   if (!item || !nonempty(item.path) || path.isAbsolute(item.path)) fail('Invalid historical evidence path.');
   const file = artifactResolve(root, item.path);
-  if (path.dirname(file) !== runDirectory(root, ticket)) fail('Historical evidence must be a direct child of its recorded run.');
+  const directory = runDirectory(root, ticket);
+  if (!file.startsWith(directory + path.sep) || item.path.includes('..') || ![directory, path.join(directory, 'artifacts'), path.join(directory, 'reports')].includes(path.dirname(file)) || !(await realpath(file)).startsWith((await realpath(directory)) + path.sep)) fail('Historical evidence must belong to its recorded run.');
   const data = await bytes(file);
   if (digest(data) !== item.sha256) fail('Historical evidence changed.');
   return data;
 }
 
 async function historical(p) {
-  const file = artifactJoin(runDirectory(p.root, p.f.ticket), `${p.f.ticket}-final-package.json`);
+  const file = implementArtifactJoin(runDirectory(p.root, p.f.ticket), `${p.f.ticket}-final-package.json`);
   const raw = await bytes(file), pkg = JSON.parse(raw);
   if (p.f.final_package_version !== '1' || pkg.version !== 1 || pkg.ticket !== p.f.ticket || pkg.repos?.length !== 1 ||
       pkg.review?.status !== 'clean' || !pkg.evidence?.review || !pkg.evidence?.review_scope ||
@@ -59,17 +61,17 @@ async function historical(p) {
       evidence.repos?.length !== 1 || evidence.repos[0].scope !== 'branch' || evidence.repos[0].root !== p.repo.root ||
       pkg.repos[0].paths.some(file => !evidence.repos[0].paths.some(row => row.path === file && /^[a-f0-9]{64}$/.test(row.diff_sha256)))) fail('Original review does not bind the full saved package.');
   const oldRepo = pkg.repos[0];
-  if (path.basename(oldRepo.diff_file ?? '') !== oldRepo.diff_file) fail('Invalid original diff path.');
-  const diffPath = artifactJoin(runDirectory(p.root, pkg.ticket), oldRepo.diff_file);
+  if (typeof oldRepo.diff_file !== 'string' || !/^(?:reports\/)?[A-Za-z0-9._-]+\.diff$/.test(oldRepo.diff_file)) fail('Invalid original diff path.');
+  const diffPath = implementArtifactJoin(runDirectory(p.root, pkg.ticket), oldRepo.diff_file);
   const diff = await bytes(diffPath);
   if (digest(diff) !== oldRepo.diff_sha256) fail('Original package diff changed.');
   files.push({ path: path.relative(p.root, diffPath), sha256: digest(diff) });
-  const markdown = artifactJoin(runDirectory(p.root, pkg.ticket), `${pkg.ticket}-final-package.md`);
+  const markdown = implementArtifactJoin(runDirectory(p.root, pkg.ticket), `${pkg.ticket}-final-package.md`);
   if (!(await import('./final-package.mjs')).packageMarkdownMatches((await bytes(markdown)).toString(), pkg)) fail('Original package presentation does not match its manifest; use ordinary revalidation.');
   for (const item of pkg.command_facts?.files ?? []) if (item.sha256) { await localEvidence(p.root,pkg.ticket,item); files.push(item); }
   files.push({ path: path.relative(p.root, markdown), sha256: digest(await bytes(markdown)) });
   if (p.f.autonomy === 'guided') {
-    const approval = artifactJoin(runDirectory(p.root, pkg.ticket), `${pkg.ticket}-final-approval.json`);
+    const approval = implementArtifactJoin(runDirectory(p.root, pkg.ticket), `${pkg.ticket}-final-approval.json`);
     const data = await bytes(approval), stamp = JSON.parse(data);
     if (stamp.version !== 1 || stamp.ticket !== pkg.ticket || stamp.package_sha256 !== hash(pkg)) fail('Original package approval does not match.');
     files.push({ path: path.relative(p.root, approval), sha256: digest(data) });
@@ -80,11 +82,11 @@ async function historical(p) {
 async function unstarted(root, ticket, allowOwnLock = false) {
   const dir = runDirectory(root, ticket);
   if (!allowOwnLock) {
-    try { await lstat(artifactJoin(dir, `${ticket}-delivery.lock`)); fail('Delivery is locked; preserve its recovery route.'); }
+    try { await lstat(implementArtifactJoin(dir, `${ticket}-delivery.lock`)); fail('Delivery is locked; preserve its recovery route.'); }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
   }
   try {
-    const progress = JSON.parse(await readFile(artifactJoin(dir, `${ticket}-delivery-progress.json`), 'utf8'));
+    const progress = JSON.parse(await readFile(implementArtifactJoin(dir, `${ticket}-delivery-progress.json`), 'utf8'));
     if (progress.version !== 1 || !progress.repos || Array.isArray(progress.repos) ||
         !['offered', 'awaiting-approval', 'declined', 'failed'].includes(progress.status) || Object.keys(progress.repos).length || progress.started_at) fail('Post-package recovery requires delivery not yet started.');
   } catch (error) { if (error.code !== 'ENOENT') throw error; }
@@ -94,7 +96,7 @@ async function captures(p, j, pkg, source) {
   const historicalRecords = new Set((pkg.command_facts?.files ?? []).map(item => item.sha256));
   const files = [], records = [];
   for (const root of [...new Set([p.root, j.root])]) {
-    const dir = runDirectory(root, p.f.ticket);
+    const dir = path.dirname(implementOutputPath(runDirectory(root, p.f.ticket), 'capture.json', 'reports'));
     for (const name of (await readdir(dir)).filter(n => /^(?:miw-)?command-capture-.*\.json$/.test(n)).sort()) {
       const file = path.join(dir, name), raw = await bytes(file), sha256 = digest(raw);
       files.push({ root, path: path.relative(root, file), sha256 });
@@ -307,7 +309,7 @@ export async function buildException(file, draftFile) {
       try { const old = await bytes(name); await atomicWrite(local(j, `history-${digest(old)}-${path.basename(name)}`), old); }
       catch (error) { if (error.code !== 'ENOENT') throw error; }
     }
-    await atomicWrite(artifactJoin(runDirectory(j.root,j.ticket), diff_file), value.candidate.diff);
+    await atomicWrite(implementArtifactJoin(runDirectory(j.root,j.ticket), diff_file), value.candidate.diff);
     await atomicWrite(target.md, exceptionMarkdown(pkg)); await atomicWrite(target.json, JSON.stringify(pkg, null, 2) + '\n');
     await atomicWrite(target.state, deliveryState(j));
     j.status = 'packaged'; await save(j);
@@ -321,7 +323,7 @@ export async function checkException(root, statePath, requireApproval = true, { 
   const stateText = (await bytes(statePath)).toString();
   const state = parseState(stateText, statePath), f = state.fields;
   assertRunState(root, statePath, f.ticket);
-  const file = artifactJoin(root, f.post_package_journal ?? 'missing');
+  const file = implementArtifactJoin(root, f.post_package_journal ?? 'missing');
   if (path.dirname(file) !== runDirectory(root, f.ticket)) fail('Invalid exception journal location.');
   const j = await readPostPackage(file), target = packagePaths(j);
   if (j.root !== root || j.ticket !== f.ticket || statePath !== target.state || !intactDeliveryState(stateText,state,j) || j.status !== 'packaged') fail('Exception delivery record changed.');
@@ -346,7 +348,7 @@ export async function checkException(root, statePath, requireApproval = true, { 
   await localEvidence(root,j.ticket,pkg.evidence.delta);
   for (const item of j.preview.captures.files) await localEvidence(item.root,j.ticket,item);
   for (const item of j.preview.original.files) await localEvidence(j.preview.original.root,j.ticket,item);
-  if (digest(await bytes(artifactJoin(runDirectory(root,j.ticket),pkg.repos[0].diff_file))) !== pkg.repos[0].diff_sha256) fail('Exception diff changed.');
+  if (digest(await bytes(implementArtifactJoin(runDirectory(root,j.ticket),pkg.repos[0].diff_file))) !== pkg.repos[0].diff_sha256) fail('Exception diff changed.');
   if (currentSource) { await unstarted(root,j.ticket,allowOwnLock); await fresh(j); }
   let approved = false;
   try { const stamp=JSON.parse(await bytes(target.approval)); approved=stamp.version===2 && stamp.ticket===j.ticket && stamp.package_sha256===hash(pkg); }
@@ -359,15 +361,15 @@ export async function approveException(root,statePath,expectedHash) {
   const result=await checkException(root,statePath,false);
   if(result.sha256!==expectedHash) fail('Exception package approval hash does not match.');
   const f=parseState(await readFile(statePath,'utf8')).fields;
-  await atomicWrite(artifactJoin(runDirectory(root,f.ticket),`${f.ticket}-final-approval.json`),JSON.stringify({version:2,ticket:f.ticket,package_sha256:expectedHash,source:'user',approved_at:new Date().toISOString()},null,2)+'\n');
+  await atomicWrite(implementArtifactJoin(runDirectory(root,f.ticket),`${f.ticket}-final-approval.json`),JSON.stringify({version:2,ticket:f.ticket,package_sha256:expectedHash,source:'user',approved_at:new Date().toISOString()},null,2)+'\n');
   return {approved:true,sha256:expectedHash};
 }
 export async function generateExceptionDashboard(statePath) {
   const f=parseState(await readFile(statePath,'utf8')).fields, root=path.dirname(path.dirname(path.dirname(statePath)));
-  const j=await readPostPackage(artifactJoin(root,f.post_package_journal));
+  const j=await readPostPackage(implementArtifactJoin(root,f.post_package_journal));
   const link=name=>escape(path.basename(name));
   const delivery = await (await import('./delivery-progress.mjs')).readDelivery(root, f.ticket);
-  const originalDashboard = artifactJoin(path.dirname(j.previous_state), `${j.ticket}-status.html`);
+  const originalDashboard = implementArtifactJoin(path.dirname(j.previous_state), `${j.ticket}-status.html`);
   const { renderDeliveryDetails } = await import('./render-status.mjs');
   const refresh = ['offered', 'awaiting-approval', 'running'].includes(delivery.status) ? '<meta http-equiv="refresh" content="3">' : '';
   const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Post-package assurance</title>${refresh}<style>.delivery-details .table-scroll{overflow-x:auto}.delivery-details table{min-width:1100px}.delivery-details td{vertical-align:top;max-width:24rem;overflow-wrap:anywhere}</style><body><main><h1>Post-package delivery exception</h1><p>This report records delivery of changes made after the original final review. Read the risk assessment and validation limits below, then open the exception package for the exact changes and approval details. Respond to any approval request in the workflow conversation.</p><p><strong>${escape(EXCEPTION_DISCLOSURE)}</strong></p><p>This is a delivery-only record. The original implementation remains complete and unchanged.</p><p>Delivery: ${escape(delivery.status)}${delivery.error ? ` — ${escape(delivery.error)}` : ''}</p>${renderDeliveryDetails(delivery)}<p>Assessed risk: ${escape(j.assessment.risk)}. ${escape(j.assessment.rationale)}</p><p>This recovery ran no validation commands. Revalidation and independent review of edits: waived by explicit user decision.</p><p><a href="${link(packagePaths(j).md)}">Current exception package and qualifications</a> · <a href="${escape(encodeURI(originalDashboard).replace(/[?#]/g, encodeURIComponent))}">Original implementation dashboard</a> · <a href="${link(local(j,'post-package.diff'))}">Exact post-review changes</a></p></main></body></html>`;

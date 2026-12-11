@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { initializeWorkflow, applyWorkflow } from '../skills/implement/scripts/workflow.mjs';
+import { applyWorkflow } from '../skills/implement/scripts/workflow.mjs';
+import { initializeFlatWorkflow as initializeWorkflow } from '../scripts/test-support/flat-implement.mjs';
 import { digest } from '../scripts/lib/artifacts.mjs';
 
 export const variants = ['compatible', 'precedence', 'conflict', 'missing', 'worker', 'saved', 'draft', 'correction', 'confirmation', 'default'];

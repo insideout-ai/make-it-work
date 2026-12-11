@@ -1,5 +1,7 @@
 # Workspace scope and branch approval
 
+**Output layout:** Follow [Implement output layout](../../../docs/artifact-observability.md#implement-output-layout) for an Implement-owned run. The parent supplies saved layout and exact output paths: documents go to the returned `artifacts` directory, stage/worker evidence to `reports`, and generated previews to `previews`. Preserve folder components in returned references. Filename examples below describe logical roles; resolve manual writes in the supplied category directory. Missing layout version retains flat outputs. Standalone behavior is unchanged.
+
 This contract applies to new `implement` workspace runs (`workspace_version: 1`)
 and overrides standalone stage root-detection rules. Single-repo runs retain
 their existing branch guard, autonomy, artifact paths and context requirements.

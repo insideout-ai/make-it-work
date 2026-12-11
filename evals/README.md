@@ -1,5 +1,22 @@
 # Running this plugin's eval suites
 
+## Credential reporting (WF-089)
+
+On-demand cases `plan-credential-reporting` and `execute-credential-reporting`
+exercise reporting components using the current planning/Execute guidance and a
+synthetic credential. They do not run a full workflow or change scan tooling.
+Graders inspect saved deliverables, the final handback and actual final-file
+readback; supplied one-match evidence must stay distinct from unscanned outputs.
+Prompts explicitly establish the caller's existing readback stage; passing these
+components does not prove full workflows trigger it automatically. They remain
+outside smoke and critical tiers.
+
+`node --test evals/credential-reporting-fixtures.test.mjs` verifies disposable
+setup and exercises the actual local graders against literal leaks, a false
+zero-match summary, missing reads and reads predating the final saved revision.
+Truthful detected-match and unscanned notes are positive controls. Local fixture
+checks do not establish agent adherence; focused model results are separate.
+
 ## Planning decisions and the accepted spec
 
 On-demand cases `plan-spec-sync-unanswered`, `plan-spec-sync-answered`,
@@ -213,7 +230,10 @@ Semantic graders receive the runner's original user prompt separately from obser
 actions, plus the runtime's initial native-tool inventory when available. Each new
 case report retains `input-prompt.md`. A file/files-focused semantic grader can set
 `include_trace: true` to inspect saved artifacts together with actual tool use and
-final chat; missing artifacts still fail closed. Preserve original failures when
+final chat; missing artifacts still fail closed. For an isolated-reader check, set
+`include_user_prompt: false` and leave `include_trace` false so input facts and
+transcript context cannot fill gaps in the selected artifact. Other graders keep
+the existing user-prompt inclusion default. Preserve original failures when
 repairing grading evidence and record regrading as a separate report.
 
 Headless reports also save `context-metrics.json` when request usage can be
