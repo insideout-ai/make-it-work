@@ -5,6 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { spawnSync } from 'node:child_process';
 import { initEpicRun, inspectEpicRun } from './epic-workflow.mjs';
 import { captureEpicEvidence } from './epic-evidence.mjs';
 import { epicEvidenceBinding, currentEpicEvidence } from './epic-evidence-state.mjs';
@@ -253,4 +254,119 @@ test('Epic progress stays calculating past ten seconds and expires at fifteen se
   assert.equal(currentEpicEvidence(state).cost.status, 'calculating');
   value.cost.startedAt = new Date(Date.now() - 15000).toISOString();
   assert.equal(currentEpicEvidence(state).cost.status, 'unavailable');
+});
+
+test('explicit missing-path recovery preserves original evidence and projects a priced current receipt', async t => {
+  const f = await fixture(t), first = await capture(f), main = await transcript(f);
+  const before = (await f.show()).state;
+  const originalZip = await readFile(path.join(f.directory, first.archive.path));
+  const originalCost = await readFile(path.join(f.directory, first.cost.path));
+  const result = await capture(f, { retryMissingTranscript: true, transcriptPath: main, compute: pricedCompute });
+  assert.equal(result.cost.status, 'partial'); assert.equal(result.cost.pricedRequests, 8);
+  assert.ok(result.recovery.id); assert.notEqual(result.cost.path, first.cost.path);
+  assert.notEqual(result.archive.path, first.archive.path);
+  assert.deepEqual(JSON.parse(await readFile(path.join(f.directory, result.recovery.previousReceipt))),
+    Object.fromEntries(Object.entries(first).filter(([key]) => key !== 'next_action')));
+  assert.deepEqual(await readFile(path.join(f.directory, first.archive.path)), originalZip);
+  assert.deepEqual(await readFile(path.join(f.directory, first.cost.path)), originalCost);
+  const after = (await f.show()).state;
+  assert.equal(after.status, 'Complete'); assert.equal(after.revision, before.revision);
+  assert.deepEqual(after.implementation_handoff, before.implementation_handoff);
+  assert.equal(after.evidence_history.length, 1);
+  assert.deepEqual(currentEpicEvidence(after), Object.fromEntries(Object.entries(result).filter(([key]) => key !== 'next_action')));
+  const html = await readFile(artifactJoin(f.directory, 'dashboard.html'), 'utf8');
+  assert.match(html, /Estimated preparation cost/); assert.ok(html.includes(path.basename(result.cost.path)));
+  assert.ok(result.archive.limitations.some(text => text.includes('capture time')));
+  const noCapture = () => assert.fail('Recovery must not be repeated');
+  for (const retryMissingTranscript of [false, true]) {
+    const replay = await capture(f, { retryMissingTranscript, transcriptPath: main, archive: noCapture, compute: noCapture });
+    assert.equal(replay.reused, true); assert.equal(replay.recovery.id, result.recovery.id);
+  }
+});
+
+test('invalid recovery transcripts leave the original receipt and state untouched', async t => {
+  const f = await fixture(t), first = await capture(f);
+  const receiptPath = artifactJoin(f.directory, 'reports', `epic-evidence-r${first.revision}-${first.stateHash.slice(0, 16)}.json`);
+  const original = await readFile(receiptPath), state = await readFile(artifactJoin(f.directory, 'state.json'));
+  const bad = path.join(f.root, 'bad.jsonl'), empty = path.join(f.root, 'empty.jsonl'), linked = path.join(f.root, 'linked.jsonl');
+  await writeFile(bad, '{broken JSON'); await writeFile(empty, ''); await symlink(bad, linked);
+  const folder = path.join(f.root, 'directory.jsonl'); await mkdir(folder);
+  for (const transcriptPath of [undefined, path.join(f.root, 'absent.jsonl'), bad, empty, linked, folder]) {
+    const result = await capture(f, { retryMissingTranscript: true, transcriptPath, archive: () => assert.fail('Invalid transcript must not be captured') });
+    assert.equal(result.status, 'unavailable'); assert.match(result.reason, /Recovery transcript rejected/);
+    assert.deepEqual(await readFile(receiptPath), original);
+    assert.deepEqual(await readFile(artifactJoin(f.directory, 'state.json')), state);
+  }
+  assert.equal((await readdir(path.dirname(receiptPath))).some(name => name.includes('before-recovery')), false);
+});
+
+test('recovery refuses absent receipts, unrelated failures, priced outcomes and changed completions', async t => {
+  for (const kind of ['absent', 'archive-failure', 'priced', 'disabled', 'revised']) {
+    const f = await fixture(t), main = await transcript(f);
+    if (kind === 'archive-failure') await capture(f, { archive: () => { throw new Error('disk'); } });
+    if (kind === 'priced') await capture(f, { transcriptPath: main, compute: pricedCompute });
+    if (kind === 'disabled') await capture(f, { enabled: false });
+    if (kind === 'revised') {
+      await capture(f);
+      await f.apply({ type: 'revise', scope: 'slices', reason: 'Clarify exports.', reference: 'Actual revision.' });
+      await f.apply({ type: 'slices', input: slices() });
+    }
+    const before = await readFile(artifactJoin(f.directory, 'state.json'));
+    const result = await capture(f, { retryMissingTranscript: true, transcriptPath: main,
+      archive: () => assert.fail('Ineligible recovery must not capture') });
+    assert.equal(result.status, 'unavailable');
+    assert.match(result.reason, /only available/);
+    assert.deepEqual(await readFile(artifactJoin(f.directory, 'state.json')), before);
+  }
+});
+
+test('concurrent recovery calls share one persisted attempt', async t => {
+  const f = await fixture(t); await capture(f); const main = await transcript(f);
+  let release, started, captures = 0, calculations = 0;
+  const barrier = new Promise(resolve => { release = resolve; }), entered = new Promise(resolve => { started = resolve; });
+  const { prepareFeedbackArchive } = await import('./feedback-archive.mjs');
+  const options = { retryMissingTranscript: true, transcriptPath: main,
+    archive: async input => { captures++; started(); await barrier; return prepareFeedbackArchive(input); },
+    compute: async () => { calculations++; return fakeCost; } };
+  const first = capture(f, options); await entered;
+  const second = capture(f, options); release();
+  const [a, b] = await Promise.all([first, second]);
+  assert.equal(a.recovery.id, b.recovery.id); assert.equal(captures, 1); assert.equal(calculations, 1);
+  const receiptPath = artifactJoin(f.directory, 'reports', `epic-evidence-r${a.revision}-${a.stateHash.slice(0, 16)}.json`);
+  await withLock(receiptPath, async () => {
+    // A separate process cannot join the in-process promise and must respect the lock.
+    const child = spawnSync(process.execPath, [fileURLToPath(new URL('./epic-evidence.mjs', import.meta.url)),
+      '--root', f.root, '--run', f.run, '--transcript', main, '--retry-missing-transcript'], { encoding: 'utf8' });
+    assert.equal(child.status, 0); assert.equal(JSON.parse(child.stdout).status, 'unavailable');
+    assert.equal(await readFile(`${receiptPath}.lock`, 'utf8'), String(process.pid));
+  });
+});
+
+test('an interrupted recovery settles without another archive or pricing attempt', async t => {
+  const f = await fixture(t); await capture(f); const main = await transcript(f);
+  const controller = new AbortController();
+  const result = await capture(f, { retryMissingTranscript: true, transcriptPath: main, signal: controller.signal,
+    archive: async () => { controller.abort(); throw new Error('Capture interrupted'); } });
+  assert.equal(result.status, 'unavailable');
+  const replay = await capture(f, { retryMissingTranscript: true, transcriptPath: main,
+    archive: () => assert.fail('Interrupted recovery must not capture again'), compute: () => assert.fail('Must not price') });
+  assert.equal(replay.reused, true); assert.equal(replay.cost.status, 'unavailable');
+  assert.ok(replay.recovery.id); assert.equal((await f.show()).state.status, 'Complete');
+});
+
+test('recovery honors disabled pricing and CLI requires an explicit transcript path', async t => {
+  const f = await fixture(t); await capture(f); const main = await transcript(f);
+  const cli = fileURLToPath(new URL('./epic-evidence.mjs', import.meta.url));
+  const flags = [cli, '--root', f.root, '--run', f.run, '--transcript', main, '--retry-missing-transcript'];
+  const child = spawnSync(process.execPath, flags, { encoding: 'utf8', env: { ...process.env, MIW_ESTIMATE_COST: '0' } });
+  assert.equal(child.status, 0, child.stderr);
+  const result = JSON.parse(child.stdout);
+  assert.equal(result.cost.status, 'disabled'); assert.ok(result.archive.capturedTranscripts > 0);
+  const replay = spawnSync(process.execPath, flags, { encoding: 'utf8' });
+  assert.equal(replay.status, 0, replay.stderr); assert.equal(JSON.parse(replay.stdout).reused, true);
+  assert.equal(JSON.parse(replay.stdout).recovery.id, result.recovery.id);
+  for (const flags of [['--retry-missing-transcript'], ['--retry-missing-transcript', '--retry-missing-transcript']]) {
+    const child = spawnSync(process.execPath, [cli, '--root', f.root, '--run', f.run, ...flags], { encoding: 'utf8' });
+    assert.equal(child.status, 1); assert.match(child.stderr, /requires --transcript|Duplicate/);
+  }
 });
