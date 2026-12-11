@@ -1,0 +1,35 @@
+scripts/slices.test.mjs
+  s_5b5a4e7d5be727::t_fa1e3e74efdded 39,41,295,297,301-311
+scripts/slices.mjs
+  s_5b5a4e7d5be727::t_fa1e3e74efdded 160
+CHANGELOG.md
+  s_5b5a4e7d5be727::t_d929fee86c917a 13-14
+README.md
+  s_5b5a4e7d5be727::t_478ec2d80bc06e 260
+docs/deterministic-artifacts.md
+  s_5b5a4e7d5be727::t_bd91d05a4af79e 82
+evals/slice-the-epic/README.md
+  s_5b5a4e7d5be727::t_0144fffee7d427 31
+evals/slice-the-epic/well-specified-epic-autopilot/graders/dependency-map-and-flow.md
+  s_5b5a4e7d5be727::t_10301e77dc0168 7
+skills/slice-the-epic/SKILL.md
+  s_5b5a4e7d5be727::t_96e5ed30432aab 162,204,216
+skills/slice-the-epic/references/jira-creation.md
+  s_5b5a4e7d5be727::t_2d540d794f1505 57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c079d2899e4e14216a8c045376509145262a23b9",
+  "prompts": {},
+  "sessions": {
+    "s_5b5a4e7d5be727": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a265fa-a86a-7462-bb71-c656b9bc05de",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
