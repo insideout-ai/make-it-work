@@ -169,6 +169,36 @@ test('completion is preparation only, surfaces unresolved slices, and retains a 
   assert.match(html, /1 need refinement before implementation/); assert.match(html, /Implementation has not started/);
   assert.match(html, /Future phase/); assert.match(html, /<li>S-1: Timezone TBD<\/li>/); assert.doesNotMatch(html, /current spinning/);
 });
+test('preparation summary and pending input stay directly below the timeline throughout slice execution', () => {
+  const slice = { id: 'S-1', title: 'Export', preparation: 'Prepared', open_items: [], external: [] };
+  for (const status of [null, 'Prepared', 'In Progress', 'Paused', 'Complete']) {
+    for (const waiting of [false, true]) {
+      const html = renderEpicDashboard(state({ phase: 'complete', status: 'Complete', slices: [slice],
+        pending: waiting ? { question: 'Continue this Epic?', options: ['Continue', 'Not now'] } : null,
+        ...(status ? { implementation_orchestration: { version: 1, attempts: [{ attempt_id: 'attempt-1', slice_id: 'S-1', status }] } } : {}),
+      }));
+      const hint = html.indexOf('<p class="timeline-scroll-hint">');
+      const afterHint = html.slice(html.indexOf('</p>', hint) + 4).trimStart();
+      assert.ok(afterHint.startsWith('<div class="complete"'), `${status ?? 'Not started'}: preparation summary follows the timeline`);
+      const summary = html.indexOf('<div class="complete"');
+      const pending = html.indexOf('<section class="next-action pending-input"');
+      const implementation = html.indexOf('<section aria-label="Slice implementation progress">');
+      if (waiting) {
+        assert.ok(summary < pending, 'the question follows the preparation summary');
+        assert.match(html, /Epic workflow is waiting for your input/);
+      } else assert.equal(pending, -1);
+      if (status) {
+        assert.ok(summary < implementation && implementation < html.indexOf('<h2>Artifacts'));
+        if (waiting) assert.ok(pending < implementation, 'the question stays above slice progress');
+        assert.match(html, /See implementation progress below\./);
+        assert.doesNotMatch(html, /See implementation progress above/);
+      } else {
+        assert.equal(implementation, -1);
+        assert.match(html, /Implementation has not started/);
+      }
+    }
+  }
+});
 test('readiness summary shows actual open items before artifacts and omits empty sections', () => {
   const html = renderEpicDashboard(state({ open_items: ['Confirm <retention>'], slice_open_items: ['Confirm <retention>'],
     architecture_input: { open_items: [{ question: 'Choose storage' }] },
