@@ -302,3 +302,13 @@ See [post-package recovery](../skills/implement/references/post-package.md) for 
 ### Orchestrated question provenance
 
 Version-1 Epic refinement adds a parent-owned structured question registry alongside existing `open_items` text lists. See [the controller refinement events](../skills/drive-the-epic/references/controller.md#refinement-events-new-epic-runs) for fields and transitions. The parent passes the current registry as slice-writer `questions`; the overview groups unresolved questions by Product and Architecture and individual slices show their scoped questions, discovery/source references and disposition. Resolved questions remain in state history. Standalone callers may omit `questions` and retain the existing rendering. Metadata does not prove semantic coverage or authorize resolving a requirement.
+
+### Grouped Epic writer outputs
+
+For new Epic runs only, the controller selects the versioned layout and passes
+`grouped: true` to the compact slice writer. Its `overview` and `slice_files` values
+are run-relative paths (`artifacts/…`, `slices/…`); version reservation and rollback
+cover the entire output set. Markdown links resolve from their containing document.
+Standalone writers and saved runs without `artifact_layout_version` retain flat
+output. HTML preview generation optionally accepts `previewDirectory`, mirrors
+run-relative source paths there, and rebases source-relative links and images.

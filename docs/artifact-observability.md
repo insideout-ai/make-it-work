@@ -237,3 +237,14 @@ coverage. Versioned per-completion receipts/reports keep prior revisions without
 summing overlapping estimates. Existing runs and standalone architecture are not
 backfilled. Capture, pricing and technical failures never change preparation
 readiness or grant publication permission; refresh only reads saved outcomes.
+
+## Epic output layout
+
+New `drive-the-epic` state uses `artifact_layout_version: 1`, independently of the
+filename naming version. Documents and slicing summaries are in `artifacts/`,
+individual slices in `slices/`, assessments/reviews/timing/cost/evidence/ZIPs in
+`reports/`, and HTML previews mirror their sources below `previews/`. Root metadata
+and entry points retain their paths. Returned artifact references are run-relative
+paths, not basenames. Existing runs without this field stay flat. Archive capture
+includes root files and the three content directories, excluding generated previews
+and archives; it does not scan neighboring runs or follow directory symlinks.

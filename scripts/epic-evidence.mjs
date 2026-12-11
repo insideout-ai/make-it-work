@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import path from 'node:path';
+import { epicOutputDirectory, epicRelative } from './lib/epic-layout.mjs';
 import { constants } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { args, atomicWrite, cli, withLock } from './lib/artifacts.mjs';
@@ -27,8 +28,11 @@ export async function captureEpicEvidence({ root, run, transcriptPath, compute =
 
   async function capture() {
     const suffix = `r${binding.revision}-${binding.stateHash.slice(0, 16)}`;
-    const receiptPath = artifactJoin(dir, `epic-evidence-${suffix}.json`);
-    const costPath = artifactJoin(dir, `epic-cost-${suffix}.json`);
+    let reports;
+    try { reports = await epicOutputDirectory(dir, inspected.state, 'reports'); }
+    catch { return unavailable('Session evidence output directory is unavailable; preparation remains complete.'); }
+    const receiptPath = artifactJoin(reports, `epic-evidence-${suffix}.json`);
+    const costPath = artifactJoin(reports, `epic-cost-${suffix}.json`);
     let receipt;
     async function save() {
       receipt.updatedAt = new Date().toISOString();
@@ -36,7 +40,7 @@ export async function captureEpicEvidence({ root, run, transcriptPath, compute =
     }
     async function project(stage) {
       await updateEpicRun({ root, run, event: { type: 'evidence', id: `evidence-${binding.stateHash}-${stage}`, outcome: receipt,
-        reference: receipt.cost.path ?? receipt.archive.path ?? path.basename(receiptPath),
+        reference: receipt.cost.path ?? receipt.archive.path ?? epicRelative(dir, receiptPath),
         text: stage === 'complete' ? (receipt.cost.status === 'partial' ? `Estimated preparation cost: ~$${receipt.cost.usd.toFixed(2)} (partial); session evidence captured.` : `Session evidence settled; preparation cost ${receipt.cost.status}.`) : stage === 'archive' ? 'Local transcript capture settled; calculating preparation cost.' : 'Preparing local session transcript ZIP.' } });
     }
     try {
@@ -63,9 +67,9 @@ export async function captureEpicEvidence({ root, run, transcriptPath, compute =
         await save();
         await project('started');
         let result;
-        try { result = await archive({ root, runDirectory: dir, transcriptPath, run: { ...binding, pluginVersion: latest.state.plugin_version } }); }
+        try { result = await archive({ root, runDirectory: dir, outputDirectory: reports, transcriptPath, run: { ...binding, pluginVersion: latest.state.plugin_version } }); }
         catch { result = unavailable('Transcript capture failed.'); }
-        receipt.archive = result.status === 'saved' ? { status: 'saved', path: path.basename(result.archivePath), capturedTranscripts: result.capturedTranscripts, limitations: result.limitations ?? [] } : unavailable(result.reason ?? 'Transcript capture failed.');
+        receipt.archive = result.status === 'saved' ? { status: 'saved', path: epicRelative(dir, result.archivePath), capturedTranscripts: result.capturedTranscripts, limitations: result.limitations ?? [] } : unavailable(result.reason ?? 'Transcript capture failed.');
         receipt.cost = !enabled ? { status: 'disabled' } : { status: 'calculating', startedAt: new Date().toISOString() };
         await save(); await project('archive');
         let estimate;
@@ -88,7 +92,7 @@ export async function captureEpicEvidence({ root, run, transcriptPath, compute =
         const cost = { ...estimate, version: 1, ...binding, startedAt: receipt.cost.startedAt ?? receipt.startedAt, finishedAt: new Date().toISOString() };
         // Even unavailable/disabled reports are stable and explicit, never a zero.
         await atomicWrite(costPath, JSON.stringify(cost, null, 2) + '\n');
-        receipt.cost = { ...cost, path: path.basename(costPath) };
+        receipt.cost = { ...cost, path: epicRelative(dir, costPath) };
         receipt = validateEpicEvidence(latest.state, receipt);
         await save(); await project('complete');
         return receipt;

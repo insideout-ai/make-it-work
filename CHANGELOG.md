@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Group new drive-the-epic outputs into artifacts, slices, reports and mirrored previews, preserving existing run layouts and nested links.
+
 ## [5.22.0] — 2026-12-10
 
 ### Added

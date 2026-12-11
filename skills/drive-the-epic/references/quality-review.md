@@ -65,3 +65,8 @@ available and unchanged. The parent rejects missing records and reused report pa
 Autopilot performs the same bounded QA without inventing approval or answers. An
 exhausted review stops the run. Do not capture a completion ZIP, publish the backlog
 or announce preparation complete while QA is pending or blocked.
+
+For grouped Epic runs, allocate each immutable review record beneath the returned
+`next_action.report_directory` (`reports`). Return its full run-relative path in
+`quality-result.reference`; never reduce it to a basename. Existing flat runs
+keep their current review destinations.

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { groupedEpic, epicOutputDirectory, epicOutputDirectories, epicRelative, epicDocumentReference } from './lib/epic-layout.mjs';
 import { beginQuality, applyQualityResult, qualityAction } from './epic-quality.mjs';
 import { saveEpicTiming, timingBinding } from './epic-timing.mjs';
 import { epicStageBinding, stageBindingResult, STAGE_WRITES } from './epic-stage-binding.mjs';
@@ -603,7 +604,7 @@ async function checkpoint(dir, state) {
   // Existing runs retain their export; new runs keep the same decisions in state only.
   if (legacyDecisions) await atomicWrite(artifactJoin(dir, 'decisions.jsonl'), state.decisions.map((entry) => JSON.stringify(entry)).join('\n') + (state.decisions.length ? '\n' : ''));
   const dashboardPath = artifactJoin(dir, 'dashboard.html');
-  const dashboard = await generateArtifactPreviews(await qualifyAuditLinks(renderEpicDashboard(state, { usageSnapshot: await readUsage(dir) }), dashboardPath), { dashboardPath });
+  const dashboard = await generateArtifactPreviews(await qualifyAuditLinks(renderEpicDashboard(state, { usageSnapshot: await readUsage(dir) }), dashboardPath), { dashboardPath, ...(groupedEpic(state) ? { previewDirectory: 'previews' } : {}) });
   await atomicWrite(dashboardPath, dashboard);
 }
 export async function initEpicRun({ root, input }) {
@@ -629,7 +630,7 @@ export async function initEpicRun({ root, input }) {
     try { await mkdir(dir); break; } catch (error) { if (error.code !== 'EEXIST') throw error; }
   }
   await atomicWrite(artifactJoin(dir, 'miw-run.json'), JSON.stringify({ artifact_naming_version: 1 }));
-  const state = { version: 1, artifact_naming_version: 1, plugin_version: manifest.version, run, title: input.title, goal: input.goal, autonomy: input.autonomy ?? 'interactive',
+  const state = { version: 1, artifact_naming_version: 1, ...(input.workflow === 'architecture' ? {} : { artifact_layout_version: 1 }), plugin_version: manifest.version, run, title: input.title, goal: input.goal, autonomy: input.autonomy ?? 'interactive',
     phase: 'intake', status: 'In Progress', revision: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
     ...(input.workflow === 'architecture' ? {} : { refinement_version: 1, questions: [], followup: null, evidence_version: 1, evidence_history: [], activity_version: 1, activity: null, stage_binding_version: 1, timing_version: 1, quality_review_version: 1, quality_pending: null, quality_history: [], quality_accepted: {} }),
     workflow: input.workflow ?? 'epic', architecture_mode: input.workflow === 'architecture' ? 'include' : input.architecture ?? (input.lld === 'include' ? 'include' : ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask')),
@@ -638,23 +639,24 @@ export async function initEpicRun({ root, input }) {
     architecture: null, architecture_input: null, architecture_stale: false, architecture_accepted_hash: null, repositories: [],
     sources: sourceList, epic: null, overview: null, slices: [], retired: [], affected: [], graph: null, parallel_groups: [],
     open_items: [], decisions: [], history: [], events: [], pending: null, stop_reason: null, publication: [] };
-  await checkpoint(dir, state); return { run, directory: dir, state };
+  await checkpoint(dir, state); return { run, directory: dir, state, ...epicOutputDirectories(state) };
 }
 async function artifact(dir, filename) {
   const file = await within(dir, filename); const body = await readFile(file, 'utf8');
-  return { path: path.basename(file), hash: digest(body) };
+  return { path: epicRelative(dir, file), hash: digest(body) };
 }
 export async function inspectEpicRun({ root, run }) {
   const dir = await directory(root, run);
   const statePath = await within(dir, 'state.json');
   const state = JSON.parse(await readFile(statePath, 'utf8'));
+  groupedEpic(state);
   if (state.version !== 1 || state.run !== run) fail('Unsupported or mismatched run state.');
   const problems = [];
   for (const item of [state.epic_stale ? null : state.epic, state.architecture_stale ? null : state.architecture, ...(state.lld_stale ? [] : [state.lld, ...(state.lld_documents ?? [])]), state.slices.some(s => s.preparation === 'Needs revision') ? null : state.overview, ...state.slices.filter((s) => s.preparation !== 'Needs revision').map((s) => s.artifact), ...Object.values(state.quality_accepted??{}).map(r=>r.report)].filter(Boolean)) {
     try { if ((await artifact(dir, item.path)).hash !== item.hash) problems.push(`Changed artifact: ${item.path}`); }
     catch (error) { problems.push(`Unavailable artifact ${item.path}: ${error.message}`); }
   }
-  return { directory: dir, state, problems, ...epicEvidenceAction(state, root), ...stageBindingResult(state), ...qualityAction(state) };
+  return { directory: dir, state, problems, ...epicEvidenceAction(state, root), ...epicOutputDirectories(state), ...stageBindingResult(state), ...qualityAction(state) };
 }
 export async function updateEpicRun({ root, run, event }) {
   const dir = await directory(root, run);
@@ -662,41 +664,43 @@ export async function updateEpicRun({ root, run, event }) {
     const { state, problems } = await inspectEpicRun({ root, run });
     if (problems.length && !['revise', 'stop'].includes(event.type)) fail(`${problems.join('; ')}. Reconcile through revise before continuing.`);
     const prior = state.events.find((item) => item.id === event.id);
-    if (prior) { evolve(state, event); await checkpoint(dir, state); return { directory: dir, state, ...epicEvidenceAction(state, root), ...stageBindingResult(state), ...qualityAction(state) }; }
+    if (prior) { evolve(state, event); await checkpoint(dir, state); return { directory: dir, state, ...epicEvidenceAction(state, root), ...epicOutputDirectories(state), ...stageBindingResult(state), ...qualityAction(state) }; }
     // Validate all semantics and the transition before creating deliverables.
     const proposed = evolve(state, event);
     const resolved = structuredClone(event);
     let summary = null;
+    const contentDir = ['epic', 'epic-refined', 'architecture', 'lld', 'epic-link'].includes(event.type) ? await epicOutputDirectory(dir, state, 'artifacts') : dir;
     if(event.type==='quality-result') {
       const file=await within(dir,event.reference);
-      if(state.quality_history?.some(r=>r.report?.path===path.basename(file))) fail('Use a new immutable review record for each pass.');
-      resolved.review_report=await artifact(dir,path.basename(file));
+      if(state.quality_history?.some(r=>r.report?.path===epicRelative(dir,file))) fail('Use a new immutable review record for each pass.');
+      resolved.review_report=await artifact(dir,epicRelative(dir,file));
       if(event.outcome==='clean'&&state.quality_pending?.stage==='backlog') summary=state.slices_chat_summary;
     }
     if (event.type === 'epic' || (event.type === 'epic-refined' && event.input)) {
       const input = { ...event.input, source: state.sources.map((s) => s.reference).join(', ') };
-      const output = await writeEpic(dir, input, null, { compact: true });
-      resolved.artifact = await artifact(dir, path.basename(output.files[0]));
+      const output = await writeEpic(contentDir, input, null, { compact: true });
+      resolved.artifact = await artifact(dir, epicRelative(dir, output.files[0]));
       resolved.input = event.input;
     }
     if (event.type === 'architecture') {
-      const output = await writeArchitecture(dir, event.input, { questions: proposed.questions });
-      resolved.artifact = await artifact(dir, path.basename(output.files[0]));
+      const input = groupedEpic(state) ? { ...event.input, epic_reference: epicDocumentReference(event.input.epic_reference, epicRelative(dir, contentDir)) } : event.input;
+      const output = await writeArchitecture(contentDir, input, { questions: proposed.questions });
+      resolved.artifact = await artifact(dir, epicRelative(dir, output.files[0]));
     }
     if (event.type === 'lld') {
-      const input = { ...event.input, hld_reference: `[Architecture](<${state.architecture.path}>)` };
-      const output = await writeDetails(dir, input, { draft: !event.complete });
+      const input = { ...event.input, hld_reference: epicDocumentReference(`[Architecture](<${state.architecture.path}>)`, epicRelative(dir, contentDir)) };
+      const output = await writeDetails(contentDir, input, { draft: !event.complete });
       resolved.input = input;
-      resolved.artifact = await artifact(dir, path.basename(output.files[0]));
-      resolved.documents = await Promise.all(output.files.slice(1).map(file => artifact(dir, path.basename(file))));
+      resolved.artifact = await artifact(dir, epicRelative(dir, output.files[0]));
+      resolved.documents = await Promise.all(output.files.slice(1).map(file => artifact(dir, epicRelative(dir, file))));
     }
     if (event.type === 'epic-link') {
       const old = await readFile(await within(dir, state.epic.path), 'utf8');
       const body = linkArchitecture(old, event.url);
       if (body === old) resolved.artifact = state.epic;
       else {
-        const output = await writeSet(dir, 'requirement', prefix => ({ [`${prefix}.md`]: body }), { versioned: true });
-        resolved.artifact = await artifact(dir, path.basename(output.files[0]));
+        const output = await writeSet(contentDir, 'requirement', prefix => ({ [`${prefix}.md`]: body }), { versioned: true });
+        resolved.artifact = await artifact(dir, epicRelative(dir, output.files[0]));
       }
     }
     if (event.type === 'slices' || (event.type === 'followup-choice' && !event.review)) {
@@ -718,7 +722,7 @@ export async function updateEpicRun({ root, run, event }) {
         assumptions: sliceInput.assumptions ?? [],
         open_items: [...new Set([...state.open_items, ...(sliceInput.open_items ?? []),
           ...proposed.slices.flatMap((s) => (s.open_items ?? []).map((text) => `${s.id}: ${text}`))])] };
-      const output = await writeSlices(dir, input, { compact: true });
+      const output = await writeSlices(dir, input, { compact: true, grouped: groupedEpic(state) });
       resolved.overview = await artifact(dir, output.overview);
       resolved.artifacts = {};
       for (const slice of sliceInput.slices) {
@@ -733,7 +737,7 @@ export async function updateEpicRun({ root, run, event }) {
       try { await saveEpicTiming(dir, next); } catch { next.timing = { binding: timingBinding(next), status: 'unavailable', reason: 'Timing report could not be saved.' }; }
     }
     await checkpoint(dir, next);
-    return { directory: dir, state: next, ...epicEvidenceAction(next, root), ...stageBindingResult(next), ...qualityAction(next), ...(summary ? { chat_summary: summary } : {}) };
+    return { directory: dir, state: next, ...epicEvidenceAction(next, root), ...epicOutputDirectories(next), ...stageBindingResult(next), ...qualityAction(next), ...(summary ? { chat_summary: summary } : {}) };
   });
 }
 // Only this controller-owned scratch filename is consumed. Source documents and

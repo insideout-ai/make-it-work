@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { atomicWrite } from '../lib/artifacts.mjs';
+import { artifactDirectory, atomicWrite } from '../lib/artifacts.mjs';
 // Disposable fixtures emulate clients carrying the returned stage binding.
 // Adversarial binding tests call the controller directly.
 import { inspectEpicRun, updateEpicRun } from '../epic-workflow.mjs';
@@ -15,7 +15,9 @@ export async function applyBoundEpicEvent(options) {
  const result=await updateEpicRun({...options,event});
  // Fixture-only supplied reviewer response. No model review is claimed.
  if(result.next_action?.kind==='quality-review'&&options.fixtureQuality!==false) {
-  const file=`miw-fixture-quality-${result.next_action.review_binding}.md`;
+  const reportDirectory=result.next_action.report_directory;
+  if(reportDirectory)await artifactDirectory(result.directory,reportDirectory);
+  const file=`${reportDirectory?reportDirectory+'/':''}miw-fixture-quality-${result.next_action.review_binding}.md`;
   await atomicWrite(path.join(result.directory,file),'# Disposable fixture reviewer response\n\nSimulated CLEAN response for controller routing tests; no model inspection was run.\n');
   const reviewed=await updateEpicRun({...options,event:{type:'quality-result',id:`${event.id}-fixture-review`,review_binding:result.next_action.review_binding,outcome:'clean',inspector:'fresh-neutral',reference:file}});
   return {...reviewed,...(result.chat_summary?{chat_summary:result.chat_summary}:{})};

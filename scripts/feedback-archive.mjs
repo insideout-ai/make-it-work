@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-import { open, lstat, readdir, realpath, link, unlink } from 'node:fs/promises';
+import { open, lstat, readdir, readFile, realpath, link, unlink } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { args, cli, within } from './lib/artifacts.mjs';
+import { args, cli, within, artifactDirectory } from './lib/artifacts.mjs';
 import { resolveArtifactOutput } from './artifact-output.mjs';
 import { zip } from './lib/zip.mjs';
 
@@ -55,7 +55,7 @@ function agentReferences(data, parentId, references, limitations) {
   if (malformed) limitations.push(`${parentId}: unparseable or incomplete JSONL records retained; relationship discovery may be incomplete.`);
 }
 
-export async function createFeedbackArchive({ root, reportPath, runDirectory, run, transcriptPath, maxBytes = 256 * 1024 * 1024 }) {
+export async function createFeedbackArchive({ root, reportPath, runDirectory, outputDirectory, run, transcriptPath, maxBytes = 256 * 1024 * 1024 }) {
   if (Boolean(reportPath) === Boolean(runDirectory)) throw new Error('Supply exactly one reportPath or runDirectory.');
   const requested = path.resolve(root, reportPath ?? runDirectory);
   root = await realpath(root);
@@ -70,11 +70,18 @@ export async function createFeedbackArchive({ root, reportPath, runDirectory, ru
     const names = await readdir(directory);
     if (!names.includes('miw-run.json') && !names.includes(`${path.basename(directory)}-state.md`) && !names.includes('state.json')) throw new Error('Run directory is not identified.');
   }
+  let destination = directory;
+  if (outputDirectory) {
+    if (!runDirectory) throw new Error('Archive output directory requires a run.');
+    const target = path.resolve(outputDirectory);
+    if (target !== directory && !target.startsWith(directory + path.sep)) throw new Error('Archive output must remain within its run.');
+    destination = await artifactDirectory(directory, path.relative(directory, target));
+  }
   const stem = reportPath ? path.basename(reportPath, '.md').replace(/^miw-/, '') : 'workflow-feedback';
   const timestamp = new Date().toISOString().replace(/[-:.]/g, '');
   const suffix = randomUUID().replaceAll('-', '').slice(0, 12);
   const baseName = stem === 'workflow-feedback' ? 'miw-session-debug' : `miw-${stem}-session-debug`;
-  const output = await resolveArtifactOutput({ root, directory: path.relative(root, directory),
+  const output = await resolveArtifactOutput({ root, directory: path.relative(root, destination),
     name: `${baseName}-${timestamp}-${suffix}.zip` });
   const budget = { remaining: maxBytes }, files = [], entries = [], limitations = [];
   const references = new Map(), capturedAgents = new Set();
@@ -135,7 +142,7 @@ export async function createFeedbackArchive({ root, reportPath, runDirectory, ru
   for (const [id] of references) if (!capturedAgents.has(id)) entries.push({ name: `miw-agent-${id}-transcript.jsonl`, role: 'agent', agentId: id,
     status: 'unavailable', reason: 'REFERENCED_TRANSCRIPT_NOT_FOUND' });
   for (const entry of entries) if (entry.role === 'agent') entry.parentIds = [...(references.get(entry.agentId) ?? [])].sort();
-  // Workflow artifacts are direct children of make-it-work/TICKET. Never scan
+  // Workflow artifacts belong to this identified run. Never scan
   // the shared artifact root, sibling runs, or paths mentioned in file contents.
   const runName = path.basename(directory);
   const runScoped = path.dirname(directory) === path.join(root, 'make-it-work');
@@ -146,28 +153,41 @@ export async function createFeedbackArchive({ root, reportPath, runDirectory, ru
     ...(modernRun || legacyRun ? { directory: path.relative(root, directory).split(path.sep).join('/') } : { reason: 'RUN_DIRECTORY_NOT_IDENTIFIED' }) };
   if (modernRun || legacyRun) {
     try {
-      for (const item of (await readdir(directory, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
-        const file = path.join(directory, item.name);
-        if (file === reportPath) continue; // Already captured under the report role.
-        const name = `miw-artifact-${item.name.replace(/^miw-/, '')}`;
-        let reason;
-        if (item.isSymbolicLink()) reason = 'SYMLINK';
-        else if (!item.isFile()) reason = 'NOT_REGULAR';
-        else if (/\.(?:zip|gz|tgz|tar|7z|rar)$/i.test(item.name)) reason = 'ARCHIVE_EXCLUDED';
-        else if (/\.(?:tmp|temp|lock|bak)(?:\.|$)|~$/i.test(item.name) || /^\.?miw-write-probe/.test(item.name) || item.name.startsWith('.')) reason = 'TEMPORARY_EXCLUDED';
-        else if (modernRun && !item.name.startsWith('miw-')) reason = 'NOT_MIW_ARTIFACT';
-        else if (!/^miw-[A-Za-z0-9_.-]+$/.test(name)) reason = 'UNSUPPORTED_FILENAME';
-        else if (entries.some(entry => entry.name === name)) reason = 'DUPLICATE_NAME';
-        if (reason) entries.push({ name, source: item.name, role: 'artifact', status: 'skipped', reason });
-        else {
-          await capture(file, name, 'artifact');
-          entries.at(-1).source = item.name;
+      let grouped = false;
+      if (modernRun) {
+        try {
+          const state = JSON.parse(await readFile(path.join(directory, 'miw-state.json'), 'utf8'));
+          grouped = state.workflow === 'epic' && state.artifact_layout_version === 1;
+        } catch { /* Existing non-Epic archive behavior. */ }
+      }
+      async function collect(folder, relative = '') {
+        for (const item of (await readdir(folder, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
+          const source = relative + item.name;
+          const file = path.join(folder, item.name);
+          if (grouped && !relative && ['artifacts', 'slices', 'reports'].includes(item.name) && item.isDirectory()) { await collect(file, source + '/'); continue; }
+          if (grouped && !relative && item.name === 'previews' && item.isDirectory()) continue;
+          if (file === reportPath) continue; // Already captured under the report role.
+          const name = `miw-artifact-${relative.replaceAll('/', '--')}${item.name.replace(/^miw-/, '')}`;
+          let reason;
+          if (item.isSymbolicLink()) reason = 'SYMLINK';
+          else if (!item.isFile()) reason = 'NOT_REGULAR';
+          else if (/\.(?:zip|gz|tgz|tar|7z|rar)$/i.test(item.name)) reason = 'ARCHIVE_EXCLUDED';
+          else if (/\.(?:tmp|temp|lock|bak)(?:\.|$)|~$/i.test(item.name) || /^\.?miw-write-probe/.test(item.name) || item.name.startsWith('.')) reason = 'TEMPORARY_EXCLUDED';
+          else if (modernRun && !item.name.startsWith('miw-')) reason = 'NOT_MIW_ARTIFACT';
+          else if (!/^miw-[A-Za-z0-9_.-]+$/.test(name)) reason = 'UNSUPPORTED_FILENAME';
+          else if (entries.some(entry => entry.name === name)) reason = 'DUPLICATE_NAME';
+          if (reason) entries.push({ name, source, role: 'artifact', status: 'skipped', reason });
+          else {
+            await capture(file, name, 'artifact');
+            entries.at(-1).source = source;
+          }
         }
       }
+      await collect(directory);
     } catch (error) { limitations.push(`Run artifact discovery incomplete: ${error.code ?? 'READ_FAILED'}.`); }
   } else limitations.push('Run artifact directory could not be identified; no neighboring artifacts were collected.');
   limitations.push('Snapshot of files available at capture time; later messages and running-agent output are excluded.',
-    'Run artifacts cover direct files in the identified run directory only; later finalization receipts and dashboard updates are excluded. Files are captured individually, not as an atomic workflow snapshot.',
+    'Run artifacts cover direct files and, for grouped Epic runs, artifacts/slices/reports only; later finalization receipts and dashboard updates are excluded. Files are captured individually, not as an atomic workflow snapshot.',
     'Agent relationships are inferred only from paired Agent/Task results. Empty parentIds means unknown.',
     'Discovery covers the selected Claude session subagents directory only; deleted, external or unsupported-runtime transcripts may be unavailable.');
   const manifest = { version: 1, capturedAt: new Date().toISOString(), snapshotByteLimit: maxBytes, sensitive: true, sanitized: false,

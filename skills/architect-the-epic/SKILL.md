@@ -75,7 +75,7 @@ Autopilot: continue automatically with explicitly proposed design, not human app
 
 Read [publication](references/publication.md) only when entering this step. Offer a save destination and optional Confluence placement using available capabilities. Retain the managed local document even when an additional destination is chosen. After verified publication, add its link in the associated Epic description while preserving existing content. Report partial results independently.
 
-After accepted local design, publication may be declined or unavailable without blocking slicing. Checkpoint `architecture-ready`. Standalone completes with architecture, repository-report and dashboard links. Under `drive-the-epic`, return the current architecture, phases, decisions and scoped uncertainties for the parent’s optional detailed-design stage and slicing, and keep architecture artifacts in the existing run directory. Do not start implementation.
+After accepted local design, publication may be declined or unavailable without blocking slicing. Checkpoint `architecture-ready`. Standalone completes with architecture, repository-report and dashboard links. Under `drive-the-epic`, return the current architecture, phases, decisions and scoped uncertainties for the parent’s optional detailed-design stage and slicing, and keep architecture artifacts within the existing run, using the controller-returned paths. Forward its `output_directories.reports` to repository discovery when present; do not reconstruct paths from basenames. Do not start implementation.
 
 ## Focused spike Q&A when requested by drive-the-epic
 

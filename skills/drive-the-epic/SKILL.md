@@ -188,3 +188,22 @@ Only after all local deliverables are saved, interactive runs may offer optional
 Link the dashboard, epic, architecture when present, and overview; show the controller's full slice summary. State the recommended starting slice, hard prerequisites, parallel candidates, unresolved requirements, and Jira results or reason for skipping. Provide a separate `/make-it-work:implement <absolute-slice-file-path>` invocation for the recommended starting point. Report **preparation complete**, never implementation or delivery complete. The HTML dashboard is an offline saved view updated at checkpoints. It uses the shared implement styling and header, with a horizontal timeline and status banners. Show Requirement and Slicing summary tiles, plus an Architecture tile when that stage is included; show skipped stages honestly. Place the audit table immediately after those tiles, including recorded questions, answers, decisions, provenance, scope, and transitions. Detailed slice criteria, dependencies, sequencing, parallel suitability, and readiness belong in the linked Markdown summary and its individual slice files. Progress and the complete audit remain in the single state file; temporary helper inputs are consumed after successful checkpoints. Show audit entries newest first with descending row numbers. Keep all sections visible without collapse/expand controls so refreshes do not reset disclosure state. Use compact inline status banners for completion, waits, and current activity. Keep only the autonomy badge in the header; omit the subtitle, revision/status badges, and source-material section. Keep audit From/To labels on one line. While active or paused it reloads every 15 seconds; completion and stopped runs do not reload. Decisions remain in the conversation.
 
 Compact artifact names: `requirement.md`, `slicing-summary.md`, and `S-1-short-description.md`. Supply an optional 2–5 word `short_title` per slice when its full title is verbose; the writer bounds filename length and keeps the full title in the document. Preserved revisions use `-v2`, `-v3`, etc. Always use returned artifact paths rather than reconstructing names. Standalone stage commands retain their original naming.
+
+### Grouped run outputs
+
+New Epic runs carry `artifact_layout_version: 1`. The controller returns run-relative
+`output_directories`: `artifacts`, `slices`, `reports`, and `previews`. Use returned
+artifact paths verbatim, including directory components. The controller writes
+requirements, HLD, LLD and supporting design documents, and the slicing summary
+under `artifacts/`, individual slices under `slices/`, and timing, cost, evidence
+receipts and transcript ZIPs under `reports/`. Save repository assessments and
+immutable quality-review records under the returned `reports` directory using the
+existing artifact-output resolver/allocator; create that directory through the
+resolver before writing. Pass the exact saved run-relative report path back to the
+controller. Preserve the repository helper’s existing source-workspace boundary: if the assessment must remain in a different workspace, retain its actual supported path rather than duplicating it into this run. `quality-review` actions also return `report_directory`.
+
+HTML previews mirror source paths under `previews/`. The dashboard, state, run
+marker and operational metadata remain at the run root. Revisions stay beside
+their originals. A missing layout version means the existing flat layout, even
+on resume or revision; never add the field to an existing run or move its files.
+Standalone architecture and standalone stage writers retain their current layout.

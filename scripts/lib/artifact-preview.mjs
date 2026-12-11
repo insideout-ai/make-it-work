@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { lstat, readFile, realpath } from 'node:fs/promises';
 import { Marked } from '../vendor/marked/marked.mjs';
 import { artifactPath } from './artifact-path.mjs';
-import { atomicWrite } from './artifacts.mjs';
+import { artifactDirectory, atomicWrite } from './artifacts.mjs';
 import { escapeHtml as escape } from './workflow-dashboard.mjs';
 import { jsonArtifactMarkdown } from './json-artifact-preview.mjs';
 
@@ -46,7 +46,7 @@ function safeUrl(value, image = false) {
   return value;
 }
 
-export function renderArtifactPreview(markdown, { filename, dashboardHref, originalHref, originalLabel = 'Open original', wideTables = false }) {
+export function renderArtifactPreview(markdown, { filename, dashboardHref, originalHref, originalLabel = 'Open original', wideTables = false, resolveUrl = value => value }) {
   let hasDiagrams = false;
   const slugs = new Map();
   const parser = new Marked({ gfm: true, renderer: {
@@ -66,11 +66,13 @@ export function renderArtifactPreview(markdown, { filename, dashboardHref, origi
     link({ href, title, tokens }) {
       const text = this.parser.parseInline(tokens);
       const url = safeUrl(href);
-      return url === null ? text : `<a href="${escape(url)}"${title ? ` title="${escape(title)}"` : ''}>${text}</a>`;
+      const resolved = url === null ? null : resolveUrl(url);
+      return url === null ? text : `<a href="${escape(resolved)}"${title ? ` title="${escape(title)}"` : ''}>${text}</a>`;
     },
     image({ href, title, text }) {
       const url = safeUrl(href, true);
-      return url === null ? escape(text) : `<img src="${escape(url)}" alt="${escape(text)}"${title ? ` title="${escape(title)}"` : ''} loading="lazy">`;
+      const resolved = url === null ? null : resolveUrl(url);
+      return url === null ? escape(text) : `<img src="${escape(resolved)}" alt="${escape(text)}"${title ? ` title="${escape(title)}"` : ''} loading="lazy">`;
     },
     table(token) { return `<div class="table-scroll" role="region" aria-label="Document table" tabindex="0">${this.constructor.prototype.table.call(this, token)}</div>`; },
   } });
@@ -230,7 +232,7 @@ export function renderJsonArtifactPreview(source, options) {
 
 // Work on the finished dashboard so every Markdown and JSON link is covered, including
 // audit and feedback links and links rewritten for versioned artifact naming.
-export async function generateArtifactPreviews(html, { dashboardPath }) {
+export async function generateArtifactPreviews(html, { dashboardPath, previewDirectory }) {
   const directory = path.dirname(dashboardPath);
   const base = await realpath(directory);
   const previews = new Map();
@@ -239,21 +241,36 @@ export async function generateArtifactPreviews(html, { dashboardPath }) {
     if (/\sdownload(?:\s|=|>)/i.test(match[0])) continue;
     if (previews.has(match[1])) continue;
     let href;
-    try { href = decodeURIComponent(unescape(match[1])); } catch { continue; }
-    const [relative, fragment = ''] = href.split('#');
+    const parts = unescape(match[1]).match(/^([^?#]+)(\?[^#]*)?(#.*)?$/);
+    if (!parts) continue;
+    try { href = decodeURIComponent(parts[1]); } catch { continue; }
+    const relative = href, suffix = (parts[2] ?? '') + (parts[3] ?? '');
     if (!/\.(md|json)$/i.test(relative) || /^[a-z][a-z0-9+.-]*:|^[\/\\]/i.test(relative) || relative.includes('\\')) continue;
     const source = path.resolve(artifactPath(path.resolve(directory, relative)));
     if (!inside(path.resolve(directory), source)) continue;
     try {
       if (!(await lstat(source)).isFile() || !inside(base, await realpath(source))) continue;
-      const previewPath = artifactPath(`${source}.preview.html`);
+      let previewPath = artifactPath(`${source}.preview.html`);
+      if (previewDirectory) {
+        const relativePreview = path.join(previewDirectory, `${path.relative(directory, source)}.preview.html`);
+        const parent = await artifactDirectory(directory, path.dirname(relativePreview));
+        previewPath = path.join(parent, path.basename(relativePreview));
+      }
+      const previewParent = path.dirname(previewPath);
+      const resolveUrl = value => {
+        if (!previewDirectory || /^[a-z][a-z0-9+.-]*:|^[#\/]/i.test(value)) return value;
+        const match = value.match(/^([^?#]*)(.*)$/);
+        try {
+          return encodePath(path.relative(previewParent, path.resolve(path.dirname(source), decodeURIComponent(match[1] || path.basename(source))))) + match[2];
+        } catch { return value; }
+      };
       const contents = await readFile(source, 'utf8');
       const render = /\.json$/i.test(source) ? renderJsonArtifactPreview : renderArtifactPreview;
       await atomicWrite(previewPath, render(contents, {
-        filename: path.basename(source), originalHref: encodePath(path.basename(source)),
-        dashboardHref: encodePath(path.relative(path.dirname(source), dashboardPath)),
+        filename: path.basename(source), originalHref: encodePath(path.relative(previewParent, source)), resolveUrl,
+        dashboardHref: encodePath(path.relative(previewParent, dashboardPath)),
       }));
-      previews.set(match[1], encodePath(path.relative(directory, previewPath)) + (fragment ? `#${encodeURIComponent(fragment)}` : ''));
+      previews.set(match[1], encodePath(path.relative(directory, previewPath)) + suffix);
     } catch (error) { if (error.code !== 'ENOENT') throw error; }
   }
   return html.replace(/<a\b[^>]*\bhref="([^"]+)"[^>]*>/g, (tag, href) => {

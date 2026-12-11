@@ -1,3 +1,4 @@
+import { groupedEpic } from './lib/epic-layout.mjs';
 import { digest, fail } from './lib/artifacts.mjs';
 import { epicStageBinding } from './epic-stage-binding.mjs';
 export function qualityBinding(state, stage) {
@@ -31,6 +32,6 @@ export function applyQualityResult(state,event) {
 export function qualityAction(state) {
  const q=state.quality_pending;
  if(!q||state.status!=='In Progress'||state.pending)return {};
- return {next_action:{kind:q.status==='pending'?'quality-review':'quality-correction',stage:q.stage,review_binding:q.binding,completed_passes:q.passes,
+ return {next_action:{kind:q.status==='pending'?'quality-review':'quality-correction',stage:q.stage,review_binding:q.binding,completed_passes:q.passes,...(groupedEpic(state)?{report_directory:'reports'}:{}),
   instruction:'Read skills/drive-the-epic/references/quality-review.md. Review the actual saved candidate with a fresh neutral reviewer; persist the real record before quality-result. Do not infer a CLEAN result, reset pass counts or bypass existing user acceptance. Correct blockers within source requirements; route decisions through existing refinement.'}};
 }

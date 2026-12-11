@@ -246,3 +246,22 @@ changes invalidate candidate review bindings. Review records supporting accepted
 current artifacts are included in integrity checks. Revisions invalidate only the
 applicable review/dependent set. There is no new visible dashboard stage, no
 extra product interview and no change to standalone/legacy behavior.
+
+### Grouped run outputs
+
+New Epic runs carry `artifact_layout_version: 1`. The controller returns run-relative
+`output_directories`: `artifacts`, `slices`, `reports`, and `previews`. Use returned
+artifact paths verbatim, including directory components. The controller writes
+requirements, HLD, LLD and supporting design documents, and the slicing summary
+under `artifacts/`, individual slices under `slices/`, and timing, cost, evidence
+receipts and transcript ZIPs under `reports/`. Save repository assessments and
+immutable quality-review records under the returned `reports` directory using the
+existing artifact-output resolver/allocator; create that directory through the
+resolver before writing. Pass the exact saved run-relative report path back to the
+controller. Preserve the repository helper’s existing source-workspace boundary: if the assessment must remain in a different workspace, retain its actual supported path rather than duplicating it into this run. `quality-review` actions also return `report_directory`.
+
+HTML previews mirror source paths under `previews/`. The dashboard, state, run
+marker and operational metadata remain at the run root. Revisions stay beside
+their originals. A missing layout version means the existing flat layout, even
+on resume or revision; never add the field to an existing run or move its files.
+Standalone architecture and standalone stage writers retain their current layout.

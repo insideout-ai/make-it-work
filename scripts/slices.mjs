@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { epicDocumentReference } from './lib/epic-layout.mjs';
 import { questionLines } from './epic-refinement.mjs';
 import { args, cell, cli, fail, jsonInput, requireText, slug, writeSet } from './lib/artifacts.mjs';
 import { readFile } from 'node:fs/promises';
@@ -122,9 +123,9 @@ function embedSliceBody(body) {
   return (result + body.slice(cursor)).trim();
 }
 
-export function renderSlices(input, prefix, { compact = false } = {}) {
+export function renderSlices(input, prefix, { compact = false, grouped = false } = {}) {
   const graph = sliceGraph(input);
-  const overview = `${prefix}.md`;
+  const overview = `${grouped ? 'artifacts/' : ''}${prefix}.md`;
   const shortName = (slice) => {
     const words = slug(slice.short_title ?? slice.title).split('-');
     let result = words.shift().slice(0, 40);
@@ -132,9 +133,11 @@ export function renderSlices(input, prefix, { compact = false } = {}) {
     return result;
   };
   const revision = compact ? prefix.replace(/^miw-/, '').slice('slicing-summary'.length) : '';
-  const names = Object.fromEntries(input.slices.map((slice) => [slice.id, compact
-    ? `${prefix.startsWith('miw-') ? 'miw-' : ''}${slice.id}-${shortName(slice)}${revision}.md` : `${prefix}-${slice.id}-${slug(slice.title)}.md`]));
-  const reference = (id) => `[${id}](${names[id]})`;
+  const names = Object.fromEntries(input.slices.map((slice) => [slice.id, (grouped ? 'slices/' : '') + (compact
+    ? `${prefix.startsWith('miw-') ? 'miw-' : ''}${slice.id}-${shortName(slice)}${revision}.md` : `${prefix}-${slice.id}-${slug(slice.title)}.md`)]));
+  const reference = (id) => `[${id}](${path.posix.relative(path.posix.dirname(overview), names[id])})`;
+  const sliceReference = id => `[${id}](${path.posix.basename(names[id])})`;
+  const contextReference = (value, inSlice = false) => grouped ? epicDocumentReference(value, inSlice ? 'slices' : 'artifacts') : value;
   const reviewLink = (id) => `[${id}](#${id.toLowerCase()})`;
   const files = {};
   const groupedQuestions = questionLines(input.questions);
@@ -204,27 +207,27 @@ export function renderSlices(input, prefix, { compact = false } = {}) {
     }), '',
     ...(mvpStep ? [`**${mvpLabel}:** ${graph.mvp_closure.map(reviewLink).join(', ')} — after step ${mvpStep}, including all hard prerequisites; subject to resolving applicable open questions.`, '', ...(input.mvp_rationale ? [input.mvp_rationale, ''] : [])] : []),
   ];
-  const sliceBody = (slice, link) => [
+  const sliceBody = (slice, link, inSlice = false) => [
     slice.content.trim(), '',
     ...(slice.preparation ? [`**Readiness:** ${slice.preparation}`, ''] : []),
     ...(slice.open_items?.length ? ['## Open items', '', ...slice.open_items.map(q => `- ${q}`), ''] : []),
     ...questionLines(input.questions, slice.id),
     ...(slice.parallel ? ['## Parallel suitability', '', `${slice.parallel.suitability}: ${slice.parallel.reason}`, ''] : []),
-    ...(input.architecture ? ['## Architecture context', '', `Architecture: ${input.architecture.reference}`, `Delivery phases: ${slice.architecture_phases.join(', ')}`, '', ...(input.architecture.phases ?? []).filter(p => slice.architecture_phases.includes(p.id)).flatMap(p => [phaseContext(p), ''])] : []),
-    ...(input.details ? ['## Detailed-design context', '', input.details.reference, `Applicable sections: ${slice.lld_sections.join(', ')}`, '', 'Read the linked design and supporting decisions before planning. Proposed answers remain unconfirmed.', ''] : []),
+    ...(input.architecture ? ['## Architecture context', '', `Architecture: ${contextReference(input.architecture.reference, inSlice)}`, `Delivery phases: ${slice.architecture_phases.join(', ')}`, '', ...(input.architecture.phases ?? []).filter(p => slice.architecture_phases.includes(p.id)).flatMap(p => [phaseContext(p), ''])] : []),
+    ...(input.details ? ['## Detailed-design context', '', contextReference(input.details.reference, inSlice), `Applicable sections: ${slice.lld_sections.join(', ')}`, '', 'Read the linked design and supporting decisions before planning. Proposed answers remain unconfirmed.', ''] : []),
     '## Hard prerequisites', '', ...((slice.hard?.length || slice.external?.length) ? [...(slice.hard ?? []).map(id => `- ${link(id)}: ${slice.reasons[id]}`), ...(slice.external ?? []).map(item => `- ${item}`)] : ['None']), '',
     '## Recommended after', '', ...(slice.recommended?.length ? slice.recommended.map(id => `- ${link(id)}: ${slice.reasons[id]}`) : ['None']), '',
   ].join('\n');
   const backlog = input.slices.flatMap(slice => [
     `### ${slice.id}`, '', `**${slice.title}**`, '',
     embedSliceBody(sliceBody(slice, reviewLink)), '',
-    `[Back to slice index](#slice-summary) · [Open individual Markdown](${names[slice.id]})`, '',
+    `[Back to slice index](#slice-summary) · [Open individual Markdown](${path.posix.relative(path.posix.dirname(overview), names[slice.id])})`, '',
   ]);
   files[overview] = [
     `# ${input.title}`, '', input.goal ?? '', '', input.source ? `Source: ${input.source}` : '', '',
-    ...(input.architecture ? ['## Architecture', '', `Architecture: ${input.architecture.reference}`, '', 'Architecture delivery phases describe intended system states; implementation steps below are sequencing decisions. Preserve their evidence limits and blockers.', ''] : []),
+    ...(input.architecture ? ['## Architecture', '', `Architecture: ${contextReference(input.architecture.reference)}`, '', 'Architecture delivery phases describe intended system states; implementation steps below are sequencing decisions. Preserve their evidence limits and blockers.', ''] : []),
     ...phaseCoverage,
-    ...(input.details ? ['## Detailed design', '', input.details.reference, '', 'Shared design constraints and unresolved decisions apply to the sections named in each slice.', ''] : []),
+    ...(input.details ? ['## Detailed design', '', contextReference(input.details.reference), '', 'Shared design constraints and unresolved decisions apply to the sections named in each slice.', ''] : []),
     '## Approach', '', input.approach ?? '', '', input.rationale ?? '', '',
     '## Assumptions', '', ...(input.assumptions?.length ? input.assumptions.map(s => `- ${s}`) : ['None']), '',
     '## Slice summary', '', ...summaryTable(reviewLink), '',
@@ -241,16 +244,16 @@ export function renderSlices(input, prefix, { compact = false } = {}) {
   ].join('\n');
   for (const slice of input.slices) files[names[slice.id]] = [
     `# ${slice.id} — ${slice.title}`, '', `Epic: ${input.title}`, input.source ? `Source: ${input.source}` : '',
-    `Overview: [${input.title}](${overview}#${slice.id.toLowerCase()})`, '', sliceBody(slice, reference),
+    `Overview: [${input.title}](${path.posix.relative(path.posix.dirname(names[slice.id]), overview)}#${slice.id.toLowerCase()})`, '', sliceBody(slice, grouped ? sliceReference : reference, true),
   ].join('\n');
   return { files, summary: summary.join('\n'), graph, overview, slice_files: names };
 }
-export async function writeSlices(directory, input, { compact = false } = {}) {
+export async function writeSlices(directory, input, { compact = false, grouped = false } = {}) {
   let rendered;
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 13);
-  const result = await writeSet(directory, compact ? 'slicing-summary' : `slices-${slug(input.title)}-${stamp}`, (prefix) => { rendered = renderSlices(input, prefix, { compact }); return rendered.files; }, { versioned: compact });
+  const result = await writeSet(directory, compact ? 'slicing-summary' : `slices-${slug(input.title)}-${stamp}`, (prefix) => { rendered = renderSlices(input, prefix, { compact, grouped }); return rendered.files; }, { versioned: compact, nested: grouped });
   for (const file of result.files) {
-    if (await readFile(file, 'utf8') !== rendered.files[path.basename(file)]) fail(`Saved slice artifact differs from its rendered graph: ${file}`);
+    if (await readFile(file, 'utf8') !== rendered.files[path.relative(directory, file).split(path.sep).join('/')]) fail(`Saved slice artifact differs from its rendered graph: ${file}`);
   }
   const overviewLink = encodeURI(path.resolve(directory, rendered.overview)).replaceAll('#', '%23').replaceAll('?', '%3F');
   return { ...result, summary: rendered.summary, graph: rendered.graph, overview: rendered.overview, slice_files: rendered.slice_files,

@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { groupedEpic } from './lib/epic-layout.mjs';
 import { fileURLToPath } from 'node:url';
 import { digest, fail } from './lib/artifacts.mjs';
 import { readPhaseBreakdown } from './lib/cost-phases.mjs';
@@ -22,14 +23,15 @@ export function currentEpicEvidence(state) {
 }
 const safeName = name => typeof name === 'string' && /^miw-[A-Za-z0-9_.-]+$/.test(name) && !name.includes('..');
 export function validateEpicEvidence(state, value) {
+  const safePath = name => groupedEpic(state) ? typeof name === 'string' && name.startsWith('reports/') && safeName(name.slice(8)) : safeName(name);
   const binding = epicEvidenceBinding(state);
   if (!binding || Object.entries(binding).some(([key, v]) => value?.[key] !== v)) fail('Evidence does not match the current Epic completion.');
   if (!['capturing', 'saved', 'unavailable'].includes(value.archive?.status)) fail('Invalid archive outcome.');
-  if (value.archive.status === 'saved' && (!safeName(value.archive.path) || !value.archive.path.endsWith('.zip'))) fail('Archive must be a run-local ZIP.');
+  if (value.archive.status === 'saved' && (!safePath(value.archive.path) || !value.archive.path.endsWith('.zip'))) fail('Archive must be a run-local ZIP.');
   const cost = value.cost;
   if (!cost || !['pending', 'calculating', 'partial', 'unavailable', 'disabled'].includes(cost.status)) fail('Invalid cost outcome.');
-  if (cost.status === 'partial' && (!Number.isFinite(cost.usd) || cost.usd < 0 || !safeName(cost.path) || !cost.path.endsWith('.json'))) fail('Invalid partial Epic cost.');
-  if (cost.path && (!safeName(cost.path) || !cost.path.endsWith('.json'))) fail('Cost must be run-local.');
+  if (cost.status === 'partial' && (!Number.isFinite(cost.usd) || cost.usd < 0 || !safePath(cost.path) || !cost.path.endsWith('.json'))) fail('Invalid partial Epic cost.');
+  if (cost.path && (!safePath(cost.path) || !cost.path.endsWith('.json'))) fail('Cost must be run-local.');
   const checked = structuredClone(value);
   if (cost.phaseBreakdown && !readPhaseBreakdown(cost)) delete checked.cost.phaseBreakdown;
   return checked;

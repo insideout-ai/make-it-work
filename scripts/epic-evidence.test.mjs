@@ -69,13 +69,12 @@ test('real archive and worker price the selected Epic session, group phases and 
   const after = await f.show(); assert.equal(after.state.status, 'Complete'); assert.equal(after.next_action, undefined);
   const html = await readFile(artifactJoin(f.directory, 'dashboard.html'), 'utf8');
   assert.match(html, /Local transcript ZIP/); assert.match(html, /Estimated preparation cost/); assert.match(html, /phase-cost/);
-  assert.ok((await readdir(f.directory)).some(p => p === `${r.cost.path}.preview.html`));
-  const preview = await readFile(path.join(f.directory, `${r.cost.path}.preview.html`), 'utf8'); assert.match(preview, /Epic preparation cost/);
+  const preview = await readFile(path.join(f.directory, 'previews', `${r.cost.path}.preview.html`), 'utf8'); assert.match(preview, /Epic preparation cost/);
 });
 
 test('same-process concurrency and later replay use one archive and saved cost without double counting', async t => {
   const f = await fixture(t); let archives = 0, calculations = 0;
-  const options = { archive: async () => { archives++; return { status: 'saved', archivePath: path.join(f.directory, 'miw-test.zip') }; }, compute: async () => { calculations++; return fakeCost; } };
+  const options = { archive: async () => { archives++; return { status: 'saved', archivePath: path.join(f.directory, 'reports', 'miw-test.zip') }; }, compute: async () => { calculations++; return fakeCost; } };
   const [a, b] = await Promise.all([capture(f, options), capture(f, options)]);
   assert.equal(a.stateHash, b.stateHash); assert.equal(archives, 1); assert.equal(calculations, 1);
   const replay = await capture(f, { compute: () => { throw new Error('Must not run'); } });
@@ -98,7 +97,7 @@ test('archive and pricing failures settle without changing preparation and disab
   assert.equal((await capture(f)).reused, true);
   const g = await fixture(t); const disabled = await capture(g, { enabled: false, compute: () => { throw new Error('Disabled'); } });
   assert.equal(disabled.cost.status, 'disabled'); assert.equal(disabled.archive.status, 'saved');
-  const h = await fixture(t); const broken = await capture(h, { archive: async () => ({ status: 'saved', archivePath: 'miw-test.zip' }), compute: async () => { throw new Error('Pricing'); } });
+  const h = await fixture(t); const broken = await capture(h, { archive: async ({ outputDirectory }) => ({ status: 'saved', archivePath: path.join(outputDirectory, 'miw-test.zip') }), compute: async () => { throw new Error('Pricing'); } });
   assert.equal(broken.cost.status, 'unavailable'); assert.equal((await h.show()).state.status, 'Complete');
 });
 
@@ -133,7 +132,7 @@ test('publication and informational records preserve the completion binding and 
 
 test('interrupted receipts settle unavailable without recapture and stale calculation never leaves a permanent spinner', async t => {
   const f = await fixture(t); const binding = epicEvidenceBinding((await f.show()).state);
-  const receipt = artifactJoin(f.directory, `epic-evidence-r${binding.revision}-${binding.stateHash.slice(0, 16)}.json`);
+  const receipt = artifactJoin(f.directory, 'reports', `epic-evidence-r${binding.revision}-${binding.stateHash.slice(0, 16)}.json`);
   const r = { version: 1, ...binding, archive: { status: 'capturing' }, cost: { status: 'calculating', startedAt: at(10) } };
   await writeFile(receipt, JSON.stringify(r));
   const recovered = await capture(f, { archive: () => { throw new Error('No recapture'); } });
@@ -144,7 +143,7 @@ test('interrupted receipts settle unavailable without recapture and stale calcul
 });
 
 test('invalid optional phase details do not discard valid totals and session cost is suppressed for new runs', async t => {
-  const f = await fixture(t); const r = await capture(f, { archive: async () => ({ status: 'saved', archivePath: 'miw-test.zip' }), compute: async () => ({ ...fakeCost, phaseBreakdown: { version: 1, rows: [] } }) });
+  const f = await fixture(t); const r = await capture(f, { archive: async ({ outputDirectory }) => ({ status: 'saved', archivePath: path.join(outputDirectory, 'miw-test.zip') }), compute: async () => ({ ...fakeCost, phaseBreakdown: { version: 1, rows: [] } }) });
   assert.equal(r.cost.usd, 1.25); assert.equal(r.cost.phaseBreakdown, undefined);
   const html = renderEpicDashboard((await f.show()).state, { usageSnapshot: { context_percent: 25, estimated_cost_usd: 999 } });
   assert.match(html, /25%/); assert.doesNotMatch(html, /999\.00|Estimated session cost/);
@@ -178,7 +177,7 @@ test('Stop hook resolves only paired real controller results, with explicit fall
 test('foreign completion records, symlinks and active cross-process locks cannot overwrite evidence', async t => {
   const f = await fixture(t); const before = await f.show(); const binding = epicEvidenceBinding(before.state);
   await assert.rejects(f.apply({ type: 'evidence', text: 'Foreign record', outcome: { ...binding, stateHash: 'wrong' } }), /does not match/);
-  const receipt = artifactJoin(f.directory, `epic-evidence-r${binding.revision}-${binding.stateHash.slice(0, 16)}.json`);
+  const receipt = artifactJoin(f.directory, 'reports', `epic-evidence-r${binding.revision}-${binding.stateHash.slice(0, 16)}.json`);
   const lock = `${receipt}.lock`; await writeFile(lock, 'another-process');
   let calls = 0; const locked = await capture(f, { archive: () => { calls++; } });
   assert.equal(locked.status, 'unavailable'); assert.equal(calls, 0); assert.equal(await readFile(lock, 'utf8'), 'another-process');
@@ -205,7 +204,7 @@ test('refresh uses only saved outcomes and concurrent revision invalidates old f
 test('an unresponsive cost calculator settles within the bounded finalization budget without blocking completion', async t => {
   const f = await fixture(t);
   let budget;
-  const r = await capture(f, { archive: async () => ({ status: 'saved', archivePath: 'miw-test.zip' }), compute: (input, remaining) => { budget = remaining; return new Promise(() => {}); } });
+  const r = await capture(f, { archive: async ({ outputDirectory }) => ({ status: 'saved', archivePath: path.join(outputDirectory, 'miw-test.zip') }), compute: (input, remaining) => { budget = remaining; return new Promise(() => {}); } });
   assert.equal(r.cost.status, 'unavailable'); assert.match(r.cost.reason, /execution limit/);
   assert.ok(budget > 0 && budget <= 10000);
   assert.equal((await f.show()).state.status, 'Complete');

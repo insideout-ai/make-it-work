@@ -203,14 +203,19 @@ Generated Markdown names stay short because the run folder already identifies th
 ```text
 make-it-work/drive-order-exports-<timestamp>/
   miw-dashboard.html
-  requirement.md
-  slicing-summary.md
-  S-1-export-orders.md
-  S-2-date-filter.md
   miw-state.json
+  miw-run.json
+  artifacts/
+    miw-requirement.md
+    miw-slicing-summary.md
+  slices/
+    miw-S-1-export-orders.md
+    miw-S-2-date-filter.md
+  reports/     # Assessments, reviews, timing, cost and session evidence
+  previews/    # HTML previews mirroring source paths
 ```
 
-Full titles remain inside the documents. Preserved revisions use `-v2`, `-v3`, and later suffixes; dashboard, overview, and prerequisite links use the actual generated paths. Existing artifacts keep their names until a new version is generated.
+New Epic runs group documents, slices, reports, and previews as shown; directories are created when needed. Existing runs keep their layout on resume and revision. Full titles remain inside the documents. Preserved revisions use `-v2`, `-v3`, and later suffixes; dashboard, overview, and prerequisite links use the actual generated paths. Existing artifacts keep their names until a new version is generated.
 
 The workflow ends with **preparation complete** and a starting slice for a separate `implement` run. Unresolved requirements remain visible. The handoff reserves per-slice implementation progress so a future phase can coordinate sequential and parallel `implement` runs; this version does not start them.
 

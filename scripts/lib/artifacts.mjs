@@ -65,7 +65,21 @@ export function table(markdown, headers) {
 }
 export const cell = (value) => String(value).replaceAll('|', '\\|').replaceAll('\n', ' ');
 export const slug = (value) => String(value).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'untitled';
-export async function writeSet(directory, prefix, files, { versioned = false } = {}) {
+// Create nested output directories without following symlinks or escaping the owner.
+export async function artifactDirectory(root, relative = '.') {
+  if (path.isAbsolute(relative) || relative.split(/[\\/]/).includes('..')) fail('Unsafe artifact directory.');
+  if (!(await lstat(root)).isDirectory() || (await lstat(root)).isSymbolicLink()) fail('Artifact directory must not be a symlink.');
+  await protectArtifact(path.join(root, relative, 'miw-write-probe'));
+  let directory = root;
+  for (const part of relative.split(/[\\/]/).filter(p => p && p !== '.')) {
+    directory = path.join(directory, part);
+    await mkdir(directory).catch(error => { if (error.code !== 'EEXIST') throw error; });
+    const info = await lstat(directory);
+    if (!info.isDirectory() || info.isSymbolicLink()) fail('Artifact directories must not be symlinks.');
+  }
+  return directory;
+}
+export async function writeSet(directory, prefix, files, { versioned = false, nested = false } = {}) {
   await protectArtifact(path.join(directory, 'miw-write-probe'));
   if (namingVersion(path.join(directory, 'probe.md')) === 1 || artifactOutputJoin(directory, 'probe.md') !== path.join(directory, 'probe.md')) prefix = prefixed(prefix);
   await mkdir(directory, { recursive: true });
@@ -76,7 +90,11 @@ export async function writeSet(directory, prefix, files, { versioned = false } =
     const reserved = [];
     try {
       for (const [relative, body] of Object.entries(bodies)) {
-        if (path.basename(relative) !== relative) fail('Artifact filenames must be basenames.');
+        if (!nested && path.basename(relative) !== relative) fail('Artifact filenames must be basenames.');
+        if (nested) {
+          if (path.isAbsolute(relative) || relative.includes('\\') || relative.split('/').some(p => !p || p === '.' || p === '..')) fail('Unsafe artifact filename.');
+          await artifactDirectory(directory, path.dirname(relative));
+        }
         const file = path.join(directory, relative);
         const handle = await open(file, 'wx');
         reserved.push(file);

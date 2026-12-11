@@ -1,4 +1,4 @@
-import path from 'node:path';
+import { epicOutputDirectory, epicRelative } from './lib/epic-layout.mjs';
 import { digest, atomicWrite } from './lib/artifacts.mjs';
 import { artifactJoin } from './lib/artifact-path.mjs';
 import { stageForPhase } from './lib/epic-stages.mjs';
@@ -40,6 +40,6 @@ export function currentEpicTiming(state) {
 }
 export async function saveEpicTiming(directory,state) {
  const report=epicTiming(state);if(!report)return;
- const file=artifactJoin(directory,`epic-time-r${state.revision}-${report.binding.slice(0,16)}.json`);
- await atomicWrite(file,JSON.stringify(report,null,2)+'\n');state.timing={...report,path:path.basename(file)};
+ const file=artifactJoin(await epicOutputDirectory(directory,state,'reports'),`epic-time-r${state.revision}-${report.binding.slice(0,16)}.json`);
+ await atomicWrite(file,JSON.stringify(report,null,2)+'\n');state.timing={...report,path:epicRelative(directory,file)};
 }

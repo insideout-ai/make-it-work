@@ -9,7 +9,7 @@ import { epicAuditMessage, epicDecisionMessage, auditLink } from './lib/audit-pr
 
 const logo = readFileSync(new URL('../skills/implement/assets/insideout-ai-logo-base64.txt', import.meta.url), 'utf8').trim();
 const localLink = (artifact, label) => artifact
-  ? `<a href="${escape(encodeURIComponent(artifact.path))}">${escape(label)}</a>`
+  ? `<a href="${escape(artifact.path.split('/').map(encodeURIComponent).join('/'))}">${escape(label)}</a>`
   : `<span class="none">${escape(label)} pending</span>`;
 const bullets = (items) => `<ul>${items.map((item) => `<li>${escape(item)}</li>`).join('')}</ul>`;
 const timestamp = (value) => `<span class="ts" data-ts="${escape(value)}">${escape(value)}</span>`;
