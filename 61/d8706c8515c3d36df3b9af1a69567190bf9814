@@ -1,0 +1,21 @@
+skills/close-the-gaps/SKILL.md
+  s_59f771d5138bb6::t_aceb44dbc4e66c 16-21
+skills/slice-the-epic/SKILL.md
+  s_59f771d5138bb6::t_dcb0736844dca0 114-124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "61d8706c8515c3d36df3b9af1a69567190bf9814",
+  "prompts": {},
+  "sessions": {
+    "s_59f771d5138bb6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2667c-f821-7550-b27d-5375c823ce23",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
