@@ -1,5 +1,14 @@
 # Drive the Epic evals
 
+The `mode-unanswered`, `mode-interactive`, and `mode-autopilot` cases cover the pre-initialization autonomy choice. The unanswered case deliberately supplies Product shaping mode without choosing autonomy: it must ask once and create no run. The two explicit-mode cases check startup only, including dashboard delivery, mode defaults and user-sourced audit recording, then stop as requested before intake. Existing full Autopilot and scoped-resume cases continue to require no questions.
+
+```sh
+node --test evals/epic-mode-fixtures.test.mjs
+node evals/run-suite.mjs full --case=drive-the-epic-mode-unanswered --case=drive-the-epic-mode-interactive --case=drive-the-epic-mode-autopilot --dry-run
+```
+
+The local tests exercise the real controller and local graders, including missing/duplicate questions, premature initialization, decision provenance, retry and resume. They do not prove model adherence or grade the semantic startup-order rubrics. Live cases require signed-in Claude Code and must be reported separately.
+
 Six isolated headless model cases exercise full autopilot preparation, the interactive full-epic review gate, a scoped slice-only resume, an inaccessible sole Jira source, and unresolved/resolved uncertainty handoffs. The new-skill smoke case is `drive-the-epic-autopilot`.
 
 ```sh

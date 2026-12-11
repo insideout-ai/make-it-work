@@ -15,6 +15,8 @@ For a new Epic, `--output startup` returns a compact envelope with `run`, `direc
 
 ## Initialization
 
+For a new `drive-the-epic` run, resolve autonomy before preparing this input or calling `init`. Use an explicit `--autopilot` or clear user selection; otherwise ask Interactive (recommended) versus Autopilot and wait for the actual answer. This pre-run question has no saved pending ID or artifact yet. Pass the resolved `autonomy` explicitly. After initialization, deliver the required standalone dashboard-link response before any further tool, then record the mode once with the existing `decision` event (`source: user`, `scope: autonomy`, selected mode in `text`, actual answer/flag/instruction in `reference`) before intake. Do not initialize to obtain a dashboard for an unanswered mode choice. Resume uses saved autonomy and does not repeat this question or decision. The programmatic initializer retains its existing Interactive default for other callers; no state schema or standalone architecture behavior changes.
+
 ```json
 {
   "title": "Order exports",

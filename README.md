@@ -190,6 +190,8 @@ Use it directly during day-to-day development to check a change against the regr
 
 Orchestrates **source intake → shape-the-epic → full-epic review → optional architect-the-epic → optional design-the-details → slice-the-epic**, with saved, resumable progress and an offline HTML dashboard. Accepts ideas, document paths, or a Jira ticket key/URL, including combined inputs. Interactive mode waits for your acceptance of the full epic before slicing; `--autopilot` runs unattended and stays local. Optional Jira publication is offered only after interactive local preparation completes.
 
+New runs ask you to choose **Interactive (recommended)** or **Autopilot** before creating the dashboard, unless you already selected a mode with `--autopilot` or a clear instruction. Interactive asks discovery questions and pauses for reviews. Autopilot records assumptions and unresolved items, includes architecture and detailed design by default unless skipped, and never publishes or launches implementation. An unanswered choice does not start a run. Resume keeps the saved mode without asking again.
+
 ```text
 /make-it-work:drive-the-epic APP-123
 /make-it-work:drive-the-epic path/to/brief.md --autopilot
