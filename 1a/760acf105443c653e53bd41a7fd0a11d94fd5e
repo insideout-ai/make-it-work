@@ -1,0 +1,44 @@
+scripts/epic-implementation.mjs
+  s_9e162a0c85ddd6::t_e0e3d7b788c77a 116
+scripts/lib/epic-implementation-state.mjs
+  s_9e162a0c85ddd6::t_e0e3d7b788c77a 2,24
+skills/drive-the-epic/references/controller.md
+  s_9e162a0c85ddd6::t_e0e3d7b788c77a 49,53-63
+  s_9e162a0c85ddd6::t_faa2bcdc7bf3c4 64
+scripts/epic-evidence-hook.mjs
+  s_9e162a0c85ddd6::t_e0e3d7b788c77a 50
+scripts/epic-continuation-hook.mjs
+  s_9e162a0c85ddd6::t_e0e3d7b788c77a 8,172-192,212-215
+scripts/epic-handoff.test.mjs
+  s_9e162a0c85ddd6::t_e0e3d7b788c77a 1-95,97,101-143
+  s_9e162a0c85ddd6::t_22961a2766f9b9 96,98-100
+skills/drive-the-epic/references/implementation.md
+  s_9e162a0c85ddd6::t_e0e3d7b788c77a 48-51,56-71
+  s_9e162a0c85ddd6::t_b0ca29a5234b06 72
+scripts/test-support/legacy-epic.mjs
+  s_9e162a0c85ddd6::t_e0e3d7b788c77a 7-8
+skills/drive-the-epic/SKILL.md
+  s_9e162a0c85ddd6::t_e0e3d7b788c77a 206-213
+scripts/epic-workflow.mjs
+  s_9e162a0c85ddd6::t_e0e3d7b788c77a 7-8,241-246,256,608-615,698,722,730,803
+scripts/epic-evidence.mjs
+  s_9e162a0c85ddd6::t_e0e3d7b788c77a 14,28-40
+scripts/epic-handoff.mjs
+  s_9e162a0c85ddd6::t_e0e3d7b788c77a 1-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1a760acf105443c653e53bd41a7fd0a11d94fd5e",
+  "prompts": {},
+  "sessions": {
+    "s_9e162a0c85ddd6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a264e3-e19c-7070-908d-c1d8aa095f8a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
