@@ -1,0 +1,19 @@
+skills/implement/scripts/manual-waiver.test.mjs
+  s_59f771d5138bb6::t_f77b1572b33324 146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1fc1ed113b356849fecc09bf7154423150be8d1a",
+  "prompts": {},
+  "sessions": {
+    "s_59f771d5138bb6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2667c-f821-7550-b27d-5375c823ce23",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
