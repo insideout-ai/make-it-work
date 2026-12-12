@@ -182,6 +182,49 @@ const controller = fileURLToPath(new URL('./epic-workflow.mjs', import.meta.url)
 function hookEvents(f) {
   return [assistant('controller-call', 1, [{ type: 'tool_use', name: 'Bash', id: 'controller', input: { command: `node '${controller}' show --root '${f.root}' --run '${f.run}'` } }]), user(2, [{ type: 'tool_result', tool_use_id: 'controller', content: JSON.stringify({ directory: f.directory, state: { workflow: 'epic', run: f.run } }) }])];
 }
+function postToolInput(f, main) {
+  const [call, result] = hookEvents(f);
+  const block = call.message.content[0];
+  return { hook_event_name: 'PostToolUse', transcript_path: main, tool_name: block.name,
+    tool_input: block.input, tool_use_id: block.id, tool_response: { stdout: result.message.content[0].content } };
+}
+
+test('post-tool capture prices the host transcript before a pathless manual capture can settle', async t => {
+  const f = await fixture(t), main = await transcript(f);
+  // The transcript intentionally has no controller result yet. The hook must
+  // use the host response rather than wait for Stop or transcript flushing.
+  const result = await epicEvidenceHook(postToolInput(f, main), {
+    capture: options => captureEpicEvidence({ ...options, compute: pricedCompute }),
+  });
+  assert.match(result.systemMessage, /"capturedTranscripts":2/);
+  assert.match(result.systemMessage, /"status":"partial"/);
+  const replay = await capture(f, { compute: () => assert.fail('must reuse hook result') });
+  assert.equal(replay.reused, true);
+  assert.equal(replay.cost.status, 'partial');
+  assert.equal((await f.show()).state.evidence_history.length, 1);
+});
+
+test('post-tool hook ignores unrelated or failed calls and leaves unfinished preparation uncaptured', async t => {
+  const f = await fixture(t, false), main = await transcript(f);
+  const input = postToolInput(f, main);
+  let calls = 0;
+  const capture = async options => { calls++; return captureEpicEvidence(options); };
+  assert.deepEqual(await epicEvidenceHook(input, { capture }), {});
+  assert.equal(calls, 1);
+  assert.equal((await f.show()).state.evidence_history.length, 0);
+  for (const changed of [
+    { tool_name: 'Read' }, { tool_input: { command: 'echo unrelated' } },
+    { tool_response: { ...input.tool_response, interrupted: true } },
+    { tool_response: { ...input.tool_response, is_error: true } },
+    { tool_response: { ...input.tool_response, exit_code: 1 } },
+    { tool_response: { stdout: 'not a controller result' } },
+    { transcript_path: undefined },
+  ]) assert.deepEqual(await epicEvidenceHook({ ...input, ...changed }, { capture }), {});
+  assert.equal(calls, 1);
+  const skill = await readFile(new URL('../skills/drive-the-epic/SKILL.md', import.meta.url), 'utf8');
+  assert.match(skill.split('  PreToolUse:')[0], /epic-evidence-hook\.mjs/);
+});
+
 test('Stop hook resolves only paired real controller results, with explicit fallback for unavailable runtime context', async t => {
   const f = await fixture(t); const events = hookEvents(f);
   assert.equal(epicHookTarget(events).run, f.run);

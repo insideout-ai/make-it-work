@@ -8,6 +8,9 @@ hooks:
         - type: command
           command: 'node "${CLAUDE_PLUGIN_ROOT}/scripts/epic-startup-hook.mjs"'
           timeout: 20
+        - type: command
+          command: 'node "${CLAUDE_PLUGIN_ROOT}/scripts/epic-evidence-hook.mjs"'
+          timeout: 20
   PreToolUse:
     - matcher: '*'
       hooks:

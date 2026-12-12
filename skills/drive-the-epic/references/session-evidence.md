@@ -7,10 +7,12 @@ add this marker merely by showing, refreshing or resuming a run.
 ## Final capture
 
 After final preparation completes and the dashboard refreshes, run the returned
-`next_action.commands.capture` using the actual runtime transcript path. The
-skill-scoped Stop hook provides the same capture when it can identify the run
-from paired controller calls/results in the actual transcript. Reuse its settled
-outcome rather than capturing again. If the host does not expose a transcript
+`next_action.commands.capture` using the actual runtime transcript path if no
+saved outcome exists. The skill-scoped PostToolUse hook captures immediately
+after a successful controller call completes preparation, using the host-supplied
+transcript path and paired controller result. The Stop hook is a fallback when
+it can identify the run from paired controller calls/results in the transcript.
+Reuse their settled outcome rather than capturing again. If the host does not expose a transcript
 path, omit `--transcript` and disclose the manifest's missing-source limitation.
 Never guess among global session histories or substitute another conversation.
 
