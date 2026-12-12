@@ -7,6 +7,7 @@ import { shellCommands } from './lib/shell-commands.mjs';
 import { renderApproachPreview } from './slices.mjs';
 import { runtimeObjects } from '../skills/implement/scripts/runtime-output.mjs';
 import { atomicWrite, digest } from './lib/artifacts.mjs';
+import { Marked } from './vendor/marked/marked.mjs';
 
 const controller = fileURLToPath(new URL('./slices.mjs', import.meta.url));
 const parent = e => !e.isMeta && !e.isSynthetic && !e.isSidechain && !e.parent_tool_use_id && !e.parentToolUseId;
@@ -20,22 +21,28 @@ function sameTitle(a, b) {
   return Boolean(a && b && (a.includes(b) || b.includes(a)));
 }
 function includesPreview(text, preview) {
-  text = previewWords(text);
-  // Heading wording is presentation, not proof of the candidate content.
-  let offset = 0;
-  for (const [i, option] of preview.options.entries()) {
-    const index = text.indexOf(previewWords(option.label), offset);
-    if (index < 0) return false;
-    const next = preview.options[i + 1];
-    const end = next ? text.indexOf(previewWords(next.label), index + previewWords(option.label).length) : text.length;
-    if (end < 0) return false;
-    const section = text.slice(index, end);
-    if (!/\bFit:\s+\S/i.test(section) || !/\bTradeoff:\s+\S/i.test(section) ||
-        option.examples.some(example => !section.includes(previewWords(example))) ||
-        option.recommended && !section.includes('(recommended)')) return false;
-    offset = end;
+  const tokens = new Marked().lexer(text.replace(/```[\s\S]*?```/g, ''));
+  function hasExamples(tokens) {
+    for (const token of tokens ?? []) {
+      if (token.type === 'list') {
+        const titles = token.items.map(item => previewWords(item.text));
+        if (!token.ordered && titles.length >= 2 && titles.length <= 3 && new Set(titles).size === titles.length &&
+            titles.every(title => title && !/^(fit|tradeoff|example slices):/i.test(title)) &&
+            token.items.every(item => !item.tokens.some(t => t.type === 'list'))) return true;
+        if (token.items.some(item => hasExamples(item.tokens))) return true;
+      } else if (token.tokens && hasExamples(token.tokens)) return true;
+    }
+    return false;
   }
-  return true;
+  // Verify completeness, not literal wording of examples. Their meaning and
+  // quality remain part of the existing semantic review, not this chat gate.
+  return tokens.some(token => token.type === 'list' && token.ordered && token.items.length === preview.options.length &&
+    preview.options.every((option, i) => {
+      const item = token.items[i], section = previewWords(item.text);
+      const label = previewWords(option.label).replace(/\s*\(recommended\)/g, '');
+      return section.includes(label) && /\bFit:\s+\S/i.test(section) && /\bTradeoff:\s+\S/i.test(section) &&
+        hasExamples(item.tokens) && (!option.recommended || section.includes('(recommended)'));
+    }));
 }
 async function readRegular(file, limit = 256 * 1024 * 1024) {
   const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
@@ -97,7 +104,7 @@ export async function slicingPresentationProgress(events, cwd) {
       }
       if (event.type === 'assistant' && block.type === 'text') {
         const text = prose(block.text ?? '');
-        for (const preview of previews) if (includesPreview(text, preview)) preview.delivered = true;
+        for (const preview of previews) if (includesPreview(block.text ?? '', preview)) preview.delivered = true;
         if (summary && text.includes(normalize(summary))) summaryDelivered = true;
       }
     }
@@ -148,7 +155,7 @@ export async function slicingPresentationHook(input) {
       return { decision: 'block', reason: `The saved backlog is ready, but its exact summary has not been delivered in assistant chat. Send the following chat_summary verbatim, including its table and overview link. Keep the slice count, chosen approach, assumptions and Jira-skip disclosures around this exact block. Do not paraphrase rows, regenerate artifacts, or request user acknowledgment.\n\n${progress.summary}` };
     }
     if (input.hook_event_name === 'Stop' && !progress.summary) {
-      const delivered = progress.previews.filter(p => includesPreview(prose(input.last_assistant_message ?? ''), p));
+      const delivered = progress.previews.filter(p => includesPreview(input.last_assistant_message ?? '', p));
       if (delivered.length) {
         await mkdir(path.dirname(receiptFile), { recursive: true });
         await atomicWrite(receiptFile, JSON.stringify({ ...binding, previews: [...new Set([...confirmed, ...delivered.map(p => p.hash)])],
