@@ -32,7 +32,10 @@ For an automatic choice, prepare the approach options and run
 `node "<base>/../../scripts/slices.mjs" preview --input <absolute-approaches.json>`.
 Present its heading, approach labels, fits, tradeoffs and all example titles in
 assistant chat, then announce the automatic choice. Explanatory prose is allowed.
-The skill's PreToolUse hook verifies that delivery before standalone
+With skill hooks active, send this as a standalone assistant response and END
+the response before another tool. The Stop hook verifies chat, saves a local
+session-bound confirmation, and continues generation automatically; no user
+acknowledgment is needed. The PreToolUse hook verifies delivery before standalone
 Autopilot `check`, `render` or `write` calls. Keep input paths absolute. An
 explicitly user-selected approach retains its existing route. Parent-owned
 re-slicing continues through the Epic controller.

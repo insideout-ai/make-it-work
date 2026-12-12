@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 import path from 'node:path';
 import { constants } from 'node:fs';
-import { open } from 'node:fs/promises';
+import { mkdir, open } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { shellCommands } from './lib/shell-commands.mjs';
 import { renderApproachPreview } from './slices.mjs';
 import { runtimeObjects } from '../skills/implement/scripts/runtime-output.mjs';
+import { atomicWrite, digest } from './lib/artifacts.mjs';
 
 const controller = fileURLToPath(new URL('./slices.mjs', import.meta.url));
 const parent = e => !e.isMeta && !e.isSynthetic && !e.isSidechain && !e.parent_tool_use_id && !e.parentToolUseId;
@@ -54,12 +55,13 @@ function calls(command, cwd) {
 // Only paired, successful parent tool results can establish preview/summary
 // obligations. Tool output, examples and nested agents never deliver chat.
 export async function slicingPresentationProgress(events, cwd) {
-  const pending = new Map(); let previews = [], summary = null, summaryDelivered = false;
+  const pending = new Map(); let previews = [], summary = null, summaryDelivered = false, boundary = null;
   for (const event of events) {
     if (!parent(event)) continue;
     const content = event.message?.content;
     if (event.type === 'user' && (typeof content === 'string' || Array.isArray(content) && !content.some(p => p.type === 'tool_result'))) {
       pending.clear(); previews = []; summary = null; summaryDelivered = false;
+      boundary = digest(JSON.stringify([event.uuid, event.message]));
     }
     for (const block of Array.isArray(content) ? content : []) {
       if (event.type === 'assistant' && block.type === 'tool_use' && ['Bash', 'exec_command'].includes(block.name)) {
@@ -74,7 +76,11 @@ export async function slicingPresentationProgress(events, cwd) {
             try {
               const input = JSON.parse(await readRegular(call.input, 1024 * 1024));
               const rendered = renderApproachPreview(input), expected = normalize(rendered);
-              if (normalize(output).includes(expected)) previews.push({ title: input.title, options: input.options, delivered: false });
+              // A heading proves the validated renderer ran even if a caller
+              // truncated its output. Chat must still contain every option.
+              if (normalize(output).includes(normalize(rendered.split('\n')[0]))) {
+                previews.push({ title: input.title, options: input.options, hash: digest(expected), delivered: false });
+              }
             } catch { /* Unverifiable preview results do not establish delivery. */ }
           }
           if (call.action === 'write') for (const result of runtimeObjects(output)) {
@@ -91,7 +97,7 @@ export async function slicingPresentationProgress(events, cwd) {
       }
     }
   }
-  return { previews, summary, summaryDelivered };
+  return { previews, summary, summaryDelivered, boundary };
 }
 
 export async function slicingPresentationHook(input) {
@@ -113,19 +119,37 @@ export async function slicingPresentationHook(input) {
       catch (error) { if (index !== lines.length - 1) throw error; return []; }
     });
     const progress = await slicingPresentationProgress(events, cwd);
+    const sessionHash = digest(`${input.session_id ?? ''}\0${path.resolve(input.transcript_path)}`);
+    const binding = { version: 1, sessionHash, boundary: progress.boundary };
+    const receiptFile = path.join(cwd, 'make-it-work', `miw-slicing-chat-${digest(JSON.stringify(binding)).slice(0, 16)}.json`);
+    let confirmed = [];
+    try {
+      const receipt = JSON.parse(await readRegular(receiptFile, 1024 * 1024));
+      if (receipt.source === 'Stop' && /^[a-f0-9]{64}$/.test(receipt.messageHash ?? '') &&
+          Object.entries(binding).every(([k, v]) => receipt[k] === v) && Array.isArray(receipt.previews)) confirmed = receipt.previews;
+    } catch { /* A missing/unreadable receipt never certifies chat. */ }
     for (const call of generating) {
       let candidate;
       try { candidate = JSON.parse(await readRegular(call.input, 1024 * 1024)); }
       catch { continue; } // Let the helper report its own invalid/missing input.
       // A user-selected approach has no automatic-selection preview obligation.
       if (!/autopilot/i.test(candidate.approach ?? '')) continue;
-      if (progress.previews.some(p => p.title === candidate.title && p.delivered)) continue;
+      if (progress.previews.some(p => p.title === candidate.title && (p.delivered || confirmed.includes(p.hash)))) continue;
       return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason:
-        `The automatic slicing approach preview for ${candidate.title} has not been delivered in assistant chat. Run node "${controller}" preview --input <absolute-approaches.json> with 2–3 tailored approaches, fits, tradeoffs, example titles and one recommendation. Present its heading, all approach labels and example titles, and each option's Fit and Tradeoff in an assistant message, announce the automatic choice, then retry this helper. Explanatory prose is allowed. Tool output and decision-log payloads are not chat. Autopilot continues without waiting for the user.` } };
+        `The automatic slicing approach preview for ${candidate.title} needs a standalone ASSISTANT CHAT RESPONSE before another tool. Run node "${controller}" preview --input <absolute-approaches.json> with 2–3 tailored approaches, fits, tradeoffs, example titles and one recommendation. Present all of that content and announce the automatic choice, then END THE RESPONSE without another tool. The Stop hook verifies the delivered chat and continues backlog generation automatically, without waiting for the user. Explanatory prose and Markdown formatting are allowed. Do not remove the Autopilot marker or change the input to bypass this check.` } };
     }
     if (input.hook_event_name === 'Stop' && progress.summary && !progress.summaryDelivered &&
         !prose(input.last_assistant_message ?? '').includes(normalize(progress.summary))) {
       return { decision: 'block', reason: `The saved backlog is ready, but its exact summary has not been delivered in assistant chat. Send the following chat_summary verbatim, including its table and overview link. Do not paraphrase rows, regenerate artifacts, or request user acknowledgment.\n\n${progress.summary}` };
+    }
+    if (input.hook_event_name === 'Stop' && !progress.summary) {
+      const delivered = progress.previews.filter(p => includesPreview(prose(input.last_assistant_message ?? ''), p));
+      if (delivered.length) {
+        await mkdir(path.dirname(receiptFile), { recursive: true });
+        await atomicWrite(receiptFile, JSON.stringify({ ...binding, previews: [...new Set([...confirmed, ...delivered.map(p => p.hash)])],
+          source: 'Stop', messageHash: digest(input.last_assistant_message) }) + '\n');
+        return { decision: 'block', reason: 'The slicing approach preview was delivered in assistant chat. Continue backlog generation now using the existing input and chosen approach. The preview is confirmed; do not repeat it, wait for user acknowledgment, or remove the Autopilot marker. Finish the saved backlog and decision log, then include the exact writer chat_summary in the final response with the slice count, chosen approach and Jira/assumption disclosures.' };
+      }
     }
     return {};
   } catch {

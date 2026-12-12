@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile, rm, readFile, symlink } from 'node:fs/promises';
+import { mkdtemp, writeFile, rm, readFile, readdir, symlink } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -75,6 +75,29 @@ test('a complete preview can include explanatory prose without causing a denial 
   for (const incomplete of [withContext.replace('Download own orders', ''), withContext.replace('Tradeoff: Email comes later.', '')]) {
     assert.equal((await f.hook([...f.previewEvents, assistant(text(incomplete))])).hookSpecificOutput.permissionDecision, 'deny');
   }
+});
+
+test('Stop confirms buffered standalone chat and resumes generation before the transcript flushes', async t => {
+  const f = await fixture(t);
+  const stop = await f.hook(f.previewEvents, 'Stop', { last_assistant_message: f.previewText });
+  assert.equal(stop.decision, 'block'); assert.match(stop.reason, /Continue backlog generation now/);
+  // The long chat message is intentionally absent from the transcript.
+  assert.deepEqual(await f.hook(f.previewEvents), {});
+  assert.equal((await f.hook(f.previewEvents, 'PreToolUse', { session_id: 'another-session' })).hookSpecificOutput.permissionDecision, 'deny');
+  assert.equal((await f.hook([...f.previewEvents, { type: 'user', uuid: 'new-turn', message: { content: 'Start again' } }])).hookSpecificOutput.permissionDecision, 'deny');
+  assert.equal((await f.hook([], 'PreToolUse', { last_assistant_message: f.previewText })).hookSpecificOutput.permissionDecision, 'deny');
+  const directory = path.join(f.root, 'make-it-work');
+  const file = path.join(directory, (await readdir(directory))[0]);
+  const receipt = JSON.parse(await readFile(file, 'utf8')); receipt.source = 'PreToolUse';
+  await writeFile(file, JSON.stringify(receipt));
+  assert.equal((await f.hook(f.previewEvents)).hookSpecificOutput.permissionDecision, 'deny');
+});
+
+test('a truncated renderer output can still certify complete delivered chat, but incomplete chat cannot', async t => {
+  const f = await fixture(t);
+  const events = [f.previewEvents[0], result('preview', f.previewText.split('\n')[0])];
+  assert.equal((await f.hook(events)).hookSpecificOutput.permissionDecision, 'deny');
+  assert.deepEqual(await f.hook([...events, assistant(text(f.previewText))]), {});
 });
 
 test('previews are specific to the current epic and user turn, including compound shell calls', async t => {
