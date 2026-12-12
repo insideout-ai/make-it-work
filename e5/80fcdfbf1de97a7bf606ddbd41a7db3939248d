@@ -1,0 +1,27 @@
+scripts/epic-continuation-hook.test.mjs
+  s_f0d97e64655687::t_944d03c8a9f255 44,59-90,92-146
+  s_f0d97e64655687::t_ebcc388727060f 91
+scripts/epic-continuation-hook.mjs
+  s_f0d97e64655687::t_ebcc388727060f 111-112,117,120-121
+  s_f0d97e64655687::t_60dfb6de452d37 99,103-104,106,114-116,118,122,127,133-134,153-156,160
+  s_f0d97e64655687::t_3bddfa523d5d07 119
+skills/drive-the-epic/SKILL.md
+  s_f0d97e64655687::t_60dfb6de452d37 94-96
+  s_f0d97e64655687::t_ebcc388727060f 97-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e580fcdfbf1de97a7bf606ddbd41a7db3939248d",
+  "prompts": {},
+  "sessions": {
+    "s_f0d97e64655687": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26b73-4d6f-75e2-862e-3adbd1b5e920",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
