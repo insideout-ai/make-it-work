@@ -1,0 +1,21 @@
+scripts/epic-dashboard.test.mjs
+  s_f0d97e64655687::t_f6c6f6737003bc 209-211,217,221
+scripts/epic-dashboard.mjs
+  s_f0d97e64655687::t_dc34656ccbabb0 80-82,242,244,256
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fe4271f4d0b6b6eb856ba6929e5253d914bc9f5e",
+  "prompts": {},
+  "sessions": {
+    "s_f0d97e64655687": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26b73-4d6f-75e2-862e-3adbd1b5e920",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
