@@ -1,0 +1,24 @@
+scripts/slicing-presentation-hook.mjs
+  s_af145ff8643ace::t_c43be25f81e94e 148
+  s_af145ff8643ace::t_37c98b72542aa9 17-21,24-25,142
+scripts/slicing-presentation-hook.test.mjs
+  s_af145ff8643ace::t_c43be25f81e94e 136
+  s_af145ff8643ace::t_37c98b72542aa9 75,97-104
+  s_af145ff8643ace::t_c9cce606b03eb9 105-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8b72e3c148a2857795654cf35b898c457a396f31",
+  "prompts": {},
+  "sessions": {
+    "s_af145ff8643ace": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bfc-da2f-71a1-8da2-27e4b8cb8181",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
