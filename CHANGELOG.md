@@ -6,11 +6,41 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.23.3] — 2026-12-12
+
+### Added
+
+- Offer refinement-only Epic preparation, with a saved review boundary and explicit continuation into full preparation when requested.
+- Run an available user-owned `miw-post-implement` skill after successful implementation completion, with saved outcomes and explicit handling when the skill is missing.
+
 ### Fixed
+
+- Capture Epic session transcripts from the host-supplied path immediately after preparation completes, before a manual capture without that path can save an unavailable cost result. Retain Stop-hook fallback and reuse saved outcomes.
+
+## [5.23.2] — 2026-12-12
+
+### Changed
+
+- Run approved Epic Autopilot batches in the current drive-the-epic session, with fresh sequential slice workers and monitored coordinator execution. Use no terminal picker or external-terminal launching; preserve single-slice launch, approval boundaries and explicit recovery.
+
+## [5.23.1] — 2026-12-11
+
+### Fixed
+
+- Preserve implementation cost results across interrupted subprocesses and dashboard failures, enforce the full finalization budget, and recover verified abandoned accounting ownership without recalculation.
+
+- Share live stage timers and formatting across Epic and Implement dashboards, including Finalizing, paused/stopped stages and fixed completed durations.
+- Reinforce independent refinement review and the slicing approach preview before saving artifacts.
+
+- Keep slice dependency-map arrows unlabeled for readability, retaining full dependency reasons in the implementation-flow table and slice briefs.
 
 - Let newly launched slice sessions ask for their implementation autonomy mode unless the user explicitly selected one at launch.
 
 ### Added
+
+- Show aggregate slice implementation in the Epic dashboard circle flow, with launch/input waits, reconciliation, linked child dashboards and combined Epic finalization before shared-batch completion.
+
+- Add opt-in multi-repo Epic Autopilot with shared Epic checkouts, validated local checkpoint commits, interrupted-checkpoint recovery, and independent combined validation/package generation. Keep standalone Implement stage gates and delivery behavior unchanged; Epic publication remains a manual handoff.
 
 - Offer opt-in sequential slice Autopilot after interactive Epic preparation, with approval-bound scope, resumable local coordination, dependency blockers and separate dashboard progress.
 

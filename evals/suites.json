@@ -24,6 +24,10 @@
     "plan-integrated-neutral-review": ["fixture-plugins/feature-dev"]
   },
   "headless": [
+    "implement-post-implement-missing",
+    "implement-post-implement-available",
+    "implement-post-implement-edits",
+    "drive-the-epic-shared-checkout-offer",
     "drive-the-epic-interview-batching",
     "drive-the-epic-slicing-choice",
     "shape-the-epic-category-selection",

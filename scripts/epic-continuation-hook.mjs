@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { artifactJoin } from './lib/artifact-path.mjs';
 import { runtimeObjects } from '../skills/implement/scripts/runtime-output.mjs';
 import { handoffOutstanding } from './epic-handoff.mjs';
+import { refinementBoundary } from './lib/epic-preparation.mjs';
 
 const controller = fileURLToPath(new URL('./epic-workflow.mjs', import.meta.url));
 const parent = e => !e.isMeta && !e.isSynthetic && !e.isSidechain && !e.parent_tool_use_id && !e.parentToolUseId;
@@ -96,32 +97,42 @@ function outputTarget(value) {
 
 export function epicContinuationProgress(events, cwd) {
   const calls = new Map(), agentCalls = new Map(), agents = new Map();
-  let target = null;
+  let target = null, workerTarget = null;
   for (const event of events) {
     if (event.isSidechain || event.parent_tool_use_id || event.parentToolUseId) continue;
     // Only runtime notifications can retire a delegated wait, never assistant prose.
+    const runtimeNotification = event.type === 'user' && event.promptSource === 'system' &&
+      (event.origin?.kind === 'task-notification' || event.turnOrigin === 'task_notification');
     const notification = event.type === 'queue-operation' && event.operation === 'enqueue' ? event.content :
-      event.type === 'user' && event.promptSource === 'system' && (event.origin?.kind === 'task-notification' || event.turnOrigin === 'task_notification') ? text(event.message?.content) : null;
+      runtimeNotification ? text(event.message?.content) : null;
     if (typeof notification === 'string' && notification.startsWith('<task-notification>') && terminal(notification.match(/<status>([^<]+)<\/status>/)?.[1])) agents.delete(notification.match(/<task-id>([^<]+)<\/task-id>/)?.[1]);
     if (event.type === 'system' && event.subtype === 'task_notification' && terminal(event.status)) agents.delete(event.task_id);
     if (!parent(event)) continue;
     const content = event.message?.content;
+    const userMessage = event.type === 'user' && !runtimeNotification && (typeof content === 'string' ||
+      Array.isArray(content) && !content.some(part => part.type === 'tool_result'));
     const prompt = event.type === 'user' ? text(content) : event.type === 'attachment' && event.attachment?.type === 'queued_command' ? event.attachment.prompt : '';
-    // Side questions (including new user turns) retain the active run. A new slash
-    // command relinquishes it; its own successful controller call binds a new run.
-    if (/^(?:<command-name>)?\/(?!compact\b)[\w:-]+/m.test(prompt ?? '')) {
-      target = null; calls.clear(); agentCalls.clear(); agents.clear();
+    // Like Implement, a genuine user message releases the previous continuation
+    // obligation. Only a later successful controller call can bind it again.
+    // Worker lifetimes survive this boundary so same-run recovery can still wait.
+    if (userMessage) {
+      target = null; calls.clear();
+    }
+    if ((userMessage || event.type === 'attachment' && event.attachment?.type === 'queued_command') &&
+        /^(?:<command-name>)?\/(?!compact\b)[\w:-]+/m.test(prompt ?? '')) {
+      target = null; workerTarget = null; calls.clear(); agentCalls.clear(); agents.clear();
     }
     for (const part of Array.isArray(content) ? content : []) {
       if (event.type === 'assistant' && part.type === 'tool_use') {
         if (part.name === 'Skill' && /^(?:make-it-work:)?(?:implement|drive-the-epic|deliver)$/.test(part.input?.skill ?? '')) {
-          target = null; calls.clear(); agentCalls.clear(); agents.clear();
+          target = null; workerTarget = null; calls.clear(); agentCalls.clear(); agents.clear();
         }
         if (['Bash', 'exec_command'].includes(part.name)) {
           const source = part.input?.command ?? part.input?.cmd;
           if (typeof source === 'string') calls.set(part.id, controllerCalls(source, part.input?.cwd ?? part.input?.workdir ?? event.cwd ?? cwd));
         }
-        if (target && ['Agent', 'Task', 'ListAgents', 'TaskOutput', 'TaskStop'].includes(part.name)) agentCalls.set(part.id, { name: part.name, target: `${target.root}/${target.run}` });
+        const association = target ?? (['ListAgents', 'TaskOutput', 'TaskStop'].includes(part.name) ? workerTarget : null);
+        if (association && ['Agent', 'Task', 'ListAgents', 'TaskOutput', 'TaskStop'].includes(part.name)) agentCalls.set(part.id, { name: part.name, target: `${association.root}/${association.run}` });
       }
       if (event.type !== 'user' || part.type !== 'tool_result' || part.is_error || event.toolUseResult?.interrupted ||
           (event.toolUseResult?.exitCode != null && event.toolUseResult.exitCode !== 0)) continue;
@@ -140,12 +151,14 @@ export function epicContinuationProgress(events, cwd) {
           if (c?.action !== 'init' && c?.root && c.run && !objects.some(v => v.error || v.state || v.workflow)) next = { root: c.root, run: c.run };
         }
         if (next) {
-          if (!target || target.root !== next.root || target.run !== next.run) agents.clear();
-          target = next;
+          if (!workerTarget || workerTarget.root !== next.root || workerTarget.run !== next.run) {
+            agents.clear(); agentCalls.clear();
+          }
+          target = next; workerTarget = next;
         }
       }
       const launch = agentCalls.get(part.tool_use_id), runtime = event.toolUseResult;
-      if (!launch || !target || launch.target !== `${target.root}/${target.run}`) continue;
+      if (!launch || !workerTarget || launch.target !== `${workerTarget.root}/${workerTarget.run}`) continue;
       if (['Agent', 'Task'].includes(launch.name) && runtime?.isAsync === true && runtime.status === 'async_launched' && typeof runtime.agentId === 'string' && Number.isFinite(Date.parse(event.timestamp))) {
         agents.set(runtime.agentId, { launchedAt: Date.parse(event.timestamp) });
       }
@@ -209,9 +222,11 @@ export async function epicContinuationHook(input) {
     const state = JSON.parse(await readRegular(artifactJoin(directory, 'state.json')));
     if (state.version !== 1 || state.workflow !== 'epic' || state.run !== run || typeof state.phase !== 'string' ||
         !['In Progress', 'Paused', 'Stopped', 'Complete'].includes(state.status)) throw new Error('Unsupported or mismatched Epic state.');
+    // An explicitly selected refinement endpoint is a saved, resumable pause.
+    if (refinementBoundary(state)) return {};
     if (state.status === 'Complete' && handoffOutstanding(state)) {
       if (questionPresented(state, events)) return {};
-      return { decision: 'block', reason: `Epic preparation ${run} is Complete, but its interactive implementation handoff has not been offered. Keep preparation Complete. Inspect the run and follow the completion action; settle or disclose session evidence, then read drive-the-epic/references/implementation.md, reconcile sessions, check eligibility and prepare the concrete batch preview with batch-prepare. Save the question with scope: post-preparation and site: implementation-batch-choice, then present Run eligible slices in Autopilot / Launch one slice / Not now. A generic closing offer or manual command is insufficient. If repository/base information is missing, save and present that question first. If an external blocker prevents the offer, save implementation-handoff-blocked with its concrete text and evidence reference, then report it. Never infer launch approval.` };
+      return { decision: 'block', reason: `Epic preparation ${run} is Complete, but its optional implementation handoff has not been offered. Keep preparation Complete. Inspect the run and follow the completion action; settle or disclose session evidence, then read drive-the-epic/references/implementation.md, reconcile sessions, check eligibility and prepare the concrete batch preview with batch-prepare. Save the question with scope: post-preparation and site: implementation-batch-choice, then present ${state.implementation_execution_version === 1 ? 'Run all slices in Autopilot' : 'Run eligible slices in Autopilot'} / Launch one slice / Not now. A generic closing offer or manual command is insufficient. If repository/base information is missing, save and present that question first. If an external blocker prevents the offer, save implementation-handoff-blocked with its concrete text and evidence reference, then report it. Never infer launch approval.` };
     }
     if (state.status !== 'In Progress') return {};
     // A return to a phase (or a revision/resume) invalidates earlier launches.

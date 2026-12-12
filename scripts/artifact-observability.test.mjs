@@ -185,6 +185,37 @@ test('page-load elapsed hydration updates the display without a timer or changin
   assert.equal(element.textContent, '5m');
 });
 
+test('current phase elapsed ticks independently of completed feedback and survives reloads and clock skew', async () => {
+  const { WORKFLOW_TIMESTAMPS } = await import('./lib/workflow-dashboard.mjs');
+  const { runInNewContext } = await import('node:vm');
+  const cell = attributes => ({ textContent: '', getAttribute: key => attributes[key] ?? null });
+  const live = cell({ 'data-elapsed-start': '60000', 'data-elapsed-min-end': '120000', 'data-elapsed-live': 'true' });
+  const feedback = cell({ 'data-elapsed-start': '0', 'data-elapsed-min-end': '120000' });
+  const invalid = cell({ 'data-elapsed-start': 'invalid', 'data-elapsed-live': 'true' });
+  let now = 180000, tick;
+  const run = () => runInNewContext(WORKFLOW_TIMESTAMPS.replace(/^<script>\n|<\/script>$/g, ''), {
+    Date: { now: () => now },
+    document: { querySelector: () => null, querySelectorAll: selector =>
+      selector === '[data-elapsed-start]' ? [live, feedback, invalid] : selector === '[data-elapsed-live="true"]' ? [live, invalid] : [] },
+    setInterval: (callback, interval) => { assert.equal(interval, 1000); tick = callback; },
+  });
+  run();
+  assert.equal(live.textContent, '2m');
+  assert.equal(feedback.textContent, '3m');
+  now += 1000; tick();
+  assert.equal(live.textContent, '2m 1s');
+  assert.equal(feedback.textContent, '3m', 'existing feedback hydration must not become a ticking timer');
+  run();
+  assert.equal(live.textContent, '2m 1s', 'reloading must not double-count elapsed time');
+  for (now of [0, 90000, NaN]) {
+    tick();
+    assert.equal(live.textContent, 'Elapsed unavailable on this device');
+  }
+  now = 60000 + 90061000; tick();
+  assert.equal(live.textContent, '1d 1h 1m 1s');
+  assert.equal(invalid.textContent, 'Elapsed unavailable on this device');
+});
+
 test('manual prose writers resolve new, legacy, and established standalone output paths before writing', async t => {
   const { resolveArtifactOutput } = await import('./artifact-output.mjs');
   const root = await fixture(t, true), directory = 'make-it-work/MANUAL';

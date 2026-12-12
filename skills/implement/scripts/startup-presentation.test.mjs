@@ -20,6 +20,7 @@ import { evidenceText } from './feedback-evidence.mjs';
 import { generateDashboard } from './render-status.mjs';
 import { acceptDelegateReport } from './delegate-report.mjs';
 import { checkpointDashboard } from './dashboard-checkpoint.mjs';
+import { checkpointPostImplement } from './post-implement.mjs';
 
 function withoutFeedbackNotes(markdown) {
   return markdown.replace(/^\| \d+ \| [^\n]*\[audit-note: (?:activity|result); id: (?:feedback-(?:start|saved|unavailable|archive-saved|archive-unavailable)|cost-(?:start|result|finalization-unavailable)):[a-f0-9]{64}\] \|\n/gm, '');
@@ -495,6 +496,8 @@ test('a terminal run captures evidence without waiting for retrospective proof',
   run.launch('earlier-review', run.epoch + 1);
   await run.saveEvents();
   assert.match((await run.check()).systemMessage, /Session evidence capture settled/);
+  assert.match((await run.check()).reason, /miw-post-implement/);
+  await checkpointPostImplement(run.root, run.result.state, 'skip', { status: 'absent' });
   assert.deepEqual(await run.check(), {});
   assert.equal(withoutFeedbackNotes(await readFile(run.result.state, 'utf8')), state);
 });

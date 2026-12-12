@@ -14,6 +14,7 @@ import { prematureImplementation } from './implementation-guard.mjs';
 import { isPlanningActivityCall, planningActivityCheck, planningActivityHold } from './planning-activity.mjs';
 import { recordHookEvent } from './hook-feedback.mjs';
 import { feedbackEligible, feedbackHold, feedbackTerminalRow } from './feedback-handoff.mjs';
+import { assertPostImplementReady, postImplementHold } from './post-implement.mjs';
 import { runtimeObjects } from './runtime-output.mjs';
 import { readStartupConfirmation, saveStartupConfirmation, isConfirmationBoundary, hasDashboardLink as hasLink } from './startup-confirmation.mjs';
 import { bindRevalidationStart, recoverRevalidationEvents } from './revalidation-runtime.mjs';
@@ -159,6 +160,8 @@ export function startupProgress(events) {
               action.runId === value.fields?.start_time) { terminalFeedback = action; feedbackRun = action; }
           const context = value.feedbackContext;
           if (context && typeof context.state === 'string' && path.isAbsolute(context.state) && Number.isFinite(Date.parse(context.runId))) feedbackRun = context;
+          const postContext = value.post_implement_context ?? value.post_implement_action;
+          if (parentRuntime && postContext && typeof postContext.state === 'string' && path.isAbsolute(postContext.state) && Number.isFinite(Date.parse(postContext.runId))) feedbackRun = postContext;
         }
       }
       if (initialized && role === 'assistant' && part.type === 'text' && hasLink(part.text ?? '', initialized.dashboard)) announced = true;
@@ -304,6 +307,12 @@ export async function startupHook(input) {
     let state;
     try { state = parseState(await readFile(feedbackState, 'utf8'), feedbackState); } catch { /* Existing state-repair handling below remains active. */ }
     if (state && (!progress.feedbackRun.runId || progress.feedbackRun.runId === state.fields.start_time)) {
+      const offeringDelivery = input.hook_event_name === 'PreToolUse' && input.tool_name === 'AskUserQuestion' &&
+        input.tool_input?.questions?.some(question => question.options?.some(option => option.label === 'Prepare delivery'));
+      if (offeringDelivery) {
+        try { await assertPostImplementReady(feedbackState, state.fields); }
+        catch (error) { return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: error.message } }; }
+      }
       const terminal = feedbackTerminalRow(state.fields, state.audit);
       const awaitingRetrospective = input.hook_event_name === 'Stop' && state.fields.status !== 'In Progress' &&
         progress.agents.some(agent => Number.isFinite(agent.launchedAt) && agent.launchedAt >= terminal?.epoch);
@@ -313,6 +322,10 @@ export async function startupHook(input) {
         if (feedback) return feedback;
         if (feedbackEligible(state.fields)) {
           const warning = costWarning(await finalizeCost(feedbackState));
+          if (input.hook_event_name === 'Stop') {
+            const reason = await postImplementHold(feedbackState, state.fields);
+            if (reason) return { decision: 'block', reason, ...(warning ? { systemMessage: warning } : {}) };
+          }
           return warning ? { systemMessage: warning } : {};
         }
       }

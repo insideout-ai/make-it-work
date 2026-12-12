@@ -16,6 +16,8 @@
   .implementation-dashboard .repository-note p { margin: .5rem 0 0; font-size: .85rem; }
   .implementation-dashboard .repository-note .repository-note-context { font-size: .8rem; }
 
+  .implementation-dashboard .artifact-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); max-width: none; }
+  .implementation-dashboard .artifact-tile .label { text-transform: none; letter-spacing: normal; }
   .implementation-dashboard [data-dashboard-section] { min-width: 0; }
   .implementation-dashboard .implementation-status { margin: .75rem 0 1rem; padding: .75rem 1rem; background: #f0f7fe; border-left: 3px solid #096bae; border-radius: .3rem; overflow-wrap: anywhere; }
   .implementation-dashboard .implementation-status.paused { padding-block: .5rem; background: #fff6e0; border-left-color: #b78012; }
@@ -65,13 +67,13 @@
 
 <h2>Artifacts</h2>
 <div class="artifact-grid">
-  <div class="artifact-tile"><div class="label">Spec</div>{{SPEC_LINK}}</div>
+  <div class="artifact-tile">{{SPEC_LINK}}</div>
 {{PLAN_TILE}}
 {{PREPARATION_TILE}}
 {{EXECUTE_TILE}}{{IMPLEMENTATION_TILE}}
 {{VERIFICATION_TILE}}
-  <div class="artifact-tile"><div class="label">Review</div>{{REVIEW_LINK}}</div>
-  <div class="artifact-tile"><div class="label">Final package</div>{{FINAL_LINK}}</div>
+  <div class="artifact-tile">{{REVIEW_LINK}}</div>
+  <div class="artifact-tile">{{FINAL_LINK}}</div>
 </div>
 </section>
 <section data-dashboard-section="audit" aria-label="Audit log">

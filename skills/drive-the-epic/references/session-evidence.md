@@ -7,10 +7,12 @@ add this marker merely by showing, refreshing or resuming a run.
 ## Final capture
 
 After final preparation completes and the dashboard refreshes, run the returned
-`next_action.commands.capture` using the actual runtime transcript path. The
-skill-scoped Stop hook provides the same capture when it can identify the run
-from paired controller calls/results in the actual transcript. Reuse its settled
-outcome rather than capturing again. If the host does not expose a transcript
+`next_action.commands.capture` using the actual runtime transcript path if no
+saved outcome exists. The skill-scoped PostToolUse hook captures immediately
+after a successful controller call completes preparation, using the host-supplied
+transcript path and paired controller result. The Stop hook is a fallback when
+it can identify the run from paired controller calls/results in the transcript.
+Reuse their settled outcome rather than capturing again. If the host does not expose a transcript
 path, omit `--transcript` and disclose the manifest's missing-source limitation.
 Never guess among global session histories or substitute another conversation.
 
@@ -60,6 +62,26 @@ Each explicitly revised and completed epic gets a new bound receipt, archive and
 cost record. Keep previous records and their audit links. Show only the current
 completion's estimate; never add overlapping session snapshots. While a revision
 is active, earlier estimates are historical, not the current preparation total.
+
+## Explicit recovery of a missing transcript path
+
+When a completed run saved zero transcripts specifically because no runtime path
+was supplied, an explicit user request can recover that result once:
+
+```sh
+node <plugin-root>/scripts/epic-evidence.mjs --root <project-root> --run <run> --transcript <actual-session.jsonl> --retry-missing-transcript
+```
+
+This is the only exception to settled-outcome reuse above. Require the actual,
+readable JSONL session; never guess among histories. The original receipt, ZIP
+and cost report remain historical artifacts. The current receipt records one
+recovery attempt and its previous-receipt reference, and the dashboard shows the
+new result without summing estimates. Repeated calls reuse the attempt, including
+an interrupted or unsuccessful attempt; other failures are not retryable here.
+Preparation and implementation handoff remain unchanged. Pricing disabled by
+`MIW_ESTIMATE_COST=0` stays disabled. Disclose that the new ZIP is a later snapshot
+with existing attribution and partial-cost limitations, not the original capture.
+Do not invoke this recovery automatically from a hook.
 
 ## Meaning of the estimate
 

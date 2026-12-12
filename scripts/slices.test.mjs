@@ -36,9 +36,9 @@ test('recommended flow cannot schedule a preferred predecessor later, without ch
   assert.deepEqual(graph.stages, [['S-1'], ['S-2', 'S-3']]);
   assert.deepEqual(graph.mvp_closure, ['S-1', 'S-2']);
 });
-test('index, labeled diagram and per-slice links derive from the same edges', () => {
+test('index, diagram and per-slice links derive from the same edges', () => {
   const output = renderSlices(data(), 'slices-demo');
-  assert.match(output.files['slices-demo.md'], /S1 -->\|"Supplies the persisted draft\."\| S2/);
+  assert.match(output.files['slices-demo.md'], /S1 --> S2/);
   assert.doesNotMatch(output.files['slices-demo.md'], /\| Predecessor \| Successor/);
   const second = output.files['slices-demo-S-2-resume-draft.md']; assert.match(second, /\[S-1\]\(slices-demo-S-1-create-draft.md\)/);
   assert.match(output.summary, /S-3/);
@@ -292,16 +292,23 @@ test('parallel groups are proposed explicitly and missing assessments remain una
   assert.doesNotMatch(output.files[output.overview], /Proposed group:/);
 });
 
-test('dependency arrows retain full escaped reasons and independent nodes without a relationship table', () => {
+test('dependency arrows stay unlabeled while the flow table and briefs retain full reasons', () => {
   const input = data();
-  const reason = 'Requires "saved" drafts | checks <state> & recovery. This deliberately long explanation preserves every word even when the diagram wraps its labels.';
+  const reason = 'Requires "saved" drafts | checks <state> & recovery. This deliberately long explanation must remain complete in the implementation flow and slice brief.';
   input.slices[1].reasons['S-1'] = reason;
   input.slices[2].recommended = ['S-1']; input.slices[2].reasons = { 'S-1': 'Prefer creation feedback first.' };
   let output = renderSlices(input, 'reasons');
-  const diagram = output.files[output.overview].match(/```mermaid\n([\s\S]*?)```/)[1];
-  assert.match(diagram, /S1 -->\|".*&quot;saved&quot;.*<br\/>/);
-  assert.ok(diagram.includes('recovery.')); assert.ok(diagram.includes('wraps its labels.'));
-  assert.match(diagram, /S1 -\.->\|"Prefer creation feedback first\."\| S3/);
+  const overview = output.files[output.overview];
+  const diagram = overview.match(/```mermaid\n([\s\S]*?)```/)[1];
+  assert.match(diagram, /S1 --> S2/);
+  assert.match(diagram, /S1 -\.-> S3/);
+  assert.doesNotMatch(diagram, /\||Requires|Prefer creation feedback/);
+  assert.match(overview, /Solid arrows: hard prerequisites\. Dashed arrows: recommended sequence\./);
+  const flow = overview.split('## Recommended implementation flow')[1].split('### Dependency-only')[0];
+  assert.ok(flow.includes(reason.replaceAll('|', '\\|')));
+  assert.ok(flow.includes(input.slices[2].reasons['S-1']));
+  assert.ok(output.files[output.slice_files['S-2']].includes(reason));
+  assert.ok(output.files[output.slice_files['S-3']].includes(input.slices[2].reasons['S-1']));
   assert.doesNotMatch(output.files[output.overview], /\| Predecessor \| Successor/);
   input.slices.forEach(s => { s.hard = []; s.recommended = []; });
   output = renderSlices(input, 'no-edges');

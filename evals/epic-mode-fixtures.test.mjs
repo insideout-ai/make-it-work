@@ -26,6 +26,13 @@ test('unanswered-mode graders reject missing/duplicate questions and any initial
   const duplicate = await fixture(t, [question, question]);
   assert.equal((await grade(duplicate, 'unanswered', 'one-mode-question')).passed, false);
   const f = await fixture(t, [question]);
+  assert.equal((await grade(f, 'unanswered', 'preparation-choice')).passed, false);
+  const bundled = structuredClone(question);
+  bundled.message.content[0].input.questions.unshift({ question: 'How far should I take this epic?', options: [{ label: 'Prepare for implementation (recommended)' }, { label: 'Refine the epic' }] });
+  const startup = await fixture(t, [bundled]);
+  assert.equal((await grade(startup, 'unanswered', 'one-mode-question')).passed, true);
+  assert.equal((await grade(startup, 'unanswered', 'preparation-choice')).passed, true);
+  assert.equal((await grade(startup, 'unanswered', 'no-run')).passed, true);
   assert.equal((await grade(f, 'unanswered', 'one-mode-question')).passed, true);
   assert.equal((await grade(f, 'unanswered', 'no-run')).passed, true);
   await initEpicRun({ root: f.root, input: input('interactive') });

@@ -47,6 +47,10 @@ export function applyImplementation(state, event) {
     } else if (event.operation === 'cancel') {
       if (record.state || !['Prepared', 'Launch failed', 'Launch unconfirmed', 'Session started', 'Session exited'].includes(record.status)) fail('Reconcile the implementation before cancelling its launch.');
       record.status = 'Cancelled'; record.cancel_reference = data.reference;
+    } else if (event.operation === 'worker-start') {
+      if (!record.execution || data.pid !== null && (!Number.isSafeInteger(data.pid) || data.pid < 1)) fail('Invalid shared worker process.');
+      record.worker_pid = data.pid; delete record.session_exit;
+      if (!record.state) record.status = 'Session started';
     } else if (event.operation === 'exit') {
       record.session_exit = { code: data.code, at: event.at };
       if (!record.state) record.status = 'Session exited';

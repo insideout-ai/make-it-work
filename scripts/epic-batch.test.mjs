@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { EventEmitter } from 'node:events';
 import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
@@ -110,7 +111,7 @@ async function fixture(t) {
 const noReconcile = async () => ({ outcomes: [] });
 async function start(f) {
   const preview = await prepareBatch(f.root, f.run, { repos: [{ root: f.root, base: 'main' }] });
-  await startBatch(f.root, f.run, { ...user, approval_hash: preview.approval_hash }, { platform: 'linux' });
+  await startBatch(f.root, f.run, { ...user, approval_hash: preview.approval_hash });
   return preview;
 }
 async function completeLatest(f, status = 'Complete') {
@@ -120,22 +121,35 @@ async function completeLatest(f, status = 'Complete') {
     observation: { sequence: Date.now(), state: path.join(f.root, 'child-state.md'), run_id: record.attempt_id,
       status, phase: status === 'Complete' ? 'complete' : 'execute' } } });
 }
-test('coordinator runs independent slices sequentially, waits on input and pauses on undelivered prerequisites', async t => {
-  const f = await fixture(t), preview = await start(f), launched = [];
+test('coordinator runs independent slices here sequentially and pauses on saved input and undelivered prerequisites', async t => {
+  const f = await fixture(t), preview = await start(f), launched = [], sessions = [];
+  let active = 0;
   const launch = async (file, input) => {
     launched.push(JSON.parse(await readFile(file, 'utf8')).slice_id);
-    return launchSession(file, input, { platform: 'darwin', execute() {} });
+    return launchSession(file, input, { execute() { assert.fail('Batch must not open Terminal'); }, start(bin, argv, options) {
+      assert.equal(bin, 'claude'); assert.equal(argv[0], '--print');
+      assert.ok(!argv.includes('--dangerously-skip-permissions'));
+      assert.equal(options.stdio, 'inherit');
+      assert.equal(options.env.CLAUDECODE, undefined);
+      assert.equal(active++, 0, 'only one worker may run at a time');
+      sessions.push(argv[argv.indexOf('--session-id') + 1]);
+      const child = new EventEmitter();
+      queueMicrotask(() => { active--; child.emit('exit', 0); });
+      return child;
+    } });
   };
   const tick = () => tickBatch(f.root, f.run, preview.id, { reconcile: noReconcile, launch });
   // Recover a coordinator interrupted after reservation but before launch.
   await f.prepare('S-1', { mode: 'autopilot', batch_id: preview.id });
   await tick(); assert.deepEqual(launched, ['S-1']);
-  // Launch-unconfirmed never launches another session, even without a child binding.
+  // A worker exiting without a checkpoint never launches another slice.
   assert.equal((await tick()).status, 'Paused');
   await completeLatest(f, 'Paused');
-  await startBatch(f.root, f.run, { ...user, approval_hash: preview.approval_hash }, { resume: true, platform: 'linux' });
-  assert.equal((await tick()).status, 'Waiting for input');
+  await startBatch(f.root, f.run, { ...user, approval_hash: preview.approval_hash }, { resume: true });
+  assert.equal((await tick()).status, 'Paused');
+  assert.deepEqual(launched, ['S-1']);
   await completeLatest(f);
+  await startBatch(f.root, f.run, { ...user, approval_hash: preview.approval_hash }, { resume: true });
   await tick(); assert.deepEqual(launched, ['S-1', 'S-3']);
   await completeLatest(f);
   const paused = await tick(); assert.equal(paused.status, 'Paused');
@@ -143,6 +157,7 @@ test('coordinator runs independent slices sequentially, waits on input and pause
   assert.equal(state.status, 'Complete');
   assert.match(batchOf(state).blockers.find(b => b.id === 'S-2').reason, /prerequisite|ENOENT/);
   assert.equal(state.implementation_orchestration.attempts.length, 2);
+  assert.equal(new Set(sessions).size, 2, 'each slice has a fresh Claude session');
   await cancelBatch(f.root, f.run, user);
   assert.equal((await tick()).done, true);
 });
@@ -151,7 +166,7 @@ test('changed base refuses reuse; fresh previews retain history and existing att
   await writeFile(path.join(f.root, 'source.txt'), 'updated');
   git(f.root, 'add', 'source.txt'); git(f.root, 'commit', '-m', 'update base');
   assert.equal((await tickBatch(f.root, f.run, preview.id, { reconcile: noReconcile })).status, 'Paused');
-  await assert.rejects(startBatch(f.root, f.run, { ...user, approval_hash: preview.approval_hash }, { resume: true, platform: 'linux' }), /Base moved/);
+  await assert.rejects(startBatch(f.root, f.run, { ...user, approval_hash: preview.approval_hash }, { resume: true }), /Base moved/);
   await cancelBatch(f.root, f.run, user);
   const next = await prepareBatch(f.root, f.run, { repos: [{ root: f.root, base: 'main' }] });
   assert.notEqual(next.approval_hash, preview.approval_hash);
@@ -159,7 +174,7 @@ test('changed base refuses reuse; fresh previews retain history and existing att
 });
 test('coordinator lock rejects duplicates, obsolete commands and repeated start; failures pause future launches', async t => {
   const f = await fixture(t), preview = await start(f);
-  await assert.rejects(startBatch(f.root, f.run, { ...user, approval_hash: preview.approval_hash }, { platform: 'linux' }), /stale/);
+  await assert.rejects(startBatch(f.root, f.run, { ...user, approval_hash: preview.approval_hash }), /stale/);
   await assert.rejects(runBatch(f.root, f.run, 'old'), /identity/);
   const { directory } = await f.show();
   await withLock(artifactOutputJoin(directory, 'implementation-batch-coordinator'), async () => {
@@ -168,13 +183,19 @@ test('coordinator lock rejects duplicates, obsolete commands and repeated start;
   await assert.rejects(runBatch(f.root, f.run, preview.id, { tick: async () => { throw Error('Fixture failure'); } }), /Fixture failure/);
   assert.equal(batchOf((await f.show()).state).status, 'Paused');
 });
-test('terminal failure preserves a recoverable batch without launching slices', async t => {
+test('run-here approval and resume return the coordinator command; changed artifacts pause execution', async t => {
   const f = await fixture(t);
   const preview = await prepareBatch(f.root, f.run, { repos: [{ root: f.root, base: 'main' }] });
-  const result = await startBatch(f.root, f.run, { ...user, approval_hash: preview.approval_hash }, { platform: 'darwin', execute() { throw Error('timeout'); } });
-  assert.equal(result.started, false); assert.match(result.warning, /unconfirmed/);
-  assert.equal(batchOf((await f.show()).state).status, 'Paused');
-  await startBatch(f.root, f.run, { ...user, approval_hash: preview.approval_hash }, { resume: true, platform: 'linux' });
+  const result = await startBatch(f.root, f.run, { ...user, approval_hash: preview.approval_hash });
+  assert.equal(result.approved, true); assert.equal(result.started, false);
+  assert.equal(result.batch_id, preview.id); assert.equal(result.command, preview.command);
+  assert.match(result.instruction, /current session command tool/);
+  assert.match(result.instruction, /has not started/);
+  assert.equal(batchOf((await f.show()).state).status, 'Running');
+  assert.equal((await f.show()).state.implementation_orchestration.attempts.length, 0);
+  await f.apply({ type: 'implementation-batch', operation: 'pause', data: { ...user, id: preview.id } });
+  const resumed = await startBatch(f.root, f.run, { ...user, approval_hash: preview.approval_hash }, { resume: true });
+  assert.deepEqual(resumed, result);
   const snapshot = await f.show();
   const file = path.resolve(snapshot.directory, snapshot.state.slices[0].artifact.path);
   const changed = await readFile(file, 'utf8') + '\nUser edit preserved.\n';

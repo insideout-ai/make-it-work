@@ -19,7 +19,8 @@ close-the-gaps' dependency-ordered waves used under implement:
   after each batch; changed wording/options/relevance must reflect actual answers.
   An explicit deferral remains unresolved and does not establish a prerequisite.
 
-Preserve prerequisite checkpoints. Resolve startup autonomy before initialization,
+Preserve prerequisite checkpoints. Resolve startup preparation scope and autonomy
+together before initialization, omitting choices already explicitly supplied;
 shaping mode/category selection before discovery, repository confirmation and
 supporting-document intake before architectural tradeoffs, and document reviews
 at their existing boundaries. The existing two-question category picker keeps

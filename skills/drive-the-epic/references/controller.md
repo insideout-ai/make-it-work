@@ -15,13 +15,14 @@ For a new Epic, `--output startup` returns a compact envelope with `run`, `direc
 
 ## Initialization
 
-For a new `drive-the-epic` run, resolve autonomy before preparing this input or calling `init`. Use an explicit `--autopilot` or clear user selection; otherwise ask Interactive (recommended) versus Autopilot and wait for the actual answer. This pre-run question has no saved pending ID or artifact yet. Pass the resolved `autonomy` explicitly. After initialization, deliver the required standalone dashboard-link response before any further tool, then record the mode once with the existing `decision` event (`source: user`, `scope: autonomy`, selected mode in `text`, actual answer/flag/instruction in `reference`) before intake. Do not initialize to obtain a dashboard for an unanswered mode choice. Resume uses saved autonomy and does not repeat this question or decision. The programmatic initializer retains its existing Interactive default for other callers; no state schema or standalone architecture behavior changes.
+For a new `drive-the-epic` run, resolve preparation scope and autonomy before preparing this input or calling `init`. Use an explicit `--autopilot` or clear user selection; otherwise ask Interactive (recommended) versus Autopilot and wait for the actual answer. This pre-run question has no saved pending ID or artifact yet. Ask **How far should I take this epic?** alongside autonomy in one structured call: Prepare for implementation (recommended) / Refine the epic. Omit explicitly answered questions; `--autopilot` answers only autonomy and `--stop-after close-the-gaps` answers only scope. Wait for both choices. Pass resolved `preparation_scope: full|refinement` and `autonomy` explicitly. Programmatic callers omitting scope retain `full`; standalone architecture rejects the scope field. After initialization, deliver the required standalone dashboard-link response before any further tool, then record the mode once with the existing `decision` event (`source: user`, `scope: autonomy`, selected mode in `text`, actual answer/flag/instruction in `reference`) before intake. Also record the selected scope with `decision` (`source: user`, `scope: preparation`, actual choice/flag/instruction in `reference`). Do not initialize to obtain a dashboard for an unanswered mode choice. Resume uses saved autonomy and does not repeat this question or decision. The programmatic initializer retains its existing Interactive default for other callers; existing saved runs and standalone architecture retain their prior behavior.
 
 ```json
 {
   "title": "Order exports",
   "goal": "Let customers reconcile their purchases",
   "autonomy": "interactive",
+  "preparation_scope": "full",
   "sources": [{"id": "brief", "reference": "User-provided brief", "available": true, "content": "Customers need their own orders as CSV."}]
 }
 ```
@@ -44,7 +45,7 @@ Every event requires a unique `id` and a `type`. Retry the **identical** event a
 | `revise` | `scope`: `epic`, `architecture`, `repositories`, `slices`, or an array of known slice IDs; `reason`, `reference` for user feedback (or `source: policy` for detected source changes), optional full replacement `sources` array. Reopen only affected work; keep unaffected decisions. If no source is usable, return to intake. |
 | `retire` | `slice_id`, `reason`, `reference`: explicitly retire an existing ID during a revision; never reuse it. Reconcile its dependency edges in the next set. |
 | `stop` | `reason`: actionable failure. Clears the pending wait and preserves progress. |
-| `resume` | Continue a stopped run after addressing its cause. A paused run instead needs `answer`, `accept`, or `revise`. |
+| `resume` | Continue a stopped run after addressing its cause. At a Paused `refinement-boundary`, require the actual user resume request in `reference`, record scope extension to `full`, and enter the configured downstream route. Other paused runs need `answer`, `accept`, or `revise`. |
 | `publication` | `text`, `reference`: record specific authorized operation and its outcome, including destination and any failures or uncertain results. Only after local completion, interactive only. |
 | `implementation-handoff-blocked` | New Interactive runs only, after preparation and with no pending question. `text` describes a concrete obstacle to preparing the launch offer; `reference` cites the failed check or unavailable capability. Records the blocker for this completion without reopening preparation or granting launch approval. Missing user input uses a post-preparation question instead. |
 
@@ -98,7 +99,7 @@ Save every blocking question before presenting it, including text fallbacks and 
 
 | User decision / wait | Saved checkpoint before asking | Resume after the real answer |
 |---|---|---|
-| Initial autonomy; ambiguous run selection before a run is identified | No run exists or is selected, so no dashboard can own this wait. Ask before initialization/selection. | Initialize/select only from the actual answer. |
+| Initial preparation scope and autonomy; ambiguous run selection before a run is identified | No run exists or is selected, so no dashboard can own this wait. Ask before initialization/selection. | Initialize/select only from the actual answer. |
 | Shaping mode, category groups, discovery and missing source content | `question`; empty-source intake already creates a pending question. Save both category groups' complete text/options together. | `answer`; preserve selected mode/scope. |
 | Complete Epic review | Controller-generated `epic-review` pending input | `accept` or explicit revision/stop; never generic answer. |
 | Architecture and detailed-design stage choices | Controller-generated `architecture-choice` / `lld-choice` pending input | Matching choice event with pending ID. |
@@ -334,3 +335,41 @@ versioned attempt history and per-slice projections. They never change preparati
 phase/status, decisions, acceptance bindings, timing or evidence. Use the helper’s
 validated request/run binding; do not manufacture observations in a stage event.
 New and older Epic runs opt in only on explicit launch preparation.
+
+## Shared Epic execution
+
+New Epic runs have `implementation_execution_version: 1`. After evidence capture,
+both preparation modes offer shared-checkout execution. Older saved routes are not
+migrated. `implementation-intent` requires `source: user`, actual `reference`,
+and `choice: shared-autopilot|skip`; skip suppresses the offer and an explicit
+later request can select shared-autopilot without reopening preparation.
+
+`batch-prepare` with `execution: shared-checkout` saves the exact checkout/start
+revision/testing/local-commit preview. Its saved choice uses Run all slices in
+Autopilot / Launch one slice / Not now. Legacy previews keep their original labels.
+Only helpers emit `implementation-batch` / `shared-update` workspace, checkpoint
+and finalization events. The controller validates scope-preserving workspace
+updates and all-repository receipt coverage. Preparation phase/status, accepted
+requirements and preparation evidence remain separate from execution. See
+[implementation sessions](implementation.md) for approval, worker ownership,
+recovery, command inventory, finalization and manual publication rules.
+
+## Refinement-only endpoint
+
+`preparation_scope: refinement` routes `epic-refined` in Autopilot, or `accept`
+after Interactive full-epic review, to `phase: epic-review`, `status: Paused`,
+`pending.kind: refinement-boundary`. Required refinement quality checks and
+question reconciliation still apply. `show`, `refresh` and event results return
+`next_action.kind: refinement-complete`, its instruction and `resume_command`.
+Report refinement complete with requirement/dashboard links and unresolved items;
+never report full preparation Complete or offer publication/implementation here.
+The dashboard marks Refine complete, leaves downstream stages pending and disables
+automatic refresh at this endpoint. The continuation guard permits ending here.
+
+Only explicit `resume` extends this scope to `full`, with user provenance. It
+preserves the current requirement and acceptance hash and uses saved architecture
+and LLD choices. It does not replay refinement/review. Exact event retries remain
+idempotent. Epic revisions retain scope; downstream revisions require full scope.
+An ordinary failure stop/resume preserves the pending boundary. Missing scope on
+existing runs keeps legacy full preparation; do not migrate or ask startup choices
+on resume.

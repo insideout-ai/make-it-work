@@ -1,10 +1,11 @@
 import { designSyncStatus } from './epic-design.mjs';
-import { implementationActive, renderImplementations } from './epic-implementation-view.mjs';
+import { implementationActive, renderImplementations, renderImplementationStep } from './epic-implementation-view.mjs';
 import { currentEpicTiming, epicStageTiming, formatStageDuration, EPIC_STAGE_TIMERS } from './epic-timing.mjs';
 import { currentEpicEvidence } from './epic-evidence-state.mjs';
 import { readPhaseBreakdown } from './lib/cost-phases.mjs';
 import { EPIC_STAGES as STAGES, refinementEnabled, stageForPhase } from './lib/epic-stages.mjs';
 import { unresolvedQuestions } from './epic-refinement.mjs';
+import { refinementBoundary } from './lib/epic-preparation.mjs';
 import { readFileSync } from 'node:fs';
 import { escapeHtml as escape, renderWorkflowHeader, WORKFLOW_STYLES, WORKFLOW_TIMESTAMPS, WORKFLOW_SCROLL_HINTS } from './lib/workflow-dashboard.mjs';
 import { epicAuditMessage, epicDecisionMessage, auditLink } from './lib/audit-presentation.mjs';
@@ -77,6 +78,9 @@ const EPIC_STYLES = `
   }
   .audit-decision { margin: 0.35rem 0; white-space: pre-wrap; }
   .future-phase { margin: 1rem 0; color: #596773; font-size: 0.85rem; }
+  .readiness-summary { margin: 1rem 0; overflow-wrap: anywhere; }
+  .readiness-summary summary { cursor: pointer; font-weight: 600; }
+  .readiness-summary summary:focus-visible { outline: 2px solid #096bae; outline-offset: 3px; }
   .complete, .next-action, .current-activity { padding: 0.6rem 0.8rem; margin: 0.6rem 0; font-size: 0.9rem; line-height: 1.4; }
   .current-activity .phase-activity { font-size: inherit; }
   .current-activity .activity-updated { margin: 0.2rem 0 0; }
@@ -105,8 +109,9 @@ function renderTimeline(state) {
   const timing = epicStageTiming(state);
   const times = new Map((timing?.status === 'measured' ? timing.rows : []).map(row => [row.phase, row]));
   return timeline.map(([stage, label, skill], i) => {
-    const active = i === current && state.status !== 'Complete';
+    const active = i === current && state.status !== 'Complete' && !refinementBoundary(state);
     const passed = i < current || state.status === 'Complete'
+      || (stage === 'refine' && refinementBoundary(state))
       || (stage === 'followup' && ['reslicing', 'complete'].includes(state.followup?.status))
       || (stage === 'spikes' && ['reslicing', 'complete'].includes(state.spike_resolution?.status));
     const skipped = (stage === 'architecture' && state.architecture_mode === 'skip')
@@ -123,13 +128,13 @@ function renderTimeline(state) {
       ? `<div class="phase-duration" title="Elapsed time includes recorded waits and stops; it does not measure processing time."><span${active && Number.isFinite(timing.liveAt) ? ` data-stage-elapsed="${time.elapsedMs}" data-stage-since="${timing.liveAt}"` : ''}>${formatStageDuration(time.elapsedMs)}</span>${time.rounds > 1 ? '<small class="duration-rounds">all rounds</small>' : ''}</div>` : '';
     return `<li class="phase-step"${active ? ' aria-current="step"' : ''}>
       <span class="line${passed && !skipped ? ' line-green' : ''}" aria-hidden="true"></span>
-      <span class="phase-dot ${dotClass}" aria-hidden="true">${skipped ? '' : passed ? '✓' : active && state.status === 'Stopped' ? '!' : i + 1}</span>
-      <span class="phase-label${active ? ' current-label' : ''}">${label}${skill ? `<span class="phase-skill">${skill}</span>` : ''}</span>
+      <span class="phase-dot ${dotClass}" aria-hidden="true">${skipped ? '' : passed ? '✓' : active && state.status === 'Stopped' ? '!' : ''}</span>
+      <span class="phase-label${active ? ' current-label' : ''}">${label}${skill ? `<span class="phase-skill">(${skill})</span>` : ''}</span>
       <span class="phase-status ${statusClass}">${escape(status)}</span>
       ${duration}
       ${costs.has(stage) && !skipped ? `<div class="phase-cost" aria-label="Estimated preparation cost, partial coverage">~$${costs.get(stage).usd.toFixed(4)}<span class="phase-cost-rounds">all rounds</span></div>` : ''}
     </li>`;
-  }).join('\n');
+  }).join('\n') + renderImplementationStep(state);
 }
 const completionLine = (label, content) => `<div><dt>${label}</dt><dd>${content}</dd></div>`;
 function renderTiming(state) {
@@ -168,6 +173,8 @@ function renderPendingInput(state, next) {
     <p class="pending-qualifier">Reply in the orchestration conversation.</p></details></section>`;
 }
 function renderBanner(state, next) {
+  if (refinementBoundary(state)) return `<div class="complete" role="status"><strong>Refinement complete — downstream preparation pending.</strong>
+    <p>The refined epic is saved. Open decisions remain visible below. Resume this run to continue with design and slicing.</p></div>`;
   if (state.status === 'Complete' && state.pending) {
     return renderBanner({ ...state, pending: null }, next) + renderPendingInput(state, next);
   }
@@ -175,7 +182,7 @@ function renderBanner(state, next) {
   if (state.status === 'Complete') {
     const unresolved = state.slices.filter((s) => s.preparation !== 'Prepared').length;
     return `<div class="complete" role="status"><strong>Preparation complete.</strong>
-      <dl class="completion-summary">${completionLine('Prepared', `${state.slices.length} slices saved.${unresolved ? ` ${unresolved} need refinement before implementation.` : ''} ${state.implementation_orchestration ? 'See implementation progress above.' : 'Implementation has not started.'}`)}${renderTiming(state)}${renderEvidence(state)}</dl></div>`;
+      <dl class="completion-summary">${completionLine('Prepared', `${state.slices.length} slices saved.${unresolved ? ` ${unresolved} need refinement before implementation.` : ''} ${state.implementation_orchestration ? 'See implementation progress below.' : 'Implementation has not started.'}`)}${renderTiming(state)}${renderEvidence(state)}</dl></div>`;
   }
   if (state.pending || state.status === 'Paused' || state.status === 'Stopped') return renderPendingInput(state, next);
   return `<div class="current-activity" role="status"><strong>Current activity: ${escape(phaseLabel(state.phase))}.</strong>
@@ -228,7 +235,7 @@ export function renderEpicDashboard(state, { usageSnapshot = null } = {}) {
     ? 'Re-slice using the resolved spike decisions and latest reviewed architecture.' : NEXT[state.phase]);
   const savedEvidence = currentEpicEvidence(state);
   const pendingCost = savedEvidence?.cost?.status === 'calculating' && Date.now() - Date.parse(savedEvidence.cost.startedAt) < 10000;
-  const refresh = ['In Progress', 'Paused'].includes(state.status) || Boolean(state.pending) || Boolean(pendingCost) || implementationActive(state);
+  const refresh = (!refinementBoundary(state) && (['In Progress', 'Paused'].includes(state.status) || Boolean(state.pending))) || Boolean(pendingCost) || implementationActive(state);
   const badges = `<span class="pill autonomy-pill" title="${state.autonomy === 'autopilot' ? 'Unattended Epic preparation; all outputs stay local.' : 'Interactive Epic preparation with repository and design review when architecture is included.'}">Autonomy: ${escape(state.autonomy)}</span>`;
   const artifacts = [
     ['Requirement', localLink(state.epic, state.epic_stale ? 'Requirement (needs revision)' : 'Requirement')],
@@ -236,9 +243,9 @@ export function renderEpicDashboard(state, { usageSnapshot = null } = {}) {
     ...(state.lld_mode === 'include' && state.architecture_mode !== 'skip' ? [['Detailed design', designTile(state, 'lld', state.lld_stale ? 'Detailed design (needs revision)' : 'Detailed design')], ...(state.lld_documents ?? []).map(doc => ['Supporting design document', localLink(doc, doc.path)])] : []),
     ['Slicing summary', localLink(state.overview, state.phase === 'complete' ? 'Slicing summary' : state.overview ? (state.phase === 'followup-review' || state.phase.endsWith('-followup') ? 'Draft slicing summary' : 'Earlier slicing summary') : 'Slicing summary')],
   ].filter(([label]) => state.workflow !== 'architecture' || label === 'Architecture').map(([label, content]) => `<div class="artifact-tile"><div class="label">${label}</div>${content}</div>`).join('\n');
-  const blockers = [...state.open_items, ...(state.slice_open_items ?? []), ...(state.architecture_input?.open_items ?? []).map(q => q.question), ...(state.lld_mode === 'include' ? (state.lld_input?.open_items ?? []).map(q => q.question) : []), ...state.slices.flatMap((s) => [
+  const blockers = [...new Set([...state.open_items, ...(state.slice_open_items ?? []), ...(state.architecture_input?.open_items ?? []).map(q => q.question), ...(state.lld_mode === 'include' ? (state.lld_input?.open_items ?? []).map(q => q.question) : []), ...state.slices.flatMap((s) => [
     ...(s.open_items ?? []).map((x) => `${s.id}: ${x}`), ...(s.external ?? []).map((x) => `${s.id} prerequisite: ${x}`),
-  ]), ...unresolvedQuestions(state).map(q => q.text)];
+  ]), ...unresolvedQuestions(state).map(q => q.text)])];
   const audit = renderAudit(state);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -248,14 +255,14 @@ ${refresh ? '<meta http-equiv="refresh" content="15">' : ''}
 ${renderWorkflowHeader({ workflow: state.workflow === 'architecture' ? 'Epic Architecture' : 'Epic Workflow', title: state.title, pluginVersion: state.plugin_version, usageSnapshot: state.evidence_version === 1 && usageSnapshot ? { ...usageSnapshot, estimated_cost_usd: null } : usageSnapshot, logoBase64: logo, badges })}
 <main><ol class="phase-timeline" tabindex="0" aria-label="Workflow phases">${renderTimeline(state)}</ol>
 <p class="timeline-scroll-hint">Scroll the timeline to see later steps.</p>
-${renderImplementations(state)}
 ${renderBanner(state, next)}
-${blockers.length ? `<div class="readiness-summary"><strong>Before implementation:</strong>${bullets([...new Set(blockers)])}</div>` : ''}
+${renderImplementations(state)}
+${blockers.length ? `<details class="readiness-summary"><summary>Open decisions and prerequisites (${blockers.length})</summary><p>These items still need clarification or action before the affected work can start. Suggested answers are recommendations, not confirmed decisions.</p>${bullets(blockers)}</details>` : ''}
 <h2>Artifacts</h2><div class="artifact-grid">${artifacts}</div>
 <h2>Audit log</h2>${audit}
 <p class="session-timing">Started ${timestamp(state.created_at)}. Last saved ${timestamp(state.updated_at)}.</p>
 ${renderPublication(state)}
-${state.implementation_orchestration ? '' : `<p class="future-phase"><strong>Future phase:</strong> ${state.workflow === 'architecture' ? 'Use slice-the-epic with this architecture and the shaped Epic before planning individual stories.' : 'Coordinate separate implement runs for each slice. This preparation workflow has not started implementation.'}</p>`}
+${state.implementation_orchestration ? '' : `<p class="future-phase"><strong>Future phase:</strong> ${refinementBoundary(state) ? 'Resume drive-the-epic to extend this run to full preparation. Design and slicing have not started.' : state.workflow === 'architecture' ? 'Use slice-the-epic with this architecture and the shaped Epic before planning individual stories.' : 'Coordinate separate implement runs for each slice. This preparation workflow has not started implementation.'}</p>`}
 </main><footer>Saved locally in ${escape(state.run)}. ${refresh ? 'Refreshes every 15 seconds while active or waiting.' : 'Automatic refresh is off.'} Decisions remain in the orchestration conversation.</footer>
 ${WORKFLOW_TIMESTAMPS}
 ${EPIC_STAGE_TIMERS}

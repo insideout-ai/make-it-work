@@ -36,24 +36,44 @@ export function epicHookTarget(events) {
   }
   return target;
 }
-export async function epicEvidenceHook(input, { capture = captureEpicEvidence } = {}) {
-  if (input.hook_event_name !== 'Stop' || !input.transcript_path) return {};
+export async function epicEvidenceHook(input, { capture = captureEpicEvidence, signal } = {}) {
+  if (!['PostToolUse', 'Stop'].includes(input.hook_event_name) || !input.transcript_path) return {};
+  let target;
+  if (input.hook_event_name === 'PostToolUse') {
+    // The final controller result may not be flushed to the transcript yet.
+    // Use the host's paired call/result, never a previous run's cached target.
+    const response = input.tool_response;
+    if (!response || response.interrupted || response.is_error || response.exit_code != null && response.exit_code !== 0) return {};
+    const id = input.tool_use_id ?? 'evidence-controller';
+    target = epicHookTarget([
+      { type: 'assistant', message: { content: [{ type: 'tool_use', id, name: input.tool_name, input: input.tool_input }] } },
+      { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content: response.stdout ?? '' }] } },
+    ]);
+    if (!target) return {};
+  }
   let handle;
   try {
     handle = await open(input.transcript_path, constants.O_RDONLY | constants.O_NOFOLLOW);
     const stat = await handle.stat();
     if (!stat.isFile() || stat.size > 256 * 1024 * 1024) return {};
-    const events = (await handle.readFile('utf8')).split('\n').flatMap(line => { try { return [JSON.parse(line)]; } catch { return []; } });
-    const target = epicHookTarget(events);
+    if (!target) {
+      const events = (await handle.readFile('utf8')).split('\n').flatMap(line => { try { return [JSON.parse(line)]; } catch { return []; } });
+      target = epicHookTarget(events);
+    }
     if (!target) return {};
-    const result = await capture({ ...target, transcriptPath: input.transcript_path });
+    const result = await capture({ ...target, transcriptPath: input.transcript_path, signal });
     if (result.status === 'not-eligible' || result.reused && !result.next_action) return {};
     return { systemMessage: `Epic session evidence outcome: ${JSON.stringify(result)}. Link any saved Local transcript ZIP with a raw-data review reminder and disclose partial/unavailable costs. Do not block completion or upload/analyze feedback. Invite optional comments once unless Autopilot; reuse saved outcomes.` };
   } catch { return { systemMessage: 'Optional Epic session evidence could not be captured. Disclose unavailable evidence; preparation remains unchanged.' }; }
   finally { await handle?.close(); }
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // Hook timeouts must not strand a state/receipt lock. Cancel queued writes,
+  // and let an already acquired checkpoint finish and release its locks.
+  const controller = new AbortController();
+  const cancel = () => { controller.abort(); process.exitCode = 1; };
+  process.on('SIGTERM', cancel); process.on('SIGINT', cancel);
   let input = ''; for await (const part of process.stdin) input += part;
-  try { process.stdout.write(JSON.stringify(await epicEvidenceHook(JSON.parse(input || '{}'))) + '\n'); }
+  try { process.stdout.write(JSON.stringify(await epicEvidenceHook(JSON.parse(input || '{}'), { signal: controller.signal })) + '\n'); }
   catch { process.stdout.write('{}\n'); }
 }

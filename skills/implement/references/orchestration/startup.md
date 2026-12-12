@@ -34,6 +34,18 @@ Follow the mandatory [autonomy-change contract](../autonomy-changes.md) for chat
 
 ---
 
+## Shared Epic startup boundary
+
+Only a versioned shared Epic execution request uses the required boundary in
+[epic-reporting.md](../epic-reporting.md). Reuse its applied keep-only repository
+selection and approved branches instead of new checkout discovery or another
+branch-ticket approval. Preserve the early context precheck, exact repository
+roots, normal controller initialization and every implementation stage gate.
+Initialize with Autopilot and retain the validated inherited testing decision; do
+not apply the ordinary testing default again. This explicit execution contract
+overrides only redundant startup approval and per-slice completion delivery;
+ordinary Implement and optional reporting-only launches keep the rules below.
+
 ## Start
 
 **Workspace routing comes first:** read [references/workspace.md](../workspace.md) before resolving a current branch or running the checks below. Resolve layout and artifact root with the shared helper. A workspace needs no root `CLAUDE.md` or `.git`. For workspace runs, run `find-the-repos` inline, preview the exact repositories and branch actions, and obtain explicit user approval in **every** autonomy mode before creating or switching branches. Present the prepared preview dashboard as a clickable Markdown link, `[Review repository and branch selection](<returned HTML path>)`, alongside the exact selection; a path in backticks does not satisfy sharing the HTML link. Run the early context precheck on the selected repositories before applying those branch actions. Then use the per-repository branch helper instead of the single-repo branch guard below. An existing workspace run resumes its saved contract before any new discovery or branch changes.
@@ -53,6 +65,7 @@ If this message explicitly requests a mode change, apply **Change autonomy durin
 2. **Existing run** — a state file exists:
    - `status: Complete` with an explicit request to repackage/deliver post-completion edits → follow [post-package recovery](../post-package.md) for its bounded eligibility, exact delta assessment and real user decision. Preserve the original run. Skip never comes from Autopilot or an earlier approval; ineligible cases retain existing recovery. A delivery-only exception record resumes only through that reference/Deliver, not a new implementation or fabricated stage completion.
    - `status: Complete` with an explicit request to sync/reconcile/retry **ticket updates for this completed run** → use the publication reference's completed-run path only. Preserve Complete, its artifacts and consent; do not start a new implementation, repeat stages or re-offer delivery. Report actual publication results and finish.
+   - `status: Complete` with `post_implement_version: 1` and an explicit continuation/retry of post-implement, or an unsettled post-implement checkpoint discovered while continuing completion/delivery → follow [post-implement](../post-implement.md). Preserve Complete and existing evidence. A started invocation is uncertain, never permission to invoke again. Do not start a new implementation or overwrite its state. A settled checkpoint is not rerun merely because the skill was installed later.
    - `status: Complete` with an explicit response to its saved delivery offer, or a request to continue its already opted-in preparation → follow Completion's delivery-response handling and inline `deliver` continuation below. Preserve Complete and its package; do not offer a new implementation or repeat the delivery opt-in question. A previously recorded opt-in is not exact-plan approval.
    - `status: Complete`, or `status: Stopped` with `phase: context-check` → ask whether to start a new run (the state file is overwritten) or stop. Under `--autopilot`, stop rather than overwriting the state or artifacts. A run that never got past Context Check produced no artifacts worth resuming. Only if the user chooses a new run, continue to Choose autonomy below.
    - Any other status → go to **Resume**. Do not ask for a fresh autonomy choice or create a branch before comparing the saved branch and workspace fingerprints.

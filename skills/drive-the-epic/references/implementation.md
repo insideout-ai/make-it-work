@@ -3,9 +3,128 @@
 Read this only after preparation completes or when the user explicitly requests
 implementation launch/tracking for a completed Epic. This is opt-in and runs one
 implementation at a time. Parallel launch is deferred. Sequential Autopilot batches use the explicit opt-in below.
-Preparation Autopilot makes no launch offer; an explicit later request can opt in.
+New runs with `implementation_execution_version: 1` offer shared-checkout execution after either preparation mode. Older Autopilot runs retain their no-offer policy; an explicit later request can opt in.
 
-## Batch offer after preparation
+## Shared-checkout Autopilot (new runs)
+
+This is the recommended batch route for `implementation_execution_version: 1`.
+It creates one Epic branch/worktree per selected repository, keeps child artifacts
+in a batch-specific folder under the Epic run, reuses the checkout set across
+fresh slice sessions, and commits validated local checkpoints. Multi-repo support
+is included. Preparation remains Complete; implementation has separate progress.
+Existing separate-worktree requests and legacy saved runs retain their contracts below.
+
+If the user already requested implementation, save `implementation-intent` with
+`source: user`, `choice: shared-autopilot`, and the actual `reference`. Do not ask
+for the mode again; the concrete setup approval below is still required. An explicit
+instruction not to implement uses `choice: skip` and suppresses the offer, including
+in preparation Autopilot. Never infer either choice from silence or preparation mode.
+
+After evidence/publication settle, reconcile and resolve repositories and local
+bases read-only. Prepare with `batch-prepare --root PROJECT --run RUN --input JSON`:
+
+```json
+{"execution":"shared-checkout","checkout":"isolated","repos":[{"root":"/absolute/api","base":"main"},{"root":"/absolute/web","base":"main"}]}
+```
+
+Default `checkout: isolated` starts each Epic worktree at the displayed local base
+SHA and preserves source checkouts. Explicit `checkout: current` requires clean,
+non-base feature branches; it never switches or stashes existing work. Repository
+names must be distinct safe identifiers. This route starts unattempted slices;
+it never silently adopts historical implementation attempts.
+
+The default testing decision is progression-only, sourced from Autopilot policy.
+For actual regression opt-in supply `testing: {mode: progression-and-regression,
+source: user, via: chat|question|flag, reason: ACTUAL_USER_INSTRUCTION}`. Reuse that
+decision in every child and finalization; never infer regression authorization.
+
+Show the complete returned preview in chat before asking: ordered slices, blockers,
+all source/destination paths, Epic branches, base/start SHAs, inherited current-branch
+commits when present, testing scope, local checkpoint commits, and manual publication
+handoff. Save the exact question with `scope: post-preparation`,
+`site: implementation-batch-choice`, and options **Run all slices in Autopilot /
+Launch one slice / Not now**. Save its real answer before acting. A prior request
+selects the route but does not approve unseen checkout operations.
+
+- **Run all slices in Autopilot:** `batch-start` with the saved `approval_hash`,
+  `source: user`, `via: question|chat`, and actual answer `reference`. This exact
+  approval covers displayed checkout setup and local commits, not publication.
+- **Launch one slice / Not now:** cancel the prepared batch with the actual answer
+  provenance. Launch one slice then follows the unchanged single-slice flow below.
+
+`batch-start` saves approval and returns `approved: true`, `started: false`, the
+batch ID and the exact `batch-run` command. Immediately execute that command through
+the current drive-the-epic session's command tool. There is no terminal selection,
+new terminal window or manual paste step. Keep monitoring the same process until
+completion or a saved blocker; when the command tool yields a process handle,
+continue using that handle rather than launching again. Approval alone does not
+mean the coordinator has started. Use the dashboard and saved slice artifacts for
+progress; command output is available through the current tool process.
+
+If execution is blocked by the host, report the concrete failure and save a Paused
+batch through the controller's progress operation with the actual reason. Do not
+open another terminal or bypass runtime permissions. After an uncertain launch,
+inspect the coordinator lock/PID and saved sessions before any retry. Never start
+a second coordinator. The coordinator creates/reconciles approved checkouts once
+and holds repository/branch ownership. It starts bounded fresh
+Implement Autopilot sessions with normal runtime permissions, inherited testing
+policy, and an applied keep-only repository selection. It never adds a per-slice
+checkout question or supplies an answer to an unrelated mandatory question.
+
+Implement retains its ordinary stage gates and leaves changes uncommitted. After
+verified completion and process exit, the coordinator checks the package, validates
+all repositories, journals commit intent, commits only validated paths with normal
+Git hooks, and records all-repository receipts. A partial commit or changed tree
+blocks dependent launches. Completed local receipts and ancestry unlock dependencies
+without delivery or origin. Earlier slice packages become historical evidence;
+they are never presented as current delivery packages after later changes.
+
+### Shared recovery and finalization
+
+`batch-status`, `batch-pause`, `batch-cancel`, and `batch-resume` retain their explicit
+user-decision requirements. After `batch-resume` saves the real decision, execute
+its returned coordinator command in the current session and monitor it exactly
+as for startup. Pause/cancel prevents future launches and preserves work;
+it never kills a worker, rolls back commits, stashes, or deletes a worktree. A stopped
+or incomplete worker is never retried automatically. Owner locks are retained while
+work is unresolved. Inspect the saved PID/session before removing a stale process
+lock; never remove a live lock. Changed scope/base needs a new reviewed operation.
+
+For a saved slice requiring real input, inspect its pending question and process.
+After the previous process has exited, use `shared-resume-session --request REQUEST
+--input JSON` with `source: user`, `via: chat|question`, the actual `reference`,
+`previous_process_exited: true`, and `message` containing the actual user response or
+remediation. It resumes the same bounded session, never a replacement. Only for a confirmed
+never-created startup session with no workflow state, `session_exists: false`
+explicitly restarts that same reserved session ID; never infer this after an
+uncertain launch. Then run the
+saved coordinator command in the current session and monitor that process; do not
+call `batch-start` again or fabricate a child answer.
+A hook failure after Complete instead uses batch resume to reconcile the existing
+checkpoint intent; do not reopen the completed child or duplicate its commits.
+
+After every approved slice has a full checkpoint, a fresh independent finalization
+worker reruns the combined progression scenarios (plus authorized regression),
+reviews complete diffs and cross-repository contracts, and writes one Epic package.
+It uses `finalize-prepare`, `finalize-inventory`, `finalize-check`, and
+`finalize-result`; their returned bindings and paths are authoritative. Freeze an
+explicit per-repository command inventory with inspected selector evidence. All test
+commands run through `finalize-check`; unrun/failed checks cannot become passing.
+Retain original qualifications, pending acceptance evidence, browser limitations and
+open nits. A failed finalizer pauses rather than fixing code or restarting itself.
+Use `finalize-resume --root PROJECT --run RUN --input JSON` with the same real-user
+provenance, process-exit confirmation and remediation fields to resume its saved
+session, then explicitly resume the batch. Never duplicate a finalizer whose exit
+is uncertain.
+
+Completion means all slices checkpointed and combined validation recorded. Link the
+combined package and report publication as **manual handoff / not published**. Review
+its outgoing checkpoint history and obtain separate authorization before manual
+push/PR actions. Do not invoke Deliver on a stale slice package, create an empty
+replacement commit, merge, deploy, or automatically clean up worktrees. Automated
+Epic publication is deferred; standalone Implement/Deliver remain unchanged.
+
+## Legacy separate-worktree batch offer
 
 After evidence and optional publication settle, reconcile and resolve repository/base
 scope read-only as below. On resume inspect `batch-status` and reuse an existing
@@ -24,8 +143,10 @@ in Autopilot / Launch one slice / Not now**, then present it. Save the actual
 
 - **Run eligible slices in Autopilot:** call `batch-start` with `approval_hash`
   from the preview, `source: user`, `via: question|chat`, and the actual answer
-  `reference`. It opens a local coordinator in macOS Terminal. Each eligible slice
-  opens a normal Implement Autopilot session, with required checkout approval.
+  `reference`. Execute its returned coordinator command immediately in the current
+  session and monitor that process, following the run-here contract above. Each
+  eligible slice runs as a fresh bounded Implement Autopilot child in the same
+  process tree, with required checkout approval. No terminal windows are opened.
 - **Launch one slice:** `batch-cancel` with the actual answer provenance, then use
   the existing single-slice preview/launch flow below. Do not inherit Autopilot
   merely from displaying the batch option.
@@ -41,8 +162,11 @@ remains it pauses with blocker details. It reports **All slices implemented** on
 when every approved slice has a current reconciled Complete result. It never
 commits, merges, publishes, or supplies delivery consent.
 
-The parent may end its turn after sharing batch status, command and dashboard;
-only the local coordinator performs ongoing supervision. Reporter failures remain
+The parent launches and monitors the coordinator through its current command tool;
+it must not end its turn merely after showing the command. Only the coordinator
+schedules slices. If a bounded worker exits with saved mandatory input or incomplete
+work, pause the batch, report the blocker and retain the original session for
+explicit recovery. Never supply approval on the user's behalf. Reporter failures remain
 non-blocking to Implement. Coordinator failure pauses future launches without
 modifying the child. `batch-status` returns saved batch and attempt state.
 `batch-pause` requires an explicit user decision and pauses future launches while preserving running work.
@@ -51,10 +175,10 @@ and reuses the unchanged scope. Changed bases/slices require `batch-cancel` and 
 fresh `batch-prepare` preview and approval. Cancellation stops future launches and
 preserves running work. Completed batches are retained in history on a new preview.
 
-If Terminal automation is unavailable, use the returned `batch-run` command in a
-real terminal. An uncertain Terminal result must be inspected before retrying.
-The coordinator holds a per-epic process lock; after interruption inspect its PID
-and named sessions before explicitly removing a stale lock and resuming. Never
+Batch start and resume always run here on supported hosts. If the current command
+tool cannot execute the coordinator, save/report the concrete blocker using the
+same contract above. The coordinator holds a per-epic process lock; after
+interruption inspect its PID and named sessions before explicitly removing a stale lock and resuming. Never
 remove a live lock or start a duplicate. Saved dashboard status is not liveness
 proof. The coordinator command includes the batch ID to reject obsolete commands.
 
@@ -169,6 +293,12 @@ If initialization never bound, inspect the session or explicitly run `sync
 
 Implementation status, current stage/activity, pending input, last update,
 dashboard/package links and delivery appear separately from preparation.
+The timeline keeps Prepared complete and adds an optional Implement slices circle
+with the same current-slice completion count as the table. Its label jumps to the
+implementation section; the active slice links to its child dashboard when known.
+It shows saved launch/input waits, interruption and reconciliation separately.
+Shared batches turn green only after all slices, local checkpoints and combined
+Epic validation/package complete; publication remains a separate manual handoff.
 No recent checkpoint means unknown freshness, not a crashed session. Session exit
 is separate from a Complete workflow. A launch that changes its approved repository
 scope still reports progress, but needs reconciliation before dependent launches.

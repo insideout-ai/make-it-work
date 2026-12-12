@@ -8,6 +8,13 @@ import { createHash } from 'node:crypto';
 import { auditLink, qualifyAuditLinks } from './lib/audit-presentation.mjs';
 
 const options = { filename: 'Session spec.md', originalHref: 'Session%20spec.md', dashboardHref: 'status.html' };
+test('preview header shows an escaped source path and retains filename fallback', () => {
+  const sourcePath = 'make-it-work/DEMO/artifacts/Session <spec> & details.md';
+  const html = renderArtifactPreview('# Spec', { ...options, sourcePath });
+  assert.match(html, /Source: make-it-work\/DEMO\/artifacts\/Session &lt;spec&gt; &amp; details.md<\/span>/);
+  assert.match(html, /href="Session%20spec.md">Open original Markdown<\/a>/);
+  assert.match(renderArtifactPreview('# Spec', options), /Source: Session spec.md<\/span>/);
+});
 test('requirements preview summarizes every use case and preserves complete criteria in closed disclosures', () => {
   const markdown = `# Drafts
 
@@ -159,6 +166,7 @@ test('rewrites every existing local Markdown link, preserving names and other li
   assert.match(html, /href="https:\/\/example.com\/spec.md">Remote/);
   const preview = await readFile(path.join(f.directory, `${filename}.preview.html`), 'utf8');
   assert.match(preview, /<th>Question<\/th>/);
+  assert.ok(preview.includes(`Source: ${filename.replace('&', '&amp;')}</span>`));
   assert.equal(await readFile(path.join(f.directory, filename), 'utf8'), example);
   await writeFile(path.join(f.directory, filename), '# Updated document');
   await generateArtifactPreviews(input, f);

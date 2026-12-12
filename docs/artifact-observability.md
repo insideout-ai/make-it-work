@@ -53,6 +53,15 @@ as text, executable links are disabled, and remote images are not loaded.
 
 Implementation dashboards contain six sections in order: title and badges, workflow circles, one status box, repositories, artifacts, and audit log. Activity, pending input and feedback progress stay inside the status box. Repository delivery outcomes stay with locations and branches; delivery records stay in Artifacts. The transcript ZIP download lives in the completed status box; historical feedback reports remain available when present. Detailed timing and qualifications stay in the audit section or linked reports. Epic dashboards retain their existing layout.
 
+Epic and Implement dashboards share stage-duration formatting and a browser timer
+that ticks every second for the current stage, including while paused or stopped.
+Completed stage durations stay fixed. Implement shows each visit separately,
+including repeated review/fix rounds. Its Finalizing timer spans project docs,
+assessment, final approval and observed feedback/capture or cost finalization.
+Only reliable, real audit timestamps enable live timing; unavailable Implement
+intervals show **—**. Elapsed time includes waits and stops, not measured processing
+time. Regenerate existing dashboards through their normal helper to pick up this UI.
+
 Epic preparation steps show elapsed time from saved transition timestamps. The
 current step ticks every second, including while paused or stopped; completed
 steps stay fixed. Revisited stages combine their intervals and show **all rounds**.

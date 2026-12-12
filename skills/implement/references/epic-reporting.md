@@ -34,3 +34,29 @@ cannot change a workflow outcome or its next action; continue normally, with the
 warning that the Epic view may be stale. Do not loop waiting for the parent or
 retry tools merely to repair reporting. Independent delivery offers and explicit
 delivery approvals remain unchanged.
+
+## Explicit shared Epic execution boundary
+
+Only a request carrying `execution.version: 1` uses this contract. Ordinary
+`--epic-launch` remains optional reporting and retains every existing approval.
+The shared runner supplies ticket-scoped `MIW_EPIC_EXECUTION`; initialization
+validates it against the approved batch, exact repositories, branches and start
+HEADs, then saves `epic_execution` and the inherited testing decision. An invalid
+explicit execution binding stops before implementation. Unrelated inherited
+metadata never opts a standalone run in.
+
+For this route only, reuse the runner's applied keep-only repository selection
+and artifact root. Do not allocate another worktree, rediscover scope, rename
+branches, repeat setup consent, or re-default testing scope. On manual startup
+recovery, pass `epic_execution: {version:1, request:ABSOLUTE_REQUEST, batch_id,
+approval_hash, attempt_id, session_id}` from the original approved request; do not
+invent a new binding. Preserve the normal startup context precheck and all stage
+gates. New repositories/branches require stopping and renewed scope approval.
+
+After normal Complete and evidence capture, before the ordinary delivery offer,
+call `node <plugin>/scripts/epic-implementation.mjs shared-handoff --state STATE`.
+Only a validated `defer_delivery: true` result replaces that offer. Report the
+slice result and finish the bounded session. Do not commit, push, open a PR,
+or wait for per-slice delivery: the Epic coordinator owns local checkpoint
+commits after process exit. A failed handoff is a blocker, never an automatic
+decline. Source/package/test/review gates and standalone delivery are unchanged.
