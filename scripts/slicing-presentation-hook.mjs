@@ -12,19 +12,21 @@ const parent = e => !e.isMeta && !e.isSynthetic && !e.isSidechain && !e.parent_t
 const contentText = value => typeof value === 'string' ? value : (Array.isArray(value) ? value : []).filter(p => p.type === 'text').map(p => p.text).join('\n');
 const normalize = value => value.replace(/\s+/g, ' ').trim();
 const prose = value => normalize(value.replace(/```[\s\S]*?```/g, ''));
+const previewWords = value => normalize(value.replace(/[*`"“”]/g, '').replace(/[‘’]/g, "'")).toLowerCase();
 function includesPreview(text, preview) {
-  let offset = text.indexOf(normalize(`Slicing approaches for **${preview.title}**:`));
+  text = previewWords(text);
+  let offset = text.indexOf(previewWords(preview.title));
   if (offset < 0) return false;
   for (const [i, option] of preview.options.entries()) {
-    const index = text.indexOf(normalize(option.label), offset);
+    const index = text.indexOf(previewWords(option.label), offset);
     if (index < 0) return false;
     const next = preview.options[i + 1];
-    const end = next ? text.indexOf(normalize(next.label), index + option.label.length) : text.length;
+    const end = next ? text.indexOf(previewWords(next.label), index + previewWords(option.label).length) : text.length;
     if (end < 0) return false;
     const section = text.slice(index, end);
     if (!/\bFit:\s+\S/i.test(section) || !/\bTradeoff:\s+\S/i.test(section) ||
-        option.examples.some(example => !section.includes(normalize(example))) ||
-        option.recommended && !section.includes('(Recommended)')) return false;
+        option.examples.some(example => !section.includes(previewWords(example))) ||
+        option.recommended && !section.includes('(recommended)')) return false;
     offset = end;
   }
   return true;

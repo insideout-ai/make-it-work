@@ -69,6 +69,9 @@ test('a complete preview can include explanatory prose without causing a denial 
   assert.deepEqual(await f.hook([...f.previewEvents, assistant(text(withContext))]), {});
   const rewritten = withContext.replace('Direct download first.', 'Start with the simplest download.').replace('Email comes later.', 'Large exports follow later.');
   assert.deepEqual(await f.hook([...f.previewEvents, assistant(text(rewritten))]), {});
+  const formatted = rewritten.replace('Slicing approaches for **Order exports**:', '**Slicing approaches for "Order exports"**')
+    .replaceAll('Fit:', '**Fit:**').replaceAll('Tradeoff:', '**Tradeoff:**');
+  assert.deepEqual(await f.hook([...f.previewEvents, assistant(text(formatted))]), {});
   for (const incomplete of [withContext.replace('Download own orders', ''), withContext.replace('Tradeoff: Email comes later.', '')]) {
     assert.equal((await f.hook([...f.previewEvents, assistant(text(incomplete))])).hookSpecificOutput.permissionDecision, 'deny');
   }
