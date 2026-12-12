@@ -206,17 +206,19 @@ test('readiness summary shows actual open items before artifacts and omits empty
     questions: [{ text: 'Schedule research', status: 'research' }, { text: 'Answered question', status: 'resolved' }],
     lld_mode: 'include', lld_input: { open_items: [{ question: 'Choose retry policy' }] },
     slices: [{ id: 'S-1', open_items: ['Confirm timezone'], external: ['Provision bucket'] }] }));
-  const summary = html.match(/<div class="readiness-summary">([\s\S]*?)<\/div>/)[1];
+  const summary = html.match(/<details class="readiness-summary">([\s\S]*?)<\/details>/)[1];
+  assert.match(summary, /<summary>Open decisions and prerequisites \(6\)<\/summary>/);
+  assert.match(summary, /Suggested answers are recommendations, not confirmed decisions/);
   for (const item of ['Confirm &lt;retention&gt;', 'Choose storage', 'Schedule research', 'Choose retry policy', 'S-1: Confirm timezone', 'S-1 prerequisite: Provision bucket']) {
     assert.ok(summary.includes(`<li>${item}</li>`));
   }
   assert.equal((summary.match(/Confirm &lt;retention&gt;/g) ?? []).length, 1);
   assert.doesNotMatch(summary, /Answered question/);
-  assert.ok(html.indexOf('readiness-summary') < html.indexOf('<h2>Artifacts'));
+  assert.ok(html.indexOf('<details class="readiness-summary">') < html.indexOf('<h2>Artifacts'));
   assert.doesNotMatch(html, /Open items and blockers|open items or prerequisites|product questions;/);
   for (const autonomy of ['interactive', 'autopilot']) {
     const empty = renderEpicDashboard(state({ autonomy }));
-    assert.doesNotMatch(empty, /readiness-summary|<h2>Publication|No publication recorded|Skipped: autopilot stays local|None recorded/);
+    assert.doesNotMatch(empty, /<details class="readiness-summary"|<h2>Publication|No publication recorded|Skipped: autopilot stays local|None recorded/);
   }
 });
 test('publication shows unique published links and hides unpublished or unsafe records', () => {
