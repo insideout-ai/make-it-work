@@ -1,0 +1,40 @@
+skills/drive-the-epic/SKILL.md
+  s_6b35f02250cb1a::t_499aef2809bf39 215
+CHANGELOG.md
+  s_6b35f02250cb1a::t_f5d5041ac335c5 13
+  s_6b35f02250cb1a::t_233aa84c43e8d1 9-12,14
+scripts/epic-implementation.mjs
+  s_6b35f02250cb1a::t_0579932a9a5e72 158,170-171,197,199-201,210,214
+scripts/epic-batch.mjs
+  s_6b35f02250cb1a::t_0579932a9a5e72 13,45,52-53,91,94
+  s_6b35f02250cb1a::t_d989df0cd40d60 46
+README.md
+  s_6b35f02250cb1a::t_499aef2809bf39 205
+skills/drive-the-epic/references/implementation.md
+  s_6b35f02250cb1a::t_f5d5041ac335c5 181
+  s_6b35f02250cb1a::t_499aef2809bf39 55-69,85-87,101-102,146-149,165-169,178-180
+.claude-plugin/plugin.json
+  s_6b35f02250cb1a::t_923db40c33011f 6
+scripts/epic-batch.test.mjs
+  s_6b35f02250cb1a::t_8f3667e4bd8f7a 3,114,124-126,129-139,145,148-150,152,160,169,177,186,189-198
+scripts/epic-shared-integration.test.mjs
+  s_6b35f02250cb1a::t_8a9ea6a42de9d5 22,30,34-37,67
+scripts/epic-shared.test.mjs
+  s_6b35f02250cb1a::t_0a21ec657a7082 19,94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "74dde22e6e5da8f976138a7722ee4eed6d883b0a",
+  "prompts": {},
+  "sessions": {
+    "s_6b35f02250cb1a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a268ea-f1e2-71c1-adf3-894c12cd6421",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
