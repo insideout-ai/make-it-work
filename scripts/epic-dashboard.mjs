@@ -123,13 +123,13 @@ function renderTimeline(state) {
       ? `<div class="phase-duration" title="Elapsed time includes recorded waits and stops; it does not measure processing time."><span${active && Number.isFinite(timing.liveAt) ? ` data-stage-elapsed="${time.elapsedMs}" data-stage-since="${timing.liveAt}"` : ''}>${formatStageDuration(time.elapsedMs)}</span>${time.rounds > 1 ? '<small class="duration-rounds">all rounds</small>' : ''}</div>` : '';
     return `<li class="phase-step"${active ? ' aria-current="step"' : ''}>
       <span class="line${passed && !skipped ? ' line-green' : ''}" aria-hidden="true"></span>
-      <span class="phase-dot ${dotClass}" aria-hidden="true">${skipped ? '' : passed ? '✓' : active && state.status === 'Stopped' ? '!' : i + 1}</span>
+      <span class="phase-dot ${dotClass}" aria-hidden="true">${skipped ? '' : passed ? '✓' : active && state.status === 'Stopped' ? '!' : ''}</span>
       <span class="phase-label${active ? ' current-label' : ''}">${label}${skill ? `<span class="phase-skill">${skill}</span>` : ''}</span>
       <span class="phase-status ${statusClass}">${escape(status)}</span>
       ${duration}
       ${costs.has(stage) && !skipped ? `<div class="phase-cost" aria-label="Estimated preparation cost, partial coverage">~$${costs.get(stage).usd.toFixed(4)}<span class="phase-cost-rounds">all rounds</span></div>` : ''}
     </li>`;
-  }).join('\n') + renderImplementationStep(state, timeline.length + 1);
+  }).join('\n') + renderImplementationStep(state);
 }
 const completionLine = (label, content) => `<div><dt>${label}</dt><dd>${content}</dd></div>`;
 function renderTiming(state) {
