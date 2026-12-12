@@ -12,6 +12,23 @@ const parent = e => !e.isMeta && !e.isSynthetic && !e.isSidechain && !e.parent_t
 const contentText = value => typeof value === 'string' ? value : (Array.isArray(value) ? value : []).filter(p => p.type === 'text').map(p => p.text).join('\n');
 const normalize = value => value.replace(/\s+/g, ' ').trim();
 const prose = value => normalize(value.replace(/```[\s\S]*?```/g, ''));
+function includesPreview(text, preview) {
+  let offset = text.indexOf(normalize(`Slicing approaches for **${preview.title}**:`));
+  if (offset < 0) return false;
+  for (const [i, option] of preview.options.entries()) {
+    const index = text.indexOf(normalize(option.label), offset);
+    if (index < 0) return false;
+    const next = preview.options[i + 1];
+    const end = next ? text.indexOf(normalize(next.label), index + option.label.length) : text.length;
+    if (end < 0) return false;
+    const section = text.slice(index, end);
+    if (!/\bFit:\s+\S/i.test(section) || !/\bTradeoff:\s+\S/i.test(section) ||
+        option.examples.some(example => !section.includes(normalize(example))) ||
+        option.recommended && !section.includes('(Recommended)')) return false;
+    offset = end;
+  }
+  return true;
+}
 async function readRegular(file, limit = 256 * 1024 * 1024) {
   const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
@@ -54,8 +71,8 @@ export async function slicingPresentationProgress(events, cwd) {
           if (call.action === 'preview') {
             try {
               const input = JSON.parse(await readRegular(call.input, 1024 * 1024));
-              const expected = normalize(renderApproachPreview(input));
-              if (normalize(output).includes(expected)) previews.push({ title: input.title, expected, delivered: false });
+              const rendered = renderApproachPreview(input), expected = normalize(rendered);
+              if (normalize(output).includes(expected)) previews.push({ title: input.title, options: input.options, delivered: false });
             } catch { /* Unverifiable preview results do not establish delivery. */ }
           }
           if (call.action === 'write') for (const result of runtimeObjects(output)) {
@@ -67,7 +84,7 @@ export async function slicingPresentationProgress(events, cwd) {
       }
       if (event.type === 'assistant' && block.type === 'text') {
         const text = prose(block.text ?? '');
-        for (const preview of previews) if (text.includes(preview.expected)) preview.delivered = true;
+        for (const preview of previews) if (includesPreview(text, preview)) preview.delivered = true;
         if (summary && text.includes(normalize(summary))) summaryDelivered = true;
       }
     }
@@ -102,7 +119,7 @@ export async function slicingPresentationHook(input) {
       if (!/autopilot/i.test(candidate.approach ?? '')) continue;
       if (progress.previews.some(p => p.title === candidate.title && p.delivered)) continue;
       return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason:
-        `The automatic slicing approach preview for ${candidate.title} has not been delivered in assistant chat. Run node "${controller}" preview --input <absolute-approaches.json> with 2–3 tailored approaches, fits, tradeoffs, example titles and one recommendation. Copy its returned text verbatim into an assistant message, announce the automatic choice, then retry this helper. Tool output and decision-log payloads are not chat. Autopilot continues without waiting for the user.` } };
+        `The automatic slicing approach preview for ${candidate.title} has not been delivered in assistant chat. Run node "${controller}" preview --input <absolute-approaches.json> with 2–3 tailored approaches, fits, tradeoffs, example titles and one recommendation. Present its heading, all approach labels and example titles, and each option's Fit and Tradeoff in an assistant message, announce the automatic choice, then retry this helper. Explanatory prose is allowed. Tool output and decision-log payloads are not chat. Autopilot continues without waiting for the user.` } };
     }
     if (input.hook_event_name === 'Stop' && progress.summary && !progress.summaryDelivered &&
         !prose(input.last_assistant_message ?? '').includes(normalize(progress.summary))) {

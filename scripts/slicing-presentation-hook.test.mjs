@@ -63,6 +63,17 @@ test('tool payloads, code examples, failed results and child chat do not prove p
   ]) assert.equal((await f.hook(events)).hookSpecificOutput.permissionDecision, 'deny');
 });
 
+test('a complete preview can include explanatory prose without causing a denial loop', async t => {
+  const f = await fixture(t);
+  const withContext = f.previewText.replace(':\n\n', ':\n\nNo design documents were available; the proposed slices remain provisional.\n\n');
+  assert.deepEqual(await f.hook([...f.previewEvents, assistant(text(withContext))]), {});
+  const rewritten = withContext.replace('Direct download first.', 'Start with the simplest download.').replace('Email comes later.', 'Large exports follow later.');
+  assert.deepEqual(await f.hook([...f.previewEvents, assistant(text(rewritten))]), {});
+  for (const incomplete of [withContext.replace('Download own orders', ''), withContext.replace('Tradeoff: Email comes later.', '')]) {
+    assert.equal((await f.hook([...f.previewEvents, assistant(text(incomplete))])).hookSpecificOutput.permissionDecision, 'deny');
+  }
+});
+
 test('previews are specific to the current epic and user turn, including compound shell calls', async t => {
   const f = await fixture(t), delivered = [...f.previewEvents, assistant(text(f.previewText))];
   assert.deepEqual(await f.hook(delivered, 'PreToolUse', { tool_input: { command: `cd '${f.root}' && node '${controller}' check --input slices.json && node '${controller}' write --input slices.json` } }), {});
