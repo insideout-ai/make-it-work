@@ -72,6 +72,7 @@ test('a complete preview can include explanatory prose without causing a denial 
   const formatted = rewritten.replace('Slicing approaches for **Order exports**:', '**Slicing approaches for "Order exports"**')
     .replaceAll('Fit:', '**Fit:**').replaceAll('Tradeoff:', '**Tradeoff:**');
   assert.deepEqual(await f.hook([...f.previewEvents, assistant(text(formatted))]), {});
+  assert.deepEqual(await f.hook([...f.previewEvents, assistant(text(formatted.replace('Order exports', 'Order exports — proposed approaches')))]), {});
   for (const incomplete of [withContext.replace('Download own orders', ''), withContext.replace('Tradeoff: Email comes later.', '')]) {
     assert.equal((await f.hook([...f.previewEvents, assistant(text(incomplete))])).hookSpecificOutput.permissionDecision, 'deny');
   }
@@ -91,6 +92,16 @@ test('Stop confirms buffered standalone chat and resumes generation before the t
   const receipt = JSON.parse(await readFile(file, 'utf8')); receipt.source = 'PreToolUse';
   await writeFile(file, JSON.stringify(receipt));
   assert.equal((await f.hook(f.previewEvents)).hookSpecificOutput.permissionDecision, 'deny');
+});
+
+test('renderer title decorations do not strand an otherwise complete standalone preview', async t => {
+  const f = await fixture(t);
+  const decorated = { ...options, title: 'Order exports — candidate slicing approaches' };
+  await writeFile(f.preview, JSON.stringify(decorated));
+  const events = [f.previewEvents[0], result('preview', renderApproachPreview(decorated))];
+  const delivered = renderApproachPreview(options);
+  assert.equal((await f.hook(events, 'Stop', { last_assistant_message: delivered })).decision, 'block');
+  assert.deepEqual(await f.hook(events), {});
 });
 
 test('a truncated renderer output can still certify complete delivered chat, but incomplete chat cannot', async t => {
@@ -122,6 +133,7 @@ test('Stop requests the exact latest saved summary and accepts actual chat or bu
   const f = await fixture(t);
   const missing = await f.hook(f.writeEvents, 'Stop');
   assert.equal(missing.decision, 'block'); assert.ok(missing.reason.includes(summary));
+  assert.match(missing.reason, /slice count, chosen approach/);
   assert.deepEqual(await f.hook([...f.writeEvents, assistant(text(summary))], 'Stop'), {});
   assert.deepEqual(await f.hook(f.writeEvents, 'Stop', { last_assistant_message: summary }), {});
   for (const wrong of [summary.replace('Download own orders', 'Export customer orders'), '```md\n' + summary + '\n```']) {

@@ -14,10 +14,15 @@ const contentText = value => typeof value === 'string' ? value : (Array.isArray(
 const normalize = value => value.replace(/\s+/g, ' ').trim();
 const prose = value => normalize(value.replace(/```[\s\S]*?```/g, ''));
 const previewWords = value => normalize(value.replace(/[*`"“”]/g, '').replace(/[‘’]/g, "'")).toLowerCase();
+function sameTitle(a, b) {
+  const words = value => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  a = words(a); b = words(b);
+  return Boolean(a && b && (a.includes(b) || b.includes(a)));
+}
 function includesPreview(text, preview) {
   text = previewWords(text);
-  let offset = text.indexOf(previewWords(preview.title));
-  if (offset < 0) return false;
+  // Heading wording is presentation, not proof of the candidate content.
+  let offset = 0;
   for (const [i, option] of preview.options.entries()) {
     const index = text.indexOf(previewWords(option.label), offset);
     if (index < 0) return false;
@@ -134,13 +139,13 @@ export async function slicingPresentationHook(input) {
       catch { continue; } // Let the helper report its own invalid/missing input.
       // A user-selected approach has no automatic-selection preview obligation.
       if (!/autopilot/i.test(candidate.approach ?? '')) continue;
-      if (progress.previews.some(p => p.title === candidate.title && (p.delivered || confirmed.includes(p.hash)))) continue;
+      if (progress.previews.some(p => sameTitle(p.title, candidate.title) && (p.delivered || confirmed.includes(p.hash)))) continue;
       return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason:
         `The automatic slicing approach preview for ${candidate.title} needs a standalone ASSISTANT CHAT RESPONSE before another tool. Run node "${controller}" preview --input <absolute-approaches.json> with 2–3 tailored approaches, fits, tradeoffs, example titles and one recommendation. Present all of that content and announce the automatic choice, then END THE RESPONSE without another tool. The Stop hook verifies the delivered chat and continues backlog generation automatically, without waiting for the user. Explanatory prose and Markdown formatting are allowed. Do not remove the Autopilot marker or change the input to bypass this check.` } };
     }
     if (input.hook_event_name === 'Stop' && progress.summary && !progress.summaryDelivered &&
         !prose(input.last_assistant_message ?? '').includes(normalize(progress.summary))) {
-      return { decision: 'block', reason: `The saved backlog is ready, but its exact summary has not been delivered in assistant chat. Send the following chat_summary verbatim, including its table and overview link. Do not paraphrase rows, regenerate artifacts, or request user acknowledgment.\n\n${progress.summary}` };
+      return { decision: 'block', reason: `The saved backlog is ready, but its exact summary has not been delivered in assistant chat. Send the following chat_summary verbatim, including its table and overview link. Keep the slice count, chosen approach, assumptions and Jira-skip disclosures around this exact block. Do not paraphrase rows, regenerate artifacts, or request user acknowledgment.\n\n${progress.summary}` };
     }
     if (input.hook_event_name === 'Stop' && !progress.summary) {
       const delivered = progress.previews.filter(p => includesPreview(prose(input.last_assistant_message ?? ''), p));
