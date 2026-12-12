@@ -41,7 +41,7 @@ async function fixture(t, autonomy = 'interactive') {
   return { root, run, directory, transcript, stateFile, events, save, state, check };
 }
 
-test('reported side-question interruption is held after the discovery answer, without changing state', async t => {
+test('queued side-question metadata retains continuation until a genuine user message arrives', async t => {
   const f = await fixture(t);
   await updateEpicRun({ root: f.root, run: f.run, event: { id: 'intake', type: 'intake' } });
   const question = await updateEpicRun({ root: f.root, run: f.run, event: { id: 'question', type: 'question', question: 'Keep the existing chart?', options: ['Keep', 'Replace'] } });
@@ -56,7 +56,94 @@ test('reported side-question interruption is held after the discovery answer, wi
   assert.match(stopped.reason, /Do not ask the user to send another message/);
   assert.equal(await readFile(f.stateFile, 'utf8'), before);
   f.events.push(user('Are you waiting for something?'));
-  assert.equal((await f.check()).decision, 'block', 'ordinary user turns do not detach the active run');
+  assert.deepEqual(await f.check(), {}, 'ordinary user turns release the active run');
+  assert.equal(await readFile(f.stateFile, 'utf8'), before);
+});
+
+test('a user-requested revert releases a deleted run across repeated Stop checks', async t => {
+  const f = await fixture(t);
+  assert.equal((await f.check()).decision, 'block');
+  f.events.push(user('Please revert everything in this session; I want to start fresh.'),
+    call('delete', `rm -rf '${f.directory}'`), result('delete', ''),
+    assistant(text('The run folder has been removed.')));
+  await rm(f.directory, { recursive: true });
+  for (const stop_hook_active of [false, true, true]) assert.deepEqual(await f.check({ stop_hook_active }), {});
+  await assert.rejects(readFile(f.stateFile), { code: 'ENOENT' });
+  await assert.rejects(realpath(f.directory), { code: 'ENOENT' });
+});
+
+test('plain and structured user messages release continuation without changing saved state', async t => {
+  const f = await fixture(t), original = [...f.events];
+  const before = await readFile(f.stateFile, 'utf8');
+  for (const content of ['Where is the transcript?', [text('Stop this run.')], '/compact', [text('/implement OTHER')]]) {
+    f.events.splice(0, f.events.length, ...original, user(content));
+    assert.equal(epicContinuationProgress(f.events).target, null);
+    assert.deepEqual(await f.check(), {});
+    assert.equal(await readFile(f.stateFile, 'utf8'), before);
+  }
+});
+
+test('tool results, diagnostics, children and runtime notifications cannot release continuation', async t => {
+  const f = await fixture(t), original = [...f.events];
+  const completed = notification('unknown', 'completed').content;
+  const excluded = [
+    result('unrelated', 'Done'),
+    user([text('/implement OTHER'), { type: 'tool_result', tool_use_id: 'unrelated', content: 'Done' }]),
+    ...[{ isMeta: true }, { isSynthetic: true }, { isSidechain: true }, { parent_tool_use_id: 'child' }, { parentToolUseId: 'child' }]
+      .map(fields => ({ ...user('Stop hook feedback: keep going.'), ...fields })),
+    { type: 'api-request-blob', message: { role: 'user', content: 'Stop' } },
+    { ...user(completed), promptSource: 'system', origin: { kind: 'task-notification' } },
+    { ...user([text(completed)]), promptSource: 'system', turnOrigin: 'task_notification' },
+    { type: 'system', subtype: 'compact_boundary' },
+  ];
+  for (const event of excluded) {
+    f.events.splice(0, f.events.length, ...original, event);
+    assert.equal((await f.check()).decision, 'block', JSON.stringify(event));
+  }
+});
+
+test('only a fresh successful controller call can rebind after a user boundary', async t => {
+  const f = await fixture(t), other = await fixture(t);
+  const command = `node '${controller}' show --root '${f.root}' --run '${f.run}'`;
+  f.events.push(call('delayed', command), user('What changed?'), result('delayed', 'shape None'),
+    assistant(text('The epic is still active.')));
+  assert.deepEqual(await f.check(), {}, 'a delayed pre-boundary result cannot rebind');
+  f.events.push(call('failed', command), result('failed', 'Error: unavailable', { toolUseResult: { exitCode: 1 } }));
+  assert.deepEqual(await f.check(), {});
+  f.events.push(call('fresh', command), result('fresh', 'shape None'));
+  assert.equal((await f.check()).decision, 'block');
+  f.events.push(user('Switch to the other epic'), ...other.events.slice(1));
+  assert.deepEqual(epicContinuationProgress(f.events).target, { root: other.root, run: other.run });
+  assert.equal((await f.check()).decision, 'block');
+});
+
+test('same-run workers survive user boundaries, including completion while detached', async t => {
+  const f = await fixture(t);
+  await f.state({ created_at: at(0), phase: 'shape', history: [{ phase: 'shape', at: at(10) }] });
+  const show = id => [call(id, `node '${controller}' show --root '${f.root}' --run '${f.run}'`), result(id, 'shape None')];
+  f.events.push(...launch('worker', 11), user('Where is the transcript?'));
+  assert.equal(epicContinuationProgress(f.events).agents.length, 1);
+  assert.deepEqual(await f.check(), {});
+  f.events.push(...show('rebind'));
+  assert.deepEqual(await f.check(), {}, 'rebinding the same run preserves its live wait');
+  f.events.push(user('How is it going?'), notification('worker', 'completed'), ...show('after-completion'));
+  assert.equal((await f.check()).decision, 'block', 'completion while detached retires the wait');
+  f.events.push(...launch('next-worker', 12), user('Check that worker'),
+    assistant({ type: 'tool_use', name: 'TaskOutput', id: 'output' }),
+    result('output', 'Done', { toolUseResult: { task: { task_id: 'next-worker', status: 'completed' } } }),
+    ...show('after-output'));
+  assert.equal((await f.check()).decision, 'block', 'detached TaskOutput also retires the wait');
+});
+
+test('rebinding another run discards prior worker waits and pending launches', async t => {
+  const f = await fixture(t), other = await fixture(t);
+  await f.state({ created_at: at(0), history: [], phase: 'shape' });
+  await other.state({ created_at: at(0), history: [], phase: 'shape' });
+  const pending = launch('pending-worker', 12);
+  f.events.push(...launch('old-worker', 11), pending[0], user('Use the other epic'),
+    ...other.events.slice(1), pending[1]);
+  assert.equal(epicContinuationProgress(f.events).agents.length, 0);
+  assert.equal((await f.check()).decision, 'block', 'workers from another run cannot permit yielding');
 });
 
 test('all active stages and both autonomy modes enforce continuation; saved terminal states release', async t => {
