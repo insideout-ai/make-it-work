@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.23.3] — 2026-12-12
+
+### Added
+
+- Offer refinement-only Epic preparation, with a saved review boundary and explicit continuation into full preparation when requested.
+- Run an available user-owned `miw-post-implement` skill after successful implementation completion, with saved outcomes and explicit handling when the skill is missing.
+
+### Fixed
+
+- Capture Epic session transcripts from the host-supplied path immediately after preparation completes, before a manual capture without that path can save an unavailable cost result. Retain Stop-hook fallback and reuse saved outcomes.
+
 ## [5.23.2] — 2026-12-12
 
 ### Changed
