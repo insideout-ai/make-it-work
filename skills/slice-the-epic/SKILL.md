@@ -2,6 +2,18 @@
 name: slice-the-epic
 description: Slices a large requirement into small, AI-ready, value-driven slices. Use when the user asks to split, slice, right-size, or write stories from a requirement — including phrasing like "this ticket is too large," "break this into smaller pieces," or "help me write user stories for this epic."
 disable-model-invocation: true
+hooks:
+  PreToolUse:
+    - matcher: 'Bash'
+      hooks:
+        - type: command
+          command: 'node "${CLAUDE_PLUGIN_ROOT}/scripts/slicing-presentation-hook.mjs"'
+          timeout: 20
+  Stop:
+    - hooks:
+        - type: command
+          command: 'node "${CLAUDE_PLUGIN_ROOT}/scripts/slicing-presentation-hook.mjs"'
+          timeout: 20
 ---
 
 # Slice the Epic
@@ -12,8 +24,22 @@ fit, tradeoff and 2–3 example slice titles, and recommend one. In interactive 
 ask for the choice and wait. In Autopilot, end that message with “I'll use
 [recommended approach] automatically,” then continue without waiting. If the user
 already chose, state that choice instead. Only after this message may you write
-backlog input or run artifact helpers. Tool payloads/results, decision logs and
+backlog input or run backlog-generation helpers. Preparing and rendering approach
+options comes first. Tool payloads/results, decision logs and
 the completion response do not substitute for this earlier message.
+
+For an automatic choice, prepare the approach options and run
+`node "<base>/../../scripts/slices.mjs" preview --input <absolute-approaches.json>`.
+Copy the returned preview verbatim into assistant chat, then announce the automatic
+choice. The skill's PreToolUse hook verifies that delivery before standalone
+Autopilot `check`, `render` or `write` calls. Keep input paths absolute. An
+explicitly user-selected approach retains its existing route. Parent-owned
+re-slicing continues through the Epic controller.
+
+At completion, copy the writer's entire `chat_summary` verbatim into assistant
+chat, including the table and saved-overview link. The Stop hook checks the latest
+successful standalone write; if it asks for the exact summary, send that text
+without rewriting artifacts or waiting for acknowledgment.
 
 For generated files under `make-it-work/`, follow the [artifact naming, Git protection, usage and timing contract](../../docs/artifact-observability.md). Use helper-returned paths; new runs use `miw-` filenames and existing runs retain their saved convention. Before manually writing a new Markdown/JSON artifact, resolve its actual output with `node "<base>/../../scripts/artifact-output.mjs" resolve --root <project-root> --directory <artifact-directory-relative-to-project> --name <logical-filename>` and write/link the returned `file`/`relative`. Literal filenames below identify logical roles; do not bypass this resolver by writing those examples directly.
 

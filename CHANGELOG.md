@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Verify delivery of standalone Autopilot slicing previews before backlog generation, and require the saved slice summary verbatim in completion chat. Preserve explicit user choices, parent-owned re-slicing and recovery tools.
+
 ## [5.23.3] — 2026-12-12
 
 ### Added
