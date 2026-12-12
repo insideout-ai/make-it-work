@@ -3,6 +3,7 @@ import test from 'node:test';
 import { mkdtemp, mkdir, readFile, writeFile, rm, chmod } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
+import { digest } from './lib/artifacts.mjs';
 import { git, prepareCheckpoint, runCheckpoint, verifyReceipt, repositoryIdentity } from './lib/epic-checkpoint.mjs';
 
 async function fixture(t) {
@@ -19,6 +20,42 @@ async function fixture(t) {
   return { root, repos, file: path.join(root, 'checkpoint.json') };
 }
 const prepare = f => prepareCheckpoint(f.file, { attempt_id: 'attempt-1', slice_id: 'S-1', package_sha256: 'validated-package', repos: f.repos });
+test('draft whitespace is normalized before checkpointing regardless of commit.cleanup config', async t => {
+  const f = await fixture(t);
+  for (const repo of f.repos) {
+    await writeFile(path.join(repo.root, 'code.txt'), 'changed');
+    git(repo.root, ['config', 'commit.cleanup', 'verbatim']);
+  }
+  const plan = await prepareCheckpoint(f.file, { attempt_id: 'attempt-1', slice_id: 'S-1', package_sha256: 'validated-package',
+    message: 'Implement slice\n\nDetails.  \n\n', repos: f.repos });
+  assert.equal(plan.plan.message, 'Implement slice\n\nDetails.\n\nMIW-Epic-Attempt: attempt-1');
+  await verifyReceipt(await runCheckpoint(f.file), f.repos);
+});
+test('legacy unnormalized journal recovers an existing Git-cleaned commit without rewriting intent or duplicating commits', async t => {
+  const f = await fixture(t);
+  await writeFile(path.join(f.repos[0].root, 'code.txt'), 'changed');
+  const legacy = await prepare(f);
+  legacy.plan.message = 'Implement slice\n\nDetails.\n\n\nMIW-Epic-Attempt: attempt-1';
+  legacy.hash = digest(JSON.stringify(legacy.plan));
+  await writeFile(f.file, JSON.stringify(legacy));
+  await assert.rejects(runCheckpoint(f.file, { afterCommit: () => { throw Error('interrupted'); } }), /interrupted/);
+  const head = git(f.repos[0].root, ['rev-parse', 'HEAD']);
+  const recovered = await runCheckpoint(f.file);
+  await verifyReceipt(recovered, f.repos);
+  await runCheckpoint(f.file);
+  assert.equal(recovered.hash, legacy.hash);
+  assert.deepEqual(recovered.plan, legacy.plan);
+  assert.equal(recovered.results[f.repos[0].root].commit, head);
+  assert.equal(git(f.repos[0].root, ['rev-list', '--count', 'HEAD']), '2');
+});
+test('normalizing whitespace still rejects changed commit text or attempt marker', async t => {
+  for (const replacement of ['Different slice\n\nMIW-Epic-Attempt: attempt-1', 'feat(epic): implement S-1\n\nMIW-Epic-Attempt: another-attempt']) {
+    const f = await fixture(t);
+    await writeFile(path.join(f.repos[0].root, 'code.txt'), 'changed');
+    await prepare(f);
+    await assert.rejects(runCheckpoint(f.file, { commit: root => git(root, ['commit', '-m', replacement]) }), /Unrecognized checkpoint/);
+  }
+});
 test('multi-repo commits unlock local ancestry and repeat recovery does not duplicate commits', async t => {
   const f = await fixture(t);
   for (const repo of f.repos) await writeFile(path.join(repo.root, 'code.txt'), 'slice one');

@@ -31,6 +31,9 @@ export async function workingTree(root, paths = changedPaths(root), head = 'HEAD
   } finally { await rm(temporary, { recursive: true, force: true }); }
 }
 const save = (file, value) => atomicWrite(file, JSON.stringify(value, null, 2) + '\n');
+// Git cleans whitespace when committing. Apply the same rules to saved intents,
+// including legacy journals, without changing their hashed plan or identity checks.
+const normalizeMessage = (root, message) => git(root, ['stripspace'], { input: message, stdio: ['pipe', 'pipe', 'pipe'] });
 export async function prepareCheckpoint(file, { attempt_id, slice_id, package_sha256, message, repos }) {
   if (!attempt_id || !slice_id || !package_sha256 || !repos?.length) fail('Checkpoint requires a validated package and attempt.');
   const entries = [];
@@ -44,7 +47,7 @@ export async function prepareCheckpoint(file, { attempt_id, slice_id, package_sh
     entries.push({ ...repo, common: await repositoryIdentity(repo.root), paths, tree, status: 'prepared' });
   }
   const plan = { version: 1, attempt_id, slice_id, package_sha256,
-    message: `${message || `feat(epic): implement ${slice_id}`}\n\nMIW-Epic-Attempt: ${attempt_id}`, repos: entries };
+    message: normalizeMessage(entries[0].root, `${message || `feat(epic): implement ${slice_id}`}\n\nMIW-Epic-Attempt: ${attempt_id}`), repos: entries };
   const journal = { version: 1, plan, hash: digest(JSON.stringify(plan)), status: 'prepared', results: {} };
   // An existing intent is authoritative, including after an interrupted commit.
   try { await readFile(file); fail('Checkpoint intent already exists; recover it instead.'); }
@@ -57,7 +60,7 @@ function inspectEntry(plan, repo, result) {
   const head = git(repo.root, ['rev-parse', 'HEAD']);
   if (head !== repo.head) {
     if (!['committing', 'complete'].includes(result?.status) || git(repo.root, ['rev-parse', 'HEAD^']) !== repo.head ||
-        git(repo.root, ['rev-parse', 'HEAD^{tree}']) !== repo.tree || git(repo.root, ['log', '-1', '--format=%B']) !== plan.message.trim()) fail('Unrecognized checkpoint commit; inspect before recovery.');
+        git(repo.root, ['rev-parse', 'HEAD^{tree}']) !== repo.tree || normalizeMessage(repo.root, git(repo.root, ['log', '-1', '--format=%B'])) !== normalizeMessage(repo.root, plan.message)) fail('Unrecognized checkpoint commit; inspect before recovery.');
     assertClean(repo.root);
     return head;
   }
@@ -67,7 +70,7 @@ function inspectEntry(plan, repo, result) {
   if (JSON.stringify(changedPaths(repo.root)) !== JSON.stringify(repo.paths) || repo.actual_tree !== repo.tree) fail('Validated checkpoint tree changed.');
   return null;
 }
-export async function runCheckpoint(file, { commit = (root, message) => git(root, ['commit', '-m', message]), afterCommit = async () => {} } = {}) {
+export async function runCheckpoint(file, { commit = (root, message) => git(root, ['commit', '--cleanup=whitespace', '-m', message]), afterCommit = async () => {} } = {}) {
   return withLock(file, async () => {
     const journal = JSON.parse(await readFile(file, 'utf8')), { plan } = journal;
     if (journal.version !== 1 || plan.version !== 1 || digest(JSON.stringify(plan)) !== journal.hash) fail('Invalid checkpoint journal.');
@@ -110,7 +113,7 @@ export async function verifyReceipt(journal, repos) {
     if (!current || result?.status !== 'complete' || result.tree !== entry.tree ||
         git(current.root, ['rev-parse', `${result.commit}^{tree}`]) !== entry.tree) fail('Checkpoint result does not match its validated tree.');
     if (result.no_change ? result.commit !== entry.head || entry.paths.length :
-      git(current.root, ['rev-parse', `${result.commit}^`]) !== entry.head || git(current.root, ['log', '-1', '--format=%B', result.commit]) !== journal.plan.message.trim()) fail('Checkpoint commit identity changed.');
+      git(current.root, ['rev-parse', `${result.commit}^`]) !== entry.head || normalizeMessage(current.root, git(current.root, ['log', '-1', '--format=%B', result.commit])) !== normalizeMessage(current.root, journal.plan.message)) fail('Checkpoint commit identity changed.');
     git(current.root, ['merge-base', '--is-ancestor', result.commit, 'HEAD']);
   }
   return journal;
