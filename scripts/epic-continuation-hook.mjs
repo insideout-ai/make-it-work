@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { artifactJoin } from './lib/artifact-path.mjs';
 import { runtimeObjects } from '../skills/implement/scripts/runtime-output.mjs';
 import { handoffOutstanding } from './epic-handoff.mjs';
+import { refinementBoundary } from './lib/epic-preparation.mjs';
 
 const controller = fileURLToPath(new URL('./epic-workflow.mjs', import.meta.url));
 const parent = e => !e.isMeta && !e.isSynthetic && !e.isSidechain && !e.parent_tool_use_id && !e.parentToolUseId;
@@ -221,6 +222,8 @@ export async function epicContinuationHook(input) {
     const state = JSON.parse(await readRegular(artifactJoin(directory, 'state.json')));
     if (state.version !== 1 || state.workflow !== 'epic' || state.run !== run || typeof state.phase !== 'string' ||
         !['In Progress', 'Paused', 'Stopped', 'Complete'].includes(state.status)) throw new Error('Unsupported or mismatched Epic state.');
+    // An explicitly selected refinement endpoint is a saved, resumable pause.
+    if (refinementBoundary(state)) return {};
     if (state.status === 'Complete' && handoffOutstanding(state)) {
       if (questionPresented(state, events)) return {};
       return { decision: 'block', reason: `Epic preparation ${run} is Complete, but its optional implementation handoff has not been offered. Keep preparation Complete. Inspect the run and follow the completion action; settle or disclose session evidence, then read drive-the-epic/references/implementation.md, reconcile sessions, check eligibility and prepare the concrete batch preview with batch-prepare. Save the question with scope: post-preparation and site: implementation-batch-choice, then present ${state.implementation_execution_version === 1 ? 'Run all slices in Autopilot' : 'Run eligible slices in Autopilot'} / Launch one slice / Not now. A generic closing offer or manual command is insufficient. If repository/base information is missing, save and present that question first. If an external blocker prevents the offer, save implementation-handoff-blocked with its concrete text and evidence reference, then report it. Never infer launch approval.` };

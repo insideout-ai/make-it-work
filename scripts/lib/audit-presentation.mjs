@@ -138,7 +138,7 @@ export function epicAuditMessage(event, hasDecision) {
     intake: ['shape', 'architecture-repos'].includes(event.phase) ? 'Requirements received.' : 'Requirements need attention.',
     question: 'Waiting for your answer.', answer: 'Answer recorded.', decision: 'Decision recorded.',
     epic: event.status === 'Paused' ? 'Epic saved; waiting for your review.' : 'Epic saved.',
-    accept: 'Epic accepted for slicing.', slices: event.phase === 'spike-review' ? 'Slices saved; waiting for spike-resolution choice.' : 'Slice preparation complete. Implementation has not started.',
+    accept: event.phase === 'epic-review' ? 'Refined epic accepted.' : 'Epic accepted for slicing.', slices: event.phase === 'spike-review' ? 'Slices saved; waiting for spike-resolution choice.' : 'Slice preparation complete. Implementation has not started.',
     retire: 'Slice retired.', revise: 'Revision requested.', stop: 'Workflow stopped.', resume: 'Workflow resumed.',
     publication: 'Ticket publication recorded.',
     'architecture-choice': 'Architecture stage selected.', repositories: 'Repository set saved for review.',

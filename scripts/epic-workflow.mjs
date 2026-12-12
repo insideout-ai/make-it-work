@@ -26,6 +26,7 @@ import { followupPhase, mergeQuestions, requireQuestionCoverage, requireProductD
 import { normalizeEntry } from './decision-log.mjs';
 import { epicStartup } from './epic-startup.mjs';
 import { applyImplementation, invalidateImplementations } from './lib/epic-implementation-state.mjs';
+import { refinementBoundary } from './lib/epic-preparation.mjs';
 
 const prose = (value, name) => { if (typeof value !== 'string' || !value.trim() || value.includes('\0')) fail(`${name} must be nonempty text.`); return value; };
 const phases = ['intake', 'shape', 'product-refinement', 'epic-review', 'architecture-choice', 'architecture-repos', 'architecture', 'architecture-review', 'architecture-publication', 'lld-choice', 'lld', 'lld-review', 'lld-publication', 'slice', 'spike-review', 'spike-resolution', 'followup-review', 'product-followup', 'architecture-followup', 'complete'];
@@ -109,6 +110,13 @@ function answerInterviewBatch(state, event) {
   return state.pending.questions.every(q => Object.hasOwn(state.pending.answers, q.id));
 }
 const architectureFingerprint = state => digest(JSON.stringify(state.epic_input ?? state.sources));
+function finishEpicReview(state) {
+  if (state.preparation_scope === 'refinement') {
+    pending(state, 'Refinement complete — downstream preparation pending. Use drive-the-epic --resume to continue.', 'epic-review', 'refinement-boundary');
+    return;
+  }
+  routeArchitecture(state);
+}
 function routeArchitecture(state) {
   if (!state.architecture_mode || state.architecture_mode === 'skip') { state.phase = followupPhase(state) ?? (state.spike_resolution?.status === 'active' ? 'spike-resolution' : 'slice'); return; }
   state.phase = state.followup?.status === 'active' && state.repositories_confirmed_hash && state.repositories_confirmed_hash === state.repository_hash ? 'architecture' : 'architecture-repos';
@@ -358,8 +366,10 @@ export function evolve(previous, event) {
       if (state.refinement_version === 1 && !refined) { state.phase = 'product-refinement'; break; }
       state.phase = 'epic-review';
       if (state.autonomy === 'autopilot') {
-        decision(state, event, 'Continue preparation under autopilot; epic was not approved by a user.', 'automatic'); routeArchitecture(state);
-      } else pending(state, 'Review the complete saved epic. Accept it for slicing, request revisions, or pause.', 'slice', 'epic-review');
+        decision(state, event, 'Continue preparation under autopilot; epic was not approved by a user.', 'automatic'); finishEpicReview(state);
+      } else pending(state, state.preparation_scope === 'refinement'
+        ? 'Review the complete saved epic. Accept it to finish refinement, request revisions, or pause.'
+        : 'Review the complete saved epic. Accept it for slicing, request revisions, or pause.', 'slice', 'epic-review');
       break;
     }
     case 'refinement-questions':
@@ -423,7 +433,7 @@ export function evolve(previous, event) {
     }
     case 'accept':
       if (state.status !== 'Paused' || state.pending?.kind !== 'epic-review' || event.pending_id !== state.pending.id) fail('No matching epic review.');
-      decision(state, event, 'Accepted the saved epic for slicing.'); state.epic_accepted_hash = state.epic.hash; state.status = 'In Progress'; state.pending = null; routeArchitecture(state); break;
+      decision(state, event, state.preparation_scope === 'refinement' ? 'Accepted the saved refined epic.' : 'Accepted the saved epic for slicing.'); state.epic_accepted_hash = state.epic.hash; state.status = 'In Progress'; state.pending = null; finishEpicReview(state); break;
     case 'architecture-choice': {
       if (state.phase !== 'architecture-choice' || state.status !== 'Paused' || event.pending_id !== state.pending?.id) fail('No matching architecture selection.');
       if (typeof event.include !== 'boolean') fail('Architecture selection requires include true or false.');
@@ -626,6 +636,7 @@ export function evolve(previous, event) {
       state.retired.push({ id: event.slice_id, reason: event.reason }); state.slices = state.slices.filter((s) => s.id !== event.slice_id);
       decision(state, event, `Retire ${event.slice_id}: ${event.reason}`); break;
     case 'revise': {
+      if (state.preparation_scope === 'refinement' && event.scope !== 'epic') fail('Resume full preparation before revising downstream stages.');
       if(state.quality_pending?.status==='exhausted'&&(event.source??'user')!=='user') fail('Exhausted quality review requires actual user direction.');
       if(state.quality_review_version===1) {
         state.quality_pending=null;
@@ -668,6 +679,12 @@ export function evolve(previous, event) {
     case 'stop':
       requireText(event.reason, 'Stop reason'); state.suspended_pending = state.pending; state.status = 'Stopped'; state.stop_reason = event.reason; state.pending = null; break;
     case 'resume':
+      if (refinementBoundary(state)) {
+        if (event.source !== undefined && event.source !== 'user') fail('Continuing after refinement requires an explicit user request.');
+        decision(state, { ...event, scope: 'preparation' }, 'Extended preparation scope from refinement to full.', 'user');
+        state.preparation_scope = 'full'; state.pending = null; state.status = 'In Progress';
+        routeArchitecture(state); break;
+      }
       if (state.status !== 'Stopped') fail('Only stopped runs need resume; paused runs need their pending answer.');
       state.pending = state.suspended_pending ?? null; state.suspended_pending = null; state.status = state.pending?.return_status === 'Complete' ? 'Complete' : state.pending ? 'Paused' : 'In Progress'; state.stop_reason = null; break;
     case 'quality-result': {
@@ -756,6 +773,8 @@ async function checkpoint(dir, state) {
 export async function initEpicRun({ root, input }) {
   requireText(input.title, 'Title'); requireText(input.goal, 'Goal');
   if (!['interactive', 'autopilot'].includes(input.autonomy ?? 'interactive')) fail('Invalid autonomy.');
+  if (input.preparation_scope !== undefined && !['refinement', 'full'].includes(input.preparation_scope)) fail('preparation_scope must be refinement or full.');
+  if (input.workflow === 'architecture' && input.preparation_scope !== undefined) fail('preparation_scope is only supported for Epic workflows.');
   if (input.architecture !== undefined && !['include', 'skip'].includes(input.architecture)) fail('architecture must be include or skip.');
   if (input.lld !== undefined && !['include', 'skip'].includes(input.lld)) fail('lld must be include or skip.');
   if (input.lld === 'include' && (input.architecture === 'skip' || input.workflow === 'architecture')) fail('LLD inclusion requires an Epic workflow with architecture.');
@@ -777,6 +796,7 @@ export async function initEpicRun({ root, input }) {
   }
   await atomicWrite(artifactJoin(dir, 'miw-run.json'), JSON.stringify({ artifact_naming_version: 1 }));
   const state = { version: 1, artifact_naming_version: 1, design_layout_version: 1, design_publication_version: 1, ...(input.workflow === 'architecture' ? {} : { artifact_layout_version: 1 }), plugin_version: manifest.version, run, title: input.title, goal: input.goal, autonomy: input.autonomy ?? 'interactive',
+    ...(input.workflow === 'architecture' ? {} : { preparation_scope: input.preparation_scope ?? 'full' }),
     phase: 'intake', status: 'In Progress', revision: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
     ...(input.workflow === 'architecture' ? {} : { implementation_handoff_version: 1, implementation_execution_version: 1, implementation_handoff: null, refinement_version: 1, questions: [], followup: null, evidence_version: 1, evidence_history: [], activity_version: 1, activity: null, stage_binding_version: 1, timing_version: 1, quality_review_version: 1, quality_pending: null, quality_history: [], quality_accepted: {} }),
     workflow: input.workflow ?? 'epic', architecture_mode: input.workflow === 'architecture' ? 'include' : input.architecture ?? (input.lld === 'include' ? 'include' : ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask')),

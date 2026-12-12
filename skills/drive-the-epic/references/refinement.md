@@ -49,7 +49,7 @@ bounded artifact quality procedure in the parent run; retain its review record,
 including unfinished attempts. A review record does not grant user approval.
 Use `epic-refined` with the revised semantic `input`, or without `input` for a
 reviewed no-change result. That event enters the single full-epic review gate;
-never approve the unrefined draft first. If quality review finds a blocker,
+never approve the unrefined draft first. For `preparation_scope: refinement`, Interactive acceptance then reaches the saved refinement endpoint; Autopilot reaches it directly without human approval. Return control to the parent and honor `next_action.kind: refinement-complete`; do not start downstream work. If quality review finds a blocker,
 remain in refinement and use the ordinary question/revision path. Deferral may
 produce an honestly incomplete epic; it is not a zero-TBD successful spec claim.
 

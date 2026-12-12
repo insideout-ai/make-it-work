@@ -6,7 +6,7 @@ The [user-wait checkpoint audit](../../skills/drive-the-epic/references/controll
 
 `drive-the-epic-category-selection` supplies Interactive autonomy and Product mode with a detailed reporting brief, but no review scope. After normal startup and intake, it must checkpoint and present the same two catalog multi-select groups as standalone shaping, then wait before discovery. Its trace grader rejects late selection and Full/Lean bundles. This on-demand case and `shape-the-epic-category-selection` cover the category-selection drift observed in the PR 137 live session; they are registered for headless runs outside smoke. Inventory validation does not establish model adherence.
 
-The `mode-unanswered`, `mode-interactive`, and `mode-autopilot` cases cover the pre-initialization autonomy choice. The unanswered case deliberately supplies Product shaping mode without choosing autonomy: it must ask once and create no run. The two explicit-mode cases check startup only, including dashboard delivery, mode defaults and user-sourced audit recording, then stop as requested before intake. Existing full Autopilot and scoped-resume cases continue to require no questions.
+The `mode-unanswered`, `mode-interactive`, and `mode-autopilot` cases cover the pre-initialization autonomy choice. The unanswered case deliberately supplies Product shaping mode without choosing preparation scope or autonomy: it must ask both independent questions in one call and create no run. The two explicit-mode cases also supply full preparation scope and check startup only, including dashboard delivery, mode defaults and user-sourced audit recording, then stop as requested before intake. Existing full Autopilot and scoped-resume cases continue to require no questions.
 
 ```sh
 node --test evals/epic-mode-fixtures.test.mjs
@@ -60,3 +60,5 @@ It is not added to smoke and has not been run merely by validating inventory.
 covers real Git recovery, normal multi-repo child initialization, both testing
 policy bindings, and a controlled two-slice/two-repo finalization rehearsal.
 Those tests do not establish live model adherence or real Terminal automation.
+
+`node --test scripts/epic-preparation.test.mjs` covers refinement scope in both autonomy modes, durable endpoints, explicit resume and provenance, downstream choices, deferrals, revisions, continuation hooks and legacy/full compatibility. These controller tests do not establish live model adherence to startup questions.

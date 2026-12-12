@@ -5,6 +5,7 @@ import { currentEpicEvidence } from './epic-evidence-state.mjs';
 import { readPhaseBreakdown } from './lib/cost-phases.mjs';
 import { EPIC_STAGES as STAGES, refinementEnabled, stageForPhase } from './lib/epic-stages.mjs';
 import { unresolvedQuestions } from './epic-refinement.mjs';
+import { refinementBoundary } from './lib/epic-preparation.mjs';
 import { readFileSync } from 'node:fs';
 import { escapeHtml as escape, renderWorkflowHeader, WORKFLOW_STYLES, WORKFLOW_TIMESTAMPS, WORKFLOW_SCROLL_HINTS } from './lib/workflow-dashboard.mjs';
 import { epicAuditMessage, epicDecisionMessage, auditLink } from './lib/audit-presentation.mjs';
@@ -108,8 +109,9 @@ function renderTimeline(state) {
   const timing = epicStageTiming(state);
   const times = new Map((timing?.status === 'measured' ? timing.rows : []).map(row => [row.phase, row]));
   return timeline.map(([stage, label, skill], i) => {
-    const active = i === current && state.status !== 'Complete';
+    const active = i === current && state.status !== 'Complete' && !refinementBoundary(state);
     const passed = i < current || state.status === 'Complete'
+      || (stage === 'refine' && refinementBoundary(state))
       || (stage === 'followup' && ['reslicing', 'complete'].includes(state.followup?.status))
       || (stage === 'spikes' && ['reslicing', 'complete'].includes(state.spike_resolution?.status));
     const skipped = (stage === 'architecture' && state.architecture_mode === 'skip')
@@ -171,6 +173,8 @@ function renderPendingInput(state, next) {
     <p class="pending-qualifier">Reply in the orchestration conversation.</p></details></section>`;
 }
 function renderBanner(state, next) {
+  if (refinementBoundary(state)) return `<div class="complete" role="status"><strong>Refinement complete — downstream preparation pending.</strong>
+    <p>The refined epic is saved. Open decisions remain visible below. Resume this run to continue with design and slicing.</p></div>`;
   if (state.status === 'Complete' && state.pending) {
     return renderBanner({ ...state, pending: null }, next) + renderPendingInput(state, next);
   }
@@ -231,7 +235,7 @@ export function renderEpicDashboard(state, { usageSnapshot = null } = {}) {
     ? 'Re-slice using the resolved spike decisions and latest reviewed architecture.' : NEXT[state.phase]);
   const savedEvidence = currentEpicEvidence(state);
   const pendingCost = savedEvidence?.cost?.status === 'calculating' && Date.now() - Date.parse(savedEvidence.cost.startedAt) < 10000;
-  const refresh = ['In Progress', 'Paused'].includes(state.status) || Boolean(state.pending) || Boolean(pendingCost) || implementationActive(state);
+  const refresh = (!refinementBoundary(state) && (['In Progress', 'Paused'].includes(state.status) || Boolean(state.pending))) || Boolean(pendingCost) || implementationActive(state);
   const badges = `<span class="pill autonomy-pill" title="${state.autonomy === 'autopilot' ? 'Unattended Epic preparation; all outputs stay local.' : 'Interactive Epic preparation with repository and design review when architecture is included.'}">Autonomy: ${escape(state.autonomy)}</span>`;
   const artifacts = [
     ['Requirement', localLink(state.epic, state.epic_stale ? 'Requirement (needs revision)' : 'Requirement')],
@@ -258,7 +262,7 @@ ${blockers.length ? `<details class="readiness-summary"><summary>Open decisions 
 <h2>Audit log</h2>${audit}
 <p class="session-timing">Started ${timestamp(state.created_at)}. Last saved ${timestamp(state.updated_at)}.</p>
 ${renderPublication(state)}
-${state.implementation_orchestration ? '' : `<p class="future-phase"><strong>Future phase:</strong> ${state.workflow === 'architecture' ? 'Use slice-the-epic with this architecture and the shaped Epic before planning individual stories.' : 'Coordinate separate implement runs for each slice. This preparation workflow has not started implementation.'}</p>`}
+${state.implementation_orchestration ? '' : `<p class="future-phase"><strong>Future phase:</strong> ${refinementBoundary(state) ? 'Resume drive-the-epic to extend this run to full preparation. Design and slicing have not started.' : state.workflow === 'architecture' ? 'Use slice-the-epic with this architecture and the shaped Epic before planning individual stories.' : 'Coordinate separate implement runs for each slice. This preparation workflow has not started implementation.'}</p>`}
 </main><footer>Saved locally in ${escape(state.run)}. ${refresh ? 'Refreshes every 15 seconds while active or waiting.' : 'Automatic refresh is off.'} Decisions remain in the orchestration conversation.</footer>
 ${WORKFLOW_TIMESTAMPS}
 ${EPIC_STAGE_TIMERS}

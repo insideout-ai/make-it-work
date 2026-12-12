@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { epicEvidenceBinding, epicEvidenceAction } from './epic-evidence-state.mjs';
+import { refinementAction, refinementBoundary } from './lib/epic-preparation.mjs';
 
 export const launchOptions = ['Launch session', 'Choose another slice', 'Not now'];
 export function handoffBinding(state) {
@@ -14,6 +15,7 @@ export function handoffOutstanding(state) {
 }
 const quote = value => `'${value.replaceAll("'", "'\\''")}'`;
 export function epicCompletionAction(state, root) {
+  if (refinementBoundary(state)) return refinementAction(state, root);
   const evidence = epicEvidenceAction(state, root);
   return evidence.next_action ? evidence : implementationOfferAction(state, root);
 }
