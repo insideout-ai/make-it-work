@@ -124,7 +124,7 @@ function renderTimeline(state) {
     return `<li class="phase-step"${active ? ' aria-current="step"' : ''}>
       <span class="line${passed && !skipped ? ' line-green' : ''}" aria-hidden="true"></span>
       <span class="phase-dot ${dotClass}" aria-hidden="true">${skipped ? '' : passed ? '✓' : active && state.status === 'Stopped' ? '!' : ''}</span>
-      <span class="phase-label${active ? ' current-label' : ''}">${label}${skill ? `<span class="phase-skill">${skill}</span>` : ''}</span>
+      <span class="phase-label${active ? ' current-label' : ''}">${label}${skill ? `<span class="phase-skill">(${skill})</span>` : ''}</span>
       <span class="phase-status ${statusClass}">${escape(status)}</span>
       ${duration}
       ${costs.has(stage) && !skipped ? `<div class="phase-cost" aria-label="Estimated preparation cost, partial coverage">~$${costs.get(stage).usd.toFixed(4)}<span class="phase-cost-rounds">all rounds</span></div>` : ''}

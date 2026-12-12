@@ -76,7 +76,7 @@ export const WORKFLOW_STYLES = `
   .timeline-scroll-hint { display: none; }
   .phase-timeline + .timeline-scroll-hint { display: none; margin: 0 0 0.75rem; color: #596773; font-size: 0.8rem; }
   .phase-timeline + .timeline-scroll-hint[data-overflow="true"] { display: block; }
-  .phase-step { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 90px; position: relative; }
+  .phase-step { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 10rem; position: relative; padding-inline: 0.5rem; box-sizing: border-box; }
   .phase-step .line { position: absolute; top: 14px; left: -50%; width: 100%; height: 3px; background: #dce3e9; z-index: 0; }
   .phase-step:first-child .line { display: none; }
   .phase-step .line.line-green { background: #4caf50; }
@@ -96,8 +96,8 @@ export const WORKFLOW_STYLES = `
   .phase-step.optional-step .line { background: none; border-top: 3px dashed #8b969f; }
   .phase-dot.optional { border: 2px dashed #778590; background: #fff; }
   .phase-dot.skipped { border: 2px dashed #b4bcc3; background: repeating-linear-gradient(45deg, #fff, #fff 3px, #eef0f2 3px, #eef0f2 6px); cursor: help; }
-  .phase-label { margin-top: 0.4rem; font-size: 0.75rem; text-align: center; color: #596773; max-width: 100px; }
-  .phase-skill { display: block; }
+  .phase-label { margin-top: 0.4rem; font-size: 0.75rem; text-align: center; color: #596773; }
+  .phase-skill { display: block; white-space: nowrap; }
   .optional-step .phase-label { color: #596773; }
   .phase-label.current-label { font-weight: 700; color: #1a1a1a; }
   .phase-mode { margin-top: 0.1rem; font-size: 0.62rem; color: #596773; text-align: center; }
@@ -128,7 +128,6 @@ export const WORKFLOW_STYLES = `
     .header-badges { grid-column: 1 / -1; justify-content: flex-start; }
     .assessment-badge-row { justify-content: flex-start; }
     .phase-timeline { overflow-x: scroll; }
-    .phase-step { min-width: 80px; }
     .artifact-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 100%; }
     .timeline-scroll-hint { display: block; margin: 0 0 0.75rem; color: #596773; font-size: 0.8rem; }
   }

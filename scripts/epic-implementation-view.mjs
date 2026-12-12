@@ -65,7 +65,7 @@ export function renderImplementationStep(state) {
   return `<li class="phase-step${tone === 'optional' ? ' optional-step' : ''}"${active ? ' aria-current="step"' : ''}>
     <span class="line${complete ? ' line-green' : ''}" aria-hidden="true"></span>
     <span class="phase-dot ${dot}" aria-hidden="true">${complete ? '✓' : tone === 'attention' ? '!' : ''}</span>
-    <span class="phase-label${active ? ' current-label' : ''}">${target ? `<a href="#slice-implementation">${label}</a>` : label}<span class="phase-skill">implement</span></span>
+    <span class="phase-label${active ? ' current-label' : ''}">${target ? `<a href="#slice-implementation">${label}</a>` : label}<span class="phase-skill">(implement)</span></span>
     <span class="phase-status ${complete ? 'status-complete' : tone === 'waiting' || tone === 'attention' ? 'status-paused' : tone === 'running' ? 'status-in-progress' : ''}">${escape(status)}</span>
     <small>${summary.completed}/${summary.total} complete</small>
     ${record ? `<small>${escape(record.slice_id)}${record.observation?.dashboard ? ` · ${link(record.observation.dashboard, 'Implementation dashboard')}` : ''}</small>` : ''}
