@@ -1,0 +1,25 @@
+scripts/epic-evidence.test.mjs
+  s_af145ff8643ace::t_8a6a86f23add41 185-227
+skills/drive-the-epic/SKILL.md
+  s_af145ff8643ace::t_50722ca122d5e8 11-13
+skills/drive-the-epic/references/session-evidence.md
+  s_af145ff8643ace::t_50722ca122d5e8 10-15
+scripts/epic-evidence-hook.mjs
+  s_af145ff8643ace::t_50722ca122d5e8 40-53,59-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "82991fb5687b926edb17aefcb08a50ea0162808f",
+  "prompts": {},
+  "sessions": {
+    "s_af145ff8643ace": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bfc-da2f-71a1-8da2-27e4b8cb8181",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
