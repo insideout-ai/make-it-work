@@ -1,0 +1,30 @@
+scripts/slicing-presentation-hook.test.mjs
+  s_af145ff8643ace::t_9b267b26a39942 66-69,73-76
+  s_af145ff8643ace::t_19191c8f6f7dee 70-72
+scripts/slicing-presentation-hook.mjs
+  s_af145ff8643ace::t_9b267b26a39942 20,29-31,74
+  s_af145ff8643ace::t_5f8ca8f33b6f06 17-19
+  s_af145ff8643ace::t_cf9a21e1f02b56 21-23,26-28
+  s_af145ff8643ace::t_b62de6f3390d3b 75
+  s_af145ff8643ace::t_b319718b680ff9 15-16,24-25,87,122
+docs/deterministic-artifacts.md
+  s_af145ff8643ace::t_92bd78a5dfa28c 68
+skills/slice-the-epic/SKILL.md
+  s_af145ff8643ace::t_3b9fc75f89c3c4 33-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5135d3839252d43cfb15aed52df21424001f8d38",
+  "prompts": {},
+  "sessions": {
+    "s_af145ff8643ace": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bfc-da2f-71a1-8da2-27e4b8cb8181",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
