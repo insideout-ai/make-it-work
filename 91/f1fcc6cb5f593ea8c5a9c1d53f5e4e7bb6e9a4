@@ -1,0 +1,22 @@
+scripts/epic-checkpoint.test.mjs
+  s_28862a03ff07d3::t_ff71975cc1a344 6,23-58
+scripts/lib/epic-checkpoint.mjs
+  s_28862a03ff07d3::t_591056d5285f88 36
+  s_28862a03ff07d3::t_2f7c205b954610 34-35,50,63,73,116
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "91f1fcc6cb5f593ea8c5a9c1d53f5e4e7bb6e9a4",
+  "prompts": {},
+  "sessions": {
+    "s_28862a03ff07d3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2691d-f707-72d1-9a3c-22dfd0edce3a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
