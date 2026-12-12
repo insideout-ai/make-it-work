@@ -408,7 +408,7 @@ New runs also retain a verification ledger as Execute follows the existing test-
 
 After a clean review and final documentation sync, new runs build a local final-approval package containing the changed-file list, binary-safe diffs, validation and review evidence, known regressions and review nits, plus draft commit and PR text. Step-by-step runs ask you to approve that exact package; Interactive and Autopilot leave it ready for your later review. A changed working tree or evidence invalidates the package and any prior approval. The workflow still does not commit, push, or open a PR.
 
-At completion of a package-enabled run, `implement` always asks whether to prepare delivery, including in Autopilot. Skipping or leaving that question unanswered does not change the completed result. Opting in starts the separate `/make-it-work:deliver <TICKET>` workflow, which previews the exact repositories, branches, paths, commit message, and PR text and requires a separate explicit approval before committing, pushing to `origin`, or creating or updating PRs. New PRs default to Ready for review. Request a draft when opting into delivery, or choose **Adjust PR readiness → Draft** in the preview’s approval question; the workflow shows the updated readiness and requires approval of the new plan. Existing PR readiness is preserved; an explicit conflicting request stops preparation. The dashboard shows Deliver as an optional step after Complete; its completion banner stays focused on the implementation result. Delivery supports GitHub (authenticated `gh` CLI) and Bitbucket Cloud (token supplied outside chat), tracks partial multi-repo progress for safe retries, and never merges or posts to Jira. Unsupported remotes and sensitive file paths require manual delivery.
+At completion of a package-enabled run with a current package, `implement` asks whether to prepare delivery, including in Autopilot. Skipping or leaving that question unanswered does not change the completed result. Opting in starts the separate `/make-it-work:deliver <TICKET>` workflow, which previews the exact repositories, branches, paths, commit message, and PR text and requires a separate explicit approval before committing, pushing to `origin`, or creating or updating PRs. New PRs default to Ready for review. Request a draft when opting into delivery, or choose **Adjust PR readiness → Draft** in the preview’s approval question; the workflow shows the updated readiness and requires approval of the new plan. Existing PR readiness is preserved; an explicit conflicting request stops preparation. The dashboard shows Deliver as an optional step after Complete; its completion banner stays focused on the implementation result. Delivery supports GitHub (authenticated `gh` CLI) and Bitbucket Cloud (token supplied outside chat), tracks partial multi-repo progress for safe retries, and never merges or posts to Jira. Unsupported remotes and sensitive file paths require manual delivery.
 
 The same dashboard follows delivery through the choice, approval, running, partial/failed, and delivered states. The helper refreshes existing HTML at delivery checkpoints and shows each repo's actual commit, push and PR results with links; the implementation remains Complete with its original timing. The page polls while delivery is pending or running, then stops on a terminal delivery result. Selecting Not now records that delivery was not requested. Older delivery journals are supported by regenerating the HTML once; an already-open page from the older renderer needs one reload afterward. Delivery never creates a dashboard for an older run that did not have one.
 
@@ -693,6 +693,37 @@ Workspace artifacts stay together under `<workspace>/make-it-work/<TICKET>/`. Ea
 ### Assess completed change complexity and risk
 
 Use `/make-it-work:assess-change <explicit delivery scope or PR reference>` for revision-bound code complexity and production change risk reports. New Implement runs assess after final context sync in both Lightweight and TDD, within Finalizing and its elapsed total. Only at final approval or completion, the dashboard header shows Code complexity and Production risk badges on a second row below the workflow settings, with completeness and rationale tooltips, or an amber Assessment: Unavailable/Stale caution badge. The audit log shows a concise summary of ratings, assessment completeness and a report link without repeating the result on refresh or resume; reassessments get a new entry. Detailed evidence remains in the reports and final package. Older runs require an explicit request. Missing evidence is disclosed; assessment never changes gates or approvals. The old `/make-it-work:assess-complexity` command remains a deprecated alias. See [evidence contract](docs/change-assessment.md).
+
+### User-owned post-implement skill
+
+To run your own follow-up automatically after successful implementation, create
+`~/.claude/skills/miw-post-implement/SKILL.md` for personal use, or
+`.claude/skills/miw-post-implement/SKILL.md` in your project:
+
+```markdown
+---
+name: miw-post-implement
+description: Follow-up work after Make It Work completes implementation.
+---
+Read the supplied final package and verification summary. Write a short local
+handoff note covering the change and any remaining manual checks.
+```
+
+New Implement runs invoke this exact available skill once after completion and
+session evidence/cost finalization, before offering delivery. The user controls
+its contents; plugin updates never overwrite it. If missing, Implement silently
+continues normally, without an installation prompt. Ordinary host skill resolution
+and permissions apply; keep automatic model invocation enabled. Disabled or denied
+skills are respected without an inline fallback. Runs without a skill and older
+completed runs do not acquire follow-up work later on resume.
+
+The skill receives the ticket, affected repositories, run directory, final package
+and verification summary. Its outcome is separate from implementation success.
+Code edits make the completed package stale and block delivery until requested
+recovery/revalidation; old review and approval describe the earlier snapshot.
+Failures and interrupted attempts are recorded, never automatically retried.
+Post-implement timing is separate, and the existing transcript ZIP is preserved.
+See [the checkpoint contract](skills/implement/references/post-implement.md).
 
 ### Repackage edits after completion
 

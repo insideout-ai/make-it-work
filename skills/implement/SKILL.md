@@ -153,3 +153,8 @@ Read the completion guide before the terminal response. Preserve its required
 links, assurance/verification qualifications, local-artifact notes and optional
 delivery question. Commit/push/PR operations belong only to the separately
 explicitly authorized delivery path; this workflow never performs them itself.
+
+New completed runs automatically settle the user-owned
+[`miw-post-implement` checkpoint](references/post-implement.md) after evidence/cost
+finalization and before delivery. Missing skill is a silent no-op; never install
+or generate it. Ordinary permissions apply, and code changes stale the package.

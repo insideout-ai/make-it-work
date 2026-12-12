@@ -52,6 +52,8 @@ export async function completionHandoff(statePath, { checkPackage } = {}) {
   if (request.attempt_id !== execution.attempt_id || record.state !== statePath || !request.execution ||
       state.fields.status !== 'Complete' || state.fields.phase !== 'complete') fail('Epic completion does not match its slice.');
   const root = request.artifact_root;
+  const { assertPostImplementReady } = await import('../skills/implement/scripts/post-implement.mjs');
+  await assertPostImplementReady(statePath, state.fields);
   const { checkFinalPackage } = await import('../skills/implement/scripts/final-package.mjs');
   const checked = await (checkPackage ?? checkFinalPackage)(root, statePath);
   return { defer_delivery: true, batch_id: request.batch_id, attempt_id: request.attempt_id, package_sha256: checked.sha256,

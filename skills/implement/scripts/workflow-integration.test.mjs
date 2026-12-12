@@ -26,6 +26,7 @@ import { parseState } from './render-status.mjs';
 import { prepareScope, approveScope, runScope } from './workspace-scope.mjs';
 import { realpath } from 'node:fs/promises';
 import { captureSession } from './capture-session.mjs';
+import { checkpointPostImplement } from './post-implement.mjs';
 import { allocateSession } from '../../../scripts/session-workspace.mjs';
 
 for (const grouped of [false, true]) for (const { autonomy, workspace, worktree } of [{ autonomy: 'autonomous' }, { autonomy: 'guided' }, { autonomy: 'autonomous', workspace: true }, { autonomy: 'autonomous', workspace: true, worktree: true }]) test(`a real red-to-green ${grouped ? 'grouped' : 'flat'} ${autonomy} ${worktree ? 'isolated worktree' : workspace ? 'multi-repo' : 'single-repo'} implementation completes through regression, review and exact final package`, async (t) => {
@@ -255,6 +256,9 @@ for (const grouped of [false, true]) for (const { autonomy, workspace, worktree 
     completed = await apply('resolve-input', { pending_id: 'final-package-approval-2', answer: 'approve', source: 'user', via: 'chat' });
   } else completed = await apply('complete');
   assert.equal(completed.fields.status, 'Complete'); assert.equal(completed.fields.phase, 'complete');
+  assert.equal(completed.post_implement_action.skill, 'miw-post-implement');
+  const skip = await checkpointPostImplement(root, statePath, 'skip', { status: 'absent' });
+  assert.equal(skip.status, 'absent');
   if (grouped) {
     const transcript = path.join(fixtureRoot, 'capture-session.jsonl');
     await writeFile(transcript, '{"type":"assistant","message":{"content":[]}}\n');

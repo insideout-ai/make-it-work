@@ -5,6 +5,7 @@ import { autonomyLabel } from '../../../scripts/lib/autonomy-labels.mjs';
 import { feedbackArchiveName } from '../../../scripts/lib/feedback-archive-name.mjs';
 import { readUsage } from '../../../scripts/usage.mjs';
 import { readImplementationCost } from './implementation-cost-core.mjs';
+import { readPostImplement } from './post-implement.mjs';
 import { readPhaseBreakdown } from '../../../scripts/lib/cost-phases.mjs';
 import { artifactReference } from '../../../scripts/lib/artifact-path.mjs';
 import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
@@ -1093,7 +1094,15 @@ function renderCompletionDownloads(state, feedback) {
   return `<span data-workflow-feedback-status="${escapeHtml(status)}">${feedback?.captureOnly ? zip : report}</span>${feedback?.captureOnly ? '' : ` · ${zip}`}`;
 }
 
-function renderCompletion({ state, timing, invalidTimestampFrom, delivery, feedback, verification, planStatus, acceptance, summaryDetails, cost }) {
+export function renderPostImplement(journal) {
+  if (!journal || ['pending', 'absent'].includes(journal.status)) return '';
+  const elapsed = journal.attempts?.at(-1)?.started_at && journal.finished_at
+    ? `; elapsed ${formatDuration(Math.max(0, Date.parse(journal.finished_at) - Date.parse(journal.attempts.at(-1).started_at)))}` : '';
+  const freshness = journal.freshness === 'current' || journal.status === 'started' ? '' : `; package ${journal.freshness} — delivery blocked; original review and approval are historical`;
+  return `<div><dt>Post-implement</dt><dd>${escapeHtml(`${journal.skill}: ${journal.status}${elapsed}${freshness}${journal.reason ? `; ${journal.reason}` : ''}`)}</dd></div>`;
+}
+
+function renderCompletion({ state, timing, invalidTimestampFrom, delivery, feedback, verification, planStatus, acceptance, summaryDetails, cost, postImplement }) {
   const results = finalScenarioResults(planStatus?.coverage, verification);
   const tests = results ? Object.entries(results).map(([purpose, counts]) => {
     const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
@@ -1130,7 +1139,8 @@ ${line('Changed', escapeHtml(summaryDetails.changed && !/not committed|uncommitt
 ${line('Time', `${elapsed}. ${escapeHtml(waiting)}.`)}
 ${cost ? line('Cost', renderCost(cost)) : ''}
 ${line('Delivery', escapeHtml(deliverySummary(delivery)) + renderDeliveryPlanLink(state, delivery))}
-${line('Testing', `${escapeHtml(tests)}; ${escapeHtml(acceptanceText)}.`)}
+${renderPostImplement(postImplement)}
+${line('Testing', `${escapeHtml(tests)}; ${escapeHtml(acceptanceText)}.${postImplement && postImplement.status !== 'started' && !['pending', 'absent', 'disabled'].includes(postImplement.status) && postImplement.freshness !== 'current' ? ' Historical checks; current edits are unverified.' : ''}`)}
 ${line('Downloads', renderCompletionDownloads(state, feedback))}
 ${attention.length ? line('Attention', `${escapeHtml(attentionPreview)}. <a href="#artifacts">View reports</a>`) : ''}
 </dl>` };
@@ -1249,7 +1259,7 @@ function renderAssessmentBadges(state, report) {
   return [['Code complexity', report.complexity], ['Production risk', report.risk]].map(([label, rating]) => `<span class="pill assessment-${rating.toLowerCase()}" title="${title}">${label}: ${rating}</span>`).join('');
 }
 
-export function renderStatus({ state, template, logoBase64, planStatus = null, invalidTimestampFrom = Infinity, delivery = null, publication = null, scope = null, verification = null, feedback = null, assessment = null, usageSnapshot = null, cost = null, now = null, artifactDirectory = null, preparation = null, summaryDetails = {} }) {
+export function renderStatus({ state, template, logoBase64, planStatus = null, invalidTimestampFrom = Infinity, delivery = null, publication = null, scope = null, verification = null, feedback = null, assessment = null, usageSnapshot = null, cost = null, now = null, artifactDirectory = null, preparation = null, summaryDetails = {}, postImplement = null }) {
   const acceptance = acceptancePresentation(state, verification);
   const preparationNote = preparation?.status === 'unavailable' ? 'Preparation evidence unavailable'
     : preparation && preparation.plan_hash !== (preparation.current_plan_hash ?? state.fields.plan_hash)
@@ -1264,7 +1274,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
   } : feedback;
   const timing = timingDetails(state, invalidTimestampFrom, timingFeedback, now);
   if (timing && cost && (cost.status === 'calculating' || Number.isFinite(Date.parse(cost.finishedAt)))) timing.costFinalization = true;
-  const completion = state.fields.status === 'Complete' ? renderCompletion({ state, timing, invalidTimestampFrom, delivery, feedback, verification, planStatus, acceptance, summaryDetails, cost }) : null;
+  const completion = state.fields.status === 'Complete' ? renderCompletion({ state, timing, invalidTimestampFrom, delivery, feedback, verification, planStatus, acceptance, summaryDetails, cost, postImplement }) : null;
   const banner = renderStatusBanner(state, completion?.html ?? '');
   const reviewLink = state.fields.review === 'not-started'
     ? '<span class="none">Not yet created</span>'
@@ -1281,7 +1291,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
       ticketLinkHtml: renderTicketReference(publication),
     }),
     TICKET: escapeHtml(state.fields.ticket),
-    AUTO_REFRESH: cost?.status === 'calculating' || feedback?.status === 'collecting' || state.fields.status === 'In Progress' || state.pendingInputs?.length > 0 || (state.fields.status === 'Complete' && state.fields.final_package_version === '1' && DELIVERY_PENDING.has(delivery?.status ?? 'not-started'))
+    AUTO_REFRESH: postImplement?.status === 'started' || cost?.status === 'calculating' || feedback?.status === 'collecting' || state.fields.status === 'In Progress' || state.pendingInputs?.length > 0 || (state.fields.status === 'Complete' && state.fields.final_package_version === '1' && DELIVERY_PENDING.has(delivery?.status ?? 'not-started'))
       ? '<meta http-equiv="refresh" content="15">' : '',
     LOGO_BASE64: logoBase64,
     AUTONOMY: escapeHtml(autonomyLabel(state.fields.autonomy)),
@@ -1426,6 +1436,9 @@ export async function generateDashboard(statePath) {
   }
   const feedback = await readFeedbackProgress(absoluteStatePath, state);
   const cost = await readImplementationCost(absoluteStatePath, state);
+  let postImplement;
+  try { postImplement = await readPostImplement(absoluteStatePath, state.fields); }
+  catch (error) { postImplement = { skill: 'miw-post-implement', status: 'unavailable', freshness: 'unknown', reason: error.message }; }
   const outputPath = absoluteStatePath.replace(/-state\.md$/, '-status.html');
   let preparation = null;
   if (state.fields.test_writing_version === '1' && state.fields.test_preparation !== 'none') {
@@ -1483,7 +1496,7 @@ export async function generateDashboard(statePath) {
     const timing = timingDetails(state, invalidTimestampFrom, feedback, null);
     if (!incomplete && timing) summaryDetails.waitingMs = recordedWaiting(intervals, timing.first.epoch, feedbackEndpoint(feedback, null, timing.last.epoch));
   }
-  const rendered = renderStatus({ summaryDetails, cost, preparation, assessment, state, template, logoBase64, planStatus, invalidTimestampFrom, delivery, publication, scope, verification, feedback, usageSnapshot: await readUsage(path.dirname(absoluteStatePath)), artifactDirectory: path.dirname(absoluteStatePath) });
+  const rendered = renderStatus({ summaryDetails, cost, postImplement, preparation, assessment, state, template, logoBase64, planStatus, invalidTimestampFrom, delivery, publication, scope, verification, feedback, usageSnapshot: await readUsage(path.dirname(absoluteStatePath)), artifactDirectory: path.dirname(absoluteStatePath) });
   const html = await generateArtifactPreviews(await qualifyAuditLinks(rendered, outputPath), { dashboardPath: outputPath, sourceRoot: path.resolve(path.dirname(absoluteStatePath), '../..'), ...(implementLayoutVersion(state.fields) ? { previewDirectory: 'previews' } : {}) });
   const temporaryPath = `${outputPath}.${process.pid}.${randomUUID()}.tmp`;
   try {

@@ -153,6 +153,8 @@ export async function checkpointShared(directory, batch, attempt, { checkPackage
     const root = batch.artifact_root;
     const { parseState } = await import('../skills/implement/scripts/render-status.mjs');
     const state = parseState(await readFile(attempt.state, 'utf8'), attempt.state);
+    const { assertPostImplementReady } = await import('../skills/implement/scripts/post-implement.mjs');
+    await assertPostImplementReady(attempt.state, state.fields);
     const execution = JSON.parse(state.fields.epic_execution ?? 'null');
     if (execution?.batch_id !== batch.id || execution.attempt_id !== attempt.attempt_id || execution.approval_hash !== batch.preview_hash ||
         state.fields.testing_scope !== batch.shared.testing.mode) fail('Completed worker does not carry the approved Epic execution policy.');

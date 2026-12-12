@@ -367,3 +367,14 @@ grader also retains the short confirmation and headless fallback requirements
 previously included in `branch-preview.md`. This adds a focused grading criterion
 to the existing case, not another startup run or a skill-instruction change.
 Local parser/catalog checks do not establish a passing live model evaluation.
+
+## User-owned post-implement checkpoint
+
+`implement-post-implement-missing` checks silent absence and the normal delivery
+offer. `implement-post-implement-available` checks real Skill invocation once,
+context and ordering. `implement-post-implement-edits` checks stale-package
+handling without automatic revalidation or delivery. These focused headless cases
+retain synthetic prior implementation evidence; they do not establish live
+end-to-end implementation success. Deterministic checkpoint and delivery guards
+are covered in `skills/implement/scripts/post-implement.test.mjs`. Model cases
+are on-demand only and are not added to smoke.

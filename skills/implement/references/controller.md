@@ -354,3 +354,12 @@ Autopilot may default progression-only with `source: autopilot`, `via: policy`.
 A non-user source cannot enable regression. Plan/preparation/Execute handoffs must
 match saved scope, source and via. Fresh state has `testing_scope_version: 1` and
 unresolved scope/source/via `none`; readiness waits for resolution.
+
+## Post-implement completion action
+
+New initializers save `post_implement_version: 1`. Successful completion, replay
+and inspection return `post_implement_action` alongside the existing evidence
+`next_action`. After evidence/cost finalization, follow
+[post-implement](post-implement.md) before ending or offering delivery. The
+run-local journal does not mutate Complete, approval or implementation timing.
+Old runs without the marker retain their behavior.

@@ -15,6 +15,7 @@ import { implementArtifactJoin } from './lib/implement-layout.mjs';
 import { prepareFinalization, saveFinalInventory, runFinalCheck, saveFinalResult, finalizeShared } from './epic-finalization.mjs';
 import { checkEligibility } from './epic-implementation.mjs';
 import { completionHandoff } from './epic-execution.mjs';
+import { checkpointPostImplement } from '../skills/implement/scripts/post-implement.mjs';
 import { withLock } from './lib/artifacts.mjs';
 import { artifactJoin } from './lib/artifact-path.mjs';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -93,6 +94,8 @@ test('two dependent slices checkpoint two repos and independently validate the c
     await writeFile(pkgFile, JSON.stringify(pkg));
     await f.apply({ type: 'implementation', operation: 'observe', data: { attempt_id: request.attempt_id, observation: {
       state: initialized.state, run_id: initialized.fields.start_time, status: 'Complete', phase: 'complete', sequence: Date.now(), package: pkgFile } } });
+    await assert.rejects(completionHandoff(initialized.state, { checkPackage: async () => ({ sha256: digest(JSON.stringify(pkg)) }) }), /Settle/);
+    await checkpointPostImplement(request.artifact_root, initialized.state, 'skip', { status: 'absent' });
     assert.equal((await completionHandoff(initialized.state, { checkPackage: async () => ({ sha256: digest(JSON.stringify(pkg)) }) })).defer_delivery, true);
     await f.apply({ type: 'implementation', operation: 'exit', data: { attempt_id: request.attempt_id, code: 0 } });
     return { launched: true };

@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkFinalPackage } from './final-package.mjs';
+import { assertPostImplementReady } from './post-implement.mjs';
 import { generateDashboard, parseState } from './render-status.mjs';
 import { assertRunState, runDirectory } from './artifact-layout.mjs';
 import { deliveryPaths, readDelivery } from './delivery-progress.mjs';
@@ -199,6 +200,7 @@ async function prepare(context, selectionFile, prStatus) {
 
 async function prepareLocked(context, selectionInput, prStatus) {
   const { root, statePath, state, files } = context;
+  await assertPostImplementReady(statePath, state.fields);
   const prior = await loadProgress(context);
   if (prior && (!['offered', 'awaiting-approval', 'declined', 'failed'].includes(prior.status) || Object.keys(prior.repos).length)) {
     fail('Delivery already started; use status or run to resume.');
@@ -512,6 +514,7 @@ async function runLocked(context, expectedHash) {
     }
     const hadActions = progress && Object.keys(progress.repos).length > 0;
     if (!hadActions) {
+      await assertPostImplementReady(context.statePath, context.state.fields);
       if (context.state.fields.post_package_exception_version === '1') await (await import('./post-package.mjs')).checkException(context.root, context.statePath, true, { allowOwnLock: true });
       else await checkFinalPackage(context.root, context.statePath, context.state.fields.autonomy === 'guided');
     }
@@ -672,6 +675,7 @@ async function main(args) {
     });
   }
   if (action === 'offer' || action === 'decline') {
+    if (action === 'offer') await assertPostImplementReady(context.statePath, context.state.fields);
     // Do this before acquiring the delivery lock: that lock itself correctly
     // makes the cost CLI regard delivery as already running.
     const feedback = action === 'offer' ? await readFeedbackProgress(context.statePath, context.state) : null;
