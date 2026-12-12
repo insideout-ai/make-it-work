@@ -36,7 +36,7 @@ export function epicHookTarget(events) {
   }
   return target;
 }
-export async function epicEvidenceHook(input, { capture = captureEpicEvidence } = {}) {
+export async function epicEvidenceHook(input, { capture = captureEpicEvidence, signal } = {}) {
   if (input.hook_event_name !== 'Stop' || !input.transcript_path) return {};
   let handle;
   try {
@@ -46,14 +46,19 @@ export async function epicEvidenceHook(input, { capture = captureEpicEvidence } 
     const events = (await handle.readFile('utf8')).split('\n').flatMap(line => { try { return [JSON.parse(line)]; } catch { return []; } });
     const target = epicHookTarget(events);
     if (!target) return {};
-    const result = await capture({ ...target, transcriptPath: input.transcript_path });
+    const result = await capture({ ...target, transcriptPath: input.transcript_path, signal });
     if (result.status === 'not-eligible' || result.reused && !result.next_action) return {};
     return { systemMessage: `Epic session evidence outcome: ${JSON.stringify(result)}. Link any saved Local transcript ZIP with a raw-data review reminder and disclose partial/unavailable costs. Do not block completion or upload/analyze feedback. Invite optional comments once unless Autopilot; reuse saved outcomes.` };
   } catch { return { systemMessage: 'Optional Epic session evidence could not be captured. Disclose unavailable evidence; preparation remains unchanged.' }; }
   finally { await handle?.close(); }
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // Hook timeouts must not strand a state/receipt lock. Cancel queued writes,
+  // and let an already acquired checkpoint finish and release its locks.
+  const controller = new AbortController();
+  const cancel = () => { controller.abort(); process.exitCode = 1; };
+  process.on('SIGTERM', cancel); process.on('SIGINT', cancel);
   let input = ''; for await (const part of process.stdin) input += part;
-  try { process.stdout.write(JSON.stringify(await epicEvidenceHook(JSON.parse(input || '{}'))) + '\n'); }
+  try { process.stdout.write(JSON.stringify(await epicEvidenceHook(JSON.parse(input || '{}'), { signal: controller.signal })) + '\n'); }
   catch { process.stdout.write('{}\n'); }
 }

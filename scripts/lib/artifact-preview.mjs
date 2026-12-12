@@ -46,7 +46,7 @@ function safeUrl(value, image = false) {
   return value;
 }
 
-export function renderArtifactPreview(markdown, { filename, dashboardHref, originalHref, originalLabel = 'Open original', wideTables = false, resolveUrl = value => value }) {
+export function renderArtifactPreview(markdown, { filename, sourcePath = filename, dashboardHref, originalHref, originalLabel = 'Open original Markdown', wideTables = false, resolveUrl = value => value }) {
   let hasDiagrams = false;
   const slugs = new Map();
   const parser = new Marked({ gfm: true, renderer: {
@@ -216,7 +216,7 @@ export function renderArtifactPreview(markdown, { filename, dashboardHref, origi
 </style>
 </head>
 <body>
-<nav class="reader-nav" aria-label="Artifact navigation"><a href="${escape(dashboardHref)}">Back to dashboard</a><span class="filename">${escape(filename)}</span><a href="${escape(originalHref)}">${escape(originalLabel)}</a></nav>
+<nav class="reader-nav" aria-label="Artifact navigation"><a href="${escape(dashboardHref)}">Back to dashboard</a><span class="filename">Source: ${escape(sourcePath)}</span><a href="${escape(originalHref)}">${escape(originalLabel)}</a></nav>
 <main><article>${content}</article></main>
 ${runtime?.html ?? ''}
 </body>
@@ -232,7 +232,7 @@ export function renderJsonArtifactPreview(source, options) {
 
 // Work on the finished dashboard so every Markdown and JSON link is covered, including
 // audit and feedback links and links rewritten for versioned artifact naming.
-export async function generateArtifactPreviews(html, { dashboardPath, previewDirectory }) {
+export async function generateArtifactPreviews(html, { dashboardPath, previewDirectory, sourceRoot }) {
   const directory = path.dirname(dashboardPath);
   const base = await realpath(directory);
   const previews = new Map();
@@ -267,7 +267,7 @@ export async function generateArtifactPreviews(html, { dashboardPath, previewDir
       const contents = await readFile(source, 'utf8');
       const render = /\.json$/i.test(source) ? renderJsonArtifactPreview : renderArtifactPreview;
       await atomicWrite(previewPath, render(contents, {
-        filename: path.basename(source), originalHref: encodePath(path.relative(previewParent, source)), resolveUrl,
+        filename: path.basename(source), sourcePath: path.relative(sourceRoot ?? directory, source).split(path.sep).join('/'), originalHref: encodePath(path.relative(previewParent, source)), resolveUrl,
         dashboardHref: encodePath(path.relative(previewParent, dashboardPath)),
       }));
       previews.set(match[1], encodePath(path.relative(directory, previewPath)) + suffix);

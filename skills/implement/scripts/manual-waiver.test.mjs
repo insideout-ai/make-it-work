@@ -143,7 +143,8 @@ for (const workspace of [false, true]) test(`authorized manual skip survives ${w
   const evidenceBefore = await readFile(ledgerPath, 'utf8');
   await generateDashboard(statePath);
   const page = await readFile(initialized.dashboard, 'utf8');
-  assert.match(page, /View verification report/);
+  const acceptancePreview = path.basename(artifactJoin(directory, 'DEMO-acceptance-v1.md.preview.html'));
+  assert.ok(page.includes(`<div class="label"><a href="${acceptancePreview}" target="_blank" rel="noopener noreferrer">Acceptance checks</a></div>`));
   assert.doesNotMatch(page, /Verification details/);
   assert.match(await readFile(artifactJoin(directory, 'DEMO-acceptance-v1.md'), 'utf8'), /1 of 2 verified/);
   assert.equal(await readFile(ledgerPath, 'utf8'), evidenceBefore);

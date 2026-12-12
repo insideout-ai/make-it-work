@@ -29,6 +29,8 @@ export function validateEpicEvidence(state, value) {
   if (!binding || Object.entries(binding).some(([key, v]) => value?.[key] !== v)) fail('Evidence does not match the current Epic completion.');
   if (!['capturing', 'saved', 'unavailable'].includes(value.archive?.status)) fail('Invalid archive outcome.');
   if (value.archive.status === 'saved' && (!safePath(value.archive.path) || !value.archive.path.endsWith('.zip'))) fail('Archive must be a run-local ZIP.');
+  if (value.recovery && (!/^[a-f0-9]{32}$/.test(value.recovery.id) || !safePath(value.recovery.previousReceipt) ||
+      !value.recovery.previousReceipt.endsWith('.json') || !Number.isFinite(Date.parse(value.recovery.requestedAt)))) fail('Invalid evidence recovery metadata.');
   const cost = value.cost;
   if (!cost || !['pending', 'calculating', 'partial', 'unavailable', 'disabled'].includes(cost.status)) fail('Invalid cost outcome.');
   if (cost.status === 'partial' && (!Number.isFinite(cost.usd) || cost.usd < 0 || !safePath(cost.path) || !cost.path.endsWith('.json'))) fail('Invalid partial Epic cost.');

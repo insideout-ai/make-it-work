@@ -891,6 +891,10 @@ export async function initializeWorkflow(root, input, revalidation = null) {
   await ensureArtifactIgnored(artifactJoin(root, 'make-it-work'));
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(input.ticket ?? '')) fail('Unsafe ticket.');
   if (!['guided', 'autonomous', 'autopilot'].includes(input.autonomy)) fail('Choose autonomy first.');
+  // Opt-in startup boundary only. No parent lookup for ordinary Implement runs.
+  const executionInput = input.epic_execution !== undefined || process.env.MIW_EPIC_EXECUTION
+    ? await import('../../../scripts/epic-execution.mjs') : null;
+  const execution = executionInput ? await executionInput.validateExecution(root, input, executionInput.executionInput(input)) : null;
   const repos = await snapshot(input.repos);
   const workspace = repos.length > 1 || repos[0].root !== root ? await approvedScope(root, input.ticket, input.repos) : null;
   if (!workspace && repos.some((repo) => repo.branch === input.base)) {
@@ -900,9 +904,12 @@ export async function initializeWorkflow(root, input, revalidation = null) {
   if (input.refinement_worker !== undefined && typeof input.refinement_worker !== 'boolean') fail('refinement_worker must be boolean.');
   if (input.refinement_worker && (input.autonomy !== 'autopilot' || workspace || input.offline_pending || ![undefined, 'here'].includes(input.refinement_destination))) fail('Refinement worker requires a new local single-repository Autopilot run.');
   const fields = await workflowDefaults();
+  if (execution) Object.assign(fields, { epic_execution: JSON.stringify(execution), testing_scope: execution.testing.mode,
+    testing_scope_source: execution.testing.source, testing_scope_via: execution.testing.via });
   const epicLaunch = input.epic_launch ? epicLaunchMetadata(input.epic_launch)
     : epicLaunchMetadata(process.env.MIW_EPIC_LAUNCH, input.ticket);
-  if (epicLaunch) fields.epic_launch = epicLaunch;
+  if (execution) fields.epic_launch = epicLaunchMetadata(execution);
+  else if (epicLaunch) fields.epic_launch = epicLaunch;
   fields.artifact_naming_version = '1';
   fields.artifact_layout_version = '1';
   fields.activity_timing_version = '1';

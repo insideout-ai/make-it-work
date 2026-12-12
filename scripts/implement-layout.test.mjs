@@ -56,15 +56,19 @@ test('layout versions and symlinked category folders fail explicitly', async t =
 });
 
 test('grouped previews mirror sources and rebase cross-category links', async t => {
-  const { directory } = await fixture(t);
+  const { root, directory } = await fixture(t);
   await writeFile(path.join(directory, 'artifacts/miw-DEMO-plan.md'), '# Plan\n\n[Evidence](../reports/miw-worker.json)');
   await writeFile(path.join(directory, 'reports/miw-worker.json'), '{}');
   const dashboardPath = path.join(directory, 'miw-DEMO-status.html');
-  const html = await generateArtifactPreviews('<a href="artifacts/miw-DEMO-plan.md">Plan</a><a href="reports/miw-worker.json">Evidence</a>', { dashboardPath, previewDirectory: 'previews' });
+  const html = await generateArtifactPreviews('<a href="artifacts/miw-DEMO-plan.md">Plan</a><a href="reports/miw-worker.json">Evidence</a>', { dashboardPath, sourceRoot: root, previewDirectory: 'previews' });
   assert.match(html, /previews\/artifacts\/miw-DEMO-plan.md.preview.html/);
   const preview = await readFile(path.join(directory, 'previews/artifacts/miw-DEMO-plan.md.preview.html'), 'utf8');
   assert.match(preview, /\.\.\/\.\.\/reports\/miw-worker.json/);
   assert.match(preview, /\.\.\/\.\.\/miw-DEMO-status.html/);
+  assert.match(preview, /Source: make-it-work\/DEMO\/artifacts\/miw-DEMO-plan.md<\/span>/);
+  const jsonPreview = await readFile(path.join(directory, 'previews/reports/miw-worker.json.preview.html'), 'utf8');
+  assert.match(jsonPreview, /Source: make-it-work\/DEMO\/reports\/miw-worker.json<\/span>/);
+  assert.match(jsonPreview, /href="..\/..\/reports\/miw-worker.json">Open original JSON<\/a>/);
   assert.deepEqual(await readdir(path.join(directory, 'artifacts')), ['miw-DEMO-plan.md']);
 });
 

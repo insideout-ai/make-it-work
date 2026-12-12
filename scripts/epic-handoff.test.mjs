@@ -132,9 +132,14 @@ test('a concrete audited blocker releases the handoff, and a revised completion 
   assert.equal((await f.check()).decision, 'block');
 });
 
-test('Autopilot and pre-contract saved runs finish without a launch offer or wait', async t => {
+test('new Autopilot offers optional shared implementation; older saved routes do not acquire the offer', async t => {
   const auto = await fixture(t, 'autopilot');
-  const receipt = await auto.capture(); assert.equal(receipt.next_action, undefined);
+  const receipt = await auto.capture(); assert.equal(receipt.next_action.kind, 'offer-implementation');
+  assert.match(receipt.next_action.instruction, /execution: shared-checkout/);
+  assert.equal((await auto.check()).decision, 'block');
+  const previous = (await auto.show()).state; delete previous.implementation_execution_version;
+  await writeFile(artifactJoin(auto.directory, 'state.json'), JSON.stringify(previous));
+  assert.equal((await auto.show()).next_action, undefined);
   assert.deepEqual(await auto.check(), {});
   await assert.rejects(auto.apply({ type: 'implementation-handoff-blocked', text: 'No offer.', reference: 'Autopilot.' }), /completed interactive/);
   const old = await fixture(t); await old.capture();

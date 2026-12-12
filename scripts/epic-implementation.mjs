@@ -14,6 +14,9 @@ import { readFeedbackProgress } from '../skills/implement/scripts/feedback-progr
 import { implementArtifactJoin } from './lib/implement-layout.mjs';
 import { readDelivery, deliveryPaths } from '../skills/implement/scripts/delivery-progress.mjs';
 import { listSessions } from './session-workspace.mjs';
+import { batchOf, launchRepos } from './lib/epic-batch-state.mjs';
+import { checkSharedWorkspace, prepareChildScope, releaseShared } from './epic-shared.mjs';
+import { verifyReceipt } from './lib/epic-checkpoint.mjs';
 
 const pluginRoot = fileURLToPath(new URL('..', import.meta.url));
 const script = fileURLToPath(import.meta.url);
@@ -24,6 +27,7 @@ const asQuote = value => `"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"
 const now = () => new Date().toISOString();
 const fileStamp = file => stat(file).then(s => [s.mtimeMs, s.size, s.ino], error => { if (error.code === 'ENOENT') return null; throw error; });
 let reportingCancelled = false;
+const reportingAbort = new AbortController();
 const identity = root => realpath(git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']));
 const explicit = input => {
   if (input.source !== 'user' || !['chat', 'question'].includes(input.via)) fail('Explicit user launch decision required.');
@@ -32,6 +36,7 @@ const explicit = input => {
 async function event(request, operation, data = {}, id = randomUUID()) {
   if (reportingCancelled) fail('Epic reporting budget expired.');
   return updateEpicRun({ root: request.root, run: request.run,
+    signal: reportingAbort.signal,
     event: { type: 'implementation', id, operation, at: now(), data: { attempt_id: request.attempt_id, ...data } } });
 }
 async function parent(root, run) {
@@ -73,15 +78,22 @@ function hardPrerequisites(state, slice, seen = new Set()) {
   }
   return [...seen];
 }
-export async function checkEligibility(state, sliceId, repos, ownAttempt = null) {
+export async function checkEligibility(state, sliceId, repos, ownAttempt = null, batchId = null) {
   if (state.workflow !== 'epic' || state.status !== 'Complete' || state.phase !== 'complete') fail('Finish Epic preparation first.');
   if (state.pending) fail('Resolve the pending input before implementation launch.');
   const slice = state.slices.find(s => s.id === sliceId);
   if (!slice || slice.preparation !== 'Prepared' || slice.open_items?.length || slice.external?.length) fail('Slice needs refinement or revision.');
   if (attempts(state).some(a => a.attempt_id !== ownAttempt && activeAttempt(a))) fail('One active implementation per Epic.');
+  const batch = batchOf(state), shared = batch?.shared && batch.id === batchId;
   for (const id of hardPrerequisites(state, slice)) {
     const a = attempts(state).filter(a => a.slice_id === id).at(-1);
     if (!a || a.status !== 'Complete' || a.needs_reconciliation) fail(`${id}: complete and reconcile the prerequisite implementation first.`);
+    if (shared) {
+      const receipt = batch.checkpoints[id];
+      if (!receipt || receipt.plan.attempt_id !== a.attempt_id) fail(`${id}: prerequisite local checkpoint is incomplete.`);
+      await verifyReceipt(receipt, batch.workspace.repos);
+      continue;
+    }
     // Re-read the child; an old Complete observation is not current evidence.
     const observed = await observe(a.state);
     if (observed.status !== 'Complete' || !observed.commits.length) fail(`${id}: package-linked delivery commits are unavailable.`);
@@ -96,8 +108,11 @@ export async function checkEligibility(state, sliceId, repos, ownAttempt = null)
 }
 export async function prepareLaunch({ root, run, input }) {
   const { state, directory } = await parent(root, run);
-  const repos = await repositories(input.repos);
-  const slice = await checkEligibility(state, input.slice_id, repos);
+  const batch = batchOf(state), shared = batch?.shared && input.batch_id === batch.id;
+  if (shared) await checkSharedWorkspace(batch);
+  const repos = shared ? launchRepos(batch) : await repositories(input.repos);
+  const slice = await checkEligibility(state, input.slice_id, repos, null, input.batch_id);
+  if (shared && attempts(state).some(a => a.slice_id === slice.id)) fail('Resume the saved shared slice session; replacement attempts require a new Epic execution scope.');
   if (attempts(state).some(a => a.slice_id === slice.id) && input.replace !== true) fail('Existing attempt: resume it, or explicitly select a replacement.');
   const attempt_id = randomUUID();
   const folder = await artifactDirectory(directory, 'implementation');
@@ -106,6 +121,7 @@ export async function prepareLaunch({ root, run, input }) {
     attempt_id, session_id: randomUUID(), slice_id: slice.id, slice: await within(directory, slice.artifact.path),
     slice_hash: slice.artifact.hash, binding: sliceBinding(state, slice), repos,
     batch_id: input.batch_id ?? null, mode: input.mode ?? null, plugin: pluginRoot,
+    ...(shared ? { artifact_root: batch.artifact_root, execution: { version: 1, batch_id: batch.id, approval_hash: batch.preview_hash } } : {}),
     context: [state.epic,
       ...(state.architecture_mode !== 'skip' && !state.architecture_stale ? [state.architecture] : []),
       ...(state.architecture_mode !== 'skip' && state.lld_mode === 'include' && !state.lld_stale ? [state.lld] : []),
@@ -113,18 +129,19 @@ export async function prepareLaunch({ root, run, input }) {
   if (request.mode !== null && !['interactive', 'guided', 'autopilot'].includes(request.mode)) fail('Invalid implementation mode.');
   await atomicWrite(requestFile, JSON.stringify(request, null, 2) + '\n');
   await event(request, 'prepare', { slice_id: slice.id, request: requestFile, request_hash: digest(JSON.stringify(request)),
-    session_id: request.session_id, batch_id: request.batch_id, mode: request.mode, repos: request.repos, binding: request.binding, created_at: request.created_at });
+    session_id: request.session_id, batch_id: request.batch_id, mode: request.mode, repos: request.repos, ...(request.execution ? { execution: request.execution } : {}), binding: request.binding, created_at: request.created_at });
   return { request: requestFile, approval_hash: digest(JSON.stringify(request)), slice: slice.id, mode: request.mode,
     mode_label: { interactive: 'Interactive', guided: 'Step-by-step', autopilot: 'Autopilot' }[request.mode] ?? 'Choose in new session',
     repositories: repos, command: launchCommand(requestFile), instruction: 'Show this exact launch preview including mode_label, then ask Launch session / Choose another slice / Not now. Worktree creation still needs Implement approval.' };
 }
 export async function eligibleSlices(root, run, input) {
   const { state } = await parent(root, run);
-  const repos = await repositories(input.repos), slices = [];
+  const batch = batchOf(state), shared = batch?.shared && batch.id === input.batch_id;
+  const repos = shared ? launchRepos(batch) : await repositories(input.repos), slices = [];
   for (const slice of state.slices) {
     const previous = attempts(state).filter(a => a.slice_id === slice.id).at(-1);
     if (previous) { slices.push({ id: slice.id, eligible: false, reason: previous.needs_reconciliation ? 'Needs reconciliation' : `Existing attempt: ${previous.status}` }); continue; }
-    try { await checkEligibility(state, slice.id, repos); slices.push({ id: slice.id, eligible: true }); }
+    try { await checkEligibility(state, slice.id, repos, null, input.batch_id); slices.push({ id: slice.id, eligible: true }); }
     catch (error) { slices.push({ id: slice.id, eligible: false, reason: error.message }); }
   }
   const order = (state.graph?.stages ?? state.slices_input?.stages ?? []).flat();
@@ -145,11 +162,15 @@ export async function launchSession(file, input, { platform = process.platform, 
     validateBatchLaunch(state, request, input);
   } else explicit(input);
   if (record.request_hash !== input.approval_hash) fail('Launch approval does not match the preview.');
-  const slice = await checkEligibility(state, request.slice_id, request.repos, request.attempt_id);
+  const slice = await checkEligibility(state, request.slice_id, request.repos, request.attempt_id, request.execution ? request.batch_id : null);
   if (record.needs_reconciliation || sliceBinding(state, slice) !== request.binding || digest(await readFile(request.slice)) !== request.slice_hash) fail('Slice changed; prepare a fresh launch.');
-  for (const repo of request.repos) if (git(repo.root, ['rev-parse', `refs/heads/${repo.base}`]) !== repo.sha) fail('Base moved; prepare a fresh launch.');
+  for (const repo of request.repos) if (git(repo.root, ['rev-parse', request.execution ? 'HEAD' : `refs/heads/${repo.base}`]) !== repo.sha) fail(request.execution ? 'Starting HEAD moved; prepare a fresh launch.' : 'Base moved; prepare a fresh launch.');
   const command = launchCommand(file);
   await event(request, 'launch', { batch_id: input.batch_id ?? null, approval: { hash: input.approval_hash, reference: input.reference } });
+  if (request.execution) {
+    await runSession(file);
+    return { launched: true, session_id: request.session_id, command };
+  }
   if (platform !== 'darwin') return { launched: false, command, warning: 'Automatic launch supports macOS Terminal only. Run this command in an interactive terminal, then reconcile.' };
   try {
     execute('/usr/bin/osascript', ['-e', terminalScript(command)], { encoding: 'utf8', timeout: 15000, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -161,25 +182,64 @@ export async function launchSession(file, input, { platform = process.platform, 
 }
 export function implementationPrompt(request, file) {
   const mode = { interactive: 'Interactive', guided: 'Step-by-step', autopilot: 'Autopilot' }[request.mode];
+  if (request.execution) return `/make-it-work:implement ${quote(request.slice)} --epic-launch ${quote(file)} --continue-here --autopilot\nThis is one slice in an explicitly approved shared-checkout Epic. Read skills/implement/references/epic-reporting.md from the loaded plugin.\nUse artifact root ${JSON.stringify(request.artifact_root)} and exactly these existing repositories/starting revisions: ${JSON.stringify(request.repos)}. Reuse their applied keep-only selection; do not create/switch branches or worktrees. Use the inherited testing scope without asking again.\nRead the saved Epic/design context: ${request.context.map(p => JSON.stringify(p)).join(', ')}. Preserve all normal implementation, validation, review and completion gates. Do not commit or publish.\nAt completion call the shared-handoff command, report the result, and finish without a delivery offer. The coordinator checkpoints only after this process exits. Stop with saved actionable blockers when required; never supply user approvals or bypass runtime permissions.`;
   return `/make-it-work:implement ${quote(request.slice)} --epic-launch ${quote(file)} --worktree${request.mode === 'autopilot' ? ' --autopilot' : ''}\n${mode ? `Use ${mode} mode. ` : ''}This is one slice only; its filename-derived ticket is ${JSON.stringify(path.basename(request.slice, '.md'))}.\nRead its saved context, preserving recorded acceptance, proposals and open items: ${request.context.map(p => JSON.stringify(p)).join(', ')}.\nUse these starting revisions in the normal repository/worktree preview: ${JSON.stringify(request.repos)}. Preserve every normal approval. Never update or switch the source checkout.\nAfter normal initialization, pass the launch binding to the optional progress reporter; Epic tracking failure must not block Implement.`;
 }
-export async function runSession(file) {
+export async function runSession(file, { start = spawn, resume = false, recoverStartup = false, message = '' } = {}) {
   const { request, state, record } = await readLaunch(file);
-  if (!['Prepared', 'Launch unconfirmed'].includes(record.status)) fail('Session already claimed; resume the saved session instead.');
-  await checkEligibility(state, request.slice_id, request.repos, request.attempt_id);
+  if (!resume && !['Prepared', 'Launch unconfirmed'].includes(record.status)) fail('Session already claimed; resume the saved session instead.');
+  if (resume && (!request.execution || ['Prepared', 'Cancelled', 'Complete'].includes(record.status))) fail('Only an unfinished shared slice can resume.');
+  await checkEligibility(state, request.slice_id, request.repos, request.attempt_id, request.execution ? request.batch_id : null);
   const slice = state.slices.find(s => s.id === request.slice_id);
   if (record.needs_reconciliation || sliceBinding(state, slice) !== request.binding || digest(await readFile(request.slice)) !== request.slice_hash) fail('Slice changed; reconcile before launching.');
-  for (const repo of request.repos) if (git(repo.root, ['rev-parse', `refs/heads/${repo.base}`]) !== repo.sha) fail('Base moved; prepare a fresh launch.');
+  for (const repo of request.repos) if (git(repo.root, ['rev-parse', request.execution ? 'HEAD' : `refs/heads/${repo.base}`]) !== repo.sha) fail(request.execution ? 'Starting HEAD moved; prepare a fresh launch.' : 'Base moved; prepare a fresh launch.');
   if (record.status === 'Prepared') fail('Approve the launch before running the command.');
-  await event(request, 'claim');
+  if (request.execution) {
+    const { validateBatchLaunch } = await import('./lib/epic-batch-state.mjs');
+    validateBatchLaunch(state, request, { batch_id: request.batch_id, reference: batchOf(state).approval.reference });
+    await checkSharedWorkspace(batchOf(state), { clean: !resume });
+    if (!resume || recoverStartup) await prepareChildScope({ ...request, request_file: file }, batchOf(state));
+  }
+  if (!resume) await event(request, 'claim');
   const env = { ...process.env, MIW_EPIC_LAUNCH: JSON.stringify({ request: await realpath(file), attempt_id: request.attempt_id, session_id: request.session_id, ticket: path.basename(request.slice, '.md') }) };
+  delete env.MIW_EPIC_EXECUTION;
+  if (request.execution) env.MIW_EPIC_EXECUTION = JSON.stringify({ ...request.execution, request: await realpath(file), attempt_id: request.attempt_id,
+    session_id: request.session_id, ticket: path.basename(request.slice, '.md') });
   // A separate interactive session is not a nested agent. Retain all permission settings.
   delete env.CLAUDECODE;
-  const child = spawn('claude', ['--session-id', request.session_id, '--plugin-dir', request.plugin, implementationPrompt(request, file)],
-    { cwd: request.root, env, stdio: 'inherit' });
-  const code = await new Promise(resolve => { child.once('error', () => resolve(127)); child.once('exit', code => resolve(code ?? 1)); });
+  if (request.execution) await event(request, 'worker-start', { pid: null });
+  const prompt = resume && !recoverStartup ? `Resume this saved slice using its original Epic launch ${JSON.stringify(file)} and normal Implement resume checks. The user's explicit response/remediation is: ${message}. Do not initialize another run or session. Retain the shared-checkout completion handoff.` : implementationPrompt(request, file);
+  const child = start('claude', [...(request.execution ? ['--print'] : []), resume && !recoverStartup ? '--resume' : '--session-id', request.session_id, '--plugin-dir', request.plugin, prompt],
+    { cwd: request.artifact_root ?? request.root, env, stdio: 'inherit' });
+  const exited = new Promise(resolve => { child.once('error', () => resolve(127)); child.once('exit', code => resolve(code ?? 1)); });
+  if (request.execution && child.pid) await event(request, 'worker-start', { pid: child.pid });
+  const code = await exited;
   await event(request, 'exit', { code }).catch(() => {});
+  if (request.execution) {
+    const current = batchOf((await parent(request.root, request.run)).state);
+    if (current?.id === request.batch_id && current.status === 'Cancelled') await releaseShared(current);
+  }
   return { exit_code: code };
+}
+export function assertWorkerExited(record, input) {
+  explicit(input);
+  if (input.previous_process_exited !== true) fail('Inspect the saved session and confirm its previous process has exited before resuming.');
+  if (record.worker_pid) {
+    try { process.kill(record.worker_pid, 0); }
+    catch (e) { if (e.code === 'ESRCH') return; throw e; }
+    fail('The previous worker process is still alive; do not start a duplicate.');
+  }
+}
+export async function resumeSharedSession(file, input, options = {}) {
+  const { request, state, record } = await readLaunch(file), batch = batchOf(state);
+  if (!request.execution || !batch?.shared || batch.status !== 'Paused' || record.needs_reconciliation) fail('Inspect and pause the shared batch before resuming its existing slice.');
+  assertWorkerExited(record, input);
+  requireText(input.message, 'Actual user response or remediation');
+  if (input.session_exists === false && record.state) fail('An initialized workflow must resume its existing session.');
+  await updateEpicRun({ root: request.root, run: request.run, event: { id: randomUUID(), type: 'implementation-batch', operation: 'resume', at: now(),
+    data: { ...input, id: batch.id, approval_hash: batch.preview_hash } } });
+  const result = await runSession(file, { ...options, resume: true, recoverStartup: input.session_exists === false, message: input.message });
+  return { ...result, instruction: 'Inspect the saved child result, then run the existing batch-run command from batch-status. Do not call batch-start or create a replacement session.' };
 }
 export async function observe(statePath) {
   statePath = await realpath(statePath);
@@ -265,8 +325,8 @@ export async function reconcileImplementations(root, run) {
         // session discovery. Same ticket alone never establishes ownership.
         try {
           const { request } = await readLaunch(record.request), ticket = path.basename(request.slice, '.md');
-          const sessions = await listSessions(request.root, { ticket });
-          const files = [...new Set([implementArtifactJoin(path.join(request.root, 'make-it-work', ticket), `${ticket}-state.md`), ...sessions.map(s => s.state).filter(Boolean)])];
+          const sessions = request.execution ? [] : await listSessions(request.root, { ticket });
+          const files = [...new Set([implementArtifactJoin(path.join(request.artifact_root ?? request.root, 'make-it-work', ticket), `${ticket}-state.md`), ...sessions.map(s => s.state).filter(Boolean)])];
           const matching = [];
           for (const file of files) {
             try {
@@ -296,10 +356,13 @@ cli(import.meta.url, async argv => {
   if (o.command === 'eligible') return eligibleSlices(o.root ?? process.cwd(), o.run, await jsonInput(o.input));
   if (o.command === 'launch') return launchSession(o.request, await jsonInput(o.input));
   if (o.command === 'session') return runSession(o.request);
+  if (o.command === 'shared-resume-session') return resumeSharedSession(o.request, await jsonInput(o.input));
+  if (o.command === 'shared-handoff') return (await import('./epic-execution.mjs')).completionHandoff(o.state);
+  if (o.command.startsWith('finalize-')) return (await import('./epic-finalization.mjs')).finalizationCommand(o);
   if (o.command === 'sync') {
     // A timeout stops new writes, but lets an in-flight locked checkpoint release
     // its lock normally. The caller has already stopped waiting after two seconds.
-    const cancel = () => { reportingCancelled = true; process.exitCode = 1; };
+    const cancel = () => { reportingCancelled = true; reportingAbort.abort(); process.exitCode = 1; };
     process.on('SIGTERM', cancel); process.on('SIGINT', cancel);
     return syncImplementation(o.state);
   }

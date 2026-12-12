@@ -1,5 +1,5 @@
 import { designSyncStatus } from './epic-design.mjs';
-import { implementationActive, renderImplementations } from './epic-implementation-view.mjs';
+import { implementationActive, renderImplementations, renderImplementationStep } from './epic-implementation-view.mjs';
 import { currentEpicTiming, epicStageTiming, formatStageDuration, EPIC_STAGE_TIMERS } from './epic-timing.mjs';
 import { currentEpicEvidence } from './epic-evidence-state.mjs';
 import { readPhaseBreakdown } from './lib/cost-phases.mjs';
@@ -123,13 +123,13 @@ function renderTimeline(state) {
       ? `<div class="phase-duration" title="Elapsed time includes recorded waits and stops; it does not measure processing time."><span${active && Number.isFinite(timing.liveAt) ? ` data-stage-elapsed="${time.elapsedMs}" data-stage-since="${timing.liveAt}"` : ''}>${formatStageDuration(time.elapsedMs)}</span>${time.rounds > 1 ? '<small class="duration-rounds">all rounds</small>' : ''}</div>` : '';
     return `<li class="phase-step"${active ? ' aria-current="step"' : ''}>
       <span class="line${passed && !skipped ? ' line-green' : ''}" aria-hidden="true"></span>
-      <span class="phase-dot ${dotClass}" aria-hidden="true">${skipped ? '' : passed ? '✓' : active && state.status === 'Stopped' ? '!' : i + 1}</span>
-      <span class="phase-label${active ? ' current-label' : ''}">${label}${skill ? `<span class="phase-skill">${skill}</span>` : ''}</span>
+      <span class="phase-dot ${dotClass}" aria-hidden="true">${skipped ? '' : passed ? '✓' : active && state.status === 'Stopped' ? '!' : ''}</span>
+      <span class="phase-label${active ? ' current-label' : ''}">${label}${skill ? `<span class="phase-skill">(${skill})</span>` : ''}</span>
       <span class="phase-status ${statusClass}">${escape(status)}</span>
       ${duration}
       ${costs.has(stage) && !skipped ? `<div class="phase-cost" aria-label="Estimated preparation cost, partial coverage">~$${costs.get(stage).usd.toFixed(4)}<span class="phase-cost-rounds">all rounds</span></div>` : ''}
     </li>`;
-  }).join('\n');
+  }).join('\n') + renderImplementationStep(state);
 }
 const completionLine = (label, content) => `<div><dt>${label}</dt><dd>${content}</dd></div>`;
 function renderTiming(state) {
@@ -175,7 +175,7 @@ function renderBanner(state, next) {
   if (state.status === 'Complete') {
     const unresolved = state.slices.filter((s) => s.preparation !== 'Prepared').length;
     return `<div class="complete" role="status"><strong>Preparation complete.</strong>
-      <dl class="completion-summary">${completionLine('Prepared', `${state.slices.length} slices saved.${unresolved ? ` ${unresolved} need refinement before implementation.` : ''} ${state.implementation_orchestration ? 'See implementation progress above.' : 'Implementation has not started.'}`)}${renderTiming(state)}${renderEvidence(state)}</dl></div>`;
+      <dl class="completion-summary">${completionLine('Prepared', `${state.slices.length} slices saved.${unresolved ? ` ${unresolved} need refinement before implementation.` : ''} ${state.implementation_orchestration ? 'See implementation progress below.' : 'Implementation has not started.'}`)}${renderTiming(state)}${renderEvidence(state)}</dl></div>`;
   }
   if (state.pending || state.status === 'Paused' || state.status === 'Stopped') return renderPendingInput(state, next);
   return `<div class="current-activity" role="status"><strong>Current activity: ${escape(phaseLabel(state.phase))}.</strong>
@@ -248,8 +248,8 @@ ${refresh ? '<meta http-equiv="refresh" content="15">' : ''}
 ${renderWorkflowHeader({ workflow: state.workflow === 'architecture' ? 'Epic Architecture' : 'Epic Workflow', title: state.title, pluginVersion: state.plugin_version, usageSnapshot: state.evidence_version === 1 && usageSnapshot ? { ...usageSnapshot, estimated_cost_usd: null } : usageSnapshot, logoBase64: logo, badges })}
 <main><ol class="phase-timeline" tabindex="0" aria-label="Workflow phases">${renderTimeline(state)}</ol>
 <p class="timeline-scroll-hint">Scroll the timeline to see later steps.</p>
-${renderImplementations(state)}
 ${renderBanner(state, next)}
+${renderImplementations(state)}
 ${blockers.length ? `<div class="readiness-summary"><strong>Before implementation:</strong>${bullets([...new Set(blockers)])}</div>` : ''}
 <h2>Artifacts</h2><div class="artifact-grid">${artifacts}</div>
 <h2>Audit log</h2>${audit}

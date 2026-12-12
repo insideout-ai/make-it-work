@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { applyBatch, batchOf, batchOptions } from './lib/epic-batch-state.mjs';
+import { applyBatch, batchOf, batchOptions, sharedBatchOptions } from './lib/epic-batch-state.mjs';
 import { designArtifacts, designBinding, recordDesignPublication, linkDesigns, syncDesignFolder } from './epic-design.mjs';
 import { groupedEpic, epicOutputDirectory, epicOutputDirectories, epicRelative, epicDocumentReference } from './lib/epic-layout.mjs';
 import { beginQuality, applyQualityResult, qualityAction } from './epic-quality.mjs';
@@ -304,7 +304,7 @@ export function evolve(previous, event) {
       if (event.site === 'implementation-batch-choice') {
         if (!afterPreparation || batchOf(state)?.status !== 'Prepared') fail('Prepare a batch preview before saving its question.');
         const labels = state.pending.options?.map(o => typeof o === 'string' ? o : o.label);
-        if (!isDeepStrictEqual(labels, batchOptions) || event.multi_select === true) fail('Use the exact batch choice options.');
+        if (!isDeepStrictEqual(labels, batchOf(state).shared ? sharedBatchOptions : batchOptions) || event.multi_select === true) fail('Use the exact batch choice options.');
         state.implementation_handoff = { binding: handoffBinding(state), status: 'waiting', pending_id: state.pending.id };
       }
       if (event.site === 'implementation-launch' && state.implementation_handoff_version === 1) {
@@ -679,6 +679,14 @@ export function evolve(previous, event) {
       if(completed==='backlog') finishSlicesReview(state);
       break;
     }
+    case 'implementation-intent': {
+      if (batchOf(state) && !['Complete', 'Cancelled'].includes(batchOf(state).status)) fail('Use batch pause/cancel for an active implementation.');
+      if (event.source !== 'user' || !['skip', 'shared-autopilot'].includes(event.choice)) fail('Implementation intent requires an explicit user choice.');
+      requireText(event.reference, 'Implementation choice reference');
+      state.implementation_intent = { choice: event.choice, reference: event.reference };
+      decision(state, { ...event, informational: true, scope: 'implementation-execution' }, `Implementation choice: ${event.choice}`, 'user');
+      break;
+    }
     case 'implementation-handoff-blocked': {
       const binding = handoffBinding(state);
       if (!binding || state.pending) fail('Handoff blockers require completed interactive preparation and no pending question.');
@@ -770,7 +778,7 @@ export async function initEpicRun({ root, input }) {
   await atomicWrite(artifactJoin(dir, 'miw-run.json'), JSON.stringify({ artifact_naming_version: 1 }));
   const state = { version: 1, artifact_naming_version: 1, design_layout_version: 1, design_publication_version: 1, ...(input.workflow === 'architecture' ? {} : { artifact_layout_version: 1 }), plugin_version: manifest.version, run, title: input.title, goal: input.goal, autonomy: input.autonomy ?? 'interactive',
     phase: 'intake', status: 'In Progress', revision: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-    ...(input.workflow === 'architecture' ? {} : { implementation_handoff_version: 1, implementation_handoff: null, refinement_version: 1, questions: [], followup: null, evidence_version: 1, evidence_history: [], activity_version: 1, activity: null, stage_binding_version: 1, timing_version: 1, quality_review_version: 1, quality_pending: null, quality_history: [], quality_accepted: {} }),
+    ...(input.workflow === 'architecture' ? {} : { implementation_handoff_version: 1, implementation_execution_version: 1, implementation_handoff: null, refinement_version: 1, questions: [], followup: null, evidence_version: 1, evidence_history: [], activity_version: 1, activity: null, stage_binding_version: 1, timing_version: 1, quality_review_version: 1, quality_pending: null, quality_history: [], quality_accepted: {} }),
     workflow: input.workflow ?? 'epic', architecture_mode: input.workflow === 'architecture' ? 'include' : input.architecture ?? (input.lld === 'include' ? 'include' : ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask')),
     lld_mode: input.workflow === 'architecture' || input.architecture === 'skip' ? 'skip' : input.lld ?? ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask'),
     lld: null, lld_input: null, lld_documents: [], lld_stale: false, lld_accepted_hash: null,
@@ -796,7 +804,7 @@ export async function inspectEpicRun({ root, run }) {
   }
   return { directory: dir, state, problems, ...epicCompletionAction(state, root), ...epicOutputDirectories(state), design_bindings: Object.fromEntries(['hld', 'lld'].map(k => [k, designBinding(state, k)])), ...stageBindingResult(state), ...qualityAction(state) };
 }
-export async function updateEpicRun({ root, run, event }) {
+export async function updateEpicRun({ root, run, event, signal }) {
   const dir = await directory(root, run);
   return withLock(artifactJoin(dir, 'state.json'), async () => {
     const { state, problems } = await inspectEpicRun({ root, run });
@@ -877,7 +885,7 @@ export async function updateEpicRun({ root, run, event }) {
     }
     await checkpoint(dir, next);
     return { directory: dir, state: next, ...epicCompletionAction(next, root), ...epicOutputDirectories(next), design_bindings: Object.fromEntries(['hld', 'lld'].map(k => [k, designBinding(next, k)])), ...stageBindingResult(next), ...qualityAction(next), ...(summary ? { chat_summary: summary } : {}) };
-  });
+  }, { waitMs: 10_000, signal });
 }
 // Only this controller-owned scratch filename is consumed. Source documents and
 // legacy/custom input files are never removed implicitly.
@@ -917,7 +925,7 @@ cli(import.meta.url, async (argv) => {
       const result = await inspectEpicRun({ root, run: o.run });
       if (result.problems.length) fail(result.problems.join('; '));
       await checkpoint(dir, result.state); return result;
-    });
+    }, { waitMs: 10_000 });
   }
   fail('Usage: epic-workflow.mjs init|event|show|refresh --root PROJECT [--run RUN] [--input JSON] [--output startup (init only)]');
 });

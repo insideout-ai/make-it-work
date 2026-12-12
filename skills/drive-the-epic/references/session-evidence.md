@@ -61,6 +61,26 @@ cost record. Keep previous records and their audit links. Show only the current
 completion's estimate; never add overlapping session snapshots. While a revision
 is active, earlier estimates are historical, not the current preparation total.
 
+## Explicit recovery of a missing transcript path
+
+When a completed run saved zero transcripts specifically because no runtime path
+was supplied, an explicit user request can recover that result once:
+
+```sh
+node <plugin-root>/scripts/epic-evidence.mjs --root <project-root> --run <run> --transcript <actual-session.jsonl> --retry-missing-transcript
+```
+
+This is the only exception to settled-outcome reuse above. Require the actual,
+readable JSONL session; never guess among histories. The original receipt, ZIP
+and cost report remain historical artifacts. The current receipt records one
+recovery attempt and its previous-receipt reference, and the dashboard shows the
+new result without summing estimates. Repeated calls reuse the attempt, including
+an interrupted or unsuccessful attempt; other failures are not retryable here.
+Preparation and implementation handoff remain unchanged. Pricing disabled by
+`MIW_ESTIMATE_COST=0` stays disabled. Disclose that the new ZIP is a later snapshot
+with existing attribution and partial-cost limitations, not the original capture.
+Do not invoke this recovery automatically from a hook.
+
 ## Meaning of the estimate
 
 This matches Implement's partial, current-captured-session scope. Earlier resumed

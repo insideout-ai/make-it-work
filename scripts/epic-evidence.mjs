@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { epicOutputDirectory, epicRelative } from './lib/epic-layout.mjs';
 import { constants } from 'node:fs';
 import { open } from 'node:fs/promises';
@@ -15,7 +16,24 @@ import { implementationOfferAction } from './epic-handoff.mjs';
 
 const active = new Map();
 const unavailable = reason => ({ status: 'unavailable', reason });
-export async function captureEpicEvidence({ root, run, transcriptPath, compute = computeCost, archive = prepareFeedbackArchive, enabled = process.env.MIW_ESTIMATE_COST !== '0' }) {
+const missingPathLimitation = 'No runtime transcript path supplied; main and sub-agent transcripts could not be discovered.';
+const missingTranscriptCost = 'No captured runtime transcript is available; pricing was not started.';
+
+async function validateRecoveryTranscript(file) {
+  if (!file || path.extname(file) !== '.jsonl') throw new Error('Recovery requires --transcript with a readable JSONL runtime transcript.');
+  const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const stat = await handle.stat();
+    if (!stat.isFile() || stat.size === 0 || stat.size > 256 * 1024 * 1024) throw new Error('Recovery transcript must be a nonempty regular file within the 256 MiB capture limit.');
+    const records = (await handle.readFile('utf8')).split('\n').filter(line => line.trim());
+    if (!records.length || records.some(line => {
+      try { const event = JSON.parse(line); return !event || typeof event.type !== 'string'; }
+      catch { return true; }
+    })) throw new Error('Recovery transcript must contain valid JSONL runtime records.');
+  } finally { await handle.close(); }
+}
+export async function captureEpicEvidence({ root, run, transcriptPath, retryMissingTranscript = false, compute = computeCost, archive = prepareFeedbackArchive, enabled = process.env.MIW_ESTIMATE_COST !== '0', signal }) {
+  if (retryMissingTranscript && !transcriptPath) return unavailable('Recovery transcript rejected: --retry-missing-transcript requires --transcript SESSION_JSONL.');
   const { inspectEpicRun, updateEpicRun } = await import('./epic-workflow.mjs');
   let inspected;
   try { inspected = await inspectEpicRun({ root, run }); }
@@ -46,14 +64,14 @@ export async function captureEpicEvidence({ root, run, transcriptPath, compute =
     try { reports = await epicOutputDirectory(dir, inspected.state, 'reports'); }
     catch { return unavailable('Session evidence output directory is unavailable; preparation remains complete.'); }
     const receiptPath = artifactJoin(reports, `epic-evidence-${suffix}.json`);
-    const costPath = artifactJoin(reports, `epic-cost-${suffix}.json`);
-    let receipt;
+    let costPath = artifactJoin(reports, `epic-cost-${suffix}.json`);
+    let receipt, receiptSource;
     async function save() {
       receipt.updatedAt = new Date().toISOString();
       await atomicWrite(receiptPath, JSON.stringify(receipt, null, 2) + '\n');
     }
     async function project(stage) {
-      await updateEpicRun({ root, run, event: { type: 'evidence', id: `evidence-${binding.stateHash}-${stage}`, outcome: receipt,
+      await updateEpicRun({ root, run, signal, event: { type: 'evidence', id: `evidence-${binding.stateHash}${receipt.recovery ? `-recovery-${receipt.recovery.id}` : ''}-${stage}`, outcome: receipt,
         reference: receipt.cost.path ?? receipt.archive.path ?? epicRelative(dir, receiptPath),
         text: stage === 'complete' ? (receipt.cost.status === 'partial' ? `Estimated preparation cost: ~$${receipt.cost.usd.toFixed(2)} (partial); session evidence captured.` : `Session evidence settled; preparation cost ${receipt.cost.status}.`) : stage === 'archive' ? 'Local transcript capture settled; calculating preparation cost.' : 'Preparing local session transcript ZIP.' } });
     }
@@ -64,9 +82,29 @@ export async function captureEpicEvidence({ root, run, transcriptPath, compute =
         // Receipt is authoritative if dashboard/state projection was interrupted.
         try {
           const handle = await open(receiptPath, constants.O_RDONLY | constants.O_NOFOLLOW);
-          try { if (!(await handle.stat()).isFile()) throw new Error('Receipt is not regular'); receipt = validateEpicEvidence(latest.state, JSON.parse(await handle.readFile('utf8'))); }
+          try {
+            if (!(await handle.stat()).isFile()) throw new Error('Receipt is not regular');
+            receiptSource = await handle.readFile('utf8');
+            receipt = validateEpicEvidence(latest.state, JSON.parse(receiptSource));
+          }
           finally { await handle.close(); }
         } catch (error) { if (error.code !== 'ENOENT') throw error; }
+        let recovery;
+        if (retryMissingTranscript && !receipt?.recovery) {
+          if (!receipt || !evidenceSettled(receipt) || receipt.archive.status !== 'saved' || receipt.archive.capturedTranscripts !== 0 ||
+              !receipt.archive.limitations?.includes(missingPathLimitation) || receipt.cost.status !== 'unavailable' || receipt.cost.reason !== missingTranscriptCost) {
+            return unavailable('Recovery is only available for a settled missing-transcript-path capture of the current completion.');
+          }
+          try { await validateRecoveryTranscript(transcriptPath); }
+          catch (error) { return unavailable(`Recovery transcript rejected: ${error.code ?? error.message}`); }
+          const previousPath = artifactJoin(reports, `epic-evidence-${suffix}-before-recovery.json`);
+          // Keep the original receipt and its ZIP/cost report. Only one explicit
+          // recovery is allowed per completion; the canonical receipt records it.
+          await atomicWrite(previousPath, receiptSource);
+          recovery = { id: randomUUID().replaceAll('-', ''), previousReceipt: epicRelative(dir, previousPath), requestedAt: new Date().toISOString() };
+          receipt = null;
+          costPath = artifactJoin(reports, `epic-cost-${suffix}-recovery-${recovery.id}.json`);
+        }
         if (receipt) {
           if (!evidenceSettled(receipt)) {
             // Owning lock has been released: the earlier attempt was interrupted.
@@ -77,7 +115,7 @@ export async function captureEpicEvidence({ root, run, transcriptPath, compute =
           await project('complete');
           return { ...receipt, reused: true };
         }
-        receipt = { version: 1, ...binding, startedAt: new Date().toISOString(), archive: { status: 'capturing' }, cost: { status: 'pending' } };
+        receipt = { version: 1, ...binding, ...(recovery ? { recovery } : {}), startedAt: new Date().toISOString(), archive: { status: 'capturing' }, cost: { status: 'pending' } };
         await save();
         await project('started');
         let result;
@@ -88,7 +126,7 @@ export async function captureEpicEvidence({ root, run, transcriptPath, compute =
         await save(); await project('archive');
         let estimate;
         if (!enabled) estimate = { status: 'disabled' };
-        else if (receipt.archive.capturedTranscripts === 0) estimate = unavailable('No captured runtime transcript is available; pricing was not started.');
+        else if (receipt.archive.capturedTranscripts === 0) estimate = unavailable(missingTranscriptCost);
         else if (receipt.archive.status !== 'saved') estimate = unavailable('No saved transcript archive is available.');
         else {
           const runDirectory = path.join(path.resolve(root), 'make-it-work', run);
@@ -110,7 +148,7 @@ export async function captureEpicEvidence({ root, run, transcriptPath, compute =
         receipt = validateEpicEvidence(latest.state, receipt);
         await save(); await project('complete');
         return receipt;
-      });
+      }, { signal });
     } catch (error) {
       // Never remove/take over another caller's lock or change preparation status.
       const result = unavailable(`Session evidence could not settle (${error.code ?? 'CAPTURE_FAILED'}); preparation remains complete. Reuse any saved receipt on explicit recovery.`);
@@ -119,7 +157,10 @@ export async function captureEpicEvidence({ root, run, transcriptPath, compute =
   }
 }
 cli(import.meta.url, async argv => {
-  const o = args(['capture', ...argv], ['--root', '--run', '--transcript']);
-  if (!o.root || !o.run) throw new Error('Usage: epic-evidence.mjs --root PROJECT --run RUN [--transcript SESSION_JSONL]');
-  return captureEpicEvidence({ root: o.root, run: o.run, transcriptPath: o.transcript });
+  const retryMissingTranscript = argv.includes('--retry-missing-transcript');
+  if (argv.filter(value => value === '--retry-missing-transcript').length > 1) throw new Error('Duplicate --retry-missing-transcript option.');
+  const o = args(['capture', ...argv.filter(value => value !== '--retry-missing-transcript')], ['--root', '--run', '--transcript']);
+  if (!o.root || !o.run) throw new Error('Usage: epic-evidence.mjs --root PROJECT --run RUN [--transcript SESSION_JSONL] [--retry-missing-transcript]');
+  if (retryMissingTranscript && !o.transcript) throw new Error('--retry-missing-transcript requires --transcript SESSION_JSONL.');
+  return captureEpicEvidence({ root: o.root, run: o.run, transcriptPath: o.transcript, retryMissingTranscript });
 });

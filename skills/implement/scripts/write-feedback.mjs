@@ -545,7 +545,7 @@ export async function writeFeedback(statePath, { analysis = null, sessionReview 
     { runId: summary.runId, stateHash: summary.stateHash, status: 'saved', kind: 'legacy-minimal' }, { refresh: false });
   const archive = await recordFeedbackArchive(statePath, summary, await prepareFeedbackArchive({ root: path.dirname(path.dirname(path.dirname(artifactResolve(statePath)))),
     ...(implementRunFor(statePath) ? { runDirectory: path.dirname(statePath), outputDirectory: path.dirname(sessionOutputPath) } : { reportPath: artifactResolve(sessionOutputPath) }), transcriptPath }));
-  const cost = await finalizeCost(statePath, { archiveSettled: true });
+  const cost = await finalizeCost(statePath, { archiveSettled: true, refresh: false });
   // Keep the inspected dashboard snapshot stable through any required repair.
   // Verified finalization refreshes it after parent readback, including the ZIP
   // note; this informational event must not force another source review.

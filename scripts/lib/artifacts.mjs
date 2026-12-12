@@ -5,6 +5,7 @@ import { realpathSync } from 'node:fs';
 import { lstat, mkdir, open, readFile, realpath, rename, rm, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
 
 export const fail = (message) => { throw new Error(message); };
 export const digest = (value) => createHash('sha256').update(value).digest('hex');
@@ -25,15 +26,34 @@ export async function atomicWrite(file, content) {
   try { await writeFile(temp, content, { flag: 'wx' }); await rename(temp, file); }
   finally { await unlink(temp).catch((error) => { if (error.code !== 'ENOENT') throw error; }); }
 }
-export async function withLock(file, run) {
+// Waiting is opt-in for short state transactions. Never reclaim another owner's
+// lock; cancellation stops queued writes but lets an acquired transaction finish.
+export async function withLock(file, run, { waitMs = 0, retryMs = 100, signal } = {}) {
+  integer(waitMs, 'Lock wait'); integer(retryMs, 'Lock retry interval', 1);
   file = artifactPath(file);
   await protectArtifact(file);
   const lock = `${file}.lock`;
-  const handle = await open(lock, 'wx').catch((error) => {
-    if (error.code === 'EEXIST') fail(`Checkpoint is locked: ${lock}. Reconcile an interrupted writer before retrying.`);
-    throw error;
-  });
-  try { await handle.writeFile(String(process.pid)); return await run(); }
+  const deadline = performance.now() + waitMs;
+  let handle;
+  while (!handle) {
+    signal?.throwIfAborted();
+    try { handle = await open(lock, 'wx'); }
+    catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      if (!waitMs) fail(`Checkpoint is locked: ${lock}. Reconcile an interrupted writer before retrying.`);
+      const remaining = deadline - performance.now();
+      if (remaining <= 0) {
+        let owner = 'unknown';
+        try { const value = (await readFile(lock, 'utf8')).trim(); if (/^\d{1,20}$/.test(value)) owner = value; }
+        catch (error) { if (error.code !== 'ENOENT') throw error; }
+        const busy = new Error(`Epic state remained busy after ${waitMs} ms: ${lock} (recorded PID: ${owner}). Inspect the writer before retrying.`);
+        busy.code = 'ELOCKBUSY';
+        throw busy;
+      }
+      await delay(Math.min(retryMs, remaining), undefined, { signal });
+    }
+  }
+  try { signal?.throwIfAborted(); await handle.writeFile(String(process.pid)); return await run(); }
   finally { await handle.close(); await unlink(lock); }
 }
 export async function within(root, file, { existing = true } = {}) {

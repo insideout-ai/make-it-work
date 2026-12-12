@@ -8,8 +8,8 @@ const state = (overrides = {}) => ({
   sources: [], open_items: [], decisions: [], history: [], publication: [], ...overrides,
 });
 const timeline = (html) => html.match(/<ol class="phase-timeline"[\s\S]*?<\/ol>/)[0];
-const steps = (html) => [...timeline(html).matchAll(/<li class="phase-step"[^>]*>[\s\S]*?<\/li>/g)].map(([step]) => step);
-const label = (step) => step.match(/class="phase-label[^"]*">([^<]+)/)[1];
+const steps = (html) => [...timeline(html).matchAll(/<li class="phase-step[^"]*"[^>]*>[\s\S]*?<\/li>/g)].map(([step]) => step);
+const label = (step) => step.match(/class="phase-label[^"]*">(?:<a[^>]*>)?([^<]+)/)[1];
 const stage = (html, name) => steps(html).find(step => label(step) === name);
 const withDesign = { architecture_mode: 'include', lld_mode: 'include' };
 const timedState = (overrides = {}) => state({ workflow: 'epic', timing_version: 1, refinement_version: 1,
@@ -97,7 +97,7 @@ test('early autopilot and revisions leave later stages pending even with previou
   assert.match(timeline(html), /Prepared<\/span>\s*<span class="phase-status ">Pending/);
   assert.match(timeline(html), /aria-current="step"/);
 });
-test('legacy runs have six stages and keep the parent active throughout every underlying checkpoint', () => {
+test('legacy runs retain preparation stages and keep the parent active throughout every underlying checkpoint', () => {
   const groups = [
     ['Intake', ['intake']], ['Shape', ['shape', 'epic-review']],
     ['Architecture', ['architecture-choice', 'architecture-repos', 'architecture', 'architecture-review', 'architecture-publication']],
@@ -105,7 +105,7 @@ test('legacy runs have six stages and keep the parent active throughout every un
   ];
   for (const [name, phases] of groups) for (const phase of phases) for (const status of ['In Progress', 'Paused', 'Stopped']) {
     const html = renderEpicDashboard(state({ ...withDesign, phase, status }));
-    assert.deepEqual(steps(html).map(label), [...groups.map(([name]) => name), 'Prepared']);
+    assert.deepEqual(steps(html).map(label), [...groups.map(([name]) => name), 'Prepared', 'Implement slices']);
     assert.equal((timeline(html).match(/aria-current="step"/g) ?? []).length, 1);
     assert.match(stage(html, name), /aria-current="step"/);
     assert.match(stage(html, name), new RegExp(`>${status}</span>`));
@@ -142,7 +142,7 @@ test('spike choice and Q&A share one optional stage including re-slicing and dec
     ['declined', 'complete', 'Complete', 'Skipped'],
   ]) {
     const html = renderEpicDashboard(state({ ...withDesign, phase, status, spike_resolution: { status: resolution } }));
-    assert.deepEqual(steps(html).map(label), ['Intake', 'Shape', 'Architecture', 'Detailed design', 'Slice', 'Resolve spikes', 'Prepared']);
+    assert.deepEqual(steps(html).map(label), ['Intake', 'Shape', 'Architecture', 'Detailed design', 'Slice', 'Resolve spikes', 'Prepared', 'Implement slices']);
     assert.ok(stage(html, 'Resolve spikes').includes(`>${expected}</span>`));
     if (resolution === 'offered' || resolution === 'active') assert.match(stage(html, 'Resolve spikes'), /aria-current="step"/);
     if (resolution === 'reslicing') {
@@ -154,7 +154,7 @@ test('spike choice and Q&A share one optional stage including re-slicing and dec
 });
 test('legacy and standalone architecture runs retain only their applicable stages', () => {
   const legacy = renderEpicDashboard(state());
-  assert.deepEqual(steps(legacy).map(label), ['Intake', 'Shape', 'Slice', 'Prepared']);
+  assert.deepEqual(steps(legacy).map(label), ['Intake', 'Shape', 'Slice', 'Prepared', 'Implement slices']);
   for (const phase of ['architecture-repos', 'architecture', 'architecture-review', 'architecture-publication']) {
     const html = renderEpicDashboard(state({ ...withDesign, workflow: 'architecture', phase }));
     assert.deepEqual(steps(html).map(label), ['Intake', 'Architecture', 'Prepared']);
@@ -168,6 +168,37 @@ test('completion is preparation only, surfaces unresolved slices, and retains a 
   assert.match(html, /<div class="complete"[^>]*><strong>Preparation complete/);
   assert.match(html, /1 need refinement before implementation/); assert.match(html, /Implementation has not started/);
   assert.match(html, /Future phase/); assert.match(html, /<li>S-1: Timezone TBD<\/li>/); assert.doesNotMatch(html, /current spinning/);
+});
+test('preparation summary and pending input stay directly below the timeline throughout slice execution', () => {
+  const slice = { id: 'S-1', title: 'Export', preparation: 'Prepared', open_items: [], external: [] };
+  for (const status of [null, 'Prepared', 'In Progress', 'Paused', 'Complete']) {
+    for (const waiting of [false, true]) {
+      const html = renderEpicDashboard(state({ phase: 'complete', status: 'Complete', slices: [slice],
+        pending: waiting ? { question: 'Continue this Epic?', options: ['Continue', 'Not now'] } : null,
+        ...(status ? { implementation_orchestration: { version: 1, attempts: [{ attempt_id: 'attempt-1', slice_id: 'S-1', status }] } } : {}),
+      }));
+      const hint = html.indexOf('<p class="timeline-scroll-hint">');
+      const afterHint = html.slice(html.indexOf('</p>', hint) + 4).trimStart();
+      assert.ok(afterHint.startsWith('<div class="complete"'), `${status ?? 'Not started'}: preparation summary follows the timeline`);
+      const summary = html.indexOf('<div class="complete"');
+      const pending = html.indexOf('<section class="next-action pending-input"');
+      const implementation = html.indexOf('<section aria-label="Slice implementation progress"');
+      if (waiting) {
+        assert.ok(summary < pending, 'the question follows the preparation summary');
+        assert.match(html, /Epic workflow is waiting for your input/);
+      } else assert.equal(pending, -1);
+      if (status) {
+        assert.ok(summary < implementation && implementation < html.indexOf('<h2>Artifacts'));
+        if (waiting) assert.ok(pending < implementation, 'the question stays above slice progress');
+        assert.match(html, /See implementation progress below\./);
+        assert.doesNotMatch(html, /See implementation progress above/);
+      } else {
+        assert.ok(summary < implementation && implementation < html.indexOf('<h2>Artifacts'));
+        assert.match(html, /id="slice-implementation"/);
+        assert.match(html, /Implementation has not started/);
+      }
+    }
+  }
 });
 test('readiness summary shows actual open items before artifacts and omits empty sections', () => {
   const html = renderEpicDashboard(state({ open_items: ['Confirm <retention>'], slice_open_items: ['Confirm <retention>'],
@@ -281,7 +312,7 @@ test('pending, paused and stopped runs use the implement waiting card with all d
 });
 
 test('refinement-enabled runs show Refine separately and retain it through epic approval', () => {
-  const expected = ['Intake', 'Shape', 'Refine', 'Architecture', 'Detailed design', 'Slice', 'Prepared'];
+  const expected = ['Intake', 'Shape', 'Refine', 'Architecture', 'Detailed design', 'Slice', 'Prepared', 'Implement slices'];
   for (const [phase, active] of [['shape', 'Shape'], ['product-refinement', 'Refine'], ['epic-review', 'Refine'], ['architecture-repos', 'Architecture']]) {
     for (const status of ['In Progress', 'Paused', 'Stopped']) {
       const html = renderEpicDashboard(state({ ...withDesign, refinement_version: 1, phase, status }));
@@ -347,4 +378,32 @@ test('prepared launches count as waiting for approval while child waits stay dis
   assert.match(html, /Launch session \/ Choose another slice \/ Not now/);
   assert.match(html, /Approve checkout in child/);
   assert.match(html, /Needs reconciliation/);
+});
+
+test('implementation joins the circle flow with links, counts and one current step', () => {
+  const value = state({ phase: 'complete', status: 'Complete', slices: [{ id: 'S-1', title: 'Export' }],
+    implementation_orchestration: { attempts: [{ attempt_id: 'a', slice_id: 'S-1', status: 'In Progress',
+      observation: { checkpoint_at: '2026-12-11T10:00:00Z', dashboard: '/tmp/child dashboard.html' } }] } });
+  let html = renderEpicDashboard(value);
+  assert.match(stage(html, 'Prepared'), /phase-dot passed/);
+  assert.match(stage(html, 'Implement slices'), /aria-current="step"/);
+  assert.equal((timeline(html).match(/aria-current="step"/g) ?? []).length, 1);
+  assert.match(stage(html, 'Implement slices'), /href="#slice-implementation"/);
+  assert.match(html, /id="slice-implementation" tabindex="-1"/);
+  assert.match(stage(html, 'Implement slices'), /0\/1 complete/);
+  assert.match(stage(html, 'Implement slices'), /S-1 · <a href="\/tmp\/child%20dashboard.html"/);
+  assert.match(stage(html, 'Implement slices'), /data-implementation-updated="2026-12-11T10:00:00Z"/);
+  assert.doesNotMatch(stage(html, 'Implement slices'), /spinning|phase-duration|phase-cost/);
+  assert.match(html, /No recent update — current session state unknown/);
+  value.implementation_orchestration.attempts[0].status = 'Complete';
+  html = renderEpicDashboard(value);
+  assert.match(stage(html, 'Implement slices'), /phase-dot passed/);
+  assert.match(stage(html, 'Implement slices'), /1\/1 complete/);
+  assert.doesNotMatch(timeline(html), /aria-current/);
+  value.phase = 'slice'; value.status = 'In Progress';
+  html = renderEpicDashboard(value);
+  assert.match(stage(html, 'Slice'), /aria-current/);
+  assert.doesNotMatch(stage(html, 'Implement slices'), /aria-current|phase-dot passed/);
+  assert.equal((timeline(html).match(/aria-current="step"/g) ?? []).length, 1);
+  assert.equal(stage(renderEpicDashboard(state({ workflow: 'architecture' })), 'Implement slices'), undefined);
 });
