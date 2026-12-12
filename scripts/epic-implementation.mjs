@@ -155,7 +155,7 @@ export function launchCommand(file) { return `${quote(process.execPath)} ${quote
 export function terminalScript(command) {
   return `tell application "Terminal"\nactivate\ndo script ${asQuote(command)}\nend tell`;
 }
-export async function launchSession(file, input, { platform = process.platform, execute = execFileSync } = {}) {
+export async function launchSession(file, input, { platform = process.platform, execute = execFileSync, start = spawn } = {}) {
   const { request, state, record } = await readLaunch(file);
   if (input.source === 'batch') {
     const { validateBatchLaunch } = await import('./lib/epic-batch-state.mjs');
@@ -167,8 +167,8 @@ export async function launchSession(file, input, { platform = process.platform, 
   for (const repo of request.repos) if (git(repo.root, ['rev-parse', request.execution ? 'HEAD' : `refs/heads/${repo.base}`]) !== repo.sha) fail(request.execution ? 'Starting HEAD moved; prepare a fresh launch.' : 'Base moved; prepare a fresh launch.');
   const command = launchCommand(file);
   await event(request, 'launch', { batch_id: input.batch_id ?? null, approval: { hash: input.approval_hash, reference: input.reference } });
-  if (request.execution) {
-    await runSession(file);
+  if (request.batch_id) {
+    await runSession(file, { start });
     return { launched: true, session_id: request.session_id, command };
   }
   if (platform !== 'darwin') return { launched: false, command, warning: 'Automatic launch supports macOS Terminal only. Run this command in an interactive terminal, then reconcile.' };
@@ -194,9 +194,11 @@ export async function runSession(file, { start = spawn, resume = false, recoverS
   if (record.needs_reconciliation || sliceBinding(state, slice) !== request.binding || digest(await readFile(request.slice)) !== request.slice_hash) fail('Slice changed; reconcile before launching.');
   for (const repo of request.repos) if (git(repo.root, ['rev-parse', request.execution ? 'HEAD' : `refs/heads/${repo.base}`]) !== repo.sha) fail(request.execution ? 'Starting HEAD moved; prepare a fresh launch.' : 'Base moved; prepare a fresh launch.');
   if (record.status === 'Prepared') fail('Approve the launch before running the command.');
-  if (request.execution) {
+  if (request.batch_id) {
     const { validateBatchLaunch } = await import('./lib/epic-batch-state.mjs');
-    validateBatchLaunch(state, request, { batch_id: request.batch_id, reference: batchOf(state).approval.reference });
+    validateBatchLaunch(state, request, { batch_id: request.batch_id, reference: batchOf(state)?.approval?.reference });
+  }
+  if (request.execution) {
     await checkSharedWorkspace(batchOf(state), { clean: !resume });
     if (!resume || recoverStartup) await prepareChildScope({ ...request, request_file: file }, batchOf(state));
   }
@@ -205,11 +207,11 @@ export async function runSession(file, { start = spawn, resume = false, recoverS
   delete env.MIW_EPIC_EXECUTION;
   if (request.execution) env.MIW_EPIC_EXECUTION = JSON.stringify({ ...request.execution, request: await realpath(file), attempt_id: request.attempt_id,
     session_id: request.session_id, ticket: path.basename(request.slice, '.md') });
-  // A separate interactive session is not a nested agent. Retain all permission settings.
+  // Each slice has its own Claude session. Retain all permission settings.
   delete env.CLAUDECODE;
   if (request.execution) await event(request, 'worker-start', { pid: null });
   const prompt = resume && !recoverStartup ? `Resume this saved slice using its original Epic launch ${JSON.stringify(file)} and normal Implement resume checks. The user's explicit response/remediation is: ${message}. Do not initialize another run or session. Retain the shared-checkout completion handoff.` : implementationPrompt(request, file);
-  const child = start('claude', [...(request.execution ? ['--print'] : []), resume && !recoverStartup ? '--resume' : '--session-id', request.session_id, '--plugin-dir', request.plugin, prompt],
+  const child = start('claude', [...(request.batch_id ? ['--print'] : []), resume && !recoverStartup ? '--resume' : '--session-id', request.session_id, '--plugin-dir', request.plugin, prompt],
     { cwd: request.artifact_root ?? request.root, env, stdio: 'inherit' });
   const exited = new Promise(resolve => { child.once('error', () => resolve(127)); child.once('exit', code => resolve(code ?? 1)); });
   if (request.execution && child.pid) await event(request, 'worker-start', { pid: child.pid });

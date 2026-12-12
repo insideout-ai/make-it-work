@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.23.2] — 2026-12-12
+
+### Changed
+
+- Run approved Epic Autopilot batches in the current drive-the-epic session, with fresh sequential slice workers and monitored coordinator execution. Use no terminal picker or external-terminal launching; preserve single-slice launch, approval boundaries and explicit recovery.
+
 ## [5.23.1] — 2026-12-11
 
 ### Fixed

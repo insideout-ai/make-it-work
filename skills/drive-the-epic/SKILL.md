@@ -212,7 +212,7 @@ Only after all local deliverables are saved, interactive runs may offer optional
 
 After the preparation summary and existing evidence/publication steps, new runs
 with `implementation_execution_version: 1` offer optional shared-checkout implementation after either preparation mode; older Interactive runs offer optional implementation launch using [implementation sessions](references/implementation.md).
-Use its concrete shared-checkout preview and one choice: Run all slices in Autopilot / Launch one slice / Not now. The exact approval covers repository setup and local checkpoint commits; publication stays separate. Legacy separate-worktree previews retain Run eligible slices in Autopilot. Not now keeps preparation complete.
+Use its concrete shared-checkout preview and one choice: Run all slices in Autopilot / Launch one slice / Not now. After batch approval, execute the returned coordinator command through this session's command tool and monitor the same process through completion or a saved blocker. Autopilot batches always run here; do not open another terminal, offer a terminal picker or ask the user to paste a command. Single-slice launch stays unchanged. The exact approval covers repository setup and local checkpoint commits; publication stays separate. Legacy separate-worktree previews retain Run eligible slices in Autopilot. Not now keeps preparation complete.
 For new runs with `implementation_handoff_version: 1`, follow the controller's
 `offer-implementation` action after evidence capture. Save the preview's question
 with `scope: post-preparation` and `site: implementation-batch-choice`, then present it.

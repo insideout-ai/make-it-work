@@ -19,7 +19,7 @@ import { withLock } from './lib/artifacts.mjs';
 import { artifactJoin } from './lib/artifact-path.mjs';
 import { setTimeout as delay } from 'node:timers/promises';
 import { captureEpicEvidence } from './epic-evidence.mjs';
-import { runSession } from './epic-implementation.mjs';
+import { launchSession } from './epic-implementation.mjs';
 
 test('evidence projection overlapping the first slice launch preserves both updates and starts one worker', async t => {
   const f = await sharedEpicFixture(t);
@@ -27,19 +27,19 @@ test('evidence projection overlapping the first slice launch preserves both upda
   state.evidence_version = 1; state.evidence_history = [];
   await writeFile(artifactJoin(f.directory, 'state.json'), JSON.stringify(state));
   const preview = await prepareBatch(f.root, f.run, { execution: 'shared-checkout', repos: f.repos });
-  await startBatch(f.root, f.run, { source: 'user', via: 'chat', reference: 'Approve shared startup', approval_hash: preview.approval_hash }, { platform: 'linux' });
+  await startBatch(f.root, f.run, { source: 'user', via: 'chat', reference: 'Approve shared startup', approval_hash: preview.approval_hash });
   await tickBatch(f.root, f.run, preview.id);
   let workers = 0;
   const options = { reconcile: async () => ({ outcomes: [] }), launch: async (file, approval) => {
-    const request = JSON.parse(await readFile(file));
-    await f.apply({ type: 'implementation', operation: 'launch', data: { attempt_id: request.attempt_id, batch_id: preview.id, approval: { reference: approval.reference } } });
-    await runSession(file, { start: () => {
+    return launchSession(file, approval, { execute() { assert.fail('Shared batch must not open Terminal'); }, start: (bin, argv, options) => {
+      assert.equal(bin, 'claude'); assert.equal(argv[0], '--print');
+      assert.equal(options.stdio, 'inherit');
+      assert.ok(!argv.includes('--dangerously-skip-permissions'));
       workers++;
       const child = new EventEmitter();
       queueMicrotask(() => child.emit('exit', 0));
       return child;
     } });
-    return { launched: true };
   } };
   let concurrent;
   await withLock(artifactJoin(f.directory, 'state.json'), async () => {
@@ -64,7 +64,7 @@ test('evidence projection overlapping the first slice launch preserves both upda
 test('two dependent slices checkpoint two repos and independently validate the combined tree without origin', async t => {
   const f = await sharedEpicFixture(t), packageChecks = [], launched = [];
   const preview = await prepareBatch(f.root, f.run, { execution: 'shared-checkout', repos: f.repos });
-  await startBatch(f.root, f.run, { source: 'user', via: 'chat', reference: 'Approve these shared worktrees and local checkpoint commits', approval_hash: preview.approval_hash }, { platform: 'linux' });
+  await startBatch(f.root, f.run, { source: 'user', via: 'chat', reference: 'Approve these shared worktrees and local checkpoint commits', approval_hash: preview.approval_hash });
   const launch = async (file, approval) => {
     const request = JSON.parse(await readFile(file)), batch = batchOf((await f.show()).state);
     launched.push(request.slice_id);

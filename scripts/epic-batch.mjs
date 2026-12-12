@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readFile, realpath } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import path from 'node:path';
 import { digest, fail, jsonInput, withLock } from './lib/artifacts.mjs';
@@ -11,7 +10,7 @@ import { attempts, activeAttempt } from './lib/epic-implementation-state.mjs';
 import { previewShared, setupShared, checkSharedWorkspace, checkpointShared, releaseShared } from './epic-shared.mjs';
 import { checkFinalPackage } from '../skills/implement/scripts/final-package.mjs';
 import { inspectEpicRun, updateEpicRun } from './epic-workflow.mjs';
-import { repositories, eligibleSlices, prepareLaunch, launchSession, reconcileImplementations, terminalScript } from './epic-implementation.mjs';
+import { repositories, eligibleSlices, prepareLaunch, launchSession, reconcileImplementations } from './epic-implementation.mjs';
 
 const script = fileURLToPath(new URL('./epic-implementation.mjs', import.meta.url));
 const quote = s => `'${s.replaceAll("'", "'\\''")}'`;
@@ -43,21 +42,15 @@ export async function prepareBatch(root, run, input) {
   return { ...preview, approval_hash: preview_hash, command: command(root, run, preview.id),
     instruction: shared ? 'Show all slices, dependency order, blocked items, exact checkout/branch/base/start revisions, testing scope and local commit authorization. Ask Run all slices in Autopilot / Launch one slice / Not now. Approval covers this setup and local checkpoint commits; publication is excluded.' : 'Show ordered queue, blockers, mode and repository/base SHAs. Ask Run eligible slices in Autopilot / Launch one slice / Not now. Checkout approvals and hard stops remain mandatory.' };
 }
-export async function startBatch(root, run, input, { resume = false, platform = process.platform, execute = execFileSync } = {}) {
+export async function startBatch(root, run, input, { resume = false } = {}) {
+  root = await realpath(root);
   const { state } = await inspect(root, run), batch = batchOf(state);
   if (!batch) fail('Prepare a batch preview first.');
   const current = await repositories(batch.repos);
   if (JSON.stringify(current) !== JSON.stringify(batch.repos)) fail('Base moved; cancel this batch and prepare a fresh preview.');
   await save(root, run, resume ? 'resume' : 'start', { ...input, id: batch.id });
-  const cmd = command(root, run, batch.id);
-  if (platform !== 'darwin') return { started: false, command: cmd, warning: 'Run the coordinator command in an interactive terminal.' };
-  try {
-    execute('/usr/bin/osascript', ['-e', terminalScript(cmd)], { encoding: 'utf8', timeout: 15000, stdio: ['ignore', 'pipe', 'pipe'] });
-    return { started: true, command: cmd, batch_id: batch.id };
-  } catch {
-    await save(root, run, 'progress', { id: batch.id, status: 'Paused', reason: 'Coordinator launch unconfirmed. Inspect its Terminal window before resuming.' });
-    return { started: false, command: cmd, warning: 'Coordinator launch unconfirmed. Inspect before resuming; never start a second coordinator.' };
-  }
+  return { approved: true, started: false, command: command(root, run, batch.id), batch_id: batch.id,
+    instruction: 'Approval is saved; the coordinator has not started. Execute the returned command now through the current session command tool. Monitor the same process until completion or a saved blocker; if the tool yields a process handle, keep monitoring that handle. Do not open another terminal, ask for a launch location, or ask the user to paste the command. Inspect the saved process lock and sessions before retrying an uncertain execution; never start a duplicate coordinator.' };
 }
 export async function cancelBatch(root, run, input) {
   const { state } = await inspectEpicRun({ root, run });
@@ -95,10 +88,10 @@ export async function tickBatch(root, run, id, { reconcile = reconcileImplementa
   if (current && ['Stopped', 'Launch failed', 'Cancelled', 'Session exited', 'Launch unconfirmed'].includes(current.status)) {
     return progress('Paused', `Inspect current implementation: ${current.status}`, { current_attempt: current.attempt_id });
   }
-  if (batch.shared && current?.status === 'Paused' && current.session_exit) return progress('Paused',
+  if (current?.status === 'Paused' && current.session_exit) return progress('Paused',
     current.observation?.waiting || 'Saved slice input is required. Inspect and explicitly resume its existing session.', { current_attempt: current.attempt_id });
   if (current && activeAttempt(current) && current.status !== 'Prepared') {
-    if (batch.shared && current.session_exit && current.status !== 'Paused') return progress('Paused', 'Slice worker exited before verified completion. Inspect and explicitly resume its saved session.');
+    if (current.session_exit && current.status !== 'Paused') return progress('Paused', 'Slice worker exited before verified completion. Inspect and explicitly resume its saved session.');
     return progress(current.status === 'Paused' ? 'Waiting for input' : 'Running',
       current.observation?.waiting || `Implementing ${current.slice_id}`, { current_attempt: current.attempt_id });
   }

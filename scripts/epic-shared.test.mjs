@@ -16,7 +16,7 @@ import { completionHandoff } from './epic-execution.mjs';
 const user = hash => ({ source: 'user', via: 'chat', reference: 'Run all slices on this shared checkout with local commits', approval_hash: hash });
 async function approved(f, extra = {}) {
   const preview = await prepareBatch(f.root, f.run, { repos: f.repos, execution: 'shared-checkout', ...extra });
-  await startBatch(f.root, f.run, user(preview.approval_hash), { platform: 'linux' });
+  await startBatch(f.root, f.run, user(preview.approval_hash));
   await tickBatch(f.root, f.run, preview.id);
   return batchOf((await f.show()).state);
 }
@@ -91,7 +91,7 @@ test('shared preview saves the exact local-commit question before approval and c
   assert.equal(saved.state.status, 'Complete'); assert.equal(batchOf(saved.state).status, 'Prepared');
   assert.equal(batchOf(saved.state).workspace, undefined);
   await f.apply({ type: 'answer', pending_id: saved.state.pending.id, answer: sharedBatchOptions[0], reference: 'Actual setup approval' });
-  await startBatch(f.root, f.run, user(p.approval_hash), { platform: 'linux' });
+  await startBatch(f.root, f.run, user(p.approval_hash));
   await tickBatch(f.root, f.run, p.id);
   const batch = batchOf((await f.show()).state);
   assert.deepEqual(batch.workspace.repos.map(r => r.root), await Promise.all(f.repos.map(r => realpath(r.root))));

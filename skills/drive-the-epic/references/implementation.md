@@ -52,10 +52,21 @@ selects the route but does not approve unseen checkout operations.
 - **Launch one slice / Not now:** cancel the prepared batch with the actual answer
   provenance. Launch one slice then follows the unchanged single-slice flow below.
 
-`batch-start` opens the local coordinator in macOS Terminal; unsupported hosts use
-the returned `batch-run` command in a real terminal. Do not start a second
-coordinator after uncertain automation. The coordinator creates/reconciles approved
-checkouts once and holds repository/branch ownership. It starts bounded fresh
+`batch-start` saves approval and returns `approved: true`, `started: false`, the
+batch ID and the exact `batch-run` command. Immediately execute that command through
+the current drive-the-epic session's command tool. There is no terminal selection,
+new terminal window or manual paste step. Keep monitoring the same process until
+completion or a saved blocker; when the command tool yields a process handle,
+continue using that handle rather than launching again. Approval alone does not
+mean the coordinator has started. Use the dashboard and saved slice artifacts for
+progress; command output is available through the current tool process.
+
+If execution is blocked by the host, report the concrete failure and save a Paused
+batch through the controller's progress operation with the actual reason. Do not
+open another terminal or bypass runtime permissions. After an uncertain launch,
+inspect the coordinator lock/PID and saved sessions before any retry. Never start
+a second coordinator. The coordinator creates/reconciles approved checkouts once
+and holds repository/branch ownership. It starts bounded fresh
 Implement Autopilot sessions with normal runtime permissions, inherited testing
 policy, and an applied keep-only repository selection. It never adds a per-slice
 checkout question or supplies an answer to an unrelated mandatory question.
@@ -71,7 +82,9 @@ they are never presented as current delivery packages after later changes.
 ### Shared recovery and finalization
 
 `batch-status`, `batch-pause`, `batch-cancel`, and `batch-resume` retain their explicit
-user-decision requirements. Pause/cancel prevents future launches and preserves work;
+user-decision requirements. After `batch-resume` saves the real decision, execute
+its returned coordinator command in the current session and monitor it exactly
+as for startup. Pause/cancel prevents future launches and preserves work;
 it never kills a worker, rolls back commits, stashes, or deletes a worktree. A stopped
 or incomplete worker is never retried automatically. Owner locks are retained while
 work is unresolved. Inspect the saved PID/session before removing a stale process
@@ -85,7 +98,8 @@ remediation. It resumes the same bounded session, never a replacement. Only for 
 never-created startup session with no workflow state, `session_exists: false`
 explicitly restarts that same reserved session ID; never infer this after an
 uncertain launch. Then run the
-saved coordinator command; do not call `batch-start` again or fabricate a child answer.
+saved coordinator command in the current session and monitor that process; do not
+call `batch-start` again or fabricate a child answer.
 A hook failure after Complete instead uses batch resume to reconcile the existing
 checkpoint intent; do not reopen the completed child or duplicate its commits.
 
@@ -129,8 +143,10 @@ in Autopilot / Launch one slice / Not now**, then present it. Save the actual
 
 - **Run eligible slices in Autopilot:** call `batch-start` with `approval_hash`
   from the preview, `source: user`, `via: question|chat`, and the actual answer
-  `reference`. It opens a local coordinator in macOS Terminal. Each eligible slice
-  opens a normal Implement Autopilot session, with required checkout approval.
+  `reference`. Execute its returned coordinator command immediately in the current
+  session and monitor that process, following the run-here contract above. Each
+  eligible slice runs as a fresh bounded Implement Autopilot child in the same
+  process tree, with required checkout approval. No terminal windows are opened.
 - **Launch one slice:** `batch-cancel` with the actual answer provenance, then use
   the existing single-slice preview/launch flow below. Do not inherit Autopilot
   merely from displaying the batch option.
@@ -146,8 +162,11 @@ remains it pauses with blocker details. It reports **All slices implemented** on
 when every approved slice has a current reconciled Complete result. It never
 commits, merges, publishes, or supplies delivery consent.
 
-The parent may end its turn after sharing batch status, command and dashboard;
-only the local coordinator performs ongoing supervision. Reporter failures remain
+The parent launches and monitors the coordinator through its current command tool;
+it must not end its turn merely after showing the command. Only the coordinator
+schedules slices. If a bounded worker exits with saved mandatory input or incomplete
+work, pause the batch, report the blocker and retain the original session for
+explicit recovery. Never supply approval on the user's behalf. Reporter failures remain
 non-blocking to Implement. Coordinator failure pauses future launches without
 modifying the child. `batch-status` returns saved batch and attempt state.
 `batch-pause` requires an explicit user decision and pauses future launches while preserving running work.
@@ -156,10 +175,10 @@ and reuses the unchanged scope. Changed bases/slices require `batch-cancel` and 
 fresh `batch-prepare` preview and approval. Cancellation stops future launches and
 preserves running work. Completed batches are retained in history on a new preview.
 
-If Terminal automation is unavailable, use the returned `batch-run` command in a
-real terminal. An uncertain Terminal result must be inspected before retrying.
-The coordinator holds a per-epic process lock; after interruption inspect its PID
-and named sessions before explicitly removing a stale lock and resuming. Never
+Batch start and resume always run here on supported hosts. If the current command
+tool cannot execute the coordinator, save/report the concrete blocker using the
+same contract above. The coordinator holds a per-epic process lock; after
+interruption inspect its PID and named sessions before explicitly removing a stale lock and resuming. Never
 remove a live lock or start a duplicate. Saved dashboard status is not liveness
 proof. The coordinator command includes the batch ID to reject obsolete commands.
 
