@@ -1,0 +1,113 @@
+skills/implement/scripts/workflow.mjs
+  s_a622f6b4025c23::t_c4c9a4226e4c40 42,917,1025
+  s_a622f6b4025c23::t_dae308cc3f4bd6 520,881
+evals/implement/post-implement-available/case.yaml
+  s_a622f6b4025c23::t_a65fb6746be2b8 1-5
+evals/post-implement-fixtures.test.mjs
+  s_a622f6b4025c23::t_a004b23f3584e0 1-26
+evals/implement/post-implement-missing/graders/outcome.md
+  s_a622f6b4025c23::t_a65fb6746be2b8 1-6
+evals/implement/post-implement-edits/graders/outcome.md
+  s_a622f6b4025c23::t_a65fb6746be2b8 1-6
+skills/implement/references/controller.md
+  s_a622f6b4025c23::t_851250e38b2bfe 357-365
+skills/implement/SKILL.md
+  s_a622f6b4025c23::t_3eac86057e8b85 156-160
+evals/implement/post-implement-available/graders/flow.md
+  s_a622f6b4025c23::t_a65fb6746be2b8 1-7
+evals/implement/post-implement-missing/graders/flow.md
+  s_a622f6b4025c23::t_a65fb6746be2b8 1-7
+evals/implement/post-implement-edits/prompt.md
+  s_a622f6b4025c23::t_a65fb6746be2b8 1-15
+evals/implement/post-implement-edits/case.yaml
+  s_a622f6b4025c23::t_a65fb6746be2b8 1-5
+evals/implement/post-implement-missing/case.yaml
+  s_a622f6b4025c23::t_a65fb6746be2b8 1-5
+evals/implement/post-implement-edits/graders/flow.md
+  s_a622f6b4025c23::t_a65fb6746be2b8 1-7
+skills/implement/references/post-implement.md
+  s_a622f6b4025c23::t_3eac86057e8b85 1-27,30,33-59
+  s_a622f6b4025c23::t_e92deb60f316b8 28-29,31-32
+skills/implement/scripts/startup-presentation.mjs
+  s_a622f6b4025c23::t_6fa2211ac8ff1f 17,310-315
+  s_a622f6b4025c23::t_127fc2a7df31ab 163-164,325-328
+skills/implement/scripts/deliver.mjs
+  s_a622f6b4025c23::t_3eac86057e8b85 517
+  s_a622f6b4025c23::t_c4c9a4226e4c40 14,203,678
+skills/implement/references/orchestration/startup.md
+  s_a622f6b4025c23::t_851250e38b2bfe 68
+evals/implement/post-implement-available/fixture.sh
+  s_a622f6b4025c23::t_a65fb6746be2b8 1-5
+scripts/epic-execution.mjs
+  s_a622f6b4025c23::t_c4c9a4226e4c40 55-56
+evals/implement/post-implement-missing/prompt.md
+  s_a622f6b4025c23::t_a65fb6746be2b8 1-15
+skills/implement/scripts/render-status.mjs
+  s_a622f6b4025c23::t_127fc2a7df31ab 8,1105,1142
+  s_a622f6b4025c23::t_ebcaf3732d147e 1262,1277,1294,1439-1441,1499
+  s_a622f6b4025c23::t_33d88c301c7d7f 1101
+  s_a622f6b4025c23::t_7ce1e9191bc0b4 1097-1100,1102-1104
+  s_a622f6b4025c23::t_3a49bf63cb789e 1143
+scripts/epic-shared.mjs
+  s_a622f6b4025c23::t_ebf80b300f4b81 156-157
+skills/implement/scripts/post-implement.test.mjs
+  s_a622f6b4025c23::t_6fa2211ac8ff1f 147-149,152
+  s_a622f6b4025c23::t_cc3a52ac38e933 39
+  s_a622f6b4025c23::t_e92deb60f316b8 76
+  s_a622f6b4025c23::t_1b1aef1ebae313 49-50
+  s_a622f6b4025c23::t_2fe755d40919ec 1-37,40-48,52-75,77-146,150-151,153-161,163
+  s_a622f6b4025c23::t_3b783cb68f5d30 38
+  s_a622f6b4025c23::t_b8966e8e9fd490 162
+  s_a622f6b4025c23::t_e7346df6d1b400 51
+evals/implement/post-implement-available/graders/outcome.md
+  s_a622f6b4025c23::t_a65fb6746be2b8 1-6
+evals/suites.json
+  s_a622f6b4025c23::t_a65fb6746be2b8 27-29
+evals/implement/post-implement-missing/fixture.sh
+  s_a622f6b4025c23::t_a65fb6746be2b8 1-5
+evals/implement/seed-post-implement-fixture.sh
+  s_a622f6b4025c23::t_a65fb6746be2b8 1-38
+skills/implement/scripts/post-implement.mjs
+  s_a622f6b4025c23::t_c4c9a4226e4c40 75-76,95,98
+  s_a622f6b4025c23::t_0ee0099b7e216c 1-5,7-8,10-25,30-33,41-51,55-74,77-90,92-94,96-97,99,102-104,106,113-141
+  s_a622f6b4025c23::t_b8966e8e9fd490 52-54
+  s_a622f6b4025c23::t_33d88c301c7d7f 6,26-29,34-40
+  s_a622f6b4025c23::t_8aeaf484823bf2 105
+  s_a622f6b4025c23::t_1a3988562e9ae4 9,91,100-101
+  s_a622f6b4025c23::t_e92deb60f316b8 107-112
+evals/implement/post-implement-edits/fixture.sh
+  s_a622f6b4025c23::t_a65fb6746be2b8 1-5
+evals/implement/post-implement-available/prompt.md
+  s_a622f6b4025c23::t_a65fb6746be2b8 1-15
+evals/implement/README.md
+  s_a622f6b4025c23::t_a65fb6746be2b8 370-380
+README.md
+  s_a622f6b4025c23::t_851250e38b2bfe 411,697-726
+  s_a622f6b4025c23::t_0b1bf8f12ac969 727
+scripts/epic-shared-integration.test.mjs
+  s_a622f6b4025c23::t_ebf80b300f4b81 18
+  s_a622f6b4025c23::t_122176ea34f6a3 97-98
+skills/implement/scripts/workflow-integration.test.mjs
+  s_a622f6b4025c23::t_33d88c301c7d7f 29,259-261
+skills/implement/scripts/startup-presentation.test.mjs
+  s_a622f6b4025c23::t_d23b0bfc34104f 23,499-500
+skills/implement/references/orchestration/completion.md
+  s_a622f6b4025c23::t_a54964e4cc056a 47
+  s_a622f6b4025c23::t_851250e38b2bfe 21-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "66ec78f9dd2ee0e8a38892fb146ee79531e0acb6",
+  "prompts": {},
+  "sessions": {
+    "s_a622f6b4025c23": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bd5-6b21-7782-b366-769e47cb0446",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
