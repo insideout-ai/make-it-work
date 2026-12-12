@@ -1,0 +1,24 @@
+scripts/epic-implementation-view.mjs
+  s_017ee8ade24fed::t_e3cb8590c77b3d 68
+scripts/epic-dashboard.mjs
+  s_017ee8ade24fed::t_e3cb8590c77b3d 127
+scripts/lib/workflow-dashboard.mjs
+  s_017ee8ade24fed::t_fa43940f9c5f48 79
+  s_017ee8ade24fed::t_dce9c9b3221d00 99-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "89af442102a42f00a366c94647ebc0c5c502eef4",
+  "prompts": {},
+  "sessions": {
+    "s_017ee8ade24fed": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a268ea-3e9a-74c2-aa7f-fbd421a5c83e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
