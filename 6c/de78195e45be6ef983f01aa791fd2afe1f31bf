@@ -1,0 +1,21 @@
+.claude-plugin/plugin.json
+  s_97de123e7c75af::t_be7693ae737c10 6
+CHANGELOG.md
+  s_97de123e7c75af::t_be7693ae737c10 9-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6cde78195e45be6ef983f01aa791fd2afe1f31bf",
+  "prompts": {},
+  "sessions": {
+    "s_97de123e7c75af": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26e28-43f5-7652-95f8-63904acec3fe",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
