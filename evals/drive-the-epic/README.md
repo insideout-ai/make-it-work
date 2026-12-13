@@ -75,17 +75,21 @@ command in final chat. Architecture, detailed design, slicing, publication and
 implementation must remain unstarted. A synthetic completed checkpoint is not a
 live pass.
 
-The runtime target is about 2–3 minutes, with a four-minute fixture timeout and
-the standard $2 smoke execution-and-grading cap. One live validation on `8ccc5d9e` used $1.26 and 3m27s including grading,
-so it fit the budget but exceeded the 2–3 minute target. It failed semantic review
-because a corrected requirement was handed off without the required confirmation
-review. Eight local graders passed. The original failure is preserved locally at
-`evals/results/full-2026-12-13T07-47-31-272Z`; this case is not yet certified passing.
-The judge also incorrectly requested a controller quality-result for spec review;
-the rubric now explicitly accepts the supported saved spec-review record. That
-clarification has deterministic validation only, without another paid run. Local controller/grader tests check real boundary routing and reject
-partial/stopped runs, downstream artifacts and misleading dashboards; they do not
-establish model adherence or runtime/cost.
+The runtime target is about 2–3 minutes, with a four-minute execution timeout
+and the standard $2 smoke execution-and-grading allowance. A fresh PR #140 retry
+on `fc9eb74e` passed all nine graders for **$1.74**, including a real BLOCKED
+review, correction through `epic-candidate`, a fresh CLEAN confirmation review,
+and only then `epic-refined` reusing the exact reviewed artifact. The two-case
+retry finished in 4m33s including grading, so the 2–3 minute target remains a
+target rather than a guarantee.
+
+Earlier failures remain preserved: the initial focused run omitted confirmation,
+and PR #140's initial smoke confirmed only after completing refinement. The
+controller now supports saving a candidate while refinement stays active. Spec
+review uses its allocated saved record; the HLD/LLD/backlog `quality-result`
+receipt is not required. Local controller/grader tests verify routing and reject
+partial/stopped runs, downstream artifacts and misleading dashboards; live
+results are separate from those deterministic checks.
 
 ```sh
 node --test evals/epic-refinement-smoke.test.mjs
