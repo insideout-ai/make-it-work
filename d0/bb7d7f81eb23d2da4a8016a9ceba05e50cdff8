@@ -1,0 +1,23 @@
+skills/close-the-gaps/references/drive-integration.md
+  s_97de123e7c75af::t_71ab29938e3d52 45-49
+skills/drive-the-epic/references/refinement.md
+  s_97de123e7c75af::t_71ab29938e3d52 50-61
+CHANGELOG.md
+  s_97de123e7c75af::t_71ab29938e3d52 11-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d0bb7d7f81eb23d2da4a8016a9ceba05e50cdff8",
+  "prompts": {},
+  "sessions": {
+    "s_97de123e7c75af": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26e28-43f5-7652-95f8-63904acec3fe",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
