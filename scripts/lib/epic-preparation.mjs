@@ -1,7 +1,8 @@
 import path from 'node:path';
 
-export const refinementBoundary = state => state.workflow === 'epic'
-  && state.preparation_scope === 'refinement' && state.phase === 'epic-review'
+export const refinementOnly = state => state.workflow === 'epic' && state.preparation_scope === 'refinement';
+
+export const refinementBoundary = state => refinementOnly(state) && state.phase === 'epic-review'
   && state.status === 'Paused' && state.pending?.kind === 'refinement-boundary';
 
 export function refinementAction(state, root) {

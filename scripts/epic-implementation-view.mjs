@@ -2,6 +2,7 @@ import { batchOf, batchLive } from './lib/epic-batch-state.mjs';
 import { attempts, activeAttempt } from './lib/epic-implementation-state.mjs';
 import { escapeHtml as escape } from './lib/workflow-dashboard.mjs';
 import { formatStageDuration } from './epic-timing.mjs';
+import { refinementOnly } from './lib/epic-preparation.mjs';
 
 const link = (file, label) => file ? `<a href="${escape(file.split('/').map(encodeURIComponent).join('/'))}">${label}</a>` : '—';
 const timestamp = value => value ? `<span class="ts" data-ts="${escape(value)}">${escape(value)}</span>` : '—';
@@ -54,6 +55,12 @@ export function implementationSummary(state) {
 
 export function renderImplementationStep(state) {
   if (state.workflow === 'architecture') return '';
+  if (refinementOnly(state)) return `<li class="phase-step outside-scope">
+    <span class="line" aria-hidden="true"></span>
+    <span class="phase-dot" aria-hidden="true"></span>
+    <span class="phase-label">Implement slices<span class="phase-skill">(implement)</span></span>
+    <span class="phase-status muted">Outside this run</span>
+  </li>`;
   const summary = implementationSummary(state);
   const { status, tone, active, record, batch } = summary;
   const complete = tone === 'complete';

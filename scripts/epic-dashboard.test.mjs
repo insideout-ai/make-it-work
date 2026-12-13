@@ -12,6 +12,34 @@ const steps = (html) => [...timeline(html).matchAll(/<li class="phase-step[^"]*"
 const label = (step) => step.match(/class="phase-label[^"]*">(?:<a[^>]*>)?([^<]+)/)[1];
 const stage = (html, name) => steps(html).find(step => label(step) === name);
 const withDesign = { architecture_mode: 'include', lld_mode: 'include' };
+test('refinement path marks downstream phases outside the run from intake through its endpoint', () => {
+  for (const phase of ['intake', 'shape', 'product-refinement', 'epic-review']) {
+    const boundary = phase === 'epic-review';
+    const html = renderEpicDashboard(state({ ...withDesign, workflow: 'epic', preparation_scope: 'refinement', refinement_version: 1,
+      phase, status: boundary ? 'Paused' : 'In Progress', pending: boundary ? { kind: 'refinement-boundary' } : null }));
+    assert.match(html, /class="pill scope-pill">Path: Refinement only/);
+    assert.match(html, /This run: shape-the-epic → close-the-gaps/);
+    for (const name of ['Architecture', 'Detailed design', 'Slice', 'Prepared', 'Implement slices']) {
+      const step = stage(html, name);
+      assert.match(step, /class="phase-step outside-scope"/);
+      assert.match(step, />Outside this run<\/span>/);
+      assert.doesNotMatch(step, /Pending|Skipped|✓|aria-current|phase-dot (?:passed|current)|phase-duration|phase-cost/);
+    }
+    assert.doesNotMatch(stage(html, 'Shape') + stage(html, 'Refine'), /outside-scope|Outside this run/);
+    if (boundary) {
+      assert.match(stage(html, 'Refine'), /phase-dot passed/);
+      assert.doesNotMatch(timeline(html), /aria-current/);
+    } else assert.equal((timeline(html).match(/aria-current/g) ?? []).length, 1);
+  }
+});
+test('full preparation and legacy dashboards retain their normal future phases', () => {
+  for (const preparation_scope of [undefined, 'full']) {
+    const html = renderEpicDashboard(state({ ...withDesign, workflow: 'epic', refinement_version: 1, preparation_scope }));
+    assert.doesNotMatch(html, /Path: Refinement only|class="phase-step outside-scope"|class="scope-note"/);
+    assert.match(stage(html, 'Architecture'), />Pending<\/span>/);
+    assert.match(stage(html, 'Slice'), />Pending<\/span>/);
+  }
+});
 const timedState = (overrides = {}) => state({ workflow: 'epic', timing_version: 1, refinement_version: 1,
   phase: 'slice', updated_at: '2026-01-01T10:05:00Z', architecture_mode: 'skip', lld_mode: 'skip',
   history: [
