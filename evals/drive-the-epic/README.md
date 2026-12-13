@@ -15,7 +15,7 @@ node evals/run-suite.mjs full --case=drive-the-epic-mode-unanswered --case=drive
 
 The local tests exercise the real controller and local graders, including missing/duplicate questions, premature initialization, decision provenance, retry and resume. They do not prove model adherence or grade the semantic startup-order rubrics. Live cases require signed-in Claude Code and must be reported separately.
 
-Six isolated headless model cases exercise full autopilot preparation, the interactive full-epic review gate, a scoped slice-only resume, an inaccessible sole Jira source, and unresolved/resolved uncertainty handoffs. The new-skill smoke case is `drive-the-epic-autopilot`.
+Six isolated headless model cases exercise full autopilot preparation, the interactive full-epic review gate, a scoped slice-only resume, an inaccessible sole Jira source, and unresolved/resolved uncertainty handoffs. The full-preparation case `drive-the-epic-autopilot` is retained in the on-demand extended tier.
 
 ```sh
 node evals/run-suite.mjs full --case=drive-the-epic-autopilot --dry-run
@@ -62,3 +62,40 @@ policy bindings, and a controlled two-slice/two-repo finalization rehearsal.
 Those tests do not establish live model adherence or real Terminal automation.
 
 `node --test scripts/epic-preparation.test.mjs` covers refinement scope in both autonomy modes, durable endpoints, explicit resume and provenance, downstream choices, deferrals, revisions, continuation hooks and legacy/full compatibility. These controller tests do not establish live model adherence to startup questions.
+
+## Refinement-only smoke
+
+`drive-the-epic-refinement-autopilot` is the smoke representative. It starts a
+fresh Product-mode Autopilot run with `--stop-after close-the-gaps`, performs real
+refinement and quality review, and ends at the supported saved refinement
+boundary. Graders require the Paused `epic-review`/`refinement-boundary` checkpoint,
+`preparation_scope: refinement`, a stable dashboard with requirement preview and
+audit, honest open items, and requirement/dashboard links plus an explicit resume
+command in final chat. Architecture, detailed design, slicing, publication and
+implementation must remain unstarted. A synthetic completed checkpoint is not a
+live pass.
+
+The runtime target is about 2–3 minutes, with a four-minute execution timeout
+and the standard $2 smoke execution-and-grading allowance. A fresh PR #140 retry
+on `fc9eb74e` passed all nine graders for **$1.74**, including a real BLOCKED
+review, correction through `epic-candidate`, a fresh CLEAN confirmation review,
+and only then `epic-refined` reusing the exact reviewed artifact. The two-case
+retry finished in 4m33s including grading, so the 2–3 minute target remains a
+target rather than a guarantee.
+
+Earlier failures remain preserved: the initial focused run omitted confirmation,
+and PR #140's initial smoke confirmed only after completing refinement. The
+controller now supports saving a candidate while refinement stays active. Spec
+review uses its allocated saved record; the HLD/LLD/backlog `quality-result`
+receipt is not required. Local controller/grader tests verify routing and reject
+partial/stopped runs, downstream artifacts and misleading dashboards; live
+results are separate from those deterministic checks.
+
+```sh
+node --test evals/epic-refinement-smoke.test.mjs
+node evals/run-suite.mjs smoke --dry-run
+node evals/run-suite.mjs extended --case=drive-the-epic-autopilot --dry-run
+```
+
+Historical full-preparation smoke reports and per-PR ledgers remain intact. The
+inventory change applies to a new PR sequence; never overwrite an existing ledger.

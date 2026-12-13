@@ -1,7 +1,8 @@
 // Run independent eval cases in bounded waves. Dividing the remaining budget
 // between a wave's cases keeps concurrent Claude processes within the suite cap.
-export async function runBatches(items, { concurrency, budget, runCase, onStart, onResult }) {
+export async function runBatches(items, { concurrency, budget, maxCaseBudget = Infinity, runCase, onStart, onResult }) {
   if (!Number.isInteger(concurrency) || concurrency < 1) throw new Error('Invalid concurrency');
+  if (!(maxCaseBudget > 0)) throw new Error('Invalid per-case budget');
   let cost = 0;
   const results = [];
   let stopped;
@@ -12,7 +13,7 @@ export async function runBatches(items, { concurrency, budget, runCase, onStart,
     }
     const batch = items.slice(offset, offset + concurrency);
     // Round down so per-process cent rounding cannot exceed the suite cap.
-    const perCaseBudget = Math.floor(((budget - cost) / batch.length) * 100) / 100;
+    const perCaseBudget = Math.min(maxCaseBudget, Math.floor(((budget - cost) / batch.length) * 100) / 100);
     if (perCaseBudget < 0.01) {
       stopped = `Insufficient remaining budget before ${items[offset].name}`;
       break;

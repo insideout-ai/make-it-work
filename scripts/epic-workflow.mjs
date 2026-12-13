@@ -347,10 +347,13 @@ export function evolve(previous, event) {
     case 'decision':
       active(); prose(event.text, 'Decision text'); decision(state, event, event.text, event.source); break;
     case 'epic':
+    case 'epic-candidate':
     case 'epic-refined': {
       active();
       const refined = event.type === 'epic-refined';
-      if (refined ? state.phase !== 'product-refinement' : state.phase !== 'shape') fail(refined ? 'Epic refinement requires product-refinement.' : 'Epic can only be saved during shaping.');
+      const candidate = event.type === 'epic-candidate';
+      if (candidate && state.refinement_version !== 1) fail('Epic candidates require the refinement workflow.');
+      if (refined || candidate ? state.phase !== 'product-refinement' : state.phase !== 'shape') fail(refined || candidate ? 'Epic refinement requires product-refinement.' : 'Epic can only be saved during shaping.');
       const input = event.input ?? (refined ? state.epic_input : null);
       renderEpic(input);
       if (state.refinement_version === 1) {
@@ -363,6 +366,7 @@ export function evolve(previous, event) {
         : [...new Set([...(input.open_items ?? []), ...input.categories.flatMap(c => c.open_items ?? [])])];
       if (input.categories.some(c => c.applicable !== false && (!c.ready || c.unconfirmed)) && !state.open_items.length) state.open_items.push('Epic contains unresolved or unconfirmed requirements; inspect its readiness checklist.');
       state.epic = event.artifact ?? state.epic; state.epic_accepted_hash = null; state.epic_stale = false;
+      if (candidate) break;
       if (state.refinement_version === 1 && !refined) { state.phase = 'product-refinement'; break; }
       state.phase = 'epic-review';
       if (state.autonomy === 'autopilot') {
@@ -836,14 +840,14 @@ export async function updateEpicRun({ root, run, event, signal }) {
     const proposed = evolve(state, event);
     const resolved = structuredClone(event);
     let summary = null;
-    const contentDir = state.design_layout_version === 1 && ['architecture', 'lld'].includes(event.type) ? await artifactDirectory(dir, 'artifacts/design-history') : ['epic', 'epic-refined', 'architecture', 'lld', 'epic-link'].includes(event.type) ? await epicOutputDirectory(dir, state, 'artifacts') : dir;
+    const contentDir = state.design_layout_version === 1 && ['architecture', 'lld'].includes(event.type) ? await artifactDirectory(dir, 'artifacts/design-history') : ['epic', 'epic-candidate', 'epic-refined', 'architecture', 'lld', 'epic-link'].includes(event.type) ? await epicOutputDirectory(dir, state, 'artifacts') : dir;
     if(event.type==='quality-result') {
       const file=await within(dir,event.reference);
       if(state.quality_history?.some(r=>r.report?.path===epicRelative(dir,file))) fail('Use a new immutable review record for each pass.');
       resolved.review_report=await artifact(dir,epicRelative(dir,file));
       if(event.outcome==='clean'&&state.quality_pending?.stage==='backlog') summary=state.slices_chat_summary;
     }
-    if (event.type === 'epic' || (event.type === 'epic-refined' && event.input)) {
+    if (event.type === 'epic' || event.type === 'epic-candidate' || (event.type === 'epic-refined' && event.input)) {
       const input = { ...event.input, source: state.sources.map((s) => s.reference).join(', ') };
       const output = await writeEpic(contentDir, input, null, { compact: true });
       resolved.artifact = await artifact(dir, epicRelative(dir, output.files[0]));

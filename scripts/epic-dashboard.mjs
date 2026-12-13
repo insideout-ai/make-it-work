@@ -5,7 +5,7 @@ import { currentEpicEvidence } from './epic-evidence-state.mjs';
 import { readPhaseBreakdown } from './lib/cost-phases.mjs';
 import { EPIC_STAGES as STAGES, refinementEnabled, stageForPhase } from './lib/epic-stages.mjs';
 import { unresolvedQuestions } from './epic-refinement.mjs';
-import { refinementBoundary } from './lib/epic-preparation.mjs';
+import { refinementBoundary, refinementOnly } from './lib/epic-preparation.mjs';
 import { readFileSync } from 'node:fs';
 import { escapeHtml as escape, renderWorkflowHeader, WORKFLOW_STYLES, WORKFLOW_TIMESTAMPS, WORKFLOW_SCROLL_HINTS } from './lib/workflow-dashboard.mjs';
 import { epicAuditMessage, epicDecisionMessage, auditLink } from './lib/audit-presentation.mjs';
@@ -61,6 +61,9 @@ const EPIC_STYLES = `
   small { display: block; font-size: 0.75rem; }
   .phase-timeline { list-style: none; padding-left: 0; }
   .phase-dot.paused { border-color: #e65100; box-shadow: 0 0 0 4px rgba(230,81,0,0.12); }
+  .phase-step.outside-scope .phase-dot { background: #e4e8ec; border: 2px solid #b6bfc7; }
+  .phase-step.outside-scope .phase-label, .phase-step.outside-scope .phase-status { color: #596773; }
+  .scope-note { color: #596773; font-size: 0.85rem; margin: 0.6rem 0; }
   .table-scroll { width: 100%; overflow-x: auto; }
   .artifact-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); max-width: none; }
   .artifact-tile .label { text-transform: none; letter-spacing: normal; }
@@ -109,30 +112,31 @@ function renderTimeline(state) {
   const timing = epicStageTiming(state);
   const times = new Map((timing?.status === 'measured' ? timing.rows : []).map(row => [row.phase, row]));
   return timeline.map(([stage, label, skill], i) => {
-    const active = i === current && state.status !== 'Complete' && !refinementBoundary(state);
-    const passed = i < current || state.status === 'Complete'
+    const outsideScope = refinementOnly(state) && !['intake', 'shape', 'refine'].includes(stage);
+    const active = !outsideScope && i === current && state.status !== 'Complete' && !refinementBoundary(state);
+    const passed = !outsideScope && (i < current || state.status === 'Complete'
       || (stage === 'refine' && refinementBoundary(state))
       || (stage === 'followup' && ['reslicing', 'complete'].includes(state.followup?.status))
-      || (stage === 'spikes' && ['reslicing', 'complete'].includes(state.spike_resolution?.status));
+      || (stage === 'spikes' && ['reslicing', 'complete'].includes(state.spike_resolution?.status)));
     const skipped = (stage === 'architecture' && state.architecture_mode === 'skip')
       || (stage === 'lld' && (state.lld_mode === 'skip' || state.architecture_mode === 'skip'))
       || (stage === 'spikes' && state.spike_resolution?.status === 'declined')
       || (stage === 'followup' && state.followup?.status === 'declined');
     const automatic = active && ['epic-review', 'architecture-review', 'lld-review'].includes(state.phase) && state.autonomy === 'autopilot';
-    const status = skipped ? 'Skipped' : active ? `${state.status}${automatic ? ' · Automatic continuation' : ''}` : passed ? 'Complete' : 'Pending';
-    const dotClass = skipped ? 'skipped' : passed ? 'passed' : active ? state.status === 'Stopped' ? 'failed'
+    const status = outsideScope ? 'Outside this run' : skipped ? 'Skipped' : active ? `${state.status}${automatic ? ' · Automatic continuation' : ''}` : passed ? 'Complete' : 'Pending';
+    const dotClass = outsideScope ? '' : skipped ? 'skipped' : passed ? 'passed' : active ? state.status === 'Stopped' ? 'failed'
       : state.status === 'Paused' ? 'current paused' : 'current spinning' : '';
     const statusClass = skipped ? 'muted' : active ? `status-${state.status.toLowerCase().replaceAll(' ', '-')}` : passed ? 'status-complete' : '';
     const time = times.get(stage);
     const duration = time && !skipped && (active || passed) && stage !== 'complete'
       ? `<div class="phase-duration" title="Elapsed time includes recorded waits and stops; it does not measure processing time."><span${active && Number.isFinite(timing.liveAt) ? ` data-stage-elapsed="${time.elapsedMs}" data-stage-since="${timing.liveAt}"` : ''}>${formatStageDuration(time.elapsedMs)}</span>${time.rounds > 1 ? '<small class="duration-rounds">all rounds</small>' : ''}</div>` : '';
-    return `<li class="phase-step"${active ? ' aria-current="step"' : ''}>
+    return `<li class="phase-step${outsideScope ? ' outside-scope' : ''}"${active ? ' aria-current="step"' : ''}>
       <span class="line${passed && !skipped ? ' line-green' : ''}" aria-hidden="true"></span>
       <span class="phase-dot ${dotClass}" aria-hidden="true">${skipped ? '' : passed ? '✓' : active && state.status === 'Stopped' ? '!' : ''}</span>
       <span class="phase-label${active ? ' current-label' : ''}">${label}${skill ? `<span class="phase-skill">(${skill})</span>` : ''}</span>
       <span class="phase-status ${statusClass}">${escape(status)}</span>
       ${duration}
-      ${costs.has(stage) && !skipped ? `<div class="phase-cost" aria-label="Estimated preparation cost, partial coverage">~$${costs.get(stage).usd.toFixed(4)}<span class="phase-cost-rounds">all rounds</span></div>` : ''}
+      ${costs.has(stage) && !skipped && !outsideScope ? `<div class="phase-cost" aria-label="Estimated preparation cost, partial coverage">~$${costs.get(stage).usd.toFixed(4)}<span class="phase-cost-rounds">all rounds</span></div>` : ''}
     </li>`;
   }).join('\n') + renderImplementationStep(state);
 }
@@ -236,7 +240,8 @@ export function renderEpicDashboard(state, { usageSnapshot = null } = {}) {
   const savedEvidence = currentEpicEvidence(state);
   const pendingCost = savedEvidence?.cost?.status === 'calculating' && Date.now() - Date.parse(savedEvidence.cost.startedAt) < 10000;
   const refresh = (!refinementBoundary(state) && (['In Progress', 'Paused'].includes(state.status) || Boolean(state.pending))) || Boolean(pendingCost) || implementationActive(state);
-  const badges = `<span class="pill autonomy-pill" title="${state.autonomy === 'autopilot' ? 'Unattended Epic preparation; all outputs stay local.' : 'Interactive Epic preparation with repository and design review when architecture is included.'}">Autonomy: ${escape(state.autonomy)}</span>`;
+  const badges = `<span class="pill autonomy-pill" title="${state.autonomy === 'autopilot' ? 'Unattended Epic preparation; all outputs stay local.' : 'Interactive Epic preparation with repository and design review when architecture is included.'}">Autonomy: ${escape(state.autonomy)}</span>`
+    + (refinementOnly(state) ? '<span class="pill scope-pill">Path: Refinement only</span>' : '');
   const artifacts = [
     ['Requirement', localLink(state.epic, state.epic_stale ? 'Requirement (needs revision)' : 'Requirement')],
     ...(state.architecture_mode && state.architecture_mode !== 'skip' ? [['Architecture', designTile(state, 'hld', state.architecture_stale ? 'Architecture (needs revision)' : 'Architecture')]] : []),
@@ -255,6 +260,7 @@ ${refresh ? '<meta http-equiv="refresh" content="15">' : ''}
 ${renderWorkflowHeader({ workflow: state.workflow === 'architecture' ? 'Epic Architecture' : 'Epic Workflow', title: state.title, pluginVersion: state.plugin_version, usageSnapshot: state.evidence_version === 1 && usageSnapshot ? { ...usageSnapshot, estimated_cost_usd: null } : usageSnapshot, logoBase64: logo, badges })}
 <main><ol class="phase-timeline" tabindex="0" aria-label="Workflow phases">${renderTimeline(state)}</ol>
 <p class="timeline-scroll-hint">Scroll the timeline to see later steps.</p>
+${refinementOnly(state) ? '<p class="scope-note">This run: shape-the-epic → close-the-gaps. Gray phases are outside this run. Resume after refinement to extend the run to full preparation.</p>' : ''}
 ${renderBanner(state, next)}
 ${renderImplementations(state)}
 ${blockers.length ? `<details class="readiness-summary"><summary>Open decisions and prerequisites (${blockers.length})</summary><p>These items still need clarification or action before the affected work can start. Suggested answers are recommendations, not confirmed decisions.</p>${bullets(blockers)}</details>` : ''}
@@ -262,7 +268,7 @@ ${blockers.length ? `<details class="readiness-summary"><summary>Open decisions 
 <h2>Audit log</h2>${audit}
 <p class="session-timing">Started ${timestamp(state.created_at)}. Last saved ${timestamp(state.updated_at)}.</p>
 ${renderPublication(state)}
-${state.implementation_orchestration ? '' : `<p class="future-phase"><strong>Future phase:</strong> ${refinementBoundary(state) ? 'Resume drive-the-epic to extend this run to full preparation. Design and slicing have not started.' : state.workflow === 'architecture' ? 'Use slice-the-epic with this architecture and the shaped Epic before planning individual stories.' : 'Coordinate separate implement runs for each slice. This preparation workflow has not started implementation.'}</p>`}
+${state.implementation_orchestration ? '' : `<p class="future-phase"><strong>Future phase:</strong> ${refinementOnly(state) ? 'Resume drive-the-epic after refinement to extend this run to full preparation. Design and slicing have not started.' : state.workflow === 'architecture' ? 'Use slice-the-epic with this architecture and the shaped Epic before planning individual stories.' : 'Coordinate separate implement runs for each slice. This preparation workflow has not started implementation.'}</p>`}
 </main><footer>Saved locally in ${escape(state.run)}. ${refresh ? 'Refreshes every 15 seconds while active or waiting.' : 'Automatic refresh is off.'} Decisions remain in the orchestration conversation.</footer>
 ${WORKFLOW_TIMESTAMPS}
 ${EPIC_STAGE_TIMERS}

@@ -4,7 +4,7 @@
     "feedback-on-session-problems",
     "close-the-gaps-live-autopilot",
     "deliver-no-package",
-    "drive-the-epic-autopilot",
+    "drive-the-epic-refinement-autopilot",
     "dts-fresh-tests",
     "execute-full-pass",
     "find-the-repos-happy-path",
@@ -24,6 +24,7 @@
     "plan-integrated-neutral-review": ["fixture-plugins/feature-dev"]
   },
   "headless": [
+    "drive-the-epic-refinement-autopilot",
     "implement-post-implement-missing",
     "implement-post-implement-available",
     "implement-post-implement-edits",

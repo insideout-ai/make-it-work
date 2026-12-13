@@ -95,6 +95,7 @@ for (const [autonomy, configuration, phase] of [
     const event = { id: 'resume-boundary', type: 'resume', reference: 'User ran drive-the-epic --resume' };
     const resumed = await f.apply(event);
     assert.equal(resumed.state.preparation_scope, 'full'); assert.equal(resumed.state.phase, phase);
+    assert.doesNotMatch(await f.html(), /Path: Refinement only|class="phase-step outside-scope"|class="scope-note"/);
     assert.equal(resumed.state.architecture_mode, before.architecture_mode);
     assert.equal(resumed.state.lld_mode, before.lld_mode);
     assert.deepEqual(resumed.state.epic, before.epic);

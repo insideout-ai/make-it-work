@@ -42,6 +42,13 @@ flat standalone ticket.
   with the standalone Gherkin template. The parent saves and reviews revisions.
 - Keep required bounded quality review and its record in the parent directory;
   incomplete attempts resume there. It does not add another user-approval gate.
+  After correcting a BLOCKED candidate, complete the bounded confirmation review
+  of the final saved revision before returning a successful refinement handoff.
+  The parent saves that revision through `epic-candidate` while refinement remains
+  active; `epic-refined` without `input` follows the completed review, not before.
+  Return the record path, inspected candidate fingerprint, completed review count
+  and actual outcome to the parent. If confirmation is unfinished, say so and keep
+  the handoff incomplete; an author-only check or caveat is not confirmation.
   In that same review, compare the saved candidate's criteria, open items,
   readiness and decisions with actual answers and question dispositions. A stale
   answered TBD or an unasked product clause routed as technical is a blocker;

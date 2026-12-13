@@ -66,6 +66,8 @@ fixes and deterministic checks, commit the finished changes, then run smoke
 node evals/run-suite.mjs smoke --pr=NUMBER --ready
 ```
 
+Smoke starts all 18 representative cases concurrently with a $2 execution-and-grading allowance each ($36 run ceiling). Retries budget only unresolved cases. Use `--case-budget-usd=N` to explicitly override that allowance or `--max-cost-usd=N` for a lower run ceiling; caps are per invocation, not per PR.
+
 If a case fails, inspect and fix it, commit the fix, then rerun only unresolved
 cases. Previously passing cases are retained; another full smoke run is refused:
 
