@@ -47,6 +47,18 @@ Update the same semantic epic, preserving sections, mode, scope, evidence,
 readiness and decision history. Review the saved candidate using close-the-gaps'
 bounded artifact quality procedure in the parent run; retain its review record,
 including unfinished attempts. A review record does not grant user approval.
+Before issuing `epic-refined`, read that record for the exact final saved
+candidate. If a reviewer returned BLOCKED and the author corrected the candidate,
+obtain the bounded procedure's confirmation review of the corrected artifact
+first, using fresh neutral context when available. Record its actual outcome and
+candidate fingerprint in the same review record. An author's grep/readback or a
+disclosure that confirmation was skipped does not complete this review. Reserve
+the remaining review allowance for confirmation before optional presentation
+polish. If confirmation cannot finish, keep the attempt incomplete and remain in
+product refinement (or save an honest stop); do not issue `epic-refined` or claim
+the refinement endpoint. Use the documented fallback only for actual reviewer
+tool unavailability. Spec review uses its saved record, not the separate
+HLD/LLD/backlog `quality-result` controller event.
 Use `epic-refined` with the revised semantic `input`, or without `input` for a
 reviewed no-change result. That event enters the single full-epic review gate;
 never approve the unrefined draft first. For `preparation_scope: refinement`, Interactive acceptance then reaches the saved refinement endpoint; Autopilot reaches it directly without human approval. Return control to the parent and honor `next_action.kind: refinement-complete`; do not start downstream work. If quality review finds a blocker,

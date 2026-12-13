@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [5.23.5] — 2026-12-13
 
+### Fixed
+
+- Require the corrected Epic requirement's bounded confirmation review before refinement completion; preserve incomplete attempts rather than substituting an author-only check.
+
 ### Changed
 
 - Use a fresh refinement-only Epic scenario for smoke while retaining full preparation in extended testing. Run smoke cases concurrently with a default $2 execution-and-grading cap per case and a run ceiling based on the selected case count, including failed-case retries.
