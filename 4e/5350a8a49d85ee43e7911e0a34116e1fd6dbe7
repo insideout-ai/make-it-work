@@ -1,0 +1,19 @@
+evals/drive-the-epic/README.md
+  s_97de123e7c75af::t_4ddd9d5c5661a3 78-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4e5350a8a49d85ee43e7911e0a34116e1fd6dbe7",
+  "prompts": {},
+  "sessions": {
+    "s_97de123e7c75af": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26e28-43f5-7652-95f8-63904acec3fe",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
