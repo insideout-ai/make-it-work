@@ -1,0 +1,21 @@
+evals/drive-the-epic/README.md
+  s_97de123e7c75af::t_82f818127c08a3 79-86
+evals/drive-the-epic/refinement-autopilot/graders/refinement-behavior.md
+  s_97de123e7c75af::t_82f818127c08a3 10-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cfad234f52e6ce954d54069b15d04591fb5ccb51",
+  "prompts": {},
+  "sessions": {
+    "s_97de123e7c75af": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26e28-43f5-7652-95f8-63904acec3fe",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
