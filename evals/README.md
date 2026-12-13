@@ -93,7 +93,7 @@ API key, CI credential, recurring job or live-model schedule is created here.
 
 | Run | Purpose | Default execution / reported-usage cap |
 | --- | --- | --- |
-| `smoke` | One representative case per public skill; once when each PR is ready | All selected cases concurrently / $12 |
+| `smoke` | One representative case per public skill; once when each PR is ready | All selected cases concurrently / $2 per case ($36 for 18) |
 | `critical` | On demand only: explicit cross-stage and failure/resume contracts | Up to 3 concurrently / $20 |
 | `extended` | On demand only: remaining behavioral scenarios and focused batches | Sequential / $12 |
 | `full` | On demand only: every discovered case, including maintenance cases | Sequential / $45 |
@@ -159,13 +159,31 @@ run all shards against the same commit and selection to cover that inventory.
 Do not equate one shard with a full tier pass. No automatic schedule is installed;
 maintainers can rotate these batches during normal maintenance.
 
-Non-smoke runs accept `--concurrency=1` through `4`; smoke accepts up to `15`.
-The runner divides each wave's remaining budget among its active cases, including
-grading. Unused per-case shares cannot move during a wave. An incomplete or
-budget-exhausted case is never a passing case. Use `--max-cost-usd=N` to select a
-cap appropriate to the chosen cases, and inspect `--dry-run` before spending.
-Recent full smoke runs reported $4.52 and $5.16; these are observations, not
-promised future usage. The old 45-case archive estimate is obsolete.
+Non-smoke runs accept `--concurrency=1` through `4`; smoke accepts any positive concurrency, bounded by its selected case count.
+Smoke defaults to a $2 per-case execution-and-grading allowance and a run cap of
+$2 times the selected case count: $36 for the initial 18-case inventory, or $10
+when a retry selects five unresolved cases. Cases start together by default.
+A lower `--concurrency` does not raise any case above its $2 allowance.
+`--case-budget-usd=N` explicitly changes the smoke per-case allowance;
+`--max-cost-usd=N` independently caps the entire invocation and can reduce each
+wave's allowance further. Raising the run cap alone does not raise the per-case
+cap. Caps apply per invocation, not cumulatively across a PR's retries. The
+reported usage is actual observed usage, not the reserved ceiling; no cap
+promises a passing result.
+
+The runner divides each wave's remaining run budget among its active cases,
+including grading, then applies the smoke per-case cap. Unused per-case shares
+cannot move during a wave. Non-smoke tier defaults are unchanged. An incomplete
+or budget-exhausted case is never a passing case. Inspect `--dry-run` before
+spending. Recent PR #138 and #139 smoke sequences, including retries, reported
+$17.43 and $13.76; these are observations, not promised future usage.
+
+Epic smoke uses `drive-the-epic-refinement-autopilot`: real fresh refinement through
+its durable boundary and saved dashboard, with downstream work unstarted. Full
+Epic preparation remains `drive-the-epic-autopilot` in the on-demand extended tier.
+Existing per-PR ledgers fail closed when inventory changes; never reset a passing
+or failed ledger to run the revised inventory against the same PR. Preserve the
+original sequence and introduce this inventory in a separate PR.
 
 ## Maintenance and failure ownership
 

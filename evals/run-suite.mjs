@@ -21,6 +21,8 @@ const pr = argv.find(arg => arg.startsWith('--pr='))?.slice(5);
 const ready = argv.includes('--ready');
 const retryFailed = argv.includes('--retry-failed');
 const budgetArg = argv.find((arg) => arg.startsWith('--max-cost-usd='));
+const caseBudgetArg = argv.find(arg => arg.startsWith('--case-budget-usd='));
+const maxCaseBudget = caseBudgetArg ? Number(caseBudgetArg.split('=')[1]) : tier === 'smoke' ? 2 : Infinity;
 const modelArg = argv.find((arg) => arg.startsWith('--model='));
 const model = modelArg?.slice('--model='.length);
 const judgeModelArg = argv.find((arg) => arg.startsWith('--judge-model='));
@@ -30,16 +32,17 @@ const requestedCases = caseArgs.map((arg) => arg.slice('--case='.length));
 const skills = argv.filter(arg => arg.startsWith('--skill=')).map(arg => arg.slice(8));
 const shard = argv.find(arg => arg.startsWith('--shard='))?.slice(8);
 const concurrencyArg = argv.find(arg => arg.startsWith('--concurrency='))?.slice(14);
-const budget = budgetArg ? Number(budgetArg.split('=')[1]) : tier === 'critical' ? 20 : tier === 'full' ? 45 : 12;
+let budget = budgetArg ? Number(budgetArg.split('=')[1]) : tier === 'critical' ? 20 : tier === 'full' ? 45 : 12;
 
 if (!['smoke', 'critical', 'extended', 'full'].includes(tier) || !Number.isFinite(budget) || budget <= 0 ||
-    skills.some(skill => !skill) || (concurrencyArg !== undefined && (!/^[1-9]\d*$/.test(concurrencyArg) || Number(concurrencyArg) > (tier === 'smoke' ? 15 : 4))) || requestedCases.some((name) => !name) || model === '' || judgeModel === '' ||
+    (caseBudgetArg && (tier !== 'smoke' || !Number.isFinite(maxCaseBudget) || maxCaseBudget <= 0)) ||
+    skills.some(skill => !skill) || (concurrencyArg !== undefined && (!/^[1-9]\d*$/.test(concurrencyArg) || (tier !== 'smoke' && Number(concurrencyArg) > 4))) || requestedCases.some((name) => !name) || model === '' || judgeModel === '' ||
     argv.some((arg, index) => index > 0 && arg !== '--dry-run' &&
-      !arg.startsWith('--max-cost-usd=') && !arg.startsWith('--case=') && !arg.startsWith('--model=') &&
+      !arg.startsWith('--max-cost-usd=') && !arg.startsWith('--case-budget-usd=') && !arg.startsWith('--case=') && !arg.startsWith('--model=') &&
       !arg.startsWith('--judge-model=') && !arg.startsWith('--skill=') && !arg.startsWith('--shard=') && !arg.startsWith('--concurrency=') &&
       !arg.startsWith('--pr=') && arg !== '--ready' && arg !== '--retry-failed') ||
     (tier !== 'smoke' && (pr !== undefined || ready || retryFailed))) {
-  process.stderr.write('Usage: node evals/run-suite.mjs <smoke|critical|extended|full> [--dry-run] [--case=NAME ...] [--skill=NAME ...] [--shard=I/N] [--concurrency=N] [--max-cost-usd=N] [--model=ID] [--judge-model=ID] [smoke: --pr=NUMBER --ready [--retry-failed]]\n');
+  process.stderr.write('Usage: node evals/run-suite.mjs <smoke|critical|extended|full> [--dry-run] [--case=NAME ...] [--skill=NAME ...] [--shard=I/N] [--concurrency=N] [--max-cost-usd=N] [--model=ID] [--judge-model=ID] [smoke: --pr=NUMBER --ready [--retry-failed] [--case-budget-usd=N]]\n');
   process.exit(64);
 }
 
@@ -51,13 +54,14 @@ if (errors.length) {
 let selected;
 try { selected = selectSuite({ cases, suites, tier, requestedCases, skills, shard }); }
 catch (error) { process.stderr.write(error.message + '\n'); process.exit(64); }
+if (tier === 'smoke' && !budgetArg) budget = selected.length * maxCaseBudget;
 let concurrency = concurrencyArg ? Math.min(Number(concurrencyArg), selected.length) : tier === 'smoke' ? selected.length : tier === 'critical' ? Math.min(3, selected.length) : 1;
 if (dryRun) {
   for (const item of selected) {
     const mode = suites.headless.includes(item.name) ? 'headless + automated grading' : 'plugin eval';
     process.stdout.write(`${item.skill}\t${item.name}\t${mode}\n`);
   }
-  await new Promise(resolve => process.stdout.write(`${selected.length} cases; ${concurrency} concurrent; budget $${budget.toFixed(2)}. No model invoked.\n`, resolve));
+  await new Promise(resolve => process.stdout.write(`${selected.length} cases; ${concurrency} concurrent; budget $${budget.toFixed(2)}${tier === 'smoke' ? `; per-case cap $${maxCaseBudget.toFixed(2)}` : ''}. No model invoked.\n`, resolve));
   process.exit(0);
 }
 
@@ -81,6 +85,7 @@ if (tier === 'smoke') {
     process.on('exit', releaseSmokeOnExit);
     selected = selected.filter(item => smoke.selected.includes(item.name));
     concurrency = Math.min(concurrency, selected.length);
+    if (!budgetArg) budget = selected.length * maxCaseBudget;
   } catch (error) { process.stderr.write(error.message + '\n'); process.exit(64); }
 }
 
@@ -100,7 +105,8 @@ const summary = {
   tier, requestedCases, skills, shard, selectedCases: selected.map(item => item.name), partialSelection: Boolean(requestedCases.length || skills.length || shard || retryFailed), startedAt: new Date().toISOString(),
   commit: process.env.MIW_EVAL_SOURCE_COMMIT || before.head,
   snapshotCommit: process.env.MIW_EVAL_SOURCE_COMMIT ? before.head : undefined,
-  claudeVersion: version.stdout.trim(), budgetUsd: budget, concurrency, cases: [],
+  claudeVersion: version.stdout.trim(), budgetUsd: budget,
+  ...(tier === 'smoke' ? { caseBudgetUsd: maxCaseBudget } : {}), concurrency, cases: [],
 };
 function command(binary, args, cwd, timeoutSeconds) {
   return runCommand(binary, args, { cwd, timeout: (timeoutSeconds + 30) * 1000 });
@@ -225,7 +231,7 @@ async function runCase(item, remaining) {
 process.stdout.write(`Running ${tier}: ${selected.length} cases, ${concurrency} concurrent, cost limit $${budget.toFixed(2)}.\n`);
 process.stdout.write(`Reports: ${reportDir}\n`);
 const run = await runBatches(selected, {
-  concurrency, budget, runCase,
+  concurrency, budget, maxCaseBudget, runCase,
   onStart: (item) => process.stdout.write(`→ ${item.name}\n`),
   onResult: async (entry, cost) => {
     summary.cases.push(entry);

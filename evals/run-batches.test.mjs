@@ -71,3 +71,23 @@ test('all smoke cases start together while their reserved budgets stay within th
   assert.ok(run.cost <= 12);
   assert.equal(run.stopped, undefined);
 });
+
+test('per-case caps hold across waves even when cheaper cases leave unused allowance', async () => {
+  const allowances = [];
+  const result = await runBatches(Array.from({ length: 5 }, (_, i) => ({ name: `case-${i}` })), {
+    concurrency: 3, budget: 10, maxCaseBudget: 2, onStart() {}, async onResult() {},
+    async runCase(item, allowance) { allowances.push(allowance); return { ...item, costUsd: 0.25, status: 'passed' }; },
+  });
+  assert.deepEqual(allowances, [2, 2, 2, 2, 2]);
+  assert.equal(result.cost, 1.25);
+});
+
+test('a lower overall cap reduces case allowances instead of exceeding the wave reservation', async () => {
+  const allowances = [];
+  const result = await runBatches(Array.from({ length: 3 }, (_, i) => ({ name: `case-${i}` })), {
+    concurrency: 3, budget: 1, maxCaseBudget: 2, onStart() {}, async onResult() {},
+    async runCase(item, allowance) { allowances.push(allowance); return { ...item, costUsd: allowance }; },
+  });
+  assert.deepEqual(allowances, [0.33, 0.33, 0.33]);
+  assert.ok(result.cost <= 1);
+});
