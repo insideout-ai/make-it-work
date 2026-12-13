@@ -44,6 +44,8 @@ flat standalone ticket.
   incomplete attempts resume there. It does not add another user-approval gate.
   After correcting a BLOCKED candidate, complete the bounded confirmation review
   of the final saved revision before returning a successful refinement handoff.
+  The parent saves that revision through `epic-candidate` while refinement remains
+  active; `epic-refined` without `input` follows the completed review, not before.
   Return the record path, inspected candidate fingerprint, completed review count
   and actual outcome to the parent. If confirmation is unfinished, say so and keep
   the handoff incomplete; an author-only check or caveat is not confirmation.

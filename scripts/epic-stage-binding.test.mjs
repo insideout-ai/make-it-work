@@ -14,7 +14,7 @@ test('changed decisions and revisions reject old work before writing; informatio
  r=await f.apply({id:'q',type:'question',question:'Which format?'});
  await f.apply({id:'answer',type:'answer',pending_id:r.state.pending.id,answer:'CSV',reference:'Actual answer.'});
  const before=await readdir(f.directory);const stateBytes=await readFile(artifactJoin(f.directory,'state.json'),'utf8');
- for(const type of ['epic','epic-refined','architecture','lld','slices']) await assert.rejects(f.apply({id:`stale-${type}`,type,input:epic(),stage_binding:original}),/Stale/);
+ for(const type of ['epic','epic-candidate','epic-refined','architecture','lld','slices']) await assert.rejects(f.apply({id:`stale-${type}`,type,input:epic(),stage_binding:original}),/Stale/);
  assert.deepEqual(await readdir(f.directory),before);assert.equal(await readFile(artifactJoin(f.directory,'state.json'),'utf8'),stateBytes);
  const current=(await f.show()).stage_binding;
  await f.apply({id:'revise',type:'revise',scope:'epic',reason:'New scope.',reference:'Actual revision.'});

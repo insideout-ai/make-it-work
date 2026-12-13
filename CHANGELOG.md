@@ -10,7 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- Require the corrected Epic requirement's bounded confirmation review before refinement completion; preserve incomplete attempts rather than substituting an author-only check.
+- Save corrected Epic requirement candidates without completing refinement, then hand off the exact saved artifact after its bounded confirmation review. Preserve incomplete attempts rather than substituting an author-only check.
+- Keep feedback collection checks separate from recommendations about historical session problems; do not imply unseen workflow rules.
 
 ### Changed
 

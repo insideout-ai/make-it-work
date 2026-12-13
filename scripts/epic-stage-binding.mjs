@@ -1,5 +1,5 @@
 import { digest } from './lib/artifacts.mjs';
-export const STAGE_WRITES = new Set(['epic', 'epic-refined', 'architecture', 'lld', 'slices']);
+export const STAGE_WRITES = new Set(['epic', 'epic-candidate', 'epic-refined', 'architecture', 'lld', 'slices']);
 export function epicStageBinding(state) {
  if (state.stage_binding_version !== 1) return null;
  const informational = new Set(state.history.filter(h => ['activity','evidence','timing','quality-result'].includes(h.event)).map(h=>h.id));
