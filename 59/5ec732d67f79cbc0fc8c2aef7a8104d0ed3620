@@ -1,0 +1,70 @@
+docs/workflow-findings/findings/WF-140.md
+  s_7ae35c7362a174::t_8e49d0a796ca81 21
+  s_7ae35c7362a174::t_ec09f242dd45cf 1-4,8-15
+  s_7ae35c7362a174::t_448458b2605c41 16-20
+  s_7ae35c7362a174::t_91dab162e9cfe4 5-7
+docs/workflow-findings/recommendations/N013.md
+  s_7ae35c7362a174::t_4a21268abf8a86 5-6
+skills/implement/scripts/workflow.mjs
+  s_7ae35c7362a174::t_dcecaafae28959 45,177-181,529,620-621,623,625-631,716
+  s_7ae35c7362a174::t_eb3da05cdfb0a6 622
+  s_7ae35c7362a174::t_b75576e8d06d93 624
+docs/workflow-findings/reviews/index.md
+  s_7ae35c7362a174::t_4a21268abf8a86 257-260
+docs/workflow-findings/findings/WF-093.md
+  s_7ae35c7362a174::t_2d05f2bf43eb07 27-30
+skills/implement/scripts/handoff.mjs
+  s_7ae35c7362a174::t_dcecaafae28959 216,301-304
+docs/workflow-findings.md
+  s_7ae35c7362a174::t_448458b2605c41 12,358-359,1107,1111
+  s_7ae35c7362a174::t_4a21268abf8a86 13-14,90,283,356-357,1103-1106,1108-1110,1112-1114,1117
+  s_7ae35c7362a174::t_8e49d0a796ca81 11
+  s_7ae35c7362a174::t_ae0926cf1d7a85 360
+docs/workflow-findings/workflows/index.md
+  s_7ae35c7362a174::t_4a21268abf8a86 11,136-137
+  s_7ae35c7362a174::t_bd7dbcdde8a79f 138
+skills/implement/scripts/repo-impact.test.mjs
+  s_7ae35c7362a174::t_afab38d905d179 130-131,442-458
+  s_7ae35c7362a174::t_eb3da05cdfb0a6 399,459-467
+  s_7ae35c7362a174::t_b75576e8d06d93 335-337,342-398,400,403-433,436,438-441,468
+  s_7ae35c7362a174::t_4242c991bfac79 20,338-341
+  s_7ae35c7362a174::t_5ef05a867f1666 401-402,434-435,437
+skills/implement/references/repository-impact.md
+  s_7ae35c7362a174::t_cb7836e73d4134 56-63
+skills/implement/references/testing-readiness.md
+  s_7ae35c7362a174::t_cb7836e73d4134 67-74
+docs/workflow-findings/findings/WF-139.md
+  s_7ae35c7362a174::t_ec09f242dd45cf 1-4,8-16
+  s_7ae35c7362a174::t_91dab162e9cfe4 5-7
+  s_7ae35c7362a174::t_448458b2605c41 17-26
+  s_7ae35c7362a174::t_8e49d0a796ca81 27
+skills/implement/references/orchestration/execution.md
+  s_7ae35c7362a174::t_eb3da05cdfb0a6 23-29
+skills/implement/scripts/repo-impact.mjs
+  s_7ae35c7362a174::t_dcecaafae28959 161-177
+skills/implement/references/controller.md
+  s_7ae35c7362a174::t_cb7836e73d4134 102
+docs/workflow-findings/reviews/R049.md
+  s_7ae35c7362a174::t_ed10c5b91bf44e 56
+  s_7ae35c7362a174::t_2d05f2bf43eb07 1-55,57-88
+skills/plan-the-work/references/verification-feasibility.md
+  s_7ae35c7362a174::t_cb7836e73d4134 3-10
+skills/execute/references/stop-handling.md
+  s_7ae35c7362a174::t_cb7836e73d4134 7-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "595ec732d67f79cbc0fc8c2aef7a8104d0ed3620",
+  "prompts": {},
+  "sessions": {
+    "s_7ae35c7362a174": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26f98-1f35-79c0-8e24-b9fd8d52f10b",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
