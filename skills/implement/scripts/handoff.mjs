@@ -213,7 +213,7 @@ function adaptiveMode(fields) {
 function canEscalate(fields) { return adaptiveMode(fields) === 'lightweight' && Number(fields.escalations) === 0; }
 function escalation(reason) { return outcome('phase', reason, { phase: 'plan', operation: 'escalate' }); }
 
-function decideCore(state, handoff, { relatedFailures = null, previousReview = null, escalate } = {}) {
+function decideCore(state, handoff, { relatedFailures = null, previousReview = null, escalate, commandReplan = false } = {}) {
   const fields = state.fields ?? state;
   const h = validateHandoff(handoff);
   if (h.ticket !== fields.ticket) fail('Handoff ticket does not match state.');
@@ -298,6 +298,10 @@ function decideCore(state, handoff, { relatedFailures = null, previousReview = n
     if (h.outcome === 'PASSED') return outcome('phase', 'Execution passed.', { phase: 'review' });
     if (h.outcome === 'VERIFIED_MANUALLY') return outcome('phase', 'Manual verification completed; automated regression unavailable.', { phase: 'review' });
     if (h.outcome === 'GUARDRAIL' || h.outcome === 'RETRY_LIMIT') {
+      if (commandReplan && h.outcome === 'GUARDRAIL') return ask('Approve the testing-command correction and replan.', {
+        ...(replans < 2 ? { replan: outcome('phase', 'Developer approved testing-command correction.', { phase: 'plan', operation: 'replan' }) } : {}),
+        stop: outcome('stop', 'Developer stopped execution.'),
+      });
       if (autopilot) return outcome('stop', `Execution stopped at ${h.outcome}.`);
       if (guided) return ask(`Execution stopped at ${h.outcome}.`, {
         ...(replans < 2 ? { replan: outcome('phase', 'Developer chose replan.', { phase: 'plan', operation: 'replan' }) } : {}),

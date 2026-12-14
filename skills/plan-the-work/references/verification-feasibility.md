@@ -1,5 +1,13 @@
 # Verification feasibility with prepared tests
 
+When selecting a configured CI validation command, inspect the actual CI
+executable/arguments, selection boundary and required runtime/toolchain. A named
+task can default to the whole repository even when CI supplies changed-file
+arguments. Preserve the supporting configuration evidence and unresolved facts;
+do not assume a narrower command covers the required behavior or silently replace
+a stronger required check. Reuse readiness inspection; this adds no baseline run
+or repository-wide discovery requirement.
+
 Apply during existing command discovery and step design, before returning a new
 or revised plan. This is language-independent: inspect the project's actual
 compiler, build graph or test loader rather than inferring isolation from a

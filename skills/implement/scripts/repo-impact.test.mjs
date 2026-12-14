@@ -17,6 +17,7 @@ import { parseState } from './render-status.mjs';
 import { testingReadiness } from './testing-readiness.mjs';
 import { authorizePlanningTests } from './planning-tests.mjs';
 import { runRegression } from '../../../scripts/regression.mjs';
+import { regressionPlan, regressionState } from '../../../evals/fixtures/testing-scope.mjs';
 
 const ids = ['api', 'web', 'docs', 'qa'];
 const roles = ['product', 'product', 'support', 'test'];
@@ -126,6 +127,8 @@ test('scoped evidence cannot stand in for full suites or missing required checks
   assert.throws(() => validateImpactGate(d, { ...gate, checks: gate.checks.slice(1) }, { passing: true }), /every required/);
   const unavailable = structuredClone(gate); unavailable.checks[1].result = 'not-run';
   assert.throws(() => validateImpactGate(d, unavailable, { passing: true }), /did not pass/);
+  const changedCommand = structuredClone(d); changedCommand.checks[0].command.args.push('--changed-resource');
+  assert.throws(() => validateImpactGate(changedCommand, gate, { passing: true }), /does not match/);
   assert.throws(() => validateImpactGate(d, { ...gate, full_suites: [{ repo: 'web', command: 'node runner.cjs scoped' }] }), /cannot claim a full-suite/);
 });
 
@@ -328,4 +331,138 @@ test('correctness-stop recovery survives stale impact while successful Execute s
   assert.equal(result.fields.phase, 'plan'); assert.equal(result.fields.plan_version, '2');
   assert.equal(result.fields.execution, 'not-started');
   assert.equal(await readFile(path.join(f.repos[0].root, 'contract.json'), 'utf8'), '{"version":2}');
+});
+
+async function commandReplanFixture(t, { prior = 0, autonomy = 'guided' } = {}) {
+  const f = await fixture(t, true), u = await updateFixture(f);
+  const currentPlan = regressionPlan(u.initial);
+  await writeFile(u.filename, currentPlan);
+  await writeFile(f.statePath, regressionState(await readFile(f.statePath, 'utf8')));
+  await u.seed({ phase: 'execute', autonomy, replans_used: String(prior), mode: 'tdd', mode_source: 'user', risk: 'medium', plan_hash: planHash(currentPlan) });
+  const directory = path.join(f.dir, 'DEMO-handoffs'); await mkdir(directory);
+  const report = artifactJoin(f.dir, 'DEMO-execute.md');
+  await writeFile(report, 'Execute outcome: GUARDRAIL\nDiscoveries: planned validation command selects unrelated resources\n');
+  const ledger = artifactJoin(f.dir, 'DEMO-verification-v1.json');
+  await writeFile(ledger, JSON.stringify({ version: 1, ticket: 'DEMO', plan_version: 1, steps: [], gate: null, acceptance: [] }));
+  const handoff = { version: 1, ticket: 'DEMO', plan_version: 1, stage: 'execute', status: 'done', outcome: 'GUARDRAIL',
+    artifacts: { report: path.relative(f.root, report), verification: path.relative(f.root, ledger) }, data: { gate: 'full-suite', discoveries: [], failing_tests: [] } };
+  const handoffFile = artifactJoin(directory, 'execute-1.json'); await writeFile(handoffFile, JSON.stringify(handoff));
+  const assessment = structuredClone(u.d); assessment.checks[0].command.args.push('--changed-resource');
+  const input = { event: 'handoff', id: 'command-correction', expected_hash: digest(await readFile(f.statePath, 'utf8')),
+    repos: f.repos.map(r => r.root), handoff: path.relative(f.root, handoffFile), choice: 'replan', source: 'user', via: 'question', replan_assessment: assessment };
+  const apply = (value = input, options = {}) => applyWorkflow({ root: f.root, statePath: f.statePath, input: value, ...options });
+  return { f, u, input, apply, handoff, handoffFile, report };
+}
+
+for (const autonomy of ['guided', 'autonomous', 'autopilot']) for (const prior of [0, 1]) {
+  test(`one approved command correction consumes one replan (${autonomy}, ${prior} prior)`, async t => {
+    const { f, u, input, apply } = await commandReplanFixture(t, { prior, autonomy });
+    const planBefore = await readFile(u.filename, 'utf8'), sourceBefore = await readFile(path.join(f.repos[0].root, 'app.js'), 'utf8');
+    const result = await apply();
+    assert.equal(result.fields.replans_used, String(prior + 1));
+    assert.equal(result.fields.plan_version, '2');
+    assert.equal(result.fields.phase, 'plan');
+    assert.equal(result.fields.autonomy, autonomy);
+    for (const name of ['plan', 'plan_hash', 'testing_readiness', 'test_preparation', 'test_preparation_report', 'gate']) assert.equal(result.fields[name], 'none', name);
+    assert.equal(result.fields.execution, 'not-started');
+    assert.equal(result.fields.repo_impact_definition_hash, digest(JSON.stringify(impactDefinition(input.replan_assessment))));
+    const impact = await checkRepoImpact(f.root, result.fields);
+    assert.equal(impact.binding.plan_version, '2');
+    assert.equal(impact.verification, undefined);
+    assert.equal(await readFile(u.filename, 'utf8'), planBefore);
+    assert.equal(await readFile(path.join(f.repos[0].root, 'app.js'), 'utf8'), sourceBefore);
+    await assert.rejects(testingReadiness(f.statePath, 'check'), /pending|stale|not begun/);
+    const saved = await readFile(f.statePath, 'utf8');
+    assert.equal((await apply()).replayed, true);
+    assert.equal(await readFile(f.statePath, 'utf8'), saved);
+    await assert.rejects(apply({ ...input, reason: 'Different request' }), /different event/);
+    // A separately accepted plan makes a later command revision independent.
+    const nextPlan = amendmentPlan(input.replan_assessment);
+    await writeFile(u.filename, nextPlan);
+    await u.seed({ plan: path.relative(f.root, u.filename), plan_hash: planHash(nextPlan) });
+    const independent = structuredClone(input.replan_assessment); independent.checks[0].command.args.push('--independent');
+    if (prior === 1) {
+      const before = await readFile(f.statePath, 'utf8');
+      await assert.rejects(u.apply('independent-revision', { assessment: independent }), /Replan limit reached/);
+      assert.equal(await readFile(f.statePath, 'utf8'), before);
+    } else {
+      const next = await u.apply('independent-revision', { assessment: independent });
+      assert.equal(next.fields.replans_used, '2'); assert.equal(next.fields.plan_version, '3');
+    }
+  });
+}
+
+test('command correction rejects unapproved, broader, unchanged and stale inputs without saving', async t => {
+  const { f, u, input, apply } = await commandReplanFixture(t);
+  const before = await readFile(f.statePath, 'utf8');
+  const invalid = [
+    { source: 'policy', via: 'policy' }, { choice: 'stop' }, { choice: undefined }, { verification: { result: 'pass' } }, { update: 'amend-paths' }, { event: 'repo-impact', assessment: input.replan_assessment },
+    { validated_replan_assessment: true }, { replan_assessment: u.d },
+    ...[d => d.repos[0].planned_paths.push('other.js'), d => d.repos[0].role = 'support', d => d.repos[0].evidence[0].path = 'other.json',
+      d => d.checks[0].scope = 'scoped', d => d.checks[0].expected = 'Weaker expectation',
+      d => d.checks[0].scenario = 'Different behavior', d => d.checks[0].prerequisites = 'Different setup', d => d.checks[0].id = 'different-check',
+      d => d.checks[0].command = null, d => d.checks.pop()].map(change => {
+      const d = structuredClone(input.replan_assessment); change(d); return { replan_assessment: d };
+    }),
+  ];
+  for (const changes of invalid) {
+    await assert.rejects(apply({ ...input, ...changes }));
+    assert.equal(await readFile(f.statePath, 'utf8'), before);
+  }
+  await u.seed({ replans_used: '2' });
+  const exhausted = await readFile(f.statePath, 'utf8');
+  await assert.rejects(apply({ ...input, expected_hash: digest(exhausted) }), /Replan limit reached/);
+  assert.equal(await readFile(f.statePath, 'utf8'), exhausted);
+  await u.seed({ replans_used: '0' });
+  await writeFile(u.filename, u.initial.replace('Existing assertion passes.', 'Changed assertion.'));
+  const stale = await readFile(f.statePath, 'utf8');
+  await assert.rejects(apply({ ...input, expected_hash: digest(stale) }), /unchanged approved plan/);
+  assert.equal(await readFile(f.statePath, 'utf8'), stale);
+});
+
+test('combined command replan recovers an artifact write failure and a post-save render failure', async t => {
+  const { f, input, apply } = await commandReplanFixture(t, { prior: 1 });
+  const original = await readFile(f.statePath, 'utf8'), fields = parseState(original, f.statePath).fields;
+  const assessed = await assessRepoImpact(f.root, fields, input.replan_assessment);
+  assessed.binding.plan_version = '2';
+  const bytes = JSON.stringify(assessed, null, 2) + '\n';
+  const target = artifactJoin(f.root, 'make-it-work', fields.ticket, `${fields.ticket}-impact-v2-${digest(bytes).slice(0, 16)}.json`);
+  await mkdir(target);
+  await assert.rejects(apply(), /Not a regular file/);
+  assert.equal(await readFile(f.statePath, 'utf8'), original);
+  await rm(target, { recursive: true });
+  // Model interruption after the immutable artifact was written, before state.
+  await writeFile(target, bytes);
+  await assert.rejects(apply(input, { render: async () => { throw new Error('Injected render failure'); } }), /Injected render failure/);
+  assert.equal(await readFile(target, 'utf8'), bytes);
+  const saved = await readFile(f.statePath, 'utf8');
+  assert.equal(parseState(saved).fields.replans_used, '2');
+  assert.equal((await apply()).replayed, true);
+  assert.equal(await readFile(f.statePath, 'utf8'), saved);
+});
+
+test('a saved handoff question can resolve to a combined command replan', async t => {
+  const { f, input, apply } = await commandReplanFixture(t);
+  const { replan_assessment, choice, source, via, ...question } = input;
+  const waiting = await apply(question);
+  const pending = waiting.pending.find(record => record.blocking);
+  assert.ok(pending);
+  const before = await readFile(f.statePath, 'utf8');
+  await assert.rejects(apply({ ...input, id: 'unresolved-command', expected_hash: digest(before) }), /Resolve the pending input/);
+  assert.equal(await readFile(f.statePath, 'utf8'), before);
+  const result = await apply({ event: 'resolve-input', id: 'answer-command-correction', expected_hash: digest(before), repos: input.repos,
+    pending_id: pending.id, answer: 'replan', source: 'user', via: 'question', replan_assessment });
+  assert.equal(result.fields.replans_used, '1');
+  assert.equal(result.fields.plan_version, '2');
+  assert.equal(result.fields.plan, 'none');
+  assert.equal(result.pending.filter(record => record.blocking).length, 0);
+});
+
+test('legacy separate handoff and impact events retain their independent charges', async t => {
+  const { f, u, input, apply } = await commandReplanFixture(t, { autonomy: 'autonomous' });
+  const { replan_assessment, choice, source, via, ...handoffOnly } = input;
+  assert.equal((await apply(handoffOnly)).fields.replans_used, '1');
+  const result = await u.apply('legacy-impact-revision', { assessment: replan_assessment });
+  assert.equal(result.fields.replans_used, '2');
+  assert.equal(result.fields.plan_version, '3');
 });

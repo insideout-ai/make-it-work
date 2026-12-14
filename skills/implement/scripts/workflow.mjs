@@ -42,7 +42,7 @@ import { feedbackAction } from './feedback-handoff.mjs';
 import { postImplementAction } from './post-implement.mjs';
 import { assessContextMaintenance, checkContextMaintenance } from './context-maintenance.mjs';
 import { reviewRequirements } from './review-checks.mjs';
-import { assessRepoImpact, checkRepoImpact, checkImpactUpdate, impactEnabled, impactDefinition, impactSummary, validateImpactPolicy, validateImpactGate, planImpact } from './repo-impact.mjs';
+import { assessRepoImpact, checkRepoImpact, checkImpactUpdate, checkCommandReplan, impactEnabled, impactDefinition, impactSummary, validateImpactPolicy, validateImpactGate, planImpact } from './repo-impact.mjs';
 import { manualWaiver } from './manual-waiver.mjs';
 import { inheritedTestEntries, readTestRecovery, fileImage } from './planning-tests.mjs';
 import { updatePlan } from '../../execute/scripts/plan-status.mjs';
@@ -174,6 +174,11 @@ export function transition(state, input, handoff = null, routeOptions = {}) {
       f.replans_used = String(Number(f.replans_used) + 1);
       f.plan_version = String(Number(f.plan_version) + 1);
       Object.assign(f, { review_cycle: '0', fix_cycle: '0', fix_plan_round_steps: 'none', fix_plan_dispatch: 'none', execution: 'not-started', review: 'not-started', execution_mode: 'none', inline_pause_mode: 'none' });
+      if (input.validated_replan_assessment) {
+        f.impact_previous_plan = before.plan;
+        f.impact_change_reason = 'Approved testing-command correction.';
+        Object.assign(f, { plan: 'none', plan_hash: 'none', testing_readiness: 'none', test_preparation: 'none', test_preparation_report: 'none', gate: 'none' });
+      }
     }
     if (action.operation === 'fix') startFix(f);
     if (action.operation === 'escalate') reason = escalate(f, input, action.reason);
@@ -521,6 +526,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
     }
     if (input.expected_hash !== digest(original)) fail('Workflow state changed; inspect and recompute the event.');
     let workingState = state, effective = input, resolution = null, replaced = null;
+    if (input.validated_replan_assessment !== undefined) fail('Replan assessment validation is controller-owned.');
     if (input.event === 'resolve-input') {
       resolution = await resolveInput(root, statePath, state, input);
       workingState = resolution.state; effective = resolution.input;
@@ -611,6 +617,18 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
       }
     }
     const handoff = await loadHandoff(root, workingState, effective);
+    if (effective.replan_assessment !== undefined) {
+      if (effective.event !== 'handoff' || workingState.fields.phase !== 'execute' || workingState.fields.mode !== 'tdd' || handoff?.status !== 'done' || handoff.stage !== 'execute' || handoff.outcome !== 'GUARDRAIL' || effective.choice !== 'replan') fail('A replan assessment requires an Execute TDD guardrail and an explicit replan choice.');
+      if (effective.verification !== undefined || effective.update !== undefined || effective.assessment !== undefined) fail('Combined replanning accepts only replan_assessment, without verification or a separate impact update.');
+      explicit(effective);
+      if (pendingInputs(workingState.fields).some(record => record.blocking)) fail('Resolve the pending input before applying a command replan.');
+      if (Number(workingState.fields.replans_used) >= 2) fail('Replan limit reached.');
+      const saved = await checkCommandReplan(root, workingState.fields, effective.replan_assessment);
+      const plan = await readFile(await within(root, workingState.fields.plan), 'utf8');
+      if (planHash(plan) !== workingState.fields.plan_hash || JSON.stringify(planImpact(plan)) !== JSON.stringify(impactDefinition(saved))) fail('Command replanning requires the unchanged approved plan and impact definition.');
+      assessedImpact = await assessRepoImpact(root, workingState.fields, effective.replan_assessment);
+      effective = { ...effective, validated_replan_assessment: true };
+    }
     // A correctness-stop report is not certification of successful dependent work.
     // Let the existing stop/replan route record it even when impact is stale.
     const executionStop = handoff?.stage === 'execute' && ['GUARDRAIL', 'RETRY_LIMIT', 'EXECUTE_STOPPED'].includes(handoff.outcome) && effective.choice !== 'edit-and-resume';
@@ -695,7 +713,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
         if (!context.complete) contextLimitations.push(`Context discovery required in ${repo.id}; missing go-deep context: ${context.missing_context.join(', ')}. Use available guidance and ticket-scoped investigation; unresolved essential facts remain blockers.`);
       }
     }
-    const next = transition(workingState, effective, handoff, { relatedFailures: effective.related_failures ?? null, previousReview });
+    const next = transition(workingState, effective, handoff, { relatedFailures: effective.related_failures ?? null, previousReview, commandReplan: effective.validated_replan_assessment === true });
     if (next.pending && !next.fields) return next; // Internal regression triage is work, not a question to the user.
     if (next.unchanged) return { ...compactionAction(state.fields, statePath), ...implementOutputDirectories(state.fields), fields: state.fields, pending: pendingInputs(state.fields), dashboard: await render(statePath) };
     const f = next.fields;

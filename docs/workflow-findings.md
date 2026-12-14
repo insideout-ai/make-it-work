@@ -8,6 +8,10 @@ Compact current ledger. Detailed evidence and historical records are linked belo
 
 ## Current overview
 
+Latest bounded implementation: **WF-139 single-charge command recovery / WF-140 CI-boundary guidance** (2026-12-14), explicitly selected after the Medium-risk narrowed plan. Optional approved command-only handoff installs the new impact definition with one replan/version, retaining the cap and normal fresh certification. Legacy events unchanged; no automated-check waiver or broad progress reuse. **1,544/1,544 helper/controller tests passed**; three strict plugin validations passed. Evaluation harness ledger-format failure repaired with six affected checks passing; 222 distinct harness passes across the sequence, one opt-in Maven skip. Selected for [draft PR #141](https://github.com/insideout-ai/make-it-work/pull/141); unmerged/unreleased; native-agent behavior unverified. No new source session, occurrence or ranking. [Implementation, checks and rollback](workflow-findings/findings/WF-139.md#selected-bounded-implementation--2026-12-14) · [Guidance scope](workflow-findings/findings/WF-140.md#selected-bounded-guidance--2026-12-14).
+
+Latest source review: **R049 — required-check correction stopped at the replan cap** (2026-12-14), captured 5.21.3. Four of seven steps verified; work preserved, completion/delivery unfinished. New Major **WF-139**: one command correction encounters the guardrail and impact-definition replan charges; Minor **WF-140**: a scoped validation declaration retained a whole-repository default. WF-093 gains an uncounted preparation-compatibility supplement; prior decisions retained. One artifact ZIP plus relayed user feedback, no transcript/raw flow logs; current 5.23.5 static mechanism inspected, no reproduction. Cost/SP unavailable (expired Jira authentication); 75h00m48s gross calendar span includes multi-day waits. Statistics unchanged because extraction supports no session records. Restart/reuse outcome unobserved. No fix, ranking or selection. [Evidence, candidates and limits](workflow-findings/reviews/R049.md).
+
 Latest investigation batch: **D094 — remaining 63 examined** (2026-12-10), after explicit Proceed. **49 bounded investigations complete; 14 remain evidence-limited/pending**, with per-item missing evidence retained. **58 deterministic checks passed**. Current pre-review branch-renaming, base-drift diagnosis/revalidation, map-backed test identity and opt-in declaration checks narrow historical gaps. WF-133 live evaluation could not start because shell Claude Code is unauthenticated; no model run or cost. No new Fix selected; no source fixes, plans, new occurrences or reranking. [All outcomes, evidence limits and actual checks](workflow-findings/decisions/D094.md).
 
 Latest selected investigations: **D093 — five investigations complete** (2026-12-10), in order WF-096, WF-039, WF-075, WF-077 and WF-135 after explicit Proceed. Current Epic continuation controls pass; Implement side questions clear continuation association. Revised-spec certification reset is retained; safe broad reuse unproved. Question-format duplication reproduces, canonical input retains distinct blockers/readiness. Sibling-correction and integrated preview behavior need focused evaluation coverage. **17 final deterministic checks passed**, including two branches in one disposable characterization; initial harness setup failure retained. All five Investigate complete / Fix unselected. No new occurrence, plan or implementation. [Evidence, candidate risks and limits](workflow-findings/decisions/D093.md).
@@ -83,7 +87,7 @@ Latest WF-057 investigation: [D080 — Host loading and hook feasibility](workfl
 
 ### Latest workflow shortlists — N013, 2026-12-10
 
-**Needs refresh after D093/D094.** Rankings below remain the historical recommendation snapshot. Current investigation outcomes and remaining evidence limits are in the decision summary and D093/D094; Fix unselected. No new ranking is performed here.
+**Needs refresh after D093/D094 and R049.** Rankings below remain the historical recommendation snapshot. Current investigation outcomes and remaining evidence limits are in the decision summary and D093/D094; Fix unselected. No new ranking is performed here.
 
 Through **R048 / all 138 findings**, including saved supplements and decisions through D092. Inspected checkout **5a8fe3bb6877105529caff0286fd3703f97901e5**, manifest **5.21.4**, with pre-existing local edits preserved. Historical counts establish sessions, not users, prevalence or post-fix persistence. No original inputs, customer repositories or external material reopened; no statistics enrichment, tests, occurrences, selections or plans.
 
@@ -276,7 +280,7 @@ All findings, including implemented, Deferred and No change items. Read supporti
 | [WF-090](workflow-findings/findings/WF-090.md) | Minor: Readiness was paused against an explicit Continue answer | 1 (Y05) | Investigate bounded evidence/contract | Medium: behavior/evidence compatibility | Investigate | D094 — bounded investigation complete; Fix unselected |
 | [WF-091](workflow-findings/findings/WF-091.md) | Minor: Final acceptance totals diverged across retained evidence | 1 (Y05) | Investigate bounded evidence/contract | Medium: behavior/evidence compatibility | Investigate | D094 — selected investigation evidence-limited/pending; Fix unselected |
 | [WF-092](workflow-findings/findings/WF-092.md) | Minor: Epic resume discovery used only the legacy state filename | 1 (Y04) | Correct two-name discovery example | Low: example only | Fix wording | Undecided; no delivery |
-| [WF-093](workflow-findings/findings/WF-093.md) | Minor: Scripted automated scenarios could not enter test preparation | 1 (Y03) | Investigate bounded evidence/contract | Medium: behavior/evidence compatibility | Investigate | D094 — bounded investigation complete; Fix unselected |
+| [WF-093](workflow-findings/findings/WF-093.md) | Minor: Scripted automated scenarios could not enter test preparation; R049 validation-only supplement | 1 Y03 lower bound; C08 supplement uncounted | Investigate bounded evidence/contract | Medium: behavior/evidence compatibility | Investigate | D094 — bounded investigation complete; Fix unselected |
 | [WF-094](workflow-findings/findings/WF-094.md) | Minor: Reserved implementation report failed canonical handoff naming | 1 (Y07) | Investigate bounded evidence/contract | Medium: behavior/evidence compatibility | Investigate | D094 — bounded investigation complete; Fix unselected |
 | [WF-095](workflow-findings/findings/WF-095.md) | Minor: Execution corrections omitted required diagnosis checkpoints | 1 (Y09) | Investigate bounded evidence/contract | Medium: behavior/evidence compatibility | Investigate | D094 — bounded investigation complete; Fix unselected |
 | [WF-096](workflow-findings/findings/WF-096.md) | Minor: Announced next work did not start until the user prompted; AA gap 1h 27m 55s before final approval | 4 (Y07, Y10, AA, C06); latest R047 | Investigate bounded evidence/contract | Unknown: continuation | Investigate | D093 — selected investigation complete; Implement association gap identified, Epic controls tested; Fix unselected |
@@ -348,6 +352,11 @@ All findings, including implemented, Deferred and No change items. Read supporti
 | --- | --- | --- | --- | --- | --- | --- |
 | [WF-134](workflow-findings/findings/WF-134.md) | Minor: empty array creates false readiness blocker | 1 C06; first/last R047 | Align controller empty-array semantics with renderer | Medium: readiness, approvals, legacy values | Bounded Fix candidate | Undecided; no implementation, proposed checks untested |
 | [WF-135](workflow-findings/findings/WF-135.md) | Minor: required slicing preview missing from chat | 1 C06; first/last R047 | Focused evaluation of existing approach-preview adherence | Low–Medium guidance/evaluation; runtime Unknown | Investigate | Undecided; no implementation, proposed checks untested |
+
+| ID | Issue impact | Distinct sessions | Candidate action | Fix risk | Recommendation | Maintainer decision |
+| --- | --- | --- | --- | --- | --- | --- |
+| [WF-139](workflow-findings/findings/WF-139.md) | Major historical command-correction stop | 1 C08; first/last R049 | One approved command-only handoff/impact transaction | Medium selected scope; broader lifecycle remedy unselected | Bounded Fix implemented | Explicitly selected; local implementation, 1,544 helper checks pass; unreleased, native behavior unverified |
+| [WF-140](workflow-findings/findings/WF-140.md) | Minor historical validation-selection gap | 1 C08; first/last R049 | Explicit CI argv/boundary/runtime inspection | Low–Medium bounded guidance; automatic substitution excluded | Bounded guidance implemented | Explicitly selected; local wording/strict checks pass, live adherence unverified; unreleased |
 
 ## Major findings
 
@@ -1091,9 +1100,21 @@ Historical findings from [R048](workflow-findings/reviews/R048.md); evidence, in
 
 [Evidence, candidate and qualifications](workflow-findings/findings/WF-138.md).
 
+## Recent findings — R049
+
+### WF-139 — One verification-command correction encounters two replan charges
+
+Major observed stop, one C08 episode, captured 5.21.3; exact historical failed invocation absent. Narrow command-only recovery selected and implemented locally with Medium risk; legacy two-event accounting retained. Deterministic checks passed; unreleased and native adherence unverified. [Evidence and safeguards](workflow-findings/findings/WF-139.md).
+
+### WF-140 — A scoped validation declaration retained a whole-repository default
+
+Minor readiness/planning gap, same C08 episode; original loaded guidance unknown. Low–Medium CI-boundary/runtime wording selected and implemented locally; strict checks passed, native adherence unverified. [Evidence and limits](workflow-findings/findings/WF-140.md).
+
+WF-093 receives related preparation representation evidence with its existing recurrence lower bound and D094 decision unchanged. No restart success, code correctness or post-fix live persistence claimed.
+
 ## Review/source history
 
-Latest: [R048 — iterative Epic preparation](workflow-findings/reviews/R048.md). Prior: [R047 — Epic preparation and recovered readiness blocker](workflow-findings/reviews/R047.md). Prior: [R046 — formal Lightweight recovery and preview presentation](workflow-findings/reviews/R046.md).
+Latest: [R049 — required-check correction and replan stop](workflow-findings/reviews/R049.md). Prior: [R048 — iterative Epic preparation](workflow-findings/reviews/R048.md). Prior: [R047 — Epic preparation and recovered readiness blocker](workflow-findings/reviews/R047.md). Prior: [R046 — formal Lightweight recovery and preview presentation](workflow-findings/reviews/R046.md).
 
 [Open index](workflow-findings/reviews/index.md). Retained parallel review: [R045 — artifacts-only outdated-installation run](workflow-findings/reviews/R045.md). Prior: [R044 — small TDD refactor feedback](workflow-findings/reviews/R044.md). Prior [R043 — successful-run timing and necessity](workflow-findings/reviews/R043.md). Prior [R042 — coverage and delivery recovery feedback](workflow-findings/reviews/R042.md). Prior [R041 — 5.19.6 live-session release review](workflow-findings/reviews/R041.md). Prior [R040 — Six-entry folder batch with bounded coverage](workflow-findings/reviews/R040.md). Prior [R039](workflow-findings/reviews/R039.md). Prior [R038](workflow-findings/reviews/R038.md) and [R037](workflow-findings/reviews/R037.md) retained.
 

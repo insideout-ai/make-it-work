@@ -20,6 +20,13 @@ For an older run, save execute's terminal report (whichever stop, gate, or final
 
 A missing or unreadable outcome line is treated as `EXECUTE_STOPPED` only for an older run; a version 1 run treats an absent or invalid handoff as a validation error.
 
+Before applying a TDD `GUARDRAIL` handoff caused by an incorrect verification
+command, follow the [combined command-correction recovery](../repository-impact.md#command-correction-at-an-execute-guardrail).
+Investigate and show the configured replacement, obtain explicit user consent
+even under Autopilot, then apply the handoff and `replan_assessment` together.
+Do not spend a replan first and submit that command revision separately. Product
+defects and broader scope changes retain their normal correction/replan routes.
+
 If the user explicitly asks to continue without unavailable supplemental manual checks, use `waive-manual-verification` from references/controller.md, then execute's `waive-manual` action. This resumes only a final manual-verification step after implementation is complete, retains the original plan and unverified ACs, and still requires the configured automated completion gate before review. Never reword the plan into a record-only step or use `manual_evidence_complete` for checks not performed. Correctness stops, failed gates and all-manual verification gates remain subject to their existing routes.
 
 If the developer accepts the existing `GATE_NO_RESULT` manual-walkthrough route in a `verification_version: 1` run, update only the ledger's `gate` to `mode: none`, `result: manual-accepted`, with the decision and actual manual walkthrough in `note`; keep ACs without passing manual step evidence marked `unverified`. Validate the ledger again. This records the existing decision, not a new validation phase or an inferred pass.
