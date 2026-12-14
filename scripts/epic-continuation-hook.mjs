@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { artifactJoin } from './lib/artifact-path.mjs';
 import { runtimeObjects } from '../skills/implement/scripts/runtime-output.mjs';
 import { handoffOutstanding } from './epic-handoff.mjs';
-import { refinementBoundary } from './lib/epic-preparation.mjs';
+import { refinementBoundary, refinementPublicationOutstanding, refinementPublicationBusy } from './lib/epic-preparation.mjs';
 
 const controller = fileURLToPath(new URL('./epic-workflow.mjs', import.meta.url));
 const parent = e => !e.isMeta && !e.isSynthetic && !e.isSidechain && !e.parent_tool_use_id && !e.parentToolUseId;
@@ -126,8 +126,9 @@ async function readRegular(file) {
 }
 
 function questionPresented(state, events) {
-  const pending = state.pending;
-  const saved = state.history?.findLast(row => row.event === 'question' && row.pending_id === pending?.id);
+  const publication = refinementBoundary(state) && state.refinement_publication?.status === 'question' ? state.refinement_publication : null;
+  const pending = publication ?? state.pending;
+  const saved = state.history?.findLast(row => publication ? row.id === publication.pending_id : row.event === 'question' && row.pending_id === pending?.id);
   if (!pending || !saved) return false;
   const labels = (pending.options ?? []).map(o => typeof o === 'string' ? o : o.label);
   const failed = new Set(events.filter(parent).flatMap(event => event.type === 'user' && Array.isArray(event.message?.content) ?
@@ -166,7 +167,10 @@ export async function epicContinuationHook(input) {
     if (state.version !== 1 || state.workflow !== 'epic' || state.run !== run || typeof state.phase !== 'string' ||
         !['In Progress', 'Paused', 'Stopped', 'Complete'].includes(state.status)) throw new Error('Unsupported or mismatched Epic state.');
     // An explicitly selected refinement endpoint is a saved, resumable pause.
-    if (refinementBoundary(state)) return {};
+    if (refinementBoundary(state)) {
+      if (refinementPublicationOutstanding(state) || (refinementPublicationBusy(state) && (state.refinement_publication.status !== 'question' || !questionPresented(state, events)))) return { decision: 'block', reason: 'Refinement is complete. Follow the Jira publication action in drive-the-epic/references/publication.md: save and present the concrete offer, record connector unavailability, or finish the authorized operation. Keep the boundary intact; do not start downstream preparation.' };
+      return {};
+    }
     if (state.status === 'Complete' && handoffOutstanding(state)) {
       if (questionPresented(state, events)) return {};
       return { decision: 'block', reason: `Epic preparation ${run} is Complete, but its optional implementation handoff has not been offered. Keep preparation Complete. Inspect the run and follow the completion action; settle or disclose session evidence, then read drive-the-epic/references/implementation.md, reconcile sessions, check eligibility and prepare the concrete batch preview with batch-prepare. Save the question with scope: post-preparation and site: implementation-batch-choice, then present ${state.implementation_execution_version === 1 ? 'Run all slices in Autopilot' : 'Run eligible slices in Autopilot'} / Launch one slice / Not now. A generic closing offer or manual command is insufficient. If repository/base information is missing, save and present that question first. If an external blocker prevents the offer, save implementation-handoff-blocked with its concrete text and evidence reference, then report it. Never infer launch approval.` };

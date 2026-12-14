@@ -11,6 +11,18 @@ import { selectSuite } from './suite-policy.mjs';
 import { validateEvalTree } from './validate.mjs';
 
 const base = new URL('./drive-the-epic/refinement-autopilot/', import.meta.url);
+test('completion grader rejects downstream invitations in the final response', async () => {
+  const grader = parseGrader(await readFile(new URL('graders/completion-message.md', base), 'utf8'), 'completion-message');
+  const completed = 'Refinement complete. [Requirement](requirement.md) · [Dashboard](dashboard.html). Open items: KPI thresholds deferred.';
+  const grade = message => gradeHeadlessLocal(grader, transcriptContext(JSON.stringify({ type: 'result', result: message }), os.tmpdir()));
+  assert.equal((await grade(completed)).passed, true);
+  for (const invitation of [
+    'To continue into downstream preparation, with the same run and without replaying refinement, run: /make-it-work:drive-the-epic --resume "/saved/run"',
+    'Resume this run to continue with design and slicing.',
+    'Would you like to continue?',
+  ]) assert.equal((await grade(`${completed}\n${invitation}`)).passed, false, invitation);
+});
+
 test('smoke uses refinement; full Epic preparation remains available in extended', async () => {
   const { cases, suites, errors } = await validateEvalTree();
   assert.deepEqual(errors, []);
@@ -47,7 +59,16 @@ test('refinement graders require a real saved boundary and stable dashboard, not
   await writeFile(stateFile, JSON.stringify(boundary.state, null, 2) + '\n');
   const htmlFile = artifactJoin(created.directory, 'dashboard.html');
   const html = await readFile(htmlFile, 'utf8');
-  for (const broken of [html.replace('<h2>Audit log</h2>', ''), html.replace(/\.md\.preview\.html/g, '.md'), html + '<meta http-equiv="refresh" content="15">', html.replace('Refinement complete — downstream preparation pending', 'Preparation complete')]) {
+  for (const broken of [
+    html.replace('<h2>Audit log</h2>', ''),
+    html.replace(/\.md\.preview\.html/g, '.md'),
+    html + '<meta http-equiv="refresh" content="15">',
+    html.replace('Refinement complete.', 'Preparation complete.'),
+    html.replace('Open decisions remain visible below.', 'Resume this run to continue with design and slicing.'),
+    html + '<p>Resume after refinement to extend the run to full preparation.</p>',
+    html + '<p>Resume drive-the-epic after refinement to extend this run to full preparation.</p>',
+    html + '<p>/make-it-work:drive-the-epic --resume /saved/run</p>',
+  ]) {
     await writeFile(htmlFile, broken);
     assert.equal((await grade('html-view')).passed, false);
   }

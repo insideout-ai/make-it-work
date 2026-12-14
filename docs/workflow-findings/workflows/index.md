@@ -8,7 +8,7 @@ The 2026-12-10 backfill classifies 135 existing IDs without new reviews, occurre
 
 ## Implement
 
-122 findings.
+124 findings.
 
 - [WF-001 — Repository access failed after commit and push](../findings/WF-001.md)
 - [WF-002 — Delegate-test attribution was omitted from proposed publication text](../findings/WF-002.md)
@@ -132,6 +132,9 @@ The 2026-12-10 backfill classifies 135 existing IDs without new reviews, occurre
 - [WF-131 — Compaction cuts off subsequent implementation cost attribution](../findings/WF-131.md)
 - [WF-132 — Run used a sixteen-day-old plugin version and re-hit an already fixed defect](../findings/WF-132.md)
 - [WF-133 — Worktree approval referred to a preview not shared in chat](../findings/WF-133.md)
+
+- [WF-139 — One verification-command correction encounters two replan charges](../findings/WF-139.md)
+- [WF-140 — A scoped validation declaration retained a whole-repository default](../findings/WF-140.md)
 
 ## Drive the Epic
 

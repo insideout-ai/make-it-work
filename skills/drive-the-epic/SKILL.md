@@ -99,14 +99,19 @@ For `stage_binding_version: 1`, pass the latest returned `stage_binding` on ever
 
 ## Refinement endpoint and continuation
 
+When the controller returns `offer-refinement-publication`, first complete the single-ticket Jira handoff in [publication](references/publication.md). Use its `refinement-publication` question/answer events instead of generic `question`/`answer`; keep the existing boundary intact. `refinement-publication-pending` means present the saved question or finish the authorized write.
+
 When the controller returns `next_action.kind: refinement-complete`, the requested
 refinement scope is finished. Link the saved requirement and dashboard, disclose
-product deferrals and remaining technical items, show the returned `resume_command`,
-and end the run. Say **Refinement complete — downstream preparation pending**;
+product deferrals and remaining technical items, include any Jira handoff result,
+and end the run. Say **Refinement complete**;
 do not claim full preparation or zero unresolved requirements. Do not invoke
 architecture, detailed design, slicing, final-preparation evidence capture,
-publication or implementation offers. Do not ask another stop-or-continue question.
+implementation offers. Interactive runs with `refinement_publication_version: 1` first follow `offer-refinement-publication` using [publication](references/publication.md); Autopilot stays local. Do not ask another stop-or-continue question.
 The saved `Paused` / `refinement-boundary` is intentional, including in Autopilot.
+Do not include a downstream invitation or resume command in the completion message.
+Explain downstream continuation and provide the returned `resume_command` only
+when the user asks. Keep the optional Jira handoff above separate from downstream preparation.
 
 An explicit `--resume <run-folder>` at that boundary sends `resume` with the actual
 user instruction as `reference`. The controller records extension to full scope
@@ -260,7 +265,7 @@ Preparation Autopilot never supplies implementation consent. New runs offer the 
 
 ## Finish
 
-For refinement-only runs, use the refinement endpoint summary above and stop. The following full-preparation summary applies only after slicing and final completion.
+For refinement-only runs, settle the optional single-ticket Jira handoff, then use the refinement endpoint summary above and stop. The following full-preparation summary applies only after slicing and final completion.
 
 Link the dashboard, epic, architecture and detailed design when present, current accepted-design folder, and overview; report publication/attachment status separately from preparation; show the controller's full slice summary. State the recommended starting slice, hard prerequisites, parallel candidates, unresolved requirements, and Jira results or reason for skipping. Provide a separate `/make-it-work:implement <absolute-slice-file-path>` invocation for the recommended starting point. Report **preparation complete**, never implementation or delivery complete. The HTML dashboard is an offline saved view updated at checkpoints. It uses the shared implement styling and header, with a horizontal timeline and status banners. Show Requirement and Slicing summary tiles, plus an Architecture tile when that stage is included; show skipped stages honestly. Place the audit table immediately after those tiles, including recorded questions, answers, decisions, provenance, scope, and transitions. Detailed slice criteria, dependencies, sequencing, parallel suitability, and readiness belong in the linked Markdown summary and its individual slice files. Progress and the complete audit remain in the single state file; temporary helper inputs are consumed after successful checkpoints. Show audit entries newest first with descending row numbers. Keep all sections visible without collapse/expand controls so refreshes do not reset disclosure state. Use compact inline status banners for completion, waits, and current activity. Keep only the autonomy badge in the header; omit the subtitle, revision/status badges, and source-material section. Keep audit From/To labels on one line. While preparation is active or paused it reloads every 15 seconds. Completed or stopped preparation stays stable unless linked implementation launches/runs are active or waiting; those keep the dashboard refreshing under the implementation-session contract. Decisions remain in the conversation.
 

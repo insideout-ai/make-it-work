@@ -4,6 +4,13 @@ Read this guide only at the loading point in [the skill entrypoint](../SKILL.md)
 
 ## Phase 3 — Guardrail / retry-limit stop handling
 
+When owned by Implement, a guardrail caused by an incorrect verification command
+can use its [combined command-correction replan](../../implement/references/repository-impact.md#command-correction-at-an-execute-guardrail).
+Return the actual guardrail report and evidence to the coordinator before any
+further step. The coordinator obtains explicit consent and applies that recovery;
+the worker does not revise the plan, waive the check or advance Progress. This
+does not apply to product defects or relax the standalone stop policy below.
+
 Phase 2 hands control here the instant either of Phase 1's two stop conditions fires while working a step — the guardrail identifying a real product-behavior question (Phase 1, "Guardrail"), or that step's test(s) still failing after the 5th fix attempt (Phase 1, "Retry limit"). Per Phase 1's "Halt scope," reaching this phase means the entire remaining plan pauses in place: no later step is attempted, including one with no dependency on the flagged/stalled step, and this step itself is not retried any further once this phase is reached. This phase does exactly one thing — assemble and deliver whichever of the two fixed reports below applies — and the run ends there. Both stop conditions get the same halt scope and the same reporting treatment, per Phase 1's Halt scope: there is no third, lesser halt behavior for either condition, and nothing here resumes automatically. The only way the plan continues is a fresh invocation of `execute`, after the user has reviewed the report and supplied whatever guidance resolves it (e.g. an edited plan step, an updated spec, or an explicit call on which side — test or code — was actually wrong).
 
 ### Precedence when both conditions could apply to the same step

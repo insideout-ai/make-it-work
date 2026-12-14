@@ -53,6 +53,14 @@ The controller saves the artifact and its definition hash without approving a pl
 node "<implement-base>/scripts/repo-impact.mjs" check --state "<state-path>"
 ```
 
+## Command correction at an Execute guardrail
+
+If a TDD Execute guardrail identifies an incorrect verification command, investigate the configured replacement before applying the ordinary handoff. Show the exact old/new commands, run directory, configuration evidence and reason in one saved question. Require an explicit user decision in every autonomy mode, including Autopilot; unavailable testing is not consent. Resolve the saved pending input before dependent work. A known product defect still needs correction; this route neither waives a check nor certifies a result.
+
+For an approved command-only correction, submit the Execute `GUARDRAIL` handoff with `choice: "replan"`, `source: "user"`, `via: "question"` (or `"chat"` for actual chat consent), and `replan_assessment: <replacement impact definition>`. This is an optional field on the controller apply input, not a new handoff artifact field. It may also accompany `resolve-input` when answering an existing handoff question with `replan`. The definition must change at least one available automated command's executable/arguments and nothing else: retain check IDs, owner/run repos, scope, scenarios, expectations, prerequisites, classifications, evidence paths and planned paths. Broader changes use ordinary replanning.
+
+The controller applies the handoff and assessment together: one replan charge, one plan-version increment and a current impact binding. Do not first apply the handoff and then submit a separate impact revision for the same correction. The existing cap still applies. Normal replan invalidation clears the active plan, readiness/preparation certification and downstream verification; prior files remain historical. Return through planning, approval, preparation and real verification. Do not copy an old result to the replacement command. On an interrupted apply or render failure, replay the identical saved request (including its original expected hash and ID); changing its payload requires a new event. Callers omitting `replan_assessment` keep the existing behavior.
+
 ## Readiness and planning
 
 After recording impact, follow the parent-owned [testing readiness barrier](testing-readiness.md): begin it, write/reconcile the report, and complete/check it only when the required capabilities exist. Recording impact or observing baseline passes does not complete readiness. For a missing required check, save the blocked report and leave the receipt pending; never seal a ready row with an explanatory caveat.

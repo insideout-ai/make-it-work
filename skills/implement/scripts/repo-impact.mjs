@@ -158,6 +158,23 @@ async function readImpact(root, fields) {
   return value;
 }
 
+// A command correction is part of an explicitly approved Execute replan, not a
+// second definition revision. All other scope and verification meaning is fixed.
+export async function checkCommandReplan(root, fields, assessment) {
+  const saved = await readImpact(root, fields);
+  if (!saved) fail('Command replanning requires an existing impact assessment.');
+  validateImpactDefinition(assessment);
+  const withoutCommands = value => ({ ...impactDefinition(value), checks: value.checks.map(check => {
+    const { command, ...rest } = check;
+    return rest;
+  }) });
+  if (JSON.stringify(withoutCommands(saved)) !== JSON.stringify(withoutCommands(assessment))) fail('Command replanning may change only automated command executables/arguments.');
+  const changed = saved.checks.filter((check, i) => commandKey(check.command) !== commandKey(assessment.checks[i].command));
+  if (!changed.length || changed.some(check => check.scope === 'manual' || check.command === null || assessment.checks.find(next => next.id === check.id).command === null)) fail('Command replanning requires a changed, available automated command.');
+  await checkImpactObservations(fields, saved);
+  return saved;
+}
+
 async function checkImpactObservations(fields, value) {
   const current = await inspectRepoImpact(fields);
   // Edits are expected in change repos. A skipped repo must remain byte-identical;

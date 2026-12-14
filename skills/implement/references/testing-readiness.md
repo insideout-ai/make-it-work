@@ -64,6 +64,14 @@ configuration paths and uncertainties in the readiness report for the planner.
 Reuse inspection/results already available; this adds no baseline run or report
 schema requirement and does not establish that future step checkpoints pass.
 
+For a configured CI check, inspect its actual invocation and selection boundary,
+including changed-file arguments, and the runtime/toolchain it requires. A task
+name alone does not establish that the default command is scoped or runnable.
+Retain the supported command/run directory, configuration evidence and any
+remaining uncertainty; do not automatically narrow stronger project requirements.
+Reuse available inspection and results without adding a mandatory baseline run
+or repository-wide discovery.
+
 Follow [activity.md](activity.md) throughout this Plan-phase work: narrate and checkpoint before inspecting setup, refreshing the strategy/map, establishing tooling and verifying it. Pass the resolved `implement` directory and activity contract into nested inline skills. If any work is delegated, the parent saves its description before dispatch and retains it while waiting; subagents must not write workflow activity or dashboards. After a result arrives, save the actual next activity before continuing.
 
 Keep timing evidence in the readiness report under `## Timing`: record actual start/end timestamps and elapsed time separately for strategy/map inventory, baseline execution, and environment troubleshooting. Use observed clock/command timings; mark unavailable measurements as `not captured` rather than estimating them from message counts. Keep the map scoped to affected behavior and reuse unchanged entries.
