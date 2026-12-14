@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.24.0] — 2026-12-14
+
+### Added
+
+- Offer Save to Jira / Keep local after accepted Interactive refinement-only Epic preparation. Update only the provided ticket description, preserving its issue type and sub-tickets; idea/document input can create one Epic.
+- Keep publication consent separate from the refinement boundary, with interruption recovery, remote-description change checks, verified read-back, and reconciliation before retrying uncertain writes. Autopilot stays local.
+
 ## [5.23.5] — 2026-12-13
 
 ### Fixed

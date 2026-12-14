@@ -26,7 +26,7 @@ import { followupPhase, mergeQuestions, requireQuestionCoverage, requireProductD
 import { normalizeEntry } from './decision-log.mjs';
 import { epicStartup } from './epic-startup.mjs';
 import { applyImplementation, invalidateImplementations } from './lib/epic-implementation-state.mjs';
-import { refinementBoundary } from './lib/epic-preparation.mjs';
+import { refinementBoundary, recordRefinementPublication, refinementPublicationBusy } from './lib/epic-preparation.mjs';
 
 const prose = (value, name) => { if (typeof value !== 'string' || !value.trim() || value.includes('\0')) fail(`${name} must be nonempty text.`); return value; };
 const phases = ['intake', 'shape', 'product-refinement', 'epic-review', 'architecture-choice', 'architecture-repos', 'architecture', 'architecture-review', 'architecture-publication', 'lld-choice', 'lld', 'lld-review', 'lld-publication', 'slice', 'spike-review', 'spike-resolution', 'followup-review', 'product-followup', 'architecture-followup', 'complete'];
@@ -640,6 +640,7 @@ export function evolve(previous, event) {
       state.retired.push({ id: event.slice_id, reason: event.reason }); state.slices = state.slices.filter((s) => s.id !== event.slice_id);
       decision(state, event, `Retire ${event.slice_id}: ${event.reason}`); break;
     case 'revise': {
+      if (refinementBoundary(state) && ['intent', 'uncertain'].includes(state.refinement_publication?.status)) fail('Reconcile the attempted Jira write before revising requirements.');
       if (state.preparation_scope === 'refinement' && event.scope !== 'epic') fail('Resume full preparation before revising downstream stages.');
       if(state.quality_pending?.status==='exhausted'&&(event.source??'user')!=='user') fail('Exhausted quality review requires actual user direction.');
       if(state.quality_review_version===1) {
@@ -684,6 +685,7 @@ export function evolve(previous, event) {
       requireText(event.reason, 'Stop reason'); state.suspended_pending = state.pending; state.status = 'Stopped'; state.stop_reason = event.reason; state.pending = null; break;
     case 'resume':
       if (refinementBoundary(state)) {
+        if (refinementPublicationBusy(state) || state.refinement_publication?.status === 'uncertain') fail('Settle refinement publication before extending preparation.');
         if (event.source !== undefined && event.source !== 'user') fail('Continuing after refinement requires an explicit user request.');
         decision(state, { ...event, scope: 'preparation' }, 'Extended preparation scope from refinement to full.', 'user');
         state.preparation_scope = 'full'; state.pending = null; state.status = 'In Progress';
@@ -725,6 +727,10 @@ export function evolve(previous, event) {
       decision(state, event, event.text, 'policy');
       break;
     }
+    case 'refinement-publication':
+      recordRefinementPublication(state, event);
+      decision(state, { ...event, informational: true, scope: 'refinement-publication' }, event.text, ['answer', 'intent', 'declined'].includes(event.outcome) ? 'user' : 'policy');
+      break;
     case 'publication':
       if (state.status !== 'Complete') fail('Save the local deliverables before publication.');
       if (state.pending) fail('Resolve the pending input before publication.');
@@ -800,7 +806,7 @@ export async function initEpicRun({ root, input }) {
   }
   await atomicWrite(artifactJoin(dir, 'miw-run.json'), JSON.stringify({ artifact_naming_version: 1 }));
   const state = { version: 1, artifact_naming_version: 1, design_layout_version: 1, design_publication_version: 1, ...(input.workflow === 'architecture' ? {} : { artifact_layout_version: 1 }), plugin_version: manifest.version, run, title: input.title, goal: input.goal, autonomy: input.autonomy ?? 'interactive',
-    ...(input.workflow === 'architecture' ? {} : { preparation_scope: input.preparation_scope ?? 'full' }),
+    ...(input.workflow === 'architecture' ? {} : { refinement_publication_version: 1, preparation_scope: input.preparation_scope ?? 'full' }),
     phase: 'intake', status: 'In Progress', revision: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
     ...(input.workflow === 'architecture' ? {} : { implementation_handoff_version: 1, implementation_execution_version: 1, implementation_handoff: null, refinement_version: 1, questions: [], followup: null, evidence_version: 1, evidence_history: [], activity_version: 1, activity: null, stage_binding_version: 1, timing_version: 1, quality_review_version: 1, quality_pending: null, quality_history: [], quality_accepted: {} }),
     workflow: input.workflow ?? 'epic', architecture_mode: input.workflow === 'architecture' ? 'include' : input.architecture ?? (input.lld === 'include' ? 'include' : ((input.autonomy ?? 'interactive') === 'autopilot' ? 'include' : 'ask')),

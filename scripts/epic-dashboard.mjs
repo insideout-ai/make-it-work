@@ -5,7 +5,7 @@ import { currentEpicEvidence } from './epic-evidence-state.mjs';
 import { readPhaseBreakdown } from './lib/cost-phases.mjs';
 import { EPIC_STAGES as STAGES, refinementEnabled, stageForPhase } from './lib/epic-stages.mjs';
 import { unresolvedQuestions } from './epic-refinement.mjs';
-import { refinementBoundary, refinementOnly } from './lib/epic-preparation.mjs';
+import { refinementBoundary, refinementOnly, refinementPublicationBusy } from './lib/epic-preparation.mjs';
 import { readFileSync } from 'node:fs';
 import { escapeHtml as escape, renderWorkflowHeader, WORKFLOW_STYLES, WORKFLOW_TIMESTAMPS, WORKFLOW_SCROLL_HINTS } from './lib/workflow-dashboard.mjs';
 import { epicAuditMessage, epicDecisionMessage, auditLink } from './lib/audit-presentation.mjs';
@@ -178,6 +178,7 @@ function renderPendingInput(state, next) {
 }
 function renderBanner(state, next) {
   if (refinementBoundary(state)) return `<div class="complete" role="status"><strong>Refinement complete — downstream preparation pending.</strong>
+    ${state.refinement_publication && state.refinement_publication.binding === state.epic?.hash ? `<p>Jira save: ${escape(state.refinement_publication.status)}</p>${state.refinement_publication.status === 'question' ? `<p>${escape(state.refinement_publication.question)}</p><ul>${state.refinement_publication.options.map(o => `<li>${escape(o)}</li>`).join('')}</ul><p>Reply in the orchestration conversation.</p>` : ''}` : ''}
     <p>The refined epic is saved. Open decisions remain visible below. Resume this run to continue with design and slicing.</p></div>`;
   if (state.status === 'Complete' && state.pending) {
     return renderBanner({ ...state, pending: null }, next) + renderPendingInput(state, next);
@@ -224,7 +225,7 @@ function renderAudit(state) {
 function renderPublication(state) {
   const links = new Map();
   for (const publication of state.publication ?? []) {
-    if (publication.outcome && !['published', 'linked', 'link-failed'].includes(publication.outcome)) continue;
+    if (publication.outcome && !['published', 'linked', 'link-failed', 'saved'].includes(publication.outcome)) continue;
     try {
       const url = new URL(publication.url ?? publication.reference);
       if (!['http:', 'https:'].includes(url.protocol) || links.has(url.href)) continue;
@@ -239,7 +240,7 @@ export function renderEpicDashboard(state, { usageSnapshot = null } = {}) {
     ? 'Re-slice using the resolved spike decisions and latest reviewed architecture.' : NEXT[state.phase]);
   const savedEvidence = currentEpicEvidence(state);
   const pendingCost = savedEvidence?.cost?.status === 'calculating' && Date.now() - Date.parse(savedEvidence.cost.startedAt) < 10000;
-  const refresh = (!refinementBoundary(state) && (['In Progress', 'Paused'].includes(state.status) || Boolean(state.pending))) || Boolean(pendingCost) || implementationActive(state);
+  const refresh = refinementPublicationBusy(state) || (!refinementBoundary(state) && (['In Progress', 'Paused'].includes(state.status) || Boolean(state.pending))) || Boolean(pendingCost) || implementationActive(state);
   const badges = `<span class="pill autonomy-pill" title="${state.autonomy === 'autopilot' ? 'Unattended Epic preparation; all outputs stay local.' : 'Interactive Epic preparation with repository and design review when architecture is included.'}">Autonomy: ${escape(state.autonomy)}</span>`
     + (refinementOnly(state) ? '<span class="pill scope-pill">Path: Refinement only</span>' : '');
   const artifacts = [

@@ -363,7 +363,7 @@ after Interactive full-epic review, to `phase: epic-review`, `status: Paused`,
 question reconciliation still apply. `show`, `refresh` and event results return
 `next_action.kind: refinement-complete`, its instruction and `resume_command`.
 Report refinement complete with requirement/dashboard links and unresolved items;
-never report full preparation Complete or offer publication/implementation here.
+never report full preparation Complete or offer implementation here. New Interactive runs first settle the single-ticket Jira handoff described below.
 The dashboard marks Refine complete, leaves downstream stages pending and disables
 automatic refresh at this endpoint. The continuation guard permits ending here.
 
@@ -374,3 +374,9 @@ idempotent. Epic revisions retain scope; downstream revisions require full scope
 An ordinary failure stop/resume preserves the pending boundary. Missing scope on
 existing runs keeps legacy full preparation; do not migrate or ask startup choices
 on resume.
+
+### Refinement Jira handoff
+
+New Epic runs have `refinement_publication_version: 1`. Interactive accepted refinement returns `offer-refinement-publication` until the handoff is recorded. Autopilot and existing runs retain their route. The single provided ticket is the only update target; never traverse or update children. Idea/document input may create one Epic.
+
+Use `refinement-publication` with current requirement hash `binding`, `text`, actual `reference`, and `outcome`: `question` (exact question/options), `answer` (matching `pending_id`, exact answer), `intent` (operation, target, scoped consent_reference; updates require matching preview_remote_hash/current_remote_hash from preview and pre-write reads), `saved` (verified HTTPS url, verified true), `failed`, `uncertain`, `declined`, or `unavailable`. Questions live in `refinement_publication`, leaving the boundary in `pending` intact. Receipts are mirrored in the publication journal. Retry intent requires reconciliation_reference; reconcile uncertain writes before extending preparation. Publication never writes through the controller; the parent uses the connector and verifies read-back. Follow publication.md for remote-change checks and single-ticket limits.

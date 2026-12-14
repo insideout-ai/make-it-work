@@ -32,12 +32,14 @@ async function refine(f, input = epic()) {
   assert.equal(draft.state.phase, 'product-refinement');
   return f.apply({ type: 'epic-refined' });
 }
-async function boundary(f) {
+async function boundary(f, settle = true) {
   const reviewed = await refine(f);
   if (f.input.autonomy === 'autopilot') return reviewed;
   assert.equal(reviewed.state.pending.kind, 'epic-review');
   assert.equal(reviewed.next_action?.kind, undefined);
-  return f.apply({ type: 'accept', pending_id: reviewed.state.pending.id, reference: 'User accepted the complete refined epic' });
+  const result = await f.apply({ type: 'accept', pending_id: reviewed.state.pending.id, reference: 'User accepted the complete refined epic' });
+  if (!settle) return result;
+  return f.apply({ type: 'refinement-publication', binding: result.state.epic.hash, outcome: 'unavailable', text: 'No Jira connector in this fixture.', reference: 'Fixture connector inventory' });
 }
 
 for (const autonomy of ['interactive', 'autopilot']) {
@@ -132,7 +134,7 @@ test('unresolved explicitly deferred requirements remain visible at the endpoint
   await f.apply({ type: 'refinement-result', question_id: 'Q-1', disposition: 'deferred', text: 'User explicitly deferred', reference: 'Actual user deferral', source: 'user' });
   const reviewed = await f.apply({ type: 'epic-refined' });
   const result = await f.apply({ type: 'accept', pending_id: reviewed.state.pending.id, reference: 'Accepted with deferral' });
-  assert.equal(result.next_action.kind, 'refinement-complete');
+  assert.equal(result.next_action.kind, 'offer-refinement-publication');
   assert.deepEqual(result.state.open_items, ['Which export format?']);
   assert.match(await f.html(), /Which export format\?/);
 });
@@ -153,4 +155,81 @@ test('full, omitted and legacy scope retain the full route; invalid scope is rej
       await assert.rejects(initEpicRun({ root: f.root, input: { ...f.input, ...extra } }), /preparation_scope/);
     }
   }
+});
+
+function pub(state, outcome, extra = {}) {
+  return { type: 'refinement-publication', binding: state.epic.hash, outcome,
+    text: `Jira publication ${outcome}`, reference: 'Actual user selection or connector evidence', ...extra };
+}
+test('publication consent is separate from the boundary and survives interruption', async t => {
+  const f = await fixture(t), result = await boundary(f, false), original = result.state.pending;
+  assert.equal(result.next_action.kind, 'offer-refinement-publication');
+  const q = await f.apply(pub(result.state, 'question', { question: 'Replace ABC-1 description with the linked requirement?', options: ['Save to Jira', 'Keep local'] }));
+  assert.deepEqual(q.state.pending, original);
+  assert.equal(q.next_action.kind, 'refinement-publication-pending');
+  const transcript = path.join(f.root, 'publication-session.jsonl');
+  const records = [
+    { type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', id: 'show-publication', input: { command: `node '${controller}' show --root '${f.root}' --run '${f.run}'` } }] } },
+    { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'show-publication', content: JSON.stringify(q) }] } },
+  ];
+  await writeFile(transcript, records.map(r => JSON.stringify(r)).join('\n') + '\n');
+  assert.equal((await epicContinuationHook({ hook_event_name: 'Stop', transcript_path: transcript, cwd: f.root })).decision, 'block');
+  records.push({ type: 'assistant', timestamp: new Date(Date.now() + 1000).toISOString(), message: { content: [{ type: 'text', text: `${q.state.refinement_publication.question} Save to Jira / Keep local` }] } });
+  await writeFile(transcript, records.map(r => JSON.stringify(r)).join('\n') + '\n');
+  assert.deepEqual(await epicContinuationHook({ hook_event_name: 'Stop', transcript_path: transcript, cwd: f.root }), {});
+  assert.match(await f.html(), /Replace ABC-1|http-equiv="refresh"/);
+  await assert.rejects(f.apply(pub(q.state, 'answer', { pending_id: 'wrong', answer: 'Save to Jira' })), /match/);
+  await assert.rejects(f.apply({ type: 'resume', reference: 'Continue' }), /Settle/);
+  await f.apply({ type: 'stop', reason: 'Interruption' });
+  const restored = await f.apply({ type: 'resume' });
+  assert.deepEqual(restored.state.refinement_publication, q.state.refinement_publication);
+  const declined = await f.apply(pub(q.state, 'answer', { pending_id: q.state.refinement_publication.pending_id, answer: 'Keep local' }));
+  assert.deepEqual(declined.state.pending, original);
+  assert.equal(declined.next_action.kind, 'refinement-complete');
+  assert.doesNotMatch(await f.html(), /http-equiv="refresh"/);
+});
+test('publication journals lost create responses and prevents duplicate writes', async t => {
+  const f = await fixture(t), { state } = await boundary(f, false);
+  const question = await f.apply(pub(state, 'question', { question: 'Create one Epic in ABC?', options: ['Save to Jira', 'Keep local'] }));
+  const authorized = await f.apply(pub(state, 'answer', { pending_id: question.state.refinement_publication.pending_id, answer: 'Save to Jira' }));
+  assert.equal(authorized.next_action.kind, 'refinement-publication-pending');
+  const intent = pub(state, 'intent', { operation: 'create', target: 'ABC Epic', consent_reference: 'User approved concrete create preview' });
+  await f.apply(intent);
+  await assert.rejects(f.apply(intent), /reconcile/);
+  await f.apply(pub(state, 'uncertain'));
+  await assert.rejects(f.apply(intent), /Reconcile/);
+  await assert.rejects(f.apply(pub(state, 'declined')), /Reconcile/);
+  const saved = await f.apply(pub(state, 'saved', { url: 'https://jira.example/browse/ABC-1', verified: true }));
+  assert.equal(saved.state.refinement_publication.status, 'saved');
+  assert.match(await f.html(), /href="https:\/\/jira.example\/browse\/ABC-1"/);
+  assert.equal(saved.state.status, 'Paused');
+  assert.equal(saved.state.architecture, null);
+  await assert.rejects(f.apply(intent), /reconcile/);
+});
+test('stale requirement consent and unverified Jira saves are rejected', async t => {
+  const f = await fixture(t), { state } = await boundary(f, false);
+  await assert.rejects(f.apply(pub(state, 'intent', { binding: 'old', operation: 'update', target: 'ABC-1', consent_reference: 'Old preview' })), /Stale/);
+  await assert.rejects(f.apply(pub(state, 'intent', { operation: 'update', target: 'ABC-1', preview_remote_hash: 'remote-v1', current_remote_hash: 'remote-v2', consent_reference: 'User approved previous preview' })), /Remote description changed/);
+  await f.apply(pub(state, 'intent', { operation: 'update', target: 'ABC-1', preview_remote_hash: 'remote-v1', current_remote_hash: 'remote-v1', consent_reference: 'User approved replacing description' }));
+  await assert.rejects(f.apply(pub(state, 'saved', { url: 'https://jira.example/browse/ABC-1' })), /read-back/);
+  await f.apply(pub(state, 'failed'));
+  assert.equal((await f.show()).state.epic.hash, state.epic.hash);
+  const auto = await fixture(t, 'autopilot'), end = await boundary(auto);
+  await assert.rejects(auto.apply(pub(end.state, 'unavailable')), /Interactive/);
+});
+
+test('legacy endpoints acquire no offer; changed requirements require fresh publication', async t => {
+  const f = await fixture(t), { state } = await boundary(f);
+  const legacy = structuredClone(state);
+  delete legacy.refinement_publication_version;
+  delete legacy.refinement_publication;
+  const { refinementAction } = await import('./lib/epic-preparation.mjs');
+  assert.equal(refinementAction(legacy, f.root).next_action.kind, 'refinement-complete');
+  await f.apply({ type: 'revise', scope: 'epic', reason: 'Add JSON support', reference: 'User request' });
+  const input = epic(); input.categories[0].content = 'Export own orders in CSV or JSON.';
+  await f.apply({ type: 'epic', input });
+  const reviewed = await f.apply({ type: 'epic-refined' });
+  const accepted = await f.apply({ type: 'accept', pending_id: reviewed.state.pending.id, reference: 'User accepted new requirement' });
+  assert.equal(accepted.next_action.kind, 'offer-refinement-publication');
+  await assert.rejects(f.apply(pub(state, 'intent', { operation: 'update', target: 'ABC-1', consent_reference: 'Old consent' })), /Stale/);
 });
