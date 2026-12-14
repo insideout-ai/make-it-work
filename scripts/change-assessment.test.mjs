@@ -50,12 +50,17 @@ async function implementState(root, enabled = true) {
 }
 
 test('Implement assessment survives a HEAD-only commit without rewriting evidence; CLI and supplied snapshots agree', async t => {
-  const { scope, snapshot, root, git } = await fixture(t);
+  const { scope, root, repo, git } = await fixture(t);
+  await writeFile(path.join(repo, 'a-new.py'), 'def first():\n    return 1\n');
+  await writeFile(path.join(repo, 'z-new.py'), 'def last():\n    return 1\n');
+  const snapshot = await captureScope(scope);
   const saved = await saveAssessment(root, 'DEMO', assess(snapshot, evidence(snapshot)));
   const files = Object.values(saved.reports).map(file => path.join(root, file));
   const before = await Promise.all(files.map(file => readFile(file, 'utf8')));
   await implementState(root);
-  git('add', 'code.py'); git('commit', '-m', 'delivery');
+  git('add', '.');
+  assert.equal((await readAssessment(root, 'DEMO')).stale, undefined, 'Staging cannot stale unchanged assessment evidence.');
+  git('commit', '-m', 'delivery');
   const next = await captureScope(scope);
   assert.notEqual(next.snapshot_id, snapshot.snapshot_id);
   assert.throws(() => assess(next, evidence(snapshot)), /snapshot/);
@@ -71,6 +76,57 @@ test('Implement assessment survives a HEAD-only commit without rewriting evidenc
   assert.deepEqual(await Promise.all(files.map(file => readFile(file, 'utf8'))), before);
   await writeFile(files.find(file => file.endsWith('.md')), 'tampered');
   assert.match((await readAssessment(root, 'DEMO')).reason, /disagree/);
+});
+
+for (const measurements of ['complete', 'missing']) test(`stale ${measurements} assessment retains only verified historical ratings and never recovers failed reports`, async t => {
+  const { scope, snapshot, root, repo } = await fixture(t);
+  const report = assess(snapshot, evidence(snapshot, { complexity: 'High', measurements }));
+  const saved = await saveAssessment(root, 'DEMO', report);
+  const files = Object.values(saved.reports).map(file => path.join(root, file));
+  const before = await Promise.all(files.map(file => readFile(file, 'utf8')));
+  await writeFile(path.join(repo, 'code.py'), 'def run():\n    return 3\n');
+  const stale = await readAssessment(root, 'DEMO');
+  assert.deepEqual(await readAssessment(root, 'DEMO', (await captureScope(scope)).repos), stale);
+  assert.equal(stale.stale, true);
+  assert.equal(stale.completeness, 'unavailable');
+  assert.equal(stale.complexity, null);
+  assert.equal(stale.risk, null);
+  assert.deepEqual(stale.last_assessment, {
+    complexity: 'High', risk: 'High', completeness: report.completeness,
+    timestamp: report.timestamp, snapshot_id: snapshot.snapshot_id, reports: saved.reports,
+  });
+  assert.match(assessmentSummary(stale), /Code complexity: High \(stale\).*Production change risk: High \(stale\)/);
+  const compact = JSON.parse(execFileSync(process.execPath, [path.resolve('scripts/change-assessment.mjs'), 'check', '--root', root, '--ticket', 'DEMO', '--compact'], { encoding: 'utf8' }));
+  assert.deepEqual(compact.last_assessment, stale.last_assessment);
+  assert.deepEqual(await Promise.all(files.map(file => readFile(file, 'utf8'))), before);
+  await writeFile(files.find(file => file.endsWith('.md')), 'tampered');
+  const damaged = await readAssessment(root, 'DEMO');
+  assert.match(damaged.reason, /disagree/);
+  assert.equal(damaged.last_assessment, undefined);
+  await writeFile(files.find(file => file.endsWith('.md')), before[files.findIndex(file => file.endsWith('.md'))]);
+  await saveAssessment(root, 'DEMO', unavailable(await captureScope(scope), 'Reassessment failed: analyzer crashed'));
+  for (const editAgain of [false, true]) {
+    if (editAgain) await writeFile(path.join(repo, 'code.py'), 'def run():\n    return 4\n');
+    const failed = await readAssessment(root, 'DEMO');
+    assert.match(failed.reason, /analyzer crashed/);
+    assert.equal(failed.last_assessment, undefined);
+    assert.equal(failed.stale, undefined);
+    assert.doesNotMatch(assessmentSummary(failed), /High|\(stale\)/);
+  }
+});
+
+test('stale reports with unknown overall ratings never borrow individual repository ratings', async t => {
+  const { snapshot, root, repo } = await fixture(t);
+  const input = evidence(snapshot);
+  input.repos[0].full_scope = false;
+  const report = assess(snapshot, input);
+  assert.equal(report.complexity, null);
+  await saveAssessment(root, 'DEMO', report);
+  await writeFile(path.join(repo, 'code.py'), 'def run():\n    return 3\n');
+  const stale = await readAssessment(root, 'DEMO');
+  assert.equal(stale.stale, true);
+  assert.equal(stale.last_assessment, undefined);
+  assert.equal(stale.complexity, null);
 });
 
 test('standalone, unmarked, malformed and unreadable states retain exact revision matching', async t => {

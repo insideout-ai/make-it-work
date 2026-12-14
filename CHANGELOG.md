@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.24.1] — 2026-12-14
+
+### Fixed
+
+- Keep change assessments current when staging or committing unchanged new files by generating tracked and untracked file diffs in a consistent path order.
+- Show the last verified ratings with explicit `(stale)` labels when the assessed snapshot changes. Failed reassessments remain Unavailable with their failure reason, without recovering archived ratings.
+
 ## [5.24.0] — 2026-12-14
 
 ### Added

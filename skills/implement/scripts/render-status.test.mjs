@@ -499,6 +499,32 @@ test('assessment badges appear only in final approval/completion after a recorde
   }
 });
 
+test('stale assessment badges show only supported previous ratings with an explicit historical tooltip', () => {
+  const id = 'change-assessment:stale';
+  const rows = [['2026-01-01T10:01:00Z', 'final-approval', 'final-approval', noteCell({ kind: 'result', id, text: 'Stale assessment', reference: 'DEMO-change-assessment.md' })]];
+  for (const mode of ['lightweight', 'tdd']) for (const phase of ['final-approval', 'complete']) {
+    const state = parseState(stateMarkdown({ fields: { phase, status: phase === 'complete' ? 'Complete' : 'In Progress', final_package_version: '1', change_assessment_version: '1', adaptive_version: '1', mode, risk: 'low', mode_source: 'assessed', risk_rationale: 'Initial risk', escalations: '0', implementation_report: 'none' }, rows }));
+    const report = { audit_id: id, stale: true, complexity: null, risk: null, completeness: 'unavailable', reason: 'Snapshot changed <scope>',
+      last_assessment: { complexity: 'High', risk: 'Medium', completeness: 'partial', timestamp: '2026-01-01T10:00:00Z' } };
+    const render = assessment => renderStatus({ state, template: '{{WORKFLOW_HEADER}}', logoBase64: '', assessment });
+    const html = render(report);
+    assert.match(html, /class="pill assessment-warning"[^>]*>Code complexity: High \(stale\)/);
+    assert.match(html, /class="pill assessment-warning"[^>]*>Production risk: Medium \(stale\)/);
+    assert.match(html, /Last recorded assessment: 2026-01-01T10:00:00Z\. Completeness: partial/);
+    assert.match(html, /earlier snapshot\. Snapshot changed &lt;scope&gt;/);
+    assert.doesNotMatch(html, /assessment-high|assessment-medium|<scope>/);
+    for (const last_assessment of [undefined, { ...report.last_assessment, risk: null }]) {
+      const unknown = render({ ...report, last_assessment });
+      assert.match(unknown, /Assessment: Stale/);
+      assert.doesNotMatch(unknown, /Code complexity:|Production risk:/);
+    }
+    const failed = render({ ...report, stale: false, last_assessment: undefined, reason: 'Analyzer failed' });
+    assert.match(failed, /Assessment: Unavailable/);
+    assert.match(failed, /Analyzer failed/);
+    assert.doesNotMatch(failed, /High|Medium|\(stale\)/);
+  }
+});
+
 test('assessment audit summaries stay concise for current and historical reports', () => {
   for (const suffix of ['change-assessment', 'complexity']) for (const completeness of ['complete', 'partial']) for (const verbose of [false, true]) {
     const rationale = 'Detailed rationale <boundary> with evidence: details; '.repeat(100);
