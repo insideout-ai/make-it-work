@@ -1,0 +1,50 @@
+scripts/lib/delivery-scope.mjs
+  s_10425d7198ae01::t_eae4518356364d 36-37,39-43,45,54
+  s_10425d7198ae01::t_7451d327250b74 38,46-49
+.claude-plugin/plugin.json
+  s_10425d7198ae01::t_56c63cf420f64b 6
+docs/change-assessment.md
+  s_10425d7198ae01::t_55a5570d563297 9,41-45
+skills/implement/scripts/final-package.test.mjs
+  s_10425d7198ae01::t_22ba1f0ebf757a 623-628
+  s_10425d7198ae01::t_0a922b6c978ce0 561,565,615-616,618-619,621,655-656,661,666
+CHANGELOG.md
+  s_10425d7198ae01::t_56c63cf420f64b 9-15
+skills/implement/scripts/render-status.mjs
+  s_10425d7198ae01::t_cb4dcabbebbb65 1258-1262
+skills/implement/scripts/render-status.test.mjs
+  s_10425d7198ae01::t_0f2fd79f284fc2 509
+  s_10425d7198ae01::t_251768485468b5 502-505,507-508,510-527
+  s_10425d7198ae01::t_128fdbc5262911 506
+skills/implement/scripts/assessment-audit.mjs
+  s_10425d7198ae01::t_ae630e9551adf7 26-27,36
+  s_10425d7198ae01::t_2a32bc93c35aec 30-33
+scripts/change-assessment.test.mjs
+  s_10425d7198ae01::t_06a28109c2af41 116,118-131
+  s_10425d7198ae01::t_cd1c1aa1dade99 53-56,61-63,81-88,90-115
+  s_10425d7198ae01::t_9df2fd522f6eee 89
+  s_10425d7198ae01::t_455f706d53b970 117
+scripts/lib/delivery-scope.test.mjs
+  s_10425d7198ae01::t_52936b5ce357c2 57-71
+  s_10425d7198ae01::t_45c13d0c65ab62 1-56
+scripts/change-assessment.mjs
+  s_10425d7198ae01::t_8b43d654ada1d9 87,184,272-276,279-286
+skills/implement/references/orchestration/final-package.md
+  s_10425d7198ae01::t_5363d7fdcc171e 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3b14c602d82227699d3d2c146692c12f21c6c9ec",
+  "prompts": {},
+  "sessions": {
+    "s_10425d7198ae01": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27481-96a9-7143-adee-d1c54ee3ae9f",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
