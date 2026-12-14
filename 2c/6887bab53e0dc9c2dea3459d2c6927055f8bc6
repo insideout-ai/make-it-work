@@ -1,0 +1,45 @@
+skills/drive-the-epic/SKILL.md
+  s_885e30c00a856f::t_3dff818525a394 106-107,112-114
+scripts/epic-workflow.mjs
+  s_885e30c00a856f::t_3dff818525a394 115
+skills/drive-the-epic/references/publication.md
+  s_885e30c00a856f::t_3dff818525a394 33
+skills/drive-the-epic/references/controller.md
+  s_885e30c00a856f::t_3dff818525a394 365-367
+scripts/epic-dashboard.mjs
+  s_885e30c00a856f::t_3dff818525a394 180,182
+  s_885e30c00a856f::t_01eb54ffcf7cfc 264,272
+evals/drive-the-epic/refinement-autopilot/prompt.md
+  s_885e30c00a856f::t_62c616d9624fbb 13
+evals/drive-the-epic/refinement-autopilot/graders/refinement-behavior.md
+  s_885e30c00a856f::t_62c616d9624fbb 9
+evals/epic-refinement-smoke.test.mjs
+  s_885e30c00a856f::t_c04c9a332d9cff 14-25
+  s_885e30c00a856f::t_59480425523e51 62-71
+scripts/lib/epic-preparation.mjs
+  s_885e30c00a856f::t_3dff818525a394 55
+evals/drive-the-epic/refinement-autopilot/graders/completion-message.md
+  s_885e30c00a856f::t_c04c9a332d9cff 1-7
+evals/drive-the-epic/refinement-autopilot/graders/html-view.md
+  s_885e30c00a856f::t_62c616d9624fbb 7
+  s_885e30c00a856f::t_59480425523e51 4
+scripts/epic-preparation.test.mjs
+  s_885e30c00a856f::t_94962c5dfd5bd9 52,57-59,66,70-72,76
+  s_885e30c00a856f::t_01eb54ffcf7cfc 67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2c6887bab53e0dc9c2dea3459d2c6927055f8bc6",
+  "prompts": {},
+  "sessions": {
+    "s_885e30c00a856f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2736c-489f-7a11-b6d7-f429e4e48a5e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
