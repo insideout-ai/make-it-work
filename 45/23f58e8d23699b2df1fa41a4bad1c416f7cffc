@@ -1,0 +1,53 @@
+scripts/epic-preparation.test.mjs
+  s_62126d5af20395::t_547ee3615eb888 35,40-42,137,159-168,180-211,214-218
+  s_62126d5af20395::t_992019c50c4f80 212-213
+  s_62126d5af20395::t_1f576614d339a0 169-175,177-178,219-235
+  s_62126d5af20395::t_759b1f44d69a56 176,179
+skills/drive-the-epic/references/publication.md
+  s_62126d5af20395::t_547ee3615eb888 5,18-28,30-33
+  s_62126d5af20395::t_992019c50c4f80 29
+.claude-plugin/plugin.json
+  s_62126d5af20395::t_0af2af2a3938ba 6
+scripts/lib/epic-preparation.mjs
+  s_62126d5af20395::t_b59588eccd71af 20
+  s_62126d5af20395::t_992019c50c4f80 37
+  s_62126d5af20395::t_1f576614d339a0 53,55
+  s_62126d5af20395::t_547ee3615eb888 10
+  s_62126d5af20395::t_9b2540b79450ee 8-9,11-12,14-19,21-31,33-36,38-50
+  s_62126d5af20395::t_2672a4a5ca761c 13,32
+CHANGELOG.md
+  s_62126d5af20395::t_0af2af2a3938ba 9-15
+scripts/epic-continuation-hook.mjs
+  s_62126d5af20395::t_9b2540b79450ee 10,170,172-173
+  s_62126d5af20395::t_547ee3615eb888 129-131,171
+skills/drive-the-epic/references/controller.md
+  s_62126d5af20395::t_992019c50c4f80 382
+  s_62126d5af20395::t_547ee3615eb888 366,377-381
+skills/drive-the-epic/SKILL.md
+  s_62126d5af20395::t_547ee3615eb888 107,110,265
+  s_62126d5af20395::t_32d078d118d0db 102-103
+scripts/epic-workflow.mjs
+  s_62126d5af20395::t_b59588eccd71af 732
+  s_62126d5af20395::t_1f576614d339a0 643
+  s_62126d5af20395::t_9b2540b79450ee 29,688,730-731,733,809
+scripts/epic-dashboard.mjs
+  s_62126d5af20395::t_9b2540b79450ee 8,243
+  s_62126d5af20395::t_87c739d4de06b7 181
+  s_62126d5af20395::t_737cc6fe4d8ad7 228
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4523f58e8d23699b2df1fa41a4bad1c416f7cffc",
+  "prompts": {},
+  "sessions": {
+    "s_62126d5af20395": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2740b-8e67-72c0-92cb-d8582a239183",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
