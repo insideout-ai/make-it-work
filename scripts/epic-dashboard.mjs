@@ -177,9 +177,9 @@ function renderPendingInput(state, next) {
     <p class="pending-qualifier">Reply in the orchestration conversation.</p></details></section>`;
 }
 function renderBanner(state, next) {
-  if (refinementBoundary(state)) return `<div class="complete" role="status"><strong>Refinement complete — downstream preparation pending.</strong>
+  if (refinementBoundary(state)) return `<div class="complete" role="status"><strong>Refinement complete.</strong>
     ${state.refinement_publication && state.refinement_publication.binding === state.epic?.hash ? `<p>Jira save: ${escape(state.refinement_publication.status)}</p>${state.refinement_publication.status === 'question' ? `<p>${escape(state.refinement_publication.question)}</p><ul>${state.refinement_publication.options.map(o => `<li>${escape(o)}</li>`).join('')}</ul><p>Reply in the orchestration conversation.</p>` : ''}` : ''}
-    <p>The refined epic is saved. Open decisions remain visible below. Resume this run to continue with design and slicing.</p></div>`;
+    <p>The refined epic is saved. Open decisions remain visible below.</p></div>`;
   if (state.status === 'Complete' && state.pending) {
     return renderBanner({ ...state, pending: null }, next) + renderPendingInput(state, next);
   }
@@ -261,7 +261,7 @@ ${refresh ? '<meta http-equiv="refresh" content="15">' : ''}
 ${renderWorkflowHeader({ workflow: state.workflow === 'architecture' ? 'Epic Architecture' : 'Epic Workflow', title: state.title, pluginVersion: state.plugin_version, usageSnapshot: state.evidence_version === 1 && usageSnapshot ? { ...usageSnapshot, estimated_cost_usd: null } : usageSnapshot, logoBase64: logo, badges })}
 <main><ol class="phase-timeline" tabindex="0" aria-label="Workflow phases">${renderTimeline(state)}</ol>
 <p class="timeline-scroll-hint">Scroll the timeline to see later steps.</p>
-${refinementOnly(state) ? '<p class="scope-note">This run: shape-the-epic → close-the-gaps. Gray phases are outside this run. Resume after refinement to extend the run to full preparation.</p>' : ''}
+${refinementOnly(state) ? '<p class="scope-note">This run: shape-the-epic → close-the-gaps. Gray phases are outside this run.</p>' : ''}
 ${renderBanner(state, next)}
 ${renderImplementations(state)}
 ${blockers.length ? `<details class="readiness-summary"><summary>Open decisions and prerequisites (${blockers.length})</summary><p>These items still need clarification or action before the affected work can start. Suggested answers are recommendations, not confirmed decisions.</p>${bullets(blockers)}</details>` : ''}
@@ -269,7 +269,7 @@ ${blockers.length ? `<details class="readiness-summary"><summary>Open decisions 
 <h2>Audit log</h2>${audit}
 <p class="session-timing">Started ${timestamp(state.created_at)}. Last saved ${timestamp(state.updated_at)}.</p>
 ${renderPublication(state)}
-${state.implementation_orchestration ? '' : `<p class="future-phase"><strong>Future phase:</strong> ${refinementOnly(state) ? 'Resume drive-the-epic after refinement to extend this run to full preparation. Design and slicing have not started.' : state.workflow === 'architecture' ? 'Use slice-the-epic with this architecture and the shaped Epic before planning individual stories.' : 'Coordinate separate implement runs for each slice. This preparation workflow has not started implementation.'}</p>`}
+${state.implementation_orchestration ? '' : `<p class="future-phase"><strong>${refinementOnly(state) ? 'Outside this run:' : 'Future phase:'}</strong> ${refinementOnly(state) ? 'Design and slicing.' : state.workflow === 'architecture' ? 'Use slice-the-epic with this architecture and the shaped Epic before planning individual stories.' : 'Coordinate separate implement runs for each slice. This preparation workflow has not started implementation.'}</p>`}
 </main><footer>Saved locally in ${escape(state.run)}. ${refresh ? 'Refreshes every 15 seconds while active or waiting.' : 'Automatic refresh is off.'} Decisions remain in the orchestration conversation.</footer>
 ${WORKFLOW_TIMESTAMPS}
 ${EPIC_STAGE_TIMERS}

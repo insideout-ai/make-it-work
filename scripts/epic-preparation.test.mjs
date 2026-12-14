@@ -49,23 +49,31 @@ for (const autonomy of ['interactive', 'autopilot']) {
     assert.equal(state.status, 'Paused');
     assert.equal(state.phase, 'epic-review');
     assert.equal(state.pending.kind, 'refinement-boundary');
+    assert.equal(state.pending.question, 'Refinement complete.');
     assert.equal(state.preparation_scope, 'refinement');
     assert.equal(result.next_action.kind, 'refinement-complete');
     assert.match(result.next_action.resume_command, /drive-the-epic --resume/);
     assert.ok(result.next_action.resume_command.includes(f.directory));
+    assert.match(result.next_action.instruction, /^Refinement complete\./);
+    assert.match(result.next_action.instruction, /only when the user asks/);
+    assert.doesNotMatch(result.next_action.instruction, /show the resume command|--resume|downstream preparation pending/);
     assert.equal(state.epic_accepted_hash, autonomy === 'interactive' ? state.epic.hash : null);
     assert.equal(state.architecture, null); assert.equal(state.lld, null);
     assert.equal(state.overview, null); assert.deepEqual(state.slices, []);
     assert.equal(state.decisions.some(d => d.scope === 'preparation' && d.source === 'user'), true);
     if (autonomy === 'autopilot') assert.equal(state.decisions.some(d => /Accepted/.test(d.text)), false);
     const html = await f.html();
-    assert.match(html, /Refinement complete — downstream preparation pending/);
+    assert.match(html, /<strong>Refinement complete\.<\/strong>/);
+    assert.doesNotMatch(html, /Resume (?:this run|after refinement|drive-the-epic)|drive-the-epic --resume|downstream preparation pending/);
     assert.match(html, /Refine[\s\S]*?status-complete">Complete/);
     assert.doesNotMatch(html, /http-equiv="refresh"|is waiting for your input|Preparation complete\./);
-    assert.deepEqual((await f.show()).state, state);
+    const shown = await f.show();
+    assert.deepEqual(shown.state, state);
+    assert.deepEqual(shown.next_action, result.next_action);
     const refreshed = JSON.parse(execFileSync(process.execPath, [controller, 'refresh', '--root', f.root, '--run', f.run], { encoding: 'utf8' }));
     assert.deepEqual(refreshed.state, state);
     assert.equal(refreshed.next_action.kind, 'refinement-complete');
+    assert.deepEqual(refreshed.next_action, result.next_action);
     const transcript = path.join(f.root, 'session.jsonl');
     await writeFile(transcript, [
       { type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', id: 'show', input: { command: `node '${controller}' show --root '${f.root}' --run '${f.run}'` } }] } },

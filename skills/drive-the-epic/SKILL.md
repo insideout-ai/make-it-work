@@ -103,12 +103,15 @@ When the controller returns `offer-refinement-publication`, first complete the s
 
 When the controller returns `next_action.kind: refinement-complete`, the requested
 refinement scope is finished. Link the saved requirement and dashboard, disclose
-product deferrals and remaining technical items, show the returned `resume_command`,
-and finish the optional single-ticket Jira handoff below before ending the run. Say **Refinement complete — downstream preparation pending**;
+product deferrals and remaining technical items, include any Jira handoff result,
+and end the run. Say **Refinement complete**;
 do not claim full preparation or zero unresolved requirements. Do not invoke
 architecture, detailed design, slicing, final-preparation evidence capture,
 implementation offers. Interactive runs with `refinement_publication_version: 1` first follow `offer-refinement-publication` using [publication](references/publication.md); Autopilot stays local. Do not ask another stop-or-continue question.
 The saved `Paused` / `refinement-boundary` is intentional, including in Autopilot.
+Do not include a downstream invitation or resume command in the completion message.
+Explain downstream continuation and provide the returned `resume_command` only
+when the user asks. Keep the optional Jira handoff above separate from downstream preparation.
 
 An explicit `--resume <run-folder>` at that boundary sends `resume` with the actual
 user instruction as `reference`. The controller records extension to full scope

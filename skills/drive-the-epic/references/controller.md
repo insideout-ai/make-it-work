@@ -362,7 +362,9 @@ after Interactive full-epic review, to `phase: epic-review`, `status: Paused`,
 `pending.kind: refinement-boundary`. Required refinement quality checks and
 question reconciliation still apply. `show`, `refresh` and event results return
 `next_action.kind: refinement-complete`, its instruction and `resume_command`.
-Report refinement complete with requirement/dashboard links and unresolved items;
+The command remains available for explicit user requests; do not include it or a
+downstream invitation in the completion message. Explain continuation only when asked.
+Report **Refinement complete** with requirement/dashboard links and unresolved items;
 never report full preparation Complete or offer implementation here. New Interactive runs first settle the single-ticket Jira handoff described below.
 The dashboard marks Refine complete, leaves downstream stages pending and disables
 automatic refresh at this endpoint. The continuation guard permits ending here.

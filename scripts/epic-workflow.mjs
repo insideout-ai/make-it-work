@@ -112,7 +112,7 @@ function answerInterviewBatch(state, event) {
 const architectureFingerprint = state => digest(JSON.stringify(state.epic_input ?? state.sources));
 function finishEpicReview(state) {
   if (state.preparation_scope === 'refinement') {
-    pending(state, 'Refinement complete — downstream preparation pending. Use drive-the-epic --resume to continue.', 'epic-review', 'refinement-boundary');
+    pending(state, 'Refinement complete.', 'epic-review', 'refinement-boundary');
     return;
   }
   routeArchitecture(state);
