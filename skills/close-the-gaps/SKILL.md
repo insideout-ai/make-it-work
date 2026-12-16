@@ -206,7 +206,15 @@ Scan for all of the following gap types:
 
 Before finalizing the question list, re-scan each loaded skill for other components or flows it documents besides the one the ticket directly targets — don't rely only on what surfaced during the first pass of Phase 3. Also re-scan for other documented business rules, named states/modes, or exclusions that apply to the same underlying data or calculation the ticket touches (e.g., an existing "outlier" or "recovery" classification, an exclusion list, a special-cased threshold) — a new feature that reacts to a calculated value often needs to say whether it respects an exception the loaded skill already documents for that same calculation. A structured process should catch these gaps more reliably than general thoroughness would; skipping this re-scan is the most common way it doesn't.
 
-This draft is internal only. Do not output it. Use it to generate the question list for Phase 5.
+**Sort every gap before it becomes a question.** The scan above is deliberately wide; what it finds is not automatically a question. For each gap, in order:
+
+1. **In the ticket.** If the answer would change how any acceptance criterion or stated behavior in the ticket is built or verified, it is a question.
+2. **Outside the ticket, reached by it.** If no ticket criterion depends on the answer, but this ticket's new data, state or side effect passes through the other flow, it is one question, framed by the ticket-scope rule in Phase 5A.
+3. **Outside the ticket, not reached by it.** If the condition already exists and this ticket neither changes that code nor changes what reaches it, do not ask. Record it for `## Noticed Outside This Ticket` with the evidence, its reach, and whether the ticket adds to it.
+
+When unsure between 2 and 3, treat it as 2. Never drop a gap: each one ends as a question or a recorded item.
+
+This draft is internal only. Do not output it. Use the gaps sorted as questions to generate the question list for Phase 5, and keep the recorded items for Phase 6.
 
 ---
 
@@ -252,7 +260,7 @@ Rules:
 - Batch every mutually-independent question of a wave into a single `AskUserQuestion` call (≤4 per call) — do not artificially split independent questions across separate calls one at a time; that throws away the navigation/revision UI for no reason.
 - Frame questions as **closed (multiple choice)** whenever possible.
 - When the answer cannot be pre-enumerated, ask in plain text instead of calling `AskUserQuestion` with fewer than two options.
-- **Always recommend one option per question.** Place the recommended option first in the list and append `(Recommended)` to its label. Base the recommendation on product best practices, what the codebase already supports, and what is least likely to introduce scope creep. Exception: for a `Cross-cutting concern` question, "do nothing to the existing flow" is often the smallest-scope option but not the safest one — recommend whichever option keeps the system's existing compliance/lifecycle guarantee intact (e.g., new state actually gets cleared where an existing erasure/cleanup flow promises completeness), even if it takes slightly more scope than doing nothing.
+- **Always recommend one option per question.** Place the recommended option first in the list and append `(Recommended)` to its label. Base the recommendation on product best practices, what the codebase already supports, and what is least likely to introduce scope creep. For a gap sorted as outside the ticket but reached by it, check whether the other flow is already wrong today, in the same way, for data this ticket does not touch, and cite that existing case. If it is not, the ticket creates the gap: recommend closing it for the ticket's own additions (for example, new state gets cleared where an existing erasure/cleanup flow promises completeness). If it is, the ticket's data joins an existing condition: offer **ticket scope** first and recommend it — the code this ticket adds or changes must not add to the condition, and the rest is recorded under `## Noticed Outside This Ticket`. Offer the wider option second and state its reach in its description: the places and repositories it touches, counted in the code, and whether it changes behavior for cases outside the ticket. If that reach has not been surveyed, survey it before asking.
 - **Keep recommendations current.** Before applying a blanket answer such as "go with recommended," check it against the latest findings, including returned research. Apply it to the recommendations actually shown; do not extend it to unseen questions. If new evidence invalidates an option, changes its product outcome or materially changes its risk, show the affected recommendation and changed evidence/risk, then resolve only that affected question under the existing autonomy/conflict rules. Never treat the blanket answer as acceptance of a newly substituted option. Unchanged choices need no repeated confirmation or recap.
 - Never place the Skip option first — it should always be last.
 - If a wave's answers create a new gap, unblock a dependent question, or surface a follow-up, fold it into the next wave rather than re-opening or re-batching a wave already asked.
@@ -364,6 +372,18 @@ Include every applicable question actually asked here, including skipped ones �
 - [item clarified as out of scope]
 ```
 
+7. **Append Noticed Outside This Ticket section** — only if Phase 4 recorded items, or a ticket-scope answer left part of another flow uncovered:
+
+```
+## Noticed Outside This Ticket
+
+| What | Evidence | Reach | Does this ticket add to it? |
+|---|---|---|---|
+| [existing condition, one sentence] | [path:line or skill] | [places / repositories] | [No / Yes — how] |
+```
+
+These items are not requirements of this ticket and are not built; planning treats them as out of scope. In the final response, list them one line each before the spec link, and say that any item can be added to this ticket by naming it.
+
 ### Output rules
 
 - **Multiple requirement sources:** retain the source contract's `## Requirement Sources`
@@ -384,8 +404,8 @@ Include every applicable question actually asked here, including skipped ones �
 - Keep Given/When/Then in plain business language — no code, no field names, no API details.
 - If the original ticket already has Gherkin scenarios, add new ones in the same style.
 - Before finalizing any new Gherkin scenario that asserts specific system behavior (not just user-visible intent), re-check that behavior against the exact code/logic found during Phase 3 exploration — don't rely on a general impression of how it "probably" works. A wrong assertion here becomes a wrong acceptance criterion.
-- New sections (User Story, Acceptance Criteria — Added During Refinement, Decision Log, TBD, Out of Scope) always use `##` headers, even if the original ticket used no headers at all — this is expected, not a violation of "preserve the original format." Only the original ticket's own content should be left in its original style.
-- Decision Log, TBD, and Out of Scope sections are omitted if empty (i.e., no questions were asked, no skipped questions/blocked dependencies/unresolved User Story parts remain, or nothing was scoped out, respectively).
+- New sections (User Story, Acceptance Criteria — Added During Refinement, Decision Log, TBD, Out of Scope, Noticed Outside This Ticket) always use `##` headers, even if the original ticket used no headers at all — this is expected, not a violation of "preserve the original format." Only the original ticket's own content should be left in its original style.
+- Decision Log, TBD, Out of Scope, and Noticed Outside This Ticket sections are omitted if empty (i.e., no questions were asked, no skipped questions/blocked dependencies/unresolved User Story parts remain, nothing was scoped out, or nothing was recorded outside the ticket, respectively).
 - Do not include implementation notes, technical choices, or a "how" section.
 
 ---

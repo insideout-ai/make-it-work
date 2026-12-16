@@ -173,6 +173,14 @@ Progression/Regression purposes and Required/Excluded/Unresolved Regression Impa
 reasoning. Domain membership discovers candidates; it does not itself require
 coverage. Respect existing scope, configured layers and manual verification policy.
 
+For a clause that holds on every path of a flow, review the plan's trace and its
+entry-point scenarios instead of sampling sites. A plan with neither is BLOCKED
+once, for that omission. When you find one uncovered instance, follow the same
+flow for the outcomes the clause names and return every instance you find
+together, with the path you followed; a single instance returned alone must say
+why the rest of the flow was not followed. An instance that a planned entry-point
+scenario would expose is an advisory.
+
 For Implement-owned planning, also trace material product answers back into the
 current accepted spec. A behavior recorded only in the plan, chat or an earlier
 answer/report is a blocker for parent-owned spec synchronization, even when the
@@ -230,6 +238,13 @@ questions or `blocked` reason with the review-record path (non-done handoffs mus
 not include artifacts/data/outcome). No new blocker code is introduced.
 Step-by-step/Interactive use existing pending-input handling to offer Retry with corrective
 direction or Stop; for spec conflicts use the existing refinement route instead.
+When the remaining blocker is another instance of a clause that already blocked
+an earlier review in this stage, do not ask. Run one full trace of the flow for
+the outcomes the clause names, correct every instance it finds in one round, and
+take one further review. Record that this route was taken and why. Ask the user
+only if that review is still BLOCKED, or if the correction would narrow,
+contradict or replace a requirement. This applies in every mode, before the
+Autopilot stop below.
 Autopilot stops. Standalone reports the same options and awaits direction.
 Only explicit user authorization of another attempt resets the local allowance;
 a retry request must supply corrective direction or resolve the named blocker.

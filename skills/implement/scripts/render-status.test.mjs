@@ -1074,7 +1074,7 @@ test('legacy saved mode IDs display current effective and queued mode names', as
     const { html: unqueued } = await renderFixture(t, state.replace(`queued_autonomy: ${queued}`, 'queued_autonomy: none'));
     assert.ok(unqueued.includes(`Control: ${label}</span>`));
     assert.match(unqueued, /Step-by-step: pauses/);
-    assert.match(unqueued, /Interactive: no approval gates/);
+    assert.match(unqueued, /Interactive: asks every refinement question/);
     assert.equal(parseState(state).fields.autonomy, autonomy);
     assert.equal(parseState(state).fields.queued_autonomy, queued);
   }
