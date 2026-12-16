@@ -1378,10 +1378,11 @@ function completedState() {
   });
 }
 
-async function deliveryFixture(t, { status, repos = {}, names = ['api'], legacy = false, error = null } = {}) {
+async function deliveryFixture(t, { status, repos = {}, names = ['api'], legacy = false, error = null, readiness = null } = {}) {
   const rendered = await renderFixture(t, completedState());
   const plan = { version: 1, ticket: 'DEMO', repos: names.map((name) => ({ name, provider: 'github', owner: 'example', repo: name })) };
   const progress = { version: 1, plan_sha256: createHash('sha256').update(JSON.stringify(plan)).digest('hex'), repos,
+    ...(readiness ? { readiness } : {}),
     ...(!legacy ? { status, error, started_at: '2026-01-01T10:02:00Z', updated_at: '2026-01-01T10:04:00Z',
       ...(['delivered', 'failed', 'partial'].includes(status) ? { completed_at: '2026-01-01T10:04:00Z' } : {}) } : {}) };
   await writeFile(artifactJoin(rendered.directory, 'DEMO-delivery-plan.json'), JSON.stringify(plan));
@@ -1415,6 +1416,36 @@ test('completion links the delivery plan beside its status and omits the interna
     assert.doesNotMatch(dashboardSection(html, 'artifacts'), /Delivery plan|Progress record/, status);
     assert.doesNotMatch(html, /href="[^"]*delivery-progress\.json|Progress record/, status);
   }
+});
+
+test('a pending delivery offer lists local blockers instead of the question, and keeps warnings beside it', async t => {
+  const checked_at = '2026-01-01T10:03:00Z';
+  const blocker = { repo: 'api', step: 'credentials', reason: 'set valid <TOKEN> outside chat.' };
+  const warning = { repo: 'api', step: 'commit hook', reason: 'A pre-commit hook is installed.' };
+  const blocked = await deliveryFixture(t, { status: 'offered', readiness: { ready: false, checked_at, blockers: [blocker], warnings: [warning], available_repos: [] } });
+  const section = dashboardSection(blocked.html, 'repositories');
+  assert.match(section, /aria-label="Delivery blockers"><strong class="pending-title">Delivery is not available yet<\/strong>/);
+  assert.match(section, /<strong>api — credentials:<\/strong> set valid &lt;TOKEN&gt; outside chat\./);
+  assert.match(section, /Delivery warnings<\/summary><ul><li><strong>api — commit hook:<\/strong> A pre-commit hook is installed\./);
+  assert.doesNotMatch(section, /Delivery is waiting for your decision|View question/);
+  assert.match(blocked.html, /Delivery is not available yet; see the blockers listed with the repositories/);
+  assert.match(blocked.html, /phase-mode">Awaiting choice/, 'a blocked offer is still a pending offer');
+
+  const warned = await deliveryFixture(t, { status: 'offered', readiness: { ready: true, checked_at, blockers: [], warnings: [warning] } });
+  assert.match(warned.html, /Delivery is waiting for your decision<\/strong>/);
+  assert.match(warned.html, /<strong>api — commit hook:<\/strong>/);
+  assert.match(warned.html, /Delivery decision pending/);
+
+  const partial = await deliveryFixture(t, { status: 'offered', names: ['api', 'web'], readiness: { ready: false, checked_at, blockers: [blocker], warnings: [], available_repos: ['web'] } });
+  assert.match(partial.html, /Delivery is waiting for your decision<\/strong>/);
+  assert.match(partial.html, /Blocked repositories<\/summary><ul><li><strong>api — credentials:<\/strong>/);
+  assert.doesNotMatch(partial.html, /Delivery is not available yet/);
+
+  // Readiness is shown for a pending offer only, and malformed records are ignored.
+  const failed = await deliveryFixture(t, { status: 'failed', error: 'Stopped.', readiness: { ready: false, checked_at, blockers: [blocker], warnings: [] } });
+  assert.doesNotMatch(failed.html, /Delivery is not available yet/);
+  const malformed = await deliveryFixture(t, { status: 'offered', readiness: { ready: 'no', blockers: 'none' } });
+  assert.match(malformed.html, /Delivery is waiting for your decision<\/strong>/);
 });
 
 test('completion keeps polling through delivery choice and approval without reopening implementation', async (t) => {

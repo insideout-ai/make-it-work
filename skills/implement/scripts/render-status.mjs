@@ -1026,10 +1026,19 @@ export function renderDeliveryDetails(delivery, ticket = null) {
   if (!delivery || ['not-started', 'declined'].includes(delivery.status) || (!ticket && delivery.status === 'offered')) return '';
   if (ticket && ['offered', 'awaiting-approval'].includes(delivery.status)) {
     const approval = delivery.status === 'awaiting-approval';
+    const readiness = approval ? null : delivery.readiness;
+    const items = (list) => `<ul>${list.map((item) => `<li><strong>${escapeHtml([item.repo, item.step].filter(Boolean).join(' — '))}:</strong> ${escapeHtml(item.reason)}</li>`).join('')}</ul>`;
+    const warnings = readiness?.warnings.length ? `<details class="pending-details" open><summary>Delivery warnings</summary>${items(readiness.warnings)}</details>` : '';
+    // Some repositories may still be deliverable on their own; only a fully blocked offer replaces the question.
+    const blocked = readiness && !readiness.ready && readiness.available.length
+      ? `<details class="pending-details" open><summary>Blocked repositories</summary>${items(readiness.blockers)}</details>` : '';
+    if (readiness && !readiness.ready && !readiness.available.length) {
+      return `<section class="next-action pending-input" aria-label="Delivery blockers"><strong class="pending-title">Delivery is not available yet</strong><p class="pending-question">Delivery cannot be prepared until these are fixed outside the workflow. Changes remain local and uncommitted; ask for delivery again once they are resolved.</p>${items(readiness.blockers)}${warnings}</section>`;
+    }
     const action = approval
       ? `<a class="pending-reference" href="${encodeURIComponent(ticket)}-delivery-plan.md">Review delivery plan</a>`
       : '<details class="pending-details"><summary>View question</summary><p class="pending-question">Would you like to deliver these changes? Reply in the workflow conversation to prepare a delivery plan or keep the changes local.</p></details>';
-    return `<section class="next-action pending-input" aria-label="Pending input"><strong class="pending-title">Delivery is waiting for your ${approval ? 'approval' : 'decision'}</strong>${action}</section>`;
+    return `<section class="next-action pending-input" aria-label="Pending input"><strong class="pending-title">Delivery is waiting for your ${approval ? 'approval' : 'decision'}</strong>${action}${blocked}${warnings}</section>`;
   }
   const link = (url, label) => url
     ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>` : escapeHtml(label);
@@ -1061,6 +1070,11 @@ ${rows ? `<div class="table-scroll" tabindex="0" aria-label="Repository delivery
 
 function deliverySummary(delivery) {
   if (delivery?.lifecycle === 'merged') return 'Pull requests merged; original delivery receipts retained in history.';
+  if (delivery?.status === 'offered' && delivery.readiness?.ready === false) {
+    return delivery.readiness.available.length
+      ? 'Delivery decision pending; some repositories are blocked, see the list with the repositories. Changes remain local and uncommitted.'
+      : 'Delivery is not available yet; see the blockers listed with the repositories. Changes remain local and uncommitted.';
+  }
   return {
     'not-started': 'Not started. Changes remain local and uncommitted.',
     offered: 'Delivery decision pending. Changes remain local and uncommitted.',

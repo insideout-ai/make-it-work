@@ -20,6 +20,17 @@ export function publicUrl(value) {
   } catch { return null; }
 }
 
+// Offer-time readiness, reduced to the plain text the dashboard shows.
+function readinessSummary(value) {
+  if (!object(value) || typeof value.ready !== 'boolean') return null;
+  const items = (list) => (Array.isArray(list) ? list : []).filter(object)
+    .map((item) => ({ repo: typeof item.repo === 'string' ? item.repo : '', step: typeof item.step === 'string' ? item.step : '', reason: typeof item.reason === 'string' ? item.reason : '' }))
+    .filter((item) => item.reason);
+  const blockers = items(value.blockers);
+  const available = (Array.isArray(value.available_repos) ? value.available_repos : []).filter((name) => typeof name === 'string' && name);
+  return { ready: value.ready && blockers.length === 0, checkedAt: timestamp(value.checked_at), blockers, warnings: items(value.warnings), available };
+}
+
 export function summarizeDelivery({ ticket, plan = null, progress = null, locked = false, followup = null }) {
   if (plan && (![1, 2].includes(plan.version) || plan.version === 2 && plan.observation_version !== 2 || plan.ticket !== ticket || !Array.isArray(plan.repos))) throw new Error('Delivery plan does not match this ticket.');
   if (progress && (progress.version !== 1 || (progress.ticket && progress.ticket !== ticket) || !object(progress.repos))) throw new Error('Invalid delivery progress.');
@@ -56,6 +67,7 @@ export function summarizeDelivery({ ticket, plan = null, progress = null, locked
     lifecycle: repos.length && repos.every(repo => repo.followups.at(-1)?.lifecycle?.status === 'merged') ? 'merged' : null,
     activity: typeof progress?.activity === 'string' ? progress.activity : null,
     error: typeof progress?.error === 'string' ? progress.error : null,
+    readiness: status === 'offered' ? readinessSummary(progress?.readiness) : null,
     startedAt: timestamp(progress?.started_at),
     updatedAt: timestamp(followup?.updated_at ?? progress?.updated_at),
     completedAt: timestamp(progress?.completed_at ?? progress?.stopped_at),
