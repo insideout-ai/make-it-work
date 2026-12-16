@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.24.2] — 2026-12-16
+
 ### Fixed
 
 - Delivery accepts Bitbucket Cloud and GitHub SSH origins on `ssh.bitbucket.org`, `altssh.bitbucket.org` and `ssh.github.com`, SSH URLs with a port, and SSH config aliases for a supported host. An unsupported origin error now shows the origin it saw, without credentials, and the accepted forms.
