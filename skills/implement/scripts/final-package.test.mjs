@@ -558,10 +558,11 @@ for (const suffix of ['change-assessment', 'complexity']) for (const mode of ['t
   assert.equal(pkg.change_assessment.completeness,'unavailable');
   assert.equal(run('check',root,state).current,true);
   await writeFile(artifactJoin(root,'src/existing.txt'),'after\n');
+  await writeFile(artifactJoin(root,'src/added.txt'),'new file\n');
   const scope={ label:'DEMO', repos:[{path:root,base:'main'}] };
   const snap=await captureScope(scope);
   const report=assess(snap,{ snapshot_id:snap.snapshot_id, rationale:'src/existing.txt:1 sensitive contract change', repos:[{
-    path:snap.repos[0].path, full_scope:true, coverage:[{file:'src/existing.txt',status:'assessed',evidence:'Full diff inspected'}],
+    path:snap.repos[0].path, full_scope:true, coverage:snap.repos[0].paths.map(file => ({file,status:'assessed',evidence:'Full diff inspected'})),
     dependencies:'All consumers checked', verification:'Existing validation retained', measurements:'missing', measurement_limitation:'No analyzer available',
     complexity_dimensions:[{dimension:'state',rating:'High',evidence:'Inherited state complexity in changed function'}], risk_dimensions:[{dimension:'impact',rating:'Low',evidence:'Local change'}]
   }] });
@@ -611,11 +612,20 @@ for (const suffix of ['change-assessment', 'complexity']) for (const mode of ['t
   await writeFile(artifactJoin(root,'src/existing.txt'),'changed again\n');
   await generateDashboard(state);
   const staleHtml = await readFile(html, 'utf8');
-  assert.match(header(staleHtml), /class="pill assessment-warning"[^>]*>Assessment: Stale/);
+  assert.match(header(staleHtml), /class="pill assessment-warning"[^>]*>Code complexity: High \(stale\)/);
+  assert.match(header(staleHtml), /class="pill assessment-warning"[^>]*>Production risk: High \(stale\)/);
   assert.match(header(staleHtml), /snapshot changed/);
-  assert.doesNotMatch(header(staleHtml), /Code complexity:|Production risk:/);
+  assert.match(header(staleHtml), /Last recorded assessment: .*Completeness: partial/);
+  assert.doesNotMatch(header(staleHtml), /assessment-high/);
   assert.equal((await assessmentRows()).length, 2);
+  assert.match((await assessmentRows()).at(-1).outcome, /High \(stale\).*snapshot changed/);
   await generateDashboard(state); assert.equal((await assessmentRows()).length, 2);
+  built=run('build',root,state,'--draft',draft,'--repo',root);
+  const stalePackage=JSON.parse(await readFile(built.json,'utf8'));
+  assert.equal(stalePackage.change_assessment.complexity,null);
+  assert.equal(stalePackage.change_assessment.last_assessment.complexity,'High');
+  assert.match(await readFile(built.package,'utf8'),/Code complexity: High \(stale\).*Production change risk: High \(stale\)/);
+  assert.equal(run('check',root,state).current,true);
   const next=await captureScope(scope);
   await saveAssessment(root,'DEMO',unavailable(next,'Reassessment failed: analyzer crashed'));
   built=run('build',root,state,'--draft',draft,'--repo',root);
@@ -642,17 +652,18 @@ for (const suffix of ['change-assessment', 'complexity']) for (const mode of ['t
   assert.match(header(await readFile(html, 'utf8')), /Production risk: High/);
   const reportFiles = [path.join(dir, `DEMO-${suffix}.json`), path.join(dir, `DEMO-${suffix}.md`), built.json, built.package];
   const preserved = await Promise.all(reportFiles.map(file => readFile(file, 'utf8')));
-  git(root, '-c', 'user.name=Test', '-c', 'user.email=test@example.test', 'commit', '-am', 'Deliver assessed content');
+  git(root, 'add', 'src/existing.txt', 'src/added.txt');
+  git(root, '-c', 'user.name=Test', '-c', 'user.email=test@example.test', 'commit', '-m', 'Deliver assessed content');
   await generateDashboard(state); await generateDashboard(state);
   execFileSync(process.execPath, [path.resolve('skills/implement/scripts/dashboard-checkpoint.mjs'), 'resume', '--state', state], { encoding: 'utf8' });
   await generateDashboard(state);
   assert.match(header(await readFile(html, 'utf8')), /Code complexity: High/);
-  assert.doesNotMatch(header(await readFile(html, 'utf8')), /Assessment: Stale/);
+  assert.doesNotMatch(header(await readFile(html, 'utf8')), /Assessment: Stale|\(stale\)/);
   assert.equal((await assessmentRows()).length, 4, 'Delivery commit and refresh/resume cannot add a stale assessment result.');
   assert.deepEqual(await Promise.all(reportFiles.map(file => readFile(file, 'utf8'))), preserved);
   await writeFile(artifactJoin(root, 'src/existing.txt'), 'post-delivery edit\n');
   await generateDashboard(state);
-  assert.match(header(await readFile(html, 'utf8')), /Assessment: Stale/);
+  assert.match(header(await readFile(html, 'utf8')), /Code complexity: High \(stale\)/);
   await writeFile(artifactJoin(root, 'src/existing.txt'), 'changed again\n');
   // Restore the saved audit for the remaining unavailable-report scenarios.
   await writeFile(state, completed.replace('status: Complete', 'status: In Progress').replace('phase: complete', 'phase: final-approval'));

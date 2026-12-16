@@ -23,13 +23,17 @@ export async function checkpointAssessment(statePath, state) {
   const report = readFailure ? { completeness: 'unavailable', complexity: null, risk: null, reason: readFailure }
     : await readAssessment(root, state.fields.ticket);
   if (report.reason === 'Not assessed yet') report.reason = 'Recorded assessment evidence is missing or unreadable.';
-  const id = `change-assessment:${createHash('sha256').update(JSON.stringify({ raw, stale: report.stale === true, failure: report.completeness === 'unavailable' ? report.reason : null })).digest('hex')}`;
+  const id = `change-assessment:${createHash('sha256').update(JSON.stringify({ raw, stale: report.stale === true, failure: report.completeness === 'unavailable' ? report.reason : null,
+    ...(report.last_assessment ? { last_assessment: report.last_assessment } : {}) })).digest('hex')}`;
   const ratings = ['Low', 'Medium', 'High'];
   const rated = !report.stale && report.completeness !== 'unavailable' && ratings.includes(report.complexity) && ratings.includes(report.risk);
-  const label = report.stale ? 'stale' : rated ? `Code complexity: ${report.complexity}; Production risk: ${report.risk}` : 'unavailable';
+  const last = report.last_assessment;
+  const label = report.stale ? last
+    ? `Code complexity: ${last.complexity} (stale); Production risk: ${last.risk} (stale)` : 'stale'
+    : rated ? `Code complexity: ${report.complexity}; Production risk: ${report.risk}` : 'unavailable';
   const reason = rated ? '' : `; reason: ${report.reason ?? report.rationale ?? 'Overall ratings unavailable for the assessed scope.'}`;
   const text = `Change assessment — ${label}; completeness: ${report.completeness}${reason}`.replace(/[\x00-\x1f\x7f]/g, ' ');
-  const reference = path.relative(directory, path.resolve(root, report.reports?.markdown ?? json)).split(path.sep).join('/');
+  const reference = path.relative(directory, path.resolve(root, report.reports?.markdown ?? last?.reports.markdown ?? json)).split(path.sep).join('/');
   const existing = state.audit.find(row => row.note?.kind === 'result' && row.note.id === id);
   const { checkpointAuditNote } = await import('./dashboard-checkpoint.mjs');
   // Preserve previously saved verbose notes as well as concise ones. Their
