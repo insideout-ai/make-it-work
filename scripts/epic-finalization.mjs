@@ -1,3 +1,4 @@
+import { plannedPlan } from './lib/planned.mjs';
 // A fresh Epic-owned worker verifies the combined tree. No Implement package or
 // delivery journal is rewritten, and no publication operation exists here.
 import { spawn, execFile } from 'node:child_process';
@@ -40,6 +41,16 @@ async function snapshots(batch) {
     return { ...snapshot, tree: (await import('./lib/epic-checkpoint.mjs')).git(r.root, ['rev-parse', 'HEAD^{tree}']) };
   }));
 }
+// Planned children have clause observations, not a TDD command inventory.
+export function slicePlanVerification(sourcePlan) {
+  if (plannedPlan(sourcePlan)) return { commands: [], rows: [] };
+  const commands = planTestingScope(sourcePlan, { required: true }).commands;
+  const body = section(sourcePlan, 'Test Plan')?.split('**AC traceability:**')[0];
+  const header = body?.split('\n').find(line => line.trim().startsWith('|'));
+  const rows = header ? table(body, header.trim().split('|').slice(1, -1).map(cell => cell.trim())) : [];
+  return { commands, rows };
+}
+
 export async function prepareFinalization(root, run) {
   const c = await context(root, run), { batch, state, directory } = c;
   const repos = await snapshots(batch), slices = [], required = new Map();
@@ -63,10 +74,9 @@ export async function prepareFinalization(root, run) {
     let commands = [];
     if (pkg.evidence?.plan) {
       const sourcePlan = await readFile(artifactResolve(batch.artifact_root, pkg.evidence.plan.path), 'utf8');
-      commands = planTestingScope(sourcePlan, { required: true }).commands;
-      const body = section(sourcePlan, 'Test Plan')?.split('**AC traceability:**')[0];
-      const header = body?.split('\n').find(line => line.trim().startsWith('|'));
-      const rows = header ? table(body, header.trim().split('|').slice(1, -1).map(cell => cell.trim())) : [];
+      const verification = slicePlanVerification(sourcePlan);
+      commands = verification.commands;
+      const rows = verification.rows;
       for (const row of rows) add(row.Scenario, !/^Manual$/i.test(row.Type), row.Purpose ?? 'Progression');
       for (const command of commands) for (const scenario of command.scenarios) {
         const row = rows.find(r => r.Scenario === scenario);

@@ -49,7 +49,7 @@ const WORKFLOW_TERMS = new Set([
   'not-run', 'self-review', 'per-step', 'make-it-work', 'read-only',
   'pre-existing', 'display-only', 'test-map',
 ]);
-const ADAPTIVE_MODES = new Set(['none', 'lightweight', 'tdd']);
+const ADAPTIVE_MODES = new Set(['none', 'lightweight', 'planned', 'tdd']);
 const ADAPTIVE_RISKS = new Set(['none', 'low', 'medium', 'high']);
 const ADAPTIVE_SOURCES = new Set(['none', 'assessed', 'user']);
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
@@ -126,7 +126,7 @@ export function inspectState(markdown, { limitStop = false, hookEvents = [] } = 
     const elapsedMinutes = Math.max(0, Math.round((Date.parse(finalRow.time) - Date.parse(runId)) / 60000));
     adaptive = {
       mode, risk, modeSource: source, escalations: Number(escalations),
-      stagesSkipped: mode === 'lightweight' ? 'plan, execute, regression gate' : 'none',
+      stagesSkipped: mode === 'lightweight' ? 'plan, execute, regression gate' : mode === 'planned' ? 'write-tests' : 'none',
       elapsed: `${Math.floor(elapsedMinutes / 60)}h ${elapsedMinutes % 60}m`,
     };
   }

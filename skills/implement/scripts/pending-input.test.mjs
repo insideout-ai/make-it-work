@@ -39,7 +39,7 @@ const question = (extra = {}) => ({ id: 'question-1', kind: 'question', question
 async function specApprovalFixture(t, mode = 'lightweight') {
   const f = await fixture(t, 'guided');
   await f.seed({ phase: 'close-the-gaps' });
-  await f.apply('mode', { risk: mode === 'lightweight' ? 'low' : 'medium', mode, source: 'assessed', rationale: 'Fixture risk assessment.' });
+  await f.apply('mode', { risk: mode === 'lightweight' ? 'low' : 'medium', mode, ...(mode === 'tdd' ? { source: 'user', via: 'flag' } : { source: 'assessed' }), rationale: 'Fixture route selection.' });
   const spec = 'make-it-work/DEMO/DEMO-spec.md';
   await writeFile(artifactJoin(f.root, spec), '# Specification\n\nReturn the requested greeting.\n');
   await mkdir(artifactJoin(f.root, 'make-it-work/DEMO/DEMO-handoffs'));
@@ -343,7 +343,7 @@ test('queued Step-by-step becomes active before creating the next spec approval 
   const { root, apply, state, seed } = await fixture(t, 'autopilot');
   await seed({ phase: 'close-the-gaps' });
   await apply('autonomy', { mode: 'guided', source: 'user', via: 'chat' });
-  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'assessed', rationale: 'Shared behavior.' });
+  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'user', via: 'chat', rationale: 'Shared behavior.' });
   const directory = artifactJoin(root, 'make-it-work/DEMO'); await mkdir(artifactJoin(directory, 'DEMO-handoffs'));
   await writeFile(artifactJoin(directory, 'DEMO-spec.md'), '# Specification');
   const handoff = 'make-it-work/DEMO/DEMO-handoffs/gaps-1.json';
@@ -380,7 +380,7 @@ test('switching away from Step-by-step preserves the active approval gate until 
   await writeFile(artifactJoin(directory, 'DEMO-spec.md'), '# Refined spec');
   const handoff = 'make-it-work/DEMO/DEMO-handoffs/gaps-1.json';
   await writeFile(artifactJoin(root, handoff), JSON.stringify({ version: 1, ticket: 'DEMO', plan_version: 1, stage: 'gaps', status: 'done', outcome: 'SPEC_SAVED', artifacts: { spec: 'make-it-work/DEMO/DEMO-spec.md' }, data: { tbd_items: 0, context_updated: [] } }));
-  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'assessed', rationale: 'Touches shared behavior with existing callers.' });
+  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'user', via: 'chat', rationale: 'Touches shared behavior with existing callers.' });
   const gate = await apply('handoff', { handoff }); assert.equal(gate.fields.status, 'Paused'); assert.equal(gate.fields.phase, 'spec-approval');
   await apply('autonomy', { mode: 'autonomous', source: 'user', via: 'chat' });
   assert.equal((await state()).pendingInputs[0].id, gate.pending[0].id);

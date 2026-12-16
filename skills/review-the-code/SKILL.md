@@ -4,6 +4,12 @@ description: "Reviews code changes and pull requests in three documentation-grou
 disable-model-invocation: true
 ---
 
+**Implement-owned Planned review:** If the caller supplies `mode: planned`, read
+[Planned review](../../docs/planned-execution.md#review-and-final-package). Its
+harness-owned verification contract replaces TDD testing/preparation requirements;
+all ordinary independent business, regression-safety, coding and documentation
+review obligations still apply. Standalone defaults are unchanged.
+
 **TDD testing scope:** Before any testing-related work, read and follow [the shared testing-scope contract](../../docs/testing-scope.md). It overrides unconditional regression planning, baselines, suite runs and completion gates below. Propagate the saved choice to workers. New TDD plans/runs require this contract; do not resume artifacts from an older plugin version. For standalone review/strategy work without a TDD plan, retain the skill’s ordinary scope; a TDD caller supplies its saved testing scope.
 
 

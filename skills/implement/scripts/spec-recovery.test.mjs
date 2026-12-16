@@ -67,7 +67,7 @@ async function fixture(t, autonomy, { acceptReplan = true } = {}) {
     return handoff('plan', version, { status: 'done', outcome: 'PLAN_SAVED', artifacts: { plan: path.relative(root, file) }, data: { mode: version === 1 ? 'initial' : 'replan', steps_added: null, recommend_replan: null, context_updated: [] } });
   }
   await writeFile(path.join(root, spec), '# Spec\nAC1: Send reminder after 24 hours.\n');
-  await apply('mode', { mode: 'tdd', risk: 'medium', source: 'assessed', rationale: 'Behavior change needs tests' });
+  await apply('mode', { mode: 'tdd', risk: 'medium', source: 'user', via: 'chat', rationale: 'Behavior change needs tests' });
   await apply('context-ready', { reuse_spec: true, spec, source: 'user', via: 'chat' });
   await approveIfPending();
   await apply('testing-scope', { mode: 'progression-only', source: 'user', via: 'chat', reason: 'Isolated reminder fixture' });

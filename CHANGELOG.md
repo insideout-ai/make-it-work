@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.25.0] — 2026-12-16
+
+### Added
+
+- Introduce Planned execution for fresh `/implement` runs and their callers: plan the work, execute it, and independently review the result while leaving testing decisions to the harness. Planned skips TDD testing-scope questions, readiness and test-preparation stages, and records actual verification evidence and gaps.
+- Support `--mode planned`, Planned dashboards and final packages, and Epic children with Planned plans. Standalone skill defaults remain unchanged; historical workflows are not migrated.
+
+### Changed
+
+- Default Medium- and High-risk implementation work, including automatic Lightweight escalation, to Planned. Low-risk work remains Lightweight; TDD remains available by explicit user choice with its existing contracts intact.
+
 ## [5.24.2] — 2026-12-16
 
 ### Fixed

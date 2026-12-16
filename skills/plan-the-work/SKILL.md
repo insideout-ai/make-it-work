@@ -4,6 +4,13 @@ description: "Turns a spec or refined ticket into a concrete, execution-ready im
 disable-model-invocation: true
 ---
 
+**Implement-owned Planned route:** Before loading TDD procedures below, inspect the
+caller-supplied workflow state. For `mode: planned`, read and follow
+[Planned execution](../../docs/planned-execution.md) for this stage instead of the
+TDD planning/execution procedures below. Keep the common artifact, workspace,
+activity, approval and handoff contracts named there. Direct standalone defaults
+are unchanged; missing testing metadata never selects Planned.
+
 **TDD testing scope:** Before any testing-related work, read and follow [the shared testing-scope contract](../../docs/testing-scope.md). It overrides unconditional regression planning, baselines, suite runs and completion gates below. Propagate the saved choice to workers. New TDD plans/runs require this contract; do not resume artifacts from an older plugin version. For standalone review/strategy work without a TDD plan, retain the skill’s ordinary scope; a TDD caller supplies its saved testing scope.
 
 

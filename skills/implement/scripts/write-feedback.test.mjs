@@ -672,6 +672,18 @@ test('adaptive Lightweight run adds Mode and Escalations lines and stays minimal
   assert.match(block, /- Plugin version: 4\.19\.0\n- Mode: lightweight \(low risk, assessed\)\n- Escalations: 0\n- Stages skipped: plan, execute, regression gate\n- Elapsed: \d+h \d+m\n- Metric scope: [^\n]+\n- Outcome: Complete\n/);
 });
 
+test('Planned feedback records its route without claiming a prescribed TDD gate', () => {
+  const summary = inspectState(adaptiveState([
+    ['start', 'close-the-gaps', 'Started'], ['close-the-gaps', 'plan', 'Spec accepted'],
+    ['plan', 'execute', 'Plan accepted'], ['execute', 'review', 'Harness-selected observations recorded'],
+    ['review', 'final-sync', 'Review cycle 1 clean'], ['final-sync', 'complete', 'Context synced'],
+  ], { mode: 'planned', risk: 'medium' }));
+  const block = renderBlock(summary);
+  assert.match(block, /Mode: planned \(medium risk, assessed\)/);
+  assert.match(block, /Stages skipped: write-tests\n/);
+  assert.equal(summary.minimal, true);
+});
+
 test('review to lightweight counts as Fix and an Escalation row is its own event, not a Replan', () => {
   const summary = inspectState(adaptiveState([
     ['start', 'close-the-gaps', 'Started'], ['close-the-gaps', 'lightweight', 'Spec saved; low risk'],

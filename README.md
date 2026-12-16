@@ -14,7 +14,7 @@ Workflow skills for Claude Code that connect project knowledge, requirements, im
 
 Build reusable project context, prepare an epic, or implement a story. Choose the workflow that matches where you are today.
 
-![Three boxed workflows: onboarding builds project knowledge and a test strategy; Drive the Epic shapes, refines, reviews, optionally designs, and slices an epic, with an optional handoff to launch one slice or run slices sequentially in Autopilot; Implement refines a story, chooses Lightweight or TDD by risk, prepares documentation, reviews changes, and produces a final package. Delivery requires separate explicit approval.](docs/assets/workflow-overview.png)
+![Three boxed workflows: onboarding builds project knowledge and a test strategy; Drive the Epic shapes, refines, reviews, optionally designs, and slices an epic, with an optional handoff to launch one slice or run slices sequentially in Autopilot; Implement refines a story, chooses Lightweight or Planned by risk, with TDD available explicitly, prepares documentation, reviews changes, and produces a final package. Delivery requires separate explicit approval.](docs/assets/workflow-overview.png)
 
 ### Onboarding: give the work a foundation
 
@@ -45,7 +45,7 @@ New runs also capture a local transcript/artifact ZIP after preparation and show
 
 ### Implement: take a story through reviewed changes
 
-**Start with a ticket or story file.** [implement](skills/implement/SKILL.md) checks project context, refines requirements with `close-the-gaps`, then assesses risk. Low-risk work follows the **Lightweight** route; Medium- and High-risk work follows **TDD** through `plan-the-work` → `write-the-tests` → `execute`. Lightweight work can escalate to TDD if the change proves more involved.
+**Start with a ticket or story file.** [implement](skills/implement/SKILL.md) checks project context, refines requirements with `close-the-gaps`, then assesses risk. Low-risk work follows the **Lightweight** route; Medium- and High-risk work follows **Planned** through `plan-the-work` → `execute`. The harness decides testing and verification. **TDD** remains an explicit option through `plan-the-work` → `write-the-tests` → `execute`. Lightweight work can escalate to Planned if the change proves more involved.
 
 ```text
 /make-it-work:implement APP-123
@@ -333,7 +333,7 @@ The dashboard, state and workflow controls stay at its root. Existing runs keep
 their saved layout. See [Implement output layout](docs/artifact-observability.md#implement-output-layout).
 
 
-New TDD runs in Step-by-step and Interactive offer **Compact first / Continue** once after the accepted plan is saved, before test preparation. Choosing compaction saves a recovery point: run the supplied `/compact` command, then say **continue**. Autopilot continues without asking and relies on Claude Code’s native auto-compaction. Lightweight runs skip this offer.
+New TDD runs in Step-by-step and Interactive offer **Compact first / Continue** once after the accepted plan is saved, before test preparation. Choosing compaction saves a recovery point: run the supplied `/compact` command, then say **continue**. Autopilot continues without asking and relies on Claude Code’s native auto-compaction. Lightweight and Planned runs skip this offer.
 
 Before the compaction choice, the prompt shows the latest recorded context percentage, window capacity when available, and capture timestamp using [optional session telemetry](docs/artifact-observability.md#version-and-optional-usage). Without valid telemetry for an explicitly bound session, it shows **Context usage unavailable** and offers the same choices.
 
@@ -341,7 +341,7 @@ Orchestrates the whole pipeline for one ticket: it inventories available project
 
 `implement` never runs `go-deep`, including through nested stages, in any autonomy mode. It keeps documentation updates scoped to the ticket and recommends a separate `go-deep` run at completion when broader documentation gaps remain. Absent or partial go-deep documentation uses existing repository guidance and ticket-scoped code/test discovery. Explicit mandatory loading requirements and unresolved essential facts still stop the workflow; material context limitations remain visible in the final package and completion summary.
 
-Once the refined spec is saved, new runs assess the ticket as Low, Medium or High risk by judgment over scope, dependencies, architectural impact, security and uncertainty, and record a one-line rationale. Low risk runs **Lightweight**: a fresh subagent implements the spec directly, with whatever checks it chooses and no plan, test-first steps or regression gate; the independent review is the verification, and review findings are fixed directly within the usual fix and review limits. Medium and High risk run **TDD**: the `plan-the-work` → `write-the-tests` → `execute` pipeline with progression-only testing by default, an explicit regression choice before test planning, and fix/replan loops. Every mode keeps the refined spec, the independent review and the final context sync. A Lightweight run escalates once to TDD when a fix breaks what an earlier fix touched, findings repeat in the same area, a finding needs a product decision or replanning, or the implementation reveals more risk; the code already written becomes the TDD plan's accepted baseline. `implement` never downgrades on its own. Force a mode with `--mode lightweight|tdd` or a chat request; the assessment is still recorded alongside the override. After a plugin upgrade, start a fresh run rather than resuming an older paused run.
+Once the refined spec is saved, fresh runs assess Low, Medium or High risk and record the rationale. Low defaults to **Lightweight**: direct implementation from the spec, followed by independent review. Medium and High default to **Planned**: `plan-the-work` → `execute` → review. The harness decides what testing and verification are appropriate, without a testing questionnaire, mandatory Test Plan or preparation stage. **TDD** is an explicit choice and keeps its existing testing-scope, test-preparation and execution contracts. All routes retain refinement, independent review, final context sync and truthful verification reporting. Lightweight escalates once to Planned when greater risk, repeat findings or replanning require it. Force a route with `--mode lightweight|planned|tdd` or an explicit chat request before planning. These changes apply to fresh `/implement` runs and callers such as Epic children; standalone defaults are unchanged. There is no historical migration or new mid-run route-switching/resume support. See [Planned execution](docs/planned-execution.md).
 
 Fresh interactive Implement runs offer isolated worktrees or an explicit branch
 action in the current checkout. `--worktree` selects isolation; `--continue-here`
@@ -482,7 +482,7 @@ When Claude gets something wrong, don't just correct it - ask why it missed. Wha
 /make-it-work:review-the-code                  # Review code changes against the project's own skills and CLAUDE.md
 /make-it-work:implement TICKET-123           # Run the whole pipeline for a ticket, with saved state
 /make-it-work:implement TICKET-123 --autopilot # Run the pipeline unattended using safe documented defaults
-/make-it-work:implement TICKET-123 --mode tdd # Force a run mode (lightweight or tdd) instead of the assessed one
+/make-it-work:implement TICKET-123 --mode tdd # Force a run mode (lightweight, planned or tdd) instead of the assessed one
 /make-it-work:implement path/to/spec.md      # Start the pipeline from an existing spec
 /make-it-work:implement                      # Resume an in-progress implement run
 /make-it-work:deliver TICKET-123             # Preview and approve commit, push, and PR creation
@@ -692,7 +692,7 @@ Workspace artifacts stay together under `<workspace>/make-it-work/<TICKET>/`. Ea
 
 ### Assess completed change complexity and risk
 
-Use `/make-it-work:assess-change <explicit delivery scope or PR reference>` for revision-bound code complexity and production change risk reports. New Implement runs assess after final context sync in both Lightweight and TDD, within Finalizing and its elapsed total. Only at final approval or completion, the dashboard header shows Code complexity and Production risk badges on a second row below the workflow settings, with completeness and rationale tooltips, or an amber Assessment: Unavailable/Stale caution badge. The audit log shows a concise summary of ratings, assessment completeness and a report link without repeating the result on refresh or resume; reassessments get a new entry. Detailed evidence remains in the reports and final package. Older runs require an explicit request. Missing evidence is disclosed; assessment never changes gates or approvals. The old `/make-it-work:assess-complexity` command remains a deprecated alias. See [evidence contract](docs/change-assessment.md).
+Use `/make-it-work:assess-change <explicit delivery scope or PR reference>` for revision-bound code complexity and production change risk reports. New Implement runs assess after final context sync in Lightweight, Planned and TDD, within Finalizing and its elapsed total. Only at final approval or completion, the dashboard header shows Code complexity and Production risk badges on a second row below the workflow settings, with completeness and rationale tooltips, or an amber Assessment: Unavailable/Stale caution badge. The audit log shows a concise summary of ratings, assessment completeness and a report link without repeating the result on refresh or resume; reassessments get a new entry. Detailed evidence remains in the reports and final package. Older runs require an explicit request. Missing evidence is disclosed; assessment never changes gates or approvals. The old `/make-it-work:assess-complexity` command remains a deprecated alias. See [evidence contract](docs/change-assessment.md).
 
 ### User-owned post-implement skill
 

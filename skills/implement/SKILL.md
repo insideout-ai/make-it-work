@@ -1,6 +1,6 @@
 ---
 name: implement
-description: "Orchestrates the make-it-work pipeline for one ticket — context check → close-the-gaps → risk assessment → Lightweight implementation (low risk) or plan-the-work → write-the-tests (fresh worker) → execute (TDD) → review-the-code → final context sync — with saved, resumable workflow state, Step-by-step, Interactive, and unattended --autopilot modes, Lightweight → TDD escalation, capped fix/replan loops, and local end-of-run transcript ZIP capture. Never commits implementation changes, pushes, opens a PR, or uploads feedback. Use when taking a ticket from request to a reviewed, context-synced implementation in one run."
+description: "Orchestrates the make-it-work pipeline for one ticket — context check → close-the-gaps → risk assessment → Lightweight implementation (low risk) or plan-the-work → execute (Planned, the above-low-risk default), with optional write-the-tests → execute (TDD) → review-the-code → final context sync — with saved, resumable workflow state, Step-by-step, Interactive, and unattended --autopilot modes, Lightweight → Planned escalation, capped fix/replan loops, and local end-of-run transcript ZIP capture. Never commits implementation changes, pushes, opens a PR, or uploads feedback. Use when taking a ticket from request to a reviewed, context-synced implementation in one run."
 disable-model-invocation: true
 hooks:
   PostToolUse:
@@ -22,6 +22,14 @@ hooks:
           timeout: 60
 ---
 
+**Fresh implementation routes:** Low risk defaults to Lightweight; Medium/High
+risk defaults to Planned. TDD is an explicit choice (`--mode tdd` or chat), never
+the risk-based default. Accept `--mode lightweight|planned|tdd`. For Planned,
+read [Planned execution](../../docs/planned-execution.md) before planning,
+execution or testing-related instructions. Its harness-owned verification
+contract replaces TDD scope/readiness/preparation requirements. Do not apply
+these new routes to historical runs or introduce migration/resume support.
+
 **TDD testing scope:** Before any testing-related work, read and follow [the shared testing-scope contract](../../docs/testing-scope.md). It overrides unconditional regression planning, baselines, suite runs and completion gates below. Propagate the saved choice to workers. New TDD plans/runs require this contract; do not resume artifacts from an older plugin version. For standalone review/strategy work without a TDD plan, retain the skill’s ordinary scope; a TDD caller supplies its saved testing scope.
 
 
@@ -34,7 +42,7 @@ For generated files under `make-it-work/`, follow the [artifact naming, Git prot
 **Grouped outputs:** For new runs, follow [Implement output layout](../../docs/artifact-observability.md#implement-output-layout). The controller returns `output_directories` for `artifacts/`, `reports/`, and `previews/`; keep state, dashboard, controls and handoff folders at the run root. Pass exact category output paths into every inline stage and worker. Logical filenames below do not imply root placement. Existing runs without the layout version stay flat.
 
 Take one ticket through context check, refinement, risk assessment, the selected
-Lightweight/TDD implementation route, documentation preparation, independent review, final context confirmation and
+Lightweight/Planned/TDD implementation route, documentation preparation, independent review, final context confirmation and
 completion. Act as the parent orchestrator; use the existing stage skills for
 their own reasoning. No mode waives refinement, review, final sync, evidence,
 approval or completion gates. Implementation changes remain local and uncommitted.
@@ -103,7 +111,7 @@ For new runs at the first accepted TDD plan, follow [compaction](references/comp
 
 Read the complete guide for the current phase when it begins. Load another guide
 only when taking its documented route. The guides retain the existing phase
-procedures; this relocation does not change inline/delegated execution placement. For an explicitly enabled `refinement_worker_version: 1` initial local Autopilot run, follow [the refinement worker route](references/refinement-worker.md) instead of reading the full close-the-gaps skill in the parent. New runs dispatch write-the-tests in a fresh worker; other stage placements remain unchanged.
+procedures; this relocation does not change inline/delegated execution placement. For an explicitly enabled `refinement_worker_version: 1` initial local Autopilot run, follow [the refinement worker route](references/refinement-worker.md) instead of reading the full close-the-gaps skill in the parent. New TDD runs dispatch write-the-tests in a fresh worker; other stage placements remain unchanged.
 
 | Saved phase or operation | Required guide |
 | --- | --- |

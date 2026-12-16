@@ -1,3 +1,9 @@
+**Planned review:** For `mode: planned`, follow [Planned execution](../../../../docs/planned-execution.md#review-and-final-package)
+alongside the shared review procedure below. Pass the route and version 2 ledger
+to the reviewer. Do not apply TDD testing-scope, manual-policy, Test Plan or
+preparation requirements. Preserve full-scope independent review and all evidence
+and requirement checks; the harness owns testing choices.
+
 > **Testing scope:** Follow [the shared contract](../../../../docs/testing-scope.md) before the instructions below. Pass the saved choice and exact command inventory to workers. Regression selection, baselines and suite requirements apply only after explicit opt-in; progression-only completion uses its validated checks and discloses omitted regression.
 
 ### Review

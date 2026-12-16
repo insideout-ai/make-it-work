@@ -1,10 +1,17 @@
+**Fresh Planned runs:** Planning and fix-plan amendments go directly to Execute,
+including after plan approval; Write Tests and TDD preparation checkpoints are
+absent. Execution uses harness-selected evidence, not TDD testing policy. A missing
+verification result stops with the actual blocker instead of offering TDD's
+manual-policy fallback. The common review, fix/replan limits and completion
+transitions below remain binding. See [Planned execution](../../../../docs/planned-execution.md).
+
 ## Test-writing route override
 
 For `test_writing_version: 1`, replace routes from approved Plan/nonempty Fix directly to Execute with Write Tests → Execute. Step-by-step plan approval precedes test edits. The controller and validated tests handoff own this transition; follow [planning and test preparation](planning.md). All-manual preparation is not applicable; Lightweight skips it. Legacy states keep the table below without a marker backfill.
 
 ## Transition table
 
-Every transition is listed here. `—` means the outcome cannot occur at that level. In Lightweight mode, the `review (Lightweight)` rows replace the `FIX_REQUIRED`, `REPLAN_REQUIRED`, and `HUMAN_DECISION` review rows; the review limit and `CLEAN` rows apply to both modes. Escalation is never asked, at any level.
+Every transition is listed here. `—` means the outcome cannot occur at that level. In Lightweight mode, the `review (Lightweight)` rows replace the `FIX_REQUIRED`, `REPLAN_REQUIRED`, and `HUMAN_DECISION` review rows; the review limit and `CLEAN` rows apply to every route. Escalation is never asked, at any level.
 
 For `autopilot`, use the Interactive column only where it requires no human decision. Exception: a saved draft with in-scope TBDs stays Paused in refinement in every mode. Otherwise the Autopilot mode policy overrides all rows that say to ask, pause, accept a manual walkthrough, or record a `Route: human` decision: checkpoint a `Stopped` state instead. Clear outcomes that already route automatically in Interactive (execution pass, related/unrelated gate classification, fix/replan loops, and clean review) continue unattended.
 

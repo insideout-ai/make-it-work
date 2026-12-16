@@ -33,7 +33,11 @@ non-base feature branches; it never switches or stashes existing work. Repositor
 names must be distinct safe identifiers. This route starts unattempted slices;
 it never silently adopts historical implementation attempts.
 
-The default testing decision is progression-only, sourced from Autopilot policy.
+Implement children choose their route normally: Low defaults to Lightweight,
+Medium/High to Planned. Planned leaves testing to the harness; automatic inherited
+TDD defaults do not constrain it. Actual user testing instructions remain binding.
+For children selecting TDD and the separate Epic combined-verification stage,
+the default testing decision is progression-only, sourced from Autopilot policy.
 For actual regression opt-in supply `testing: {mode: progression-and-regression,
 source: user, via: chat|question|flag, reason: ACTUAL_USER_INSTRUCTION}`. Reuse that
 decision in every child and finalization; never infer regression authorization.

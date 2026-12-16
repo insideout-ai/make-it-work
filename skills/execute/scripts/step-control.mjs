@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { plannedPlan } from '../../../scripts/lib/planned.mjs';
 import { checkPreparation } from '../../write-the-tests/scripts/preparation.mjs';
 import { logicalArtifactName } from '../../../scripts/lib/artifact-path.mjs';
 import { planTestingScope } from '../../../scripts/lib/testing-scope.mjs';
@@ -138,6 +139,13 @@ export async function executionControl(planPath, event, { ledgerPath, ticket, pl
   const journalPath = `${planPath}.execution.json`;
   return withLock(journalPath, async () => {
     const plan = await readFile(planPath, 'utf8');
+    const owner = dashboardState ? parseState(await readFile(dashboardState, 'utf8'), dashboardState).fields : null;
+    const planned = plannedPlan(plan, owner);
+    if (planned) {
+      if (!dashboardState) fail('Planned execution requires its owning workflow state.');
+      const fields = owner;
+      if (fields.phase !== 'execute' || fields.status !== 'In Progress' || fields.ticket !== ticket || Number(fields.plan_version) !== planVersion || artifactResolve(path.dirname(path.dirname(path.dirname(dashboardState))), fields.plan) !== artifactResolve(planPath) || fields.plan_hash !== planHash(plan)) fail('Planned execution must use the active approved plan.');
+    }
     const steps = parseSteps(plan);
     const status = inspectPlan(plan);
     if (status.total !== steps.length) fail('Progress total does not match numbered steps.');
@@ -191,7 +199,7 @@ export async function executionControl(planPath, event, { ledgerPath, ticket, pl
       delete journal.amendment_pending;
       await atomicWrite(journalPath, JSON.stringify(journal, null, 2) + '\n');
     }
-    if (event.action === 'start') await checkPreparation(planPath, { checkFiles: status.completed === 0 && !journal.active_steps?.length });
+    if (!planned && event.action === 'start') await checkPreparation(planPath, { checkFiles: status.completed === 0 && !journal.active_steps?.length });
     if (['inspect', 'start'].includes(event.action)) {
       if (status.completed) {
         if (!ledgerPath || !ticket) fail('Resume requires the verification ledger.');
@@ -247,7 +255,7 @@ export async function executionControl(planPath, event, { ledgerPath, ticket, pl
     try { ledger = JSON.parse(await readFile(ledgerPath, 'utf8')); }
     catch (error) {
       if (error.code !== 'ENOENT') throw error;
-      ledger = { version: 1, ticket, plan_version: planVersion, steps: [], gate: null,
+      ledger = { version: planned ? 2 : 1, ticket, plan_version: planVersion, steps: [], gate: null,
         acceptance: traceability(plan, { requireClauses }).map((row) => ({ ...row, status: 'unverified', step: null, note: 'No evidence recorded yet.' })) };
     }
     if (!receipt) {
@@ -295,7 +303,8 @@ cli(import.meta.url, async (argv) => {
   if (!o.plan) fail('--plan is required.');
   if (!['inspect', 'apply'].includes(o.command)) fail('Use inspect or apply.');
   if (o['require-clauses'] !== undefined && o['require-clauses'] !== '1') fail('--require-clauses must be 1.');
-  planTestingScope(await readFile(o.plan, 'utf8'), { required: true });
+  const plan = await readFile(o.plan, 'utf8');
+  if (!plannedPlan(plan)) planTestingScope(plan, { required: true });
   const event = o.command === 'inspect' ? { action: 'inspect' } : await jsonInput(o.input);
   return executionControl(o.plan, event, { ledgerPath: o.ledger, ticket: o.ticket, planVersion: Number(o['plan-version'] ?? 1), dashboardState: o['dashboard-state'], requireClauses: o['require-clauses'] === '1' });
 });

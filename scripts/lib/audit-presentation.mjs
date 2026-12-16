@@ -35,8 +35,8 @@ export function auditMessage(outcome) {
   }
   const waiver = clean.match(/^Decision: Manual verification waived for (.+); acceptance remains unverified; source: user; via: (?:question|chat); reason: (.+)$/);
   if (waiver) return `You waived manual checks for ${waiver[1]}. Acceptance remains unverified. Reason: ${waiver[2]}`;
-  const mode = clean.match(/^Implementation mode: (lightweight|tdd) \((low|medium|high) risk, (user|assessed)\) — (.+)$/);
-  if (mode) return `${mode[3] === 'user' ? 'You selected' : 'Risk assessment selected'} ${mode[1] === 'tdd' ? 'TDD' : 'Lightweight'} (${mode[2]} risk). ${mode[4]}`;
+  const mode = clean.match(/^Implementation mode: (lightweight|planned|tdd) \((low|medium|high) risk, (user|assessed)\) — (.+)$/);
+  if (mode) return `${mode[3] === 'user' ? 'You selected' : 'Risk assessment selected'} ${({ tdd: 'TDD', planned: 'Planned', lightweight: 'Lightweight' })[mode[1]]} (${mode[2]} risk). ${mode[4]}`;
   const startup = clean.match(/^New (guided|autonomous|autopilot|Step-by-step|Interactive) run; (.+)$/i);
   if (startup) return `Started in ${autonomyLabel(startup[1].toLowerCase())} mode. ${startup[2].replace('; Decision: Refinement worker enabled; source: user; via: flag; scope: local Autopilot refinement', '. You enabled the refinement worker for local Autopilot refinement.')}`;
   if (/^(?:Decision: Autonomy |Autonomy applied at phase boundary:|Queued autonomy )/.test(clean)) {

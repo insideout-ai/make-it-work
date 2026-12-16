@@ -1,3 +1,4 @@
+import { plannedPlan, plannedRun, plannedTraceability, validatePlannedVerification } from '../../../scripts/lib/planned.mjs';
 import { planTestingScope, assertScopedCommand, assertStateTestingScope } from '../../../scripts/lib/testing-scope.mjs';
 import { scenarios as plannedScenarios, validateCoverage } from '../../../scripts/lib/test-coverage.mjs';
 import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
@@ -26,6 +27,7 @@ const exactKeys = (value, names, label) => {
 };
 
 export function traceability(plan, { requireClauses = false } = {}) {
+  if (plannedPlan(plan)) return plannedTraceability(plan);
   const tail = plan.split(/^\*\*AC traceability:\*\*\s*$/m)[1];
   if (!tail) fail('Plan has no AC traceability table.');
   const rows = [], seen = new Set();
@@ -56,6 +58,13 @@ export function traceability(plan, { requireClauses = false } = {}) {
 const acceptanceKey = (row) => JSON.stringify([row.criterion, row.clause ?? null, row.scenario]);
 
 export function validateVerification(value, { ticket, planVersion, plan = null, outcome = null, requireComplete = false, requireClauses = false } = {}) {
+  if (plan !== null && plannedPlan(plan)) {
+    const result = validatePlannedVerification(value, { ticket, planVersion, plan, outcome, requireComplete });
+    const impact = planImpact(plan);
+    if (impact && value.gate) validateImpactGate(impact, value.gate, { passing: outcome === 'PASSED' || requireComplete });
+    return result;
+  }
+  if (value?.version === 2) fail('Planned evidence cannot validate a TDD plan.');
   const scope = plan === null ? null : planTestingScope(plan);
   if (scope) validateCoverage(plan);
   exactKeys(value, ['version', 'ticket', 'plan_version', 'steps', 'gate', 'acceptance'], 'verification');
@@ -234,9 +243,10 @@ cli(import.meta.url, async args => {
   if (action !== 'check' || !options.root || !options.file || !options.ticket || !options.plan_version) fail('Usage: verification.mjs check --root ROOT --file RELATIVE --ticket TICKET --plan-version N [--plan PLAN --outcome OUTCOME]');
   if (options.require_clauses !== undefined && options.require_clauses !== '1') fail('--require-clauses must be 1.');
   const plan = options.plan ? await readFile(options.plan, 'utf8') : null;
-  if (plan !== null) planTestingScope(plan, { required: true });
+  if (plan !== null && !plannedPlan(plan)) planTestingScope(plan, { required: true });
   const state = options.state ? parseState(await readFile(options.state, 'utf8'), options.state) : null;
-  if (state?.fields.testing_scope_version === '1' && plan !== null) assertStateTestingScope(state.fields, planTestingScope(plan, { required: true }));
+  if (state && plan !== null) plannedPlan(plan, state.fields);
+  if (!plannedRun(state?.fields) && state?.fields.testing_scope_version === '1' && plan !== null) assertStateTestingScope(state.fields, planTestingScope(plan, { required: true }));
   const ledger = await readVerification(options.root, options.file, { ticket: options.ticket, planVersion: Number(options.plan_version), plan, outcome: options.outcome ?? null, requireClauses: state?.fields.acceptance_evidence_version === '1' || options.require_clauses === '1' });
   if (state) {
     if (state.fields.ticket !== options.ticket || state.fields.plan_version !== options.plan_version) fail('Verification audit must belong to this ticket and plan version.');

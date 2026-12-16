@@ -26,6 +26,8 @@ export function testingSummaryNotes(rows) {
 // New runs only. Actual selected roots are the same approved scope used by readiness.
 export async function collectTestingSummary(root, fields, { final = false } = {}) {
   if (fields.testing_summary === undefined) return null;
+  // Planned records actual observations in its ledger; strategy readiness is not its contract.
+  if (fields.mode === 'planned') return [];
   if (fields.repo_impact_version === '1' && (!fields.repo_impact || fields.repo_impact === 'none')) return [];
   const scope = fields.workspace_version === '1' ? JSON.parse(fields.workspace_contract).repos : JSON.parse(fields.workspace_snapshot);
   let policy = [], ledger = null, plan = '';
