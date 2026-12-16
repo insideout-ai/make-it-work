@@ -139,8 +139,18 @@ export async function executionControl(planPath, event, { ledgerPath, ticket, pl
   const journalPath = `${planPath}.execution.json`;
   return withLock(journalPath, async () => {
     const plan = await readFile(planPath, 'utf8');
-    const owner = dashboardState ? parseState(await readFile(dashboardState, 'utf8'), dashboardState).fields : null;
-    const planned = plannedPlan(plan, owner);
+    const planned = plannedPlan(plan);
+    let owner = null;
+    if (dashboardState) {
+      try { owner = parseState(await readFile(dashboardState, 'utf8'), dashboardState).fields; }
+      catch (error) {
+        // Non-Planned starts persist their dispatch intent before a missing
+        // dashboard checkpoint fails. Replay must retain that start timestamp.
+        // Planned must establish its owning state before any journal mutation.
+        if (planned || event.action !== 'start' || error.code !== 'ENOENT') throw error;
+      }
+    }
+    plannedPlan(plan, owner);
     if (planned) {
       if (!dashboardState) fail('Planned execution requires its owning workflow state.');
       const fields = owner;
