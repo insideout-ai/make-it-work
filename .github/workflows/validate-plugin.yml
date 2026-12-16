@@ -28,7 +28,7 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP"
           curl --fail --silent --show-error --location --max-time 120 -o apache-maven-3.9.9-bin.tar.gz https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.9/apache-maven-3.9.9-bin.tar.gz
-          curl --fail --silent --show-error --location --max-time 120 -o apache-maven-3.9.9-bin.tar.gz.sha512 https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.9/apache-maven-3.9.9-bin.tar.gz.sha512
+          curl --fail --silent --show-error --location --max-time 120 -o apache-maven-3.9.9-bin.tar.gz.sha512 https://archive.apache.org/dist/maven/maven-3/3.9.9/binaries/apache-maven-3.9.9-bin.tar.gz.sha512
           echo "$(cat apache-maven-3.9.9-bin.tar.gz.sha512)  apache-maven-3.9.9-bin.tar.gz" | sha512sum --check
           tar -xzf apache-maven-3.9.9-bin.tar.gz
           echo "WF033_MAVEN=$RUNNER_TEMP/apache-maven-3.9.9/bin/mvn" >> "$GITHUB_ENV"

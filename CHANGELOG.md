@@ -17,6 +17,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Default Medium- and High-risk implementation work, including automatic Lightweight escalation, to Planned. Low-risk work remains Lightweight; TDD remains available by explicit user choice with its existing contracts intact.
 
+### Fixed
+
+- Read Maven 3.9.9's SHA-512 checksum from the official Apache archive when provisioning compilation CI; Maven Central does not serve that checksum URL.
+- Allow retained architecture versions in the smoke grader and evaluate the final document identified by the execution trace.
+
 ## [5.24.2] — 2026-12-16
 
 ### Fixed
