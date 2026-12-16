@@ -1,0 +1,24 @@
+CHANGELOG.md
+  s_d6b195b81aed3d::t_f9520a54510611 22
+skills/execute/scripts/step-control.test.mjs
+  s_d6b195b81aed3d::t_e53970926c34d3 2,181-182,185,189-196
+  s_d6b195b81aed3d::t_fd4af3dfc6e979 197
+skills/execute/scripts/step-control.mjs
+  s_d6b195b81aed3d::t_e53970926c34d3 142-153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2c4ca0f030b29f577a642335ad02f73114e618c8",
+  "prompts": {},
+  "sessions": {
+    "s_d6b195b81aed3d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27fe3-0eba-7293-bc45-97bbe620e8b5",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
