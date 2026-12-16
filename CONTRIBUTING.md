@@ -45,22 +45,29 @@ Do not bump the plugin version as part of an ordinary contribution. Maintainers 
 
 ## Validate your change
 
-Run the same strict checks used by CI:
+Locally, run the existing regression tests that cover the changed behavior and
+`git diff --check`. Add or update coverage when behavior changes. For a merge
+resolution, run tests for the overlapping behavior from both branches. Record
+the selected tests and why they cover the change in the PR.
 
 ```sh
-node --test skills/write-the-tests/scripts/*.test.mjs skills/implement/scripts/*.test.mjs skills/execute/scripts/*.test.mjs scripts/*.test.mjs
-claude plugin validate .claude-plugin/plugin.json --strict
-claude plugin validate skills --strict
-claude plugin validate .claude-plugin/marketplace.json --strict
 git diff --check
-node --test evals/*.test.mjs
 ```
+
+The [CI workflow](.github/workflows/validate-plugin.yml) runs the full deterministic
+helper/controller suite, eval harness tests, eval inventory validation, strict
+plugin/skill/marketplace validation, compilation fixtures and clean-install checks.
+CI must pass for the current PR head before merge. A focused local pass does not
+replace those checks. Do not routinely duplicate the full CI suite locally;
+run broader checks when diagnosing a failure or when the affected scope warrants
+them. Run the relevant validator locally when editing packaging or eval inventory.
 
 If you changed a skill, invoke it from a representative project and verify its checkpoints, expected output, and failure behavior. Describe that manual test in the pull request.
 
 Open a draft PR while implementation and review are in progress. Finish review
-fixes and deterministic checks, commit the finished changes, then run smoke
-**once per PR, immediately before marking it ready**:
+fixes and focused local checks, commit the finished changes, then run smoke
+**once per PR, immediately before marking it ready**, unless a maintainer
+explicitly waives it as described below:
 
 ```sh
 node evals/run-suite.mjs smoke --pr=NUMBER --ready
@@ -75,12 +82,21 @@ cases. Previously passing cases are retained; another full smoke run is refused:
 node evals/run-suite.mjs smoke --pr=NUMBER --ready --retry-failed
 ```
 
-Record the initial report and retry reports in the PR. Every smoke case needs
-passing evidence across this sequence before ready-for-review or merge. Never
-waive failures as unrelated or rerun the whole suite to obtain one green report.
+Record the initial report and retry reports in the PR. By default, every smoke
+case needs passing evidence across this sequence before ready-for-review or merge.
+For an isolated fix, a maintainer may explicitly waive smoke for that PR. Record
+the maintainer, approval date, scope and reason in the PR, and state that smoke
+was not run. Small size, a version bump or passing deterministic tests do not
+automatically grant a waiver. A waiver does not replace CI, certify model behavior
+or excuse an observed failure or confirmed relevant defect. If smoke has already
+started, retain its reports and resolve unfinished cases and failures through the
+existing retry procedure.
+
+Never waive failures as unrelated or rerun the whole suite to obtain one green report.
 Do not run paid smoke on every push, edit, or review iteration. Smoke is the only
-required model-evaluation tier for PRs and releases; reuse the release PR's smoke
-sequence without starting another full run for a version bump or release.
+model-evaluation tier required by default for PRs and releases; reuse the release
+PR's smoke sequence or documented maintainer waiver without starting another
+full run for a version bump or release.
 `critical`, `extended`, `full`, and focused model cases are on-demand only: run
 them only when explicitly requested by the maintainer, never automatically
 because of a version bump, release, or changed skill. Their absence does not

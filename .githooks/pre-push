@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Pushes must never launch paid model evaluations.
 set -euo pipefail
-echo 'pre-push: no paid evals. When the draft PR is otherwise ready, run:' >&2
+echo 'pre-push: no paid evals. Run focused local checks; CI runs the full suite.' >&2
+echo 'When the draft PR is otherwise ready, smoke is required by default:' >&2
 echo '  node evals/run-suite.mjs smoke --pr=NUMBER --ready' >&2
 echo 'After fixing failures, rerun only unresolved cases with --retry-failed.' >&2
+echo 'An isolated fix may use an explicit maintainer waiver recorded in the PR; see CONTRIBUTING.md.' >&2
