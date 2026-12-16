@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Add the visual-code-flow skill bundle. `visual-code-flow` draws the process behind a ticket, a request id or a pasted alert as a local page with flows, fixes to compare and a chat. `investigate-next` says what happened to one request, with cited evidence from logs, Mongo and MySQL through read-only helpers. `flow-kit` holds the page, its local server and the shared helpers.
+- Keep everything about one organisation out of the repository: environments, known causes, playbooks and the service map live in local files that git ignores (`config.local.json`, `catalog.yaml`, `references/local/`, `flow-*.local.json`). `/visual-code-flow --init` writes their first version from the workspace, and `check-local.mjs` reports what is still missing.
+
 ## [5.30.0] — 2026-12-22
 
 ### Added

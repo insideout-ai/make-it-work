@@ -93,7 +93,7 @@ API key, CI credential, recurring job or live-model schedule is created here.
 
 | Run | Purpose | Default execution / reported-usage cap |
 | --- | --- | --- |
-| `smoke` | One representative case per public skill; once when each PR is ready, unless explicitly waived | All selected cases concurrently / $2 per case ($36 for 18) |
+| `smoke` | One representative case per public skill; once when each PR is ready, unless explicitly waived | All selected cases concurrently / $2 per case ($42 for 21) |
 | `critical` | On demand only: explicit cross-stage and failure/resume contracts | Up to 3 concurrently / $20 |
 | `extended` | On demand only: remaining behavioral scenarios and focused batches | Sequential / $12 |
 | `full` | On demand only: every discovered case, including maintenance cases | Sequential / $45 |

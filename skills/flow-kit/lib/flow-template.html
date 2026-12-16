@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --surface: #ffffff; --surface-2: #eef0f4; --line: #d5d9e0;
+    --text: #1b2330; --muted: #5d6878;
+    --ok: #1f7a4d; --ok-bg: #e4f4ea;
+    --warn: #96600a; --warn-bg: #fdf1d6;
+    --fail: #b3261e; --fail-bg: #fbe4e2;
+    --plan: #1d5fb8; --plan-bg: #e2edfb;
+    --focus: #1d5fb8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12161c; --surface: #1b212a; --surface-2: #242c37; --line: #36404d;
+      --text: #e7ebf1; --muted: #9aa6b6;
+      --ok: #6fd09a; --ok-bg: #173526;
+      --warn: #f0c060; --warn-bg: #3b2e10;
+      --fail: #ff8f86; --fail-bg: #45201d;
+      --plan: #8dbbff; --plan-bg: #172d4a;
+      --focus: #8dbbff;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12161c; --surface: #1b212a; --surface-2: #242c37; --line: #36404d;
+    --text: #e7ebf1; --muted: #9aa6b6;
+    --ok: #6fd09a; --ok-bg: #173526;
+    --warn: #f0c060; --warn-bg: #3b2e10;
+    --fail: #ff8f86; --fail-bg: #45201d;
+    --plan: #8dbbff; --plan-bg: #172d4a;
+    --focus: #8dbbff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1320px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  h2 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+  code, .mono { font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .chip { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+  .lead { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 18px; }
+  .lead p { margin: 0; }
+  .lead .answer { font-size: 17px; line-height: 1.45; }
+  .lead .state { margin-top: 10px; color: var(--muted); }
+  .lead .state b { color: var(--text); font-weight: 600; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 10px; }
+  button { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  button:hover { background: var(--surface-2); }
+  button:focus-visible, .cell:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .where { color: var(--muted); font-size: 13.5px; }
+  label.toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; margin-left: auto; }
+
+  .lane-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  .lane { display: grid; gap: 0; }
+  .hop-head, .row-head, .cell { padding: 10px 12px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); }
+  .hop-head { background: var(--surface-2); position: relative; }
+  .hop-head .name { font-weight: 600; }
+  .hop-head .role { color: var(--muted); font-size: 12.5px; }
+  .hop-head .num { color: var(--muted); font-size: 12px; }
+  .corner { background: var(--surface-2); border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); }
+  .row-head, .corner { position: sticky; left: 0; z-index: 2; }
+  .row-head { background: var(--surface); }
+  .row-head .vlabel { font-weight: 600; }
+  .row-head .vsub { color: var(--muted); font-size: 12.5px; }
+  .badge { display: inline-block; margin-top: 6px; font-size: 12px; padding: 1px 8px; border-radius: 999px; }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); }
+  .badge.fail { background: var(--fail-bg); color: var(--fail); }
+  .badge.proposed { background: var(--plan-bg); color: var(--plan); }
+
+  .cell { cursor: pointer; position: relative; transition: background .15s; border-left: 4px solid transparent; }
+  .cell .ctitle { font-weight: 600; font-size: 13.5px; margin-bottom: 4px; }
+  .cell .mark { font-size: 11.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; display: block; margin-bottom: 2px; }
+  .cell.ok { border-left-color: var(--ok); }           .cell.ok .mark { color: var(--ok); }
+  .cell.diverge { border-left-color: var(--warn); background: var(--warn-bg); }   .cell.diverge .mark { color: var(--warn); }
+  .cell.differs { border-left-color: var(--warn); }     .cell.differs .mark { color: var(--warn); }
+  .cell.rejected .mark { color: var(--muted); }
+  .cell.fail { border-left-color: var(--fail); background: var(--fail-bg); }      .cell.fail .mark { color: var(--fail); }
+  .cell.proposed { border-left-color: var(--plan); background: var(--plan-bg); border-left-style: dashed; } .cell.proposed .mark { color: var(--plan); }
+  .cell.skipped { color: var(--muted); border-left-color: var(--line); border-left-style: dashed; }      .cell.skipped .mark { color: var(--muted); }
+  .cell.dim, .hop-head.dim { opacity: .38; }
+  .cell.col { box-shadow: inset 0 0 0 2px var(--focus); }
+  .hop-head.col { box-shadow: inset 0 -3px 0 var(--focus); }
+  dl.fields { margin: 0; font-size: 12.5px; }
+  dl.fields dt { color: var(--muted); margin-top: 5px; }
+  dl.fields dd { margin: 0; overflow-wrap: anywhere; }
+  dl.fields dd.differs { font-weight: 600; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+
+  .detail { margin-top: 16px; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; border-top: 4px solid var(--line); }
+  .panel.ok { border-top-color: var(--ok); } .panel.diverge { border-top-color: var(--warn); } .panel.fail { border-top-color: var(--fail); } .panel.proposed { border-top-color: var(--plan); }
+  .panel h3 { margin: 0 0 2px; font-size: 14px; }
+  .panel .sub { color: var(--muted); font-size: 12.5px; margin-bottom: 8px; }
+  .panel p { margin: 0 0 10px; }
+  .evidence { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .evidence li { background: var(--surface-2); border-radius: 6px; padding: 6px 8px; font-size: 12.5px; }
+  .evidence .kind { font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: .05em; color: var(--muted); margin-right: 6px; }
+  .evidence .ref { display: block; overflow-wrap: anywhere; }
+  .none { color: var(--muted); font-size: 13px; }
+
+  .section-title { margin: 22px 2px 8px; }
+  .section-title h2 { margin: 0; }
+  .section-title .hint { color: var(--muted); font-size: 13px; }
+  .spot { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .spot ol.plain { margin: 0 0 14px; padding-left: 22px; font-size: 15.5px; }
+  .spot ol.plain li { margin-bottom: 4px; }
+  .rule { background: var(--surface-2); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; }
+  .rule .reads { display: inline-block; margin-top: 4px; }
+  .rule .ref { color: var(--muted); display: block; margin-top: 2px; }
+  .pill { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--plan-bg); color: var(--plan); border-radius: 5px; padding: 1px 6px; }
+  .spot-row { display: grid; gap: 10px; align-items: stretch; margin-top: 10px; }
+  .spot-label { padding-top: 6px; }
+  .spot-label .vlabel { font-weight: 600; }
+  .spot-label .vsub { color: var(--muted); font-size: 12.5px; }
+  .shape { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+  .shape .cap { background: var(--surface-2); padding: 6px 10px; font-size: 12.5px; color: var(--muted); }
+  .shape .cap b { color: var(--text); font-weight: 600; display: block; }
+  .shape.changed { border-color: var(--warn); }
+  .shape.changed .cap { background: var(--warn-bg); color: var(--warn); }
+  .shape pre { margin: 0; padding: 10px; font: 12.5px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; flex: 1; }
+  .shape .ln { display: block; padding: 0 4px; border-radius: 4px; }
+  .shape .ln .tag { font: 600 11px/1 system-ui, sans-serif; margin-left: 8px; padding: 2px 6px; border-radius: 999px; white-space: nowrap; }
+  .shape .ln.read { background: var(--plan-bg); } .shape .ln.read .tag { background: var(--plan); color: var(--surface); }
+  .shape .ln.gone { color: var(--fail); text-decoration: line-through; opacity: .85; } .shape .ln.gone .tag { background: var(--fail-bg); color: var(--fail); text-decoration: none; display: inline-block; }
+  .shape .ln.new { background: var(--warn-bg); } .shape .ln.new .tag { background: var(--warn); color: var(--surface); }
+  .shape .ln.muted { color: var(--muted); }
+  .verdict { border-radius: 8px; padding: 10px 12px; border: 1px solid var(--line); border-left-width: 5px; }
+  .verdict.ok { border-left-color: var(--ok); background: var(--ok-bg); }
+  .verdict.fail { border-left-color: var(--fail); background: var(--fail-bg); }
+  .verdict .q { font-size: 12.5px; color: var(--muted); }
+  .verdict .found { font-weight: 700; font-size: 15px; margin: 2px 0 6px; }
+  .verdict.ok .found { color: var(--ok); } .verdict.fail .found { color: var(--fail); }
+  .verdict ol { margin: 0; padding-left: 18px; font-size: 13.5px; }
+  @media (max-width: 860px) { .spot-row { grid-template-columns: 1fr !important; } }
+  .notes { margin-top: 22px; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .note { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .note p { margin: 0; } .note ul { margin: 0; padding-left: 18px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 2px 0; font-size: 12.5px; color: var(--muted); }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+  @media (prefers-reduced-motion: reduce) { .cell { transition: none; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const FLOW = /*__FLOW__*/null;
+
+(function () {
+  const MARK = { ok: 'OK', differs: 'Different from the start', diverge: 'Differs here', rejected: 'Stopped, as it should', fail: 'Fails here', skipped: 'Never reached', proposed: 'With the fix' };
+  const app = document.getElementById('app');
+  // Later steps are dimmed only once the reader starts stepping, so the first view shows the whole path.
+  const state = { hop: 0, variant: null, show_fix: false, timer: null, stepping: false };
+
+  // Every value from the spec is set as text, never parsed as markup.
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  }
+  const stepOf = (variant, hop_id) => variant.steps.find((step) => step.hop === hop_id);
+  const visibleVariants = () => FLOW.variants.filter((variant) => !variant.proposed || state.show_fix);
+
+  /** A field differs when the first row has the same field at this hop with another value. */
+  function differs(variant, hop_id, field) {
+    const base = FLOW.variants[0];
+    if (variant === base) return false;
+    const other = (stepOf(base, hop_id)?.fields || []).find((f) => f.name === field.name);
+    return !!other && other.value !== field.value;
+  }
+
+  function header() {
+    const wrap = el('div');
+    wrap.append(el('h1', '', FLOW.title));
+    const chips = el('div', 'chips');
+    if (FLOW.env) chips.append(el('span', 'chip', `env: ${FLOW.env}`));
+    chips.append(el('span', 'chip', FLOW.source === 'observed' ? 'drawn from logs, data and code' : 'drawn from the spec and code, not from traffic'));
+    if (FLOW.date) chips.append(el('span', 'chip', FLOW.date));
+    wrap.append(chips);
+    const lead = el('div', 'lead');
+    lead.append(el('p', 'answer', FLOW.answer));
+    if (FLOW.state_now) {
+      const p = el('p', 'state');
+      p.append(el('b', '', 'State now: '), document.createTextNode(FLOW.state_now));
+      lead.append(p);
+    }
+    wrap.append(lead);
+    return wrap;
+  }
+
+  function sectionTitle(title, hint) {
+    const box = el('div', 'section-title');
+    box.append(el('h2', '', title));
+    if (hint) box.append(el('div', 'hint', hint));
+    return box;
+  }
+
+  /** One object drawn as its structure: keys and placeholders, with the lines that matter marked. */
+  function shape(caption, note, lines, changed) {
+    const box = el('div', 'shape' + (changed ? ' changed' : ''));
+    const cap = el('div', 'cap');
+    cap.append(el('b', '', caption));
+    if (note) cap.append(document.createTextNode(note));
+    box.append(cap);
+    const pre = el('pre');
+    for (const line of lines) {
+      const row = el('span', `ln ${line.mark || ''}`, line.text);
+      row.style.paddingLeft = `${4 + (line.depth || 0) * 18}px`;
+      if (line.tag) row.append(el('span', 'tag', line.tag));
+      pre.append(row);
+    }
+    box.append(pre);
+    return box;
+  }
+
+  /** The root cause as a picture: the same object at each stage, and what the failing rule finds in it. */
+  function spotlight() {
+    const spot = FLOW.spotlight;
+    if (!spot) return [];
+    const box = el('div', 'spot');
+    if (spot.plain?.length) {
+      const ol = el('ol', 'plain');
+      spot.plain.forEach((line) => ol.append(el('li', '', line)));
+      box.append(ol);
+    }
+    if (spot.check) {
+      const rule = el('div', 'rule');
+      rule.append(el('div', '', spot.check.label));
+      if (spot.check.reads) {
+        const reads = el('div', 'reads');
+        reads.append(document.createTextNode('It decides by reading '), el('span', 'pill', spot.check.reads));
+        rule.append(reads);
+      }
+      if (spot.check.ref) rule.append(el('span', 'ref mono', spot.check.ref));
+      box.append(rule);
+    }
+    for (const row of spot.rows) {
+      const variant = FLOW.variants.find((v) => v.id === row.variant);
+      const line = el('div', 'spot-row');
+      line.style.gridTemplateColumns = `130px repeat(${spot.stages.length}, minmax(0, 1fr)) minmax(0, 1.1fr)`;
+      const label = el('div', 'spot-label');
+      label.append(el('div', 'vlabel', variant.label));
+      if (variant.sub) label.append(el('div', 'vsub', variant.sub));
+      line.append(label);
+      row.shapes.forEach((item, i) => line.append(shape(spot.stages[i], item.note, item.lines, item.changed)));
+      const verdict = el('div', `verdict ${row.result.found ? 'ok' : 'fail'}`);
+      verdict.append(el('div', 'q', spot.check?.question || 'What the rule finds'));
+      verdict.append(el('div', 'found', `${row.result.found ? '✓' : '✗'} ${row.result.value}`));
+      const ol = el('ol');
+      (row.result.then || []).forEach((text) => ol.append(el('li', '', text)));
+      verdict.append(ol);
+      line.append(verdict);
+      box.append(line);
+    }
+    return [sectionTitle(spot.title || 'What went wrong'), box];
+  }
+
+  function controls() {
+    const bar = el('div', 'controls');
+    const prev = el('button', '', '◀ Previous');
+    const next = el('button', '', 'Next ▶');
+    const play = el('button', '', state.timer ? '❚❚ Pause' : '▶ Play');
+    prev.onclick = () => { stop(); go(state.hop - 1); };
+    next.onclick = () => { stop(); go(state.hop + 1); };
+    play.onclick = () => (state.timer ? (stop(), draw()) : start());
+    bar.append(prev, play, next);
+    const hop = FLOW.hops[state.hop];
+    bar.append(el('span', 'where', `Step ${state.hop + 1} of ${FLOW.hops.length} — ${hop.label}`));
+    if (FLOW.variants.some((variant) => variant.proposed)) {
+      const toggle = el('label', 'toggle');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = state.show_fix;
+      box.onchange = () => { state.show_fix = box.checked; draw(); };
+      toggle.append(box, document.createTextNode('Show what the fix changes'));
+      bar.append(toggle);
+    }
+    return bar;
+  }
+
+  function lane() {
+    const wrap = el('div', 'lane-wrap');
+    const grid = el('div', 'lane');
+    grid.style.gridTemplateColumns = `150px repeat(${FLOW.hops.length}, minmax(170px, 1fr))`;
+    grid.style.minWidth = `${150 + FLOW.hops.length * 170}px`;
+    grid.append(el('div', 'corner'));
+    FLOW.hops.forEach((hop, i) => {
+      const head = el('div', 'hop-head' + (i === state.hop ? ' col' : '') + (state.stepping && i > state.hop ? ' dim' : ''));
+      head.append(el('div', 'num', `${i + 1}`), el('div', 'name', hop.label));
+      if (hop.role) head.append(el('div', 'role', hop.role));
+      grid.append(head);
+    });
+    for (const variant of visibleVariants()) {
+      const head = el('div', 'row-head');
+      head.append(el('div', 'vlabel', variant.label));
+      if (variant.sub) head.append(el('div', 'vsub', variant.sub));
+      if (variant.result) head.append(el('span', `badge ${variant.result.status}`, variant.result.text));
+      grid.append(head);
+      FLOW.hops.forEach((hop, i) => {
+        const step = stepOf(variant, hop.id);
+        const cell = el('div', `cell ${step.status}` + (i === state.hop ? ' col' : '') + (state.stepping && i > state.hop ? ' dim' : ''));
+        cell.tabIndex = 0;
+        cell.setAttribute('role', 'button');
+        cell.append(el('span', 'mark', MARK[step.status]));
+        if (step.title) cell.append(el('div', 'ctitle', step.title));
+        if (step.fields?.length) {
+          const dl = el('dl', 'fields');
+          for (const field of step.fields) {
+            dl.append(el('dt', '', field.name), el('dd', differs(variant, hop.id, field) || field.highlight ? 'differs' : '', field.value));
+          }
+          cell.append(dl);
+        }
+        const pick = () => { stop(); state.variant = variant.id; go(i); };
+        cell.onclick = pick;
+        cell.onkeydown = (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(); } };
+        grid.append(cell);
+      });
+    }
+    wrap.append(grid);
+    return wrap;
+  }
+
+  function legend() {
+    const box = el('div', 'legend');
+    const items = [['OK', '--ok'], ['The two paths start to differ', '--warn'], ['The failure', '--fail'], ['Never reached', '--line']];
+    if (state.show_fix) items.push(['Expected with the fix — not built or tested', '--plan']);
+    for (const [text, color] of items) {
+      const span = el('span', '', text);
+      span.style.setProperty('--c', `var(${color})`);
+      box.append(span);
+    }
+    return box;
+  }
+
+  function detail() {
+    const hop = FLOW.hops[state.hop];
+    const box = el('div', 'detail');
+    for (const variant of visibleVariants()) {
+      const step = stepOf(variant, hop.id);
+      const panel = el('div', `panel ${step.status}`);
+      panel.append(el('h3', '', `${hop.label} — ${variant.label}`), el('div', 'sub', MARK[step.status]));
+      if (step.explain) panel.append(el('p', '', step.explain));
+      if (step.evidence?.length) {
+        const list = el('ul', 'evidence');
+        for (const item of step.evidence) {
+          const li = el('li');
+          li.append(el('span', 'kind', item.kind));
+          if (item.text) li.append(document.createTextNode(item.text));
+          if (item.ref) li.append(el('span', 'ref mono', item.ref));
+          list.append(li);
+        }
+        panel.append(list);
+      } else {
+        panel.append(el('div', 'none', variant.proposed || step.status === 'proposed' ? 'Expected behaviour. Nothing has been built or run.' : 'Nothing happened at this step.'));
+      }
+      box.append(panel);
+    }
+    return box;
+  }
+
+  function notes() {
+    const box = el('div', 'notes');
+    const add = (title, body) => {
+      if (!body || (Array.isArray(body) && !body.length)) return;
+      const note = el('div', 'note');
+      note.append(el('h2', '', title));
+      if (Array.isArray(body)) {
+        const ul = el('ul');
+        body.forEach((line) => ul.append(el('li', '', line)));
+        note.append(ul);
+      } else {
+        note.append(el('p', '', body));
+      }
+      box.append(note);
+    };
+    add('Who can hit this', FLOW.scope);
+    add('Fix', FLOW.fix);
+    add('Workaround', FLOW.workaround);
+    add('Not verified', FLOW.not_verified);
+    return box;
+  }
+
+  function draw() {
+    app.replaceChildren(header(), ...spotlight(), sectionTitle('Step by step', 'Every service the request passed through. Select a step to see the evidence behind it.'), controls(), lane(), legend(), detail(), notes());
+    // Only once the reader is stepping: on first load the page must stay at the answer.
+    if (state.stepping) app.querySelector('.cell.col')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
+  }
+  function go(index) {
+    state.stepping = true;
+    state.hop = Math.max(0, Math.min(FLOW.hops.length - 1, index));
+    draw();
+  }
+  function stop() {
+    clearInterval(state.timer);
+    state.timer = null;
+  }
+  function start() {
+    if (state.hop >= FLOW.hops.length - 1) state.hop = 0;
+    state.timer = setInterval(() => {
+      if (state.hop >= FLOW.hops.length - 1) { stop(); draw(); } else { go(state.hop + 1); }
+    }, 2600);
+    draw();
+  }
+  document.addEventListener('keydown', (event) => {
+    if (event.target.closest('input, .cell')) return;
+    if (event.key === 'ArrowRight') { stop(); go(state.hop + 1); }
+    if (event.key === 'ArrowLeft') { stop(); go(state.hop - 1); }
+  });
+
+  if (!FLOW) {
+    app.append(el('p', '', 'No flow data. Render this template with bin/render-flow.mjs.'));
+    return;
+  }
+  // Open on the step where the paths start to differ: that is what the reader came for.
+  const first_diverge = FLOW.hops.findIndex((hop) => FLOW.variants.some((variant) => stepOf(variant, hop.id).status === 'diverge'));
+  state.hop = first_diverge >= 0 ? first_diverge : 0;
+  draw();
+})();
+</script>
+</body>
+</html>

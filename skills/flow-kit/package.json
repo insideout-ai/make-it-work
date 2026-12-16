@@ -1,0 +1,16 @@
+{
+  "name": "flow-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared flow-page renderer, local page server and chat bridge for the investigate and visual-code-flow skills",
+  "engines": {
+    "node": ">=20.10"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.334"
+  }
+}

@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --surface: #ffffff; --surface-2: #eef0f4; --line: #d5d9e0;
+    --text: #1b2330; --muted: #5d6878;
+    --ok: #1f7a4d; --ok-bg: #e4f4ea;
+    --warn: #96600a; --warn-bg: #fdf1d6;
+    --fail: #b3261e; --fail-bg: #fbe4e2;
+    --plan: #1d5fb8; --plan-bg: #e2edfb;
+    --wire: #7b8798;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12161c; --surface: #1b212a; --surface-2: #242c37; --line: #36404d;
+      --text: #e7ebf1; --muted: #9aa6b6;
+      --ok: #6fd09a; --ok-bg: #173526;
+      --warn: #f0c060; --warn-bg: #3b2e10;
+      --fail: #ff8f86; --fail-bg: #45201d;
+      --plan: #8dbbff; --plan-bg: #172d4a;
+      --wire: #7f8b9c;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12161c; --surface: #1b212a; --surface-2: #242c37; --line: #36404d;
+    --text: #e7ebf1; --muted: #9aa6b6;
+    --ok: #6fd09a; --ok-bg: #173526;
+    --warn: #f0c060; --warn-bg: #3b2e10;
+    --fail: #ff8f86; --fail-bg: #45201d;
+    --plan: #8dbbff; --plan-bg: #172d4a;
+    --wire: #7f8b9c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1320px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  h2 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+  .mono, pre { font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .chip { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+  .lead { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 18px; }
+  .lead p { margin: 0; }
+  .lead .answer { font-size: 17px; line-height: 1.45; }
+  .lead .state { margin-top: 10px; color: var(--muted); }
+  .lead .state b { color: var(--text); font-weight: 600; }
+  .lead ol { margin: 14px 0 0; padding-left: 22px; }
+  .lead ol li { margin-bottom: 3px; }
+
+  .bar { display: flex; align-items: center; gap: 14px; margin: 0 2px 10px; }
+  .bar h2 { margin: 0; }
+  label.toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; margin-left: auto; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 2px 12px; font-size: 12.5px; color: var(--muted); }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+  .board { display: grid; gap: 0 18px; align-items: stretch; }
+  .col-head { padding: 10px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); margin-bottom: 14px; }
+  .col-head .vlabel { font-weight: 700; font-size: 16px; }
+  .col-head .vsub { color: var(--muted); font-size: 12.5px; }
+  .badge { display: inline-block; margin-top: 4px; font-size: 12px; padding: 1px 8px; border-radius: 999px; }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); }
+  .badge.fail { background: var(--fail-bg); color: var(--fail); }
+  .badge.proposed { background: var(--plan-bg); color: var(--plan); }
+
+  .block { background: var(--surface); border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .block .top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .block .name { font-weight: 700; font-size: 15.5px; }
+  .block .role { color: var(--muted); font-size: 12.5px; }
+  .block .mark { margin-left: auto; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .block .title { font-weight: 600; margin-top: 4px; }
+  .block .explain { font-size: 13.5px; margin-top: 2px; }
+  .block.ok { border-color: var(--ok); }            .block.ok .mark { color: var(--ok); }
+  .block.diverge { border-color: var(--warn); background: var(--warn-bg); }  .block.diverge .mark { color: var(--warn); }
+  .block.differs { border-color: var(--warn); }      .block.differs .mark { color: var(--warn); }
+  .block.rejected .mark { color: var(--muted); }
+  .block.fail { border-color: var(--fail); background: var(--fail-bg); }     .block.fail .mark { color: var(--fail); }
+  .block.proposed { border-color: var(--plan); border-style: dashed; background: var(--plan-bg); } .block.proposed .mark { color: var(--plan); }
+  .block.skipped { border-style: dashed; color: var(--muted); }             .block.skipped .mark { color: var(--muted); }
+
+  .side { margin-top: 10px; border: 1px dashed var(--wire); border-radius: 10px; padding: 8px 10px; background: var(--surface); color: var(--text); display: grid; gap: 6px; }
+  .side .mini { border: 2px solid var(--line); border-radius: 8px; padding: 6px 10px; margin-left: 26px; }
+  .side .mini.ok { border-color: var(--ok); }
+  .side .mini .name { font-weight: 700; } .side .mini .title { font-size: 13.5px; }
+  .inner { margin-top: 10px; border-top: 1px dashed var(--wire); padding-top: 8px; }
+
+  .wire { display: grid; grid-template-columns: 26px minmax(0, 1fr); padding: 0 0 0 26px; }
+  .wire .stem { position: relative; }
+  .wire .stem::before { content: ""; position: absolute; left: 11px; top: 0; bottom: 8px; border-left: 2px solid var(--wire); }
+  .wire .stem::after { content: ""; position: absolute; left: 6px; bottom: 0; border: 6px solid transparent; border-top: 9px solid var(--wire); border-bottom: 0; }
+  .wire.off .stem::before { border-left-style: dashed; }
+  .wire .load { margin: 8px 0 12px; }
+  .hop { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 6px; align-items: start; }
+  .hop .dir { color: var(--wire); font-weight: 700; line-height: 1.5; }
+
+  .load { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow: hidden; }
+  .load.changed { border-color: var(--warn); border-width: 2px; }
+  .load .head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 10px; background: var(--surface-2); font-size: 13px; }
+  .load.changed .head { background: var(--warn-bg); }
+  .kind { font: 700 11px/1 system-ui, sans-serif; letter-spacing: .05em; padding: 3px 7px; border-radius: 4px; color: var(--surface); background: var(--wire); }
+  .kind.http { background: #2f6fb7; } .kind.tcp { background: #6b4fb3; } .kind.queue, .kind.async { background: #a65a12; }
+  .kind.event { background: #1f7a6b; } .kind.file { background: #5d6878; }
+  .load .note { padding: 6px 10px 0; font-size: 12.5px; color: var(--muted); }
+  .load.changed .note { color: var(--warn); font-weight: 600; }
+  .load pre { margin: 0; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ln { display: block; padding-right: 4px; border-radius: 4px; }
+  .ln .tag { font: 600 11px/1 system-ui, sans-serif; margin-left: 8px; padding: 2px 6px; border-radius: 999px; white-space: nowrap; display: inline-block; }
+  .ln.read { background: var(--plan-bg); }   .ln.read .tag { background: var(--plan); color: var(--surface); }
+  .ln.new { background: var(--warn-bg); }    .ln.new .tag { background: var(--warn); color: var(--surface); }
+  .ln.gone { color: var(--fail); text-decoration: line-through; } .ln.gone .tag { background: var(--fail-bg); color: var(--fail); text-decoration: none; }
+  .ln.muted { color: var(--muted); }
+  .notsent { margin: 8px 0 12px; padding: 6px 10px; border: 1px dashed var(--wire); border-radius: 8px; color: var(--muted); font-size: 13px; }
+
+  .verdict { margin-top: 10px; border-radius: 8px; padding: 8px 12px; border: 1px solid var(--line); border-left-width: 5px; background: var(--surface); color: var(--text); }
+  .verdict.ok { border-left-color: var(--ok); } .verdict.fail { border-left-color: var(--fail); }
+  .verdict .q { font-size: 12.5px; color: var(--muted); }
+  .verdict .found { font-weight: 700; margin: 1px 0 4px; }
+  .verdict.ok .found { color: var(--ok); } .verdict.fail .found { color: var(--fail); }
+  .verdict ol { margin: 0; padding-left: 18px; font-size: 13.5px; }
+  .pill { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--plan-bg); color: var(--plan); border-radius: 5px; padding: 1px 6px; }
+
+  details.ev { margin-top: 8px; font-size: 12.5px; }
+  details.ev summary { cursor: pointer; color: var(--muted); }
+  details.ev ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 5px; }
+  details.ev li { background: var(--surface-2); color: var(--text); border-radius: 6px; padding: 5px 8px; }
+  details.ev .k { font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: .05em; color: var(--muted); margin-right: 6px; }
+  details.ev .ref { display: block; overflow-wrap: anywhere; }
+  .load details.ev { margin: 0; padding: 0 10px 8px; }
+
+  .notes { margin-top: 22px; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .note { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .note p { margin: 0; } .note ul { margin: 0; padding-left: 18px; }
+  @media (max-width: 820px) { .board { grid-template-columns: 1fr !important; } .board > * { grid-column: 1 !important; grid-row: auto !important; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const FLOW = /*__FLOW__*/null;
+
+(function () {
+  const MARK = { ok: 'OK', differs: 'Different from the start', diverge: 'Changes the request', rejected: 'Stopped, as it should', fail: 'Fails here', skipped: 'Never reached', proposed: 'With the fix' };
+  const KIND = { http: 'HTTP', tcp: 'TCP', queue: 'QUEUE', async: 'ASYNC', event: 'EVENT BUS', file: 'FILE' };
+  const app = document.getElementById('app');
+  const state = { show_fix: false };
+
+  // Every value from the spec is set as text, never parsed as markup.
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  }
+  const stepOf = (variant, hop_id) => variant.steps.find((step) => step.hop === hop_id);
+  const visibleVariants = () => FLOW.variants.filter((variant) => !variant.proposed || state.show_fix);
+  const chain = FLOW ? FLOW.hops.filter((hop) => !hop.side_of) : [];
+  const sharedTransfer = (from, to) => (FLOW.transfers || []).find((t) => t.from === from && t.to === to);
+
+  /** What this variant carried on a transfer. A variant may inherit another's and override some. */
+  function carried(variant, key) {
+    const base = variant.transfers_from ? FLOW.variants.find((v) => v.id === variant.transfers_from)?.transfers : null;
+    return { ...(base || {}), ...(variant.transfers || {}) }[key];
+  }
+
+  function evidence(items) {
+    if (!items?.length) return null;
+    const box = el('details', 'ev');
+    box.append(el('summary', '', `Evidence (${items.length})`));
+    const list = el('ul');
+    for (const item of items) {
+      const li = el('li');
+      li.append(el('span', 'k', item.kind));
+      if (item.text) li.append(document.createTextNode(item.text));
+      if (item.ref) li.append(el('span', 'ref mono', item.ref));
+      list.append(li);
+    }
+    box.append(list);
+    return box;
+  }
+
+  /** One message in transit: how it travels, and the structure of what it carries. */
+  function load(shared, mine) {
+    const box = el('div', 'load' + (mine?.changed ? ' changed' : ''));
+    const head = el('div', 'head');
+    head.append(el('span', `kind ${shared.kind}`, KIND[shared.kind] || shared.kind.toUpperCase()), el('span', 'mono', shared.label));
+    box.append(head);
+    const note = mine?.note || shared.note;
+    if (note) box.append(el('div', 'note', note));
+    if (mine?.lines?.length) {
+      const pre = el('pre');
+      for (const line of mine.lines) {
+        const row = el('span', `ln ${line.mark || ''}`, line.text);
+        row.style.paddingLeft = `${(line.depth || 0) * 18}px`;
+        if (line.tag) row.append(el('span', 'tag', line.tag));
+        pre.append(row);
+      }
+      box.append(pre);
+    }
+    const ev = evidence([...(shared.evidence || []), ...(mine?.evidence || [])]);
+    if (ev) box.append(ev);
+    return box;
+  }
+
+  function wire(variant, from, to) {
+    const shared = sharedTransfer(from.id, to.id);
+    const mine = carried(variant, `${from.id}>${to.id}`);
+    const unsent = mine?.sent === false || stepOf(variant, to.id).status === 'skipped';
+    const box = el('div', 'wire' + (unsent ? ' off' : ''));
+    box.append(el('div', 'stem'));
+    if (unsent) box.append(el('div', 'notsent', mine?.note || 'Nothing was sent.'));
+    else if (shared) box.append(load(shared, mine));
+    else box.append(el('div', 'notsent', ''));
+    return box;
+  }
+
+  function sideCall(variant, hop, side) {
+    const box = el('div', 'side');
+    const row = (dir, from, to) => {
+      const shared = sharedTransfer(from, to);
+      if (!shared) return;
+      const line = el('div', 'hop');
+      line.append(el('div', 'dir', dir), load(shared, carried(variant, `${from}>${to}`)));
+      box.append(line);
+    };
+    row('→', hop.id, side.id);
+    const step = stepOf(variant, side.id);
+    const mini = el('div', `mini ${step.status}`);
+    mini.append(el('div', 'name', side.label));
+    if (step.title) mini.append(el('div', 'title', step.title));
+    const ev = evidence(step.evidence);
+    if (ev) mini.append(ev);
+    box.append(mini);
+    row('←', side.id, hop.id);
+    return box;
+  }
+
+  function verdict(variant, hop) {
+    const spot = FLOW.spotlight;
+    if (!spot || spot.check?.hop !== hop.id) return null;
+    const row = spot.rows.find((r) => r.variant === variant.id);
+    if (!row) return null;
+    const box = el('div', `verdict ${row.result.found ? 'ok' : 'fail'}`);
+    const q = el('div', 'q', `${spot.check.question || 'The rule reads'} `);
+    if (spot.check.reads) q.append(el('span', 'pill', spot.check.reads));
+    box.append(q, el('div', 'found', `${row.result.found ? '✓' : '✗'} ${row.result.value}`));
+    const ol = el('ol');
+    (row.result.then || []).forEach((text) => ol.append(el('li', '', text)));
+    box.append(ol);
+    return box;
+  }
+
+  function block(variant, hop) {
+    const step = stepOf(variant, hop.id);
+    const box = el('div', `block ${step.status}`);
+    const top = el('div', 'top');
+    top.append(el('span', 'name', hop.label));
+    if (hop.role) top.append(el('span', 'role', hop.role));
+    top.append(el('span', 'mark', MARK[step.status]));
+    box.append(top);
+    if (step.title) box.append(el('div', 'title', step.title));
+    if (step.explain) box.append(el('div', 'explain', step.explain));
+    for (const side of FLOW.hops.filter((h) => h.side_of === hop.id)) box.append(sideCall(variant, hop, side));
+    const inner = sharedTransfer(hop.id, hop.id);
+    if (inner && step.status !== 'skipped') {
+      const part = el('div', 'inner');
+      part.append(load(inner, carried(variant, `${hop.id}>${hop.id}`)));
+      box.append(part);
+    }
+    const v = verdict(variant, hop);
+    if (v) box.append(v);
+    const ev = evidence(step.evidence);
+    if (ev) box.append(ev);
+    return box;
+  }
+
+  function header() {
+    const wrap = el('div');
+    wrap.append(el('h1', '', FLOW.title));
+    const chips = el('div', 'chips');
+    if (FLOW.env) chips.append(el('span', 'chip', `env: ${FLOW.env}`));
+    chips.append(el('span', 'chip', FLOW.source === 'observed' ? 'drawn from logs, data and code' : 'drawn from the spec and code, not from traffic'));
+    if (FLOW.date) chips.append(el('span', 'chip', FLOW.date));
+    wrap.append(chips);
+    const lead = el('div', 'lead');
+    lead.append(el('p', 'answer', FLOW.answer));
+    if (FLOW.state_now) {
+      const p = el('p', 'state');
+      p.append(el('b', '', 'State now: '), document.createTextNode(FLOW.state_now));
+      lead.append(p);
+    }
+    if (FLOW.spotlight?.plain?.length) {
+      const ol = el('ol');
+      FLOW.spotlight.plain.forEach((line) => ol.append(el('li', '', line)));
+      lead.append(ol);
+    }
+    wrap.append(lead);
+    return wrap;
+  }
+
+  function board() {
+    const variants = visibleVariants();
+    const grid = el('div', 'board');
+    grid.style.gridTemplateColumns = `repeat(${variants.length}, minmax(0, 1fr))`;
+    // Laid out row by row so the same block and the same arrow sit side by side in every column.
+    const place = (node, col, row) => { node.style.gridColumn = col; node.style.gridRow = row; grid.append(node); };
+    variants.forEach((variant, c) => {
+      const head = el('div', 'col-head');
+      head.append(el('div', 'vlabel', variant.label));
+      if (variant.sub) head.append(el('div', 'vsub', variant.sub));
+      if (variant.result) head.append(el('span', `badge ${variant.result.status}`, variant.result.text));
+      place(head, c + 1, 1);
+      chain.forEach((hop, i) => {
+        place(block(variant, hop), c + 1, 2 + i * 2);
+        if (i < chain.length - 1) place(wire(variant, hop, chain[i + 1]), c + 1, 3 + i * 2);
+      });
+    });
+    return grid;
+  }
+
+  function bar() {
+    const box = el('div', 'bar');
+    box.append(el('h2', '', 'How the request travelled'));
+    if (FLOW.variants.some((variant) => variant.proposed)) {
+      const toggle = el('label', 'toggle');
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.checked = state.show_fix;
+      input.onchange = () => { state.show_fix = input.checked; draw(); };
+      toggle.append(input, document.createTextNode('Show what the fix changes'));
+      box.append(toggle);
+    }
+    return box;
+  }
+
+  function legend() {
+    const box = el('div', 'legend');
+    const items = [['Service did its job', '--ok'], ['The request was changed here', '--warn'], ['The failure', '--fail'], ['Never reached', '--line']];
+    if (state.show_fix) items.push(['Expected with the fix — not built or tested', '--plan']);
+    for (const [text, color] of items) {
+      const span = el('span', '', text);
+      span.style.setProperty('--c', `var(${color})`);
+      box.append(span);
+    }
+    return box;
+  }
+
+  function notes() {
+    const box = el('div', 'notes');
+    const add = (title, body) => {
+      if (!body || (Array.isArray(body) && !body.length)) return;
+      const note = el('div', 'note');
+      note.append(el('h2', '', title));
+      if (Array.isArray(body)) {
+        const ul = el('ul');
+        body.forEach((line) => ul.append(el('li', '', line)));
+        note.append(ul);
+      } else {
+        note.append(el('p', '', body));
+      }
+      box.append(note);
+    };
+    add('Who can hit this', FLOW.scope);
+    add('Fix', FLOW.fix);
+    add('Workaround', FLOW.workaround);
+    add('Not verified', FLOW.not_verified);
+    return box;
+  }
+
+  function draw() {
+    app.replaceChildren(header(), bar(), legend(), board(), notes());
+  }
+
+  if (!FLOW) {
+    app.append(el('p', '', 'No flow data. Render this template with bin/render-flow.mjs.'));
+    return;
+  }
+  draw();
+})();
+</script>
+</body>
+</html>

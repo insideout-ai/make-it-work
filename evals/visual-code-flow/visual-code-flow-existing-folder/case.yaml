@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: visual-code-flow-existing-folder
+tags: [visual-code-flow, smoke]
+context:
+  scaffold_script: fixture.sh

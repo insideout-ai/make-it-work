@@ -1,0 +1,970 @@
+{
+  "schema": 3,
+  "title": "PAY-101 · Check-out above the held amount is refused",
+  "ticket": {
+    "key": "PAY-101",
+    "type": "bug",
+    "summary": "Completion above the hold is refused although it is within the lodging tolerance"
+  },
+  "env": "qa",
+  "date": "2026-01-01",
+  "brief": {
+    "process": "Hotel Tsur check-out, completion above the held amount",
+    "what": "The platform refuses the capture after the card network approved it",
+    "where": "Platform: the over-hold tolerance for lodging merchants",
+    "why": "The platform reads the held amount from the request; a stored hold arrives as a reference"
+  },
+  "summary": "The check-in hold goes through. At check-out the completion is approved to the card network, but the platform refuses to capture it: the bill is 12% above the hold, and the rule that allows 15% for lodging merchants cannot find the held amount. The next morning's settlement file books the capture anyway, so no money is lost.",
+  "main": "completion",
+  "diagnosis": {
+    "cause": "bug",
+    "action": "Open a bug in payment-service: the over-hold tolerance must load a stored hold by its reference"
+  },
+  "flows": [
+    {
+      "id": "hold",
+      "title": "Check-in hold",
+      "why": "How the amount got held and the card stored",
+      "source": "observed",
+      "end": "Payment HELD 100.00 EUR, card stored for the check-out",
+      "hops": [
+        {
+          "id": "merchant",
+          "label": "Merchant",
+          "role": "Takes the card at check-in"
+        },
+        {
+          "id": "terminal",
+          "label": "Terminal",
+          "role": "Hotel Tsur's card terminal"
+        },
+        {
+          "id": "network",
+          "label": "Card network",
+          "role": "Sends the hold request"
+        },
+        {
+          "id": "network_bridge",
+          "label": "network-bridge",
+          "role": "Turns the network message into a payment request"
+        },
+        {
+          "id": "api_gateway",
+          "label": "api-gateway",
+          "role": "Checks the caller and the card"
+        },
+        {
+          "id": "vault",
+          "label": "card-vault",
+          "role": "Stores the card",
+          "side_of": "api_gateway"
+        },
+        {
+          "id": "payments",
+          "label": "payment-service",
+          "role": "Creates the held payment"
+        }
+      ],
+      "transfers": [
+        {
+          "from": "merchant",
+          "to": "terminal",
+          "kind": "tcp",
+          "label": "card presented",
+          "data": "100.00 EUR · check-in",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "14:02:10.004 network-bridge message received"
+            }
+          ]
+        },
+        {
+          "from": "terminal",
+          "to": "network",
+          "kind": "tcp",
+          "label": "authorisation request",
+          "data": "card · 100.00 EUR · hold",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "14:02:10.004 network-bridge message received"
+            }
+          ]
+        },
+        {
+          "from": "network",
+          "to": "network_bridge",
+          "kind": "tcp",
+          "label": "hold message",
+          "data": "approved hold · 100.00 EUR",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "14:02:10.011 network-bridge message parsed"
+            }
+          ]
+        },
+        {
+          "from": "network_bridge",
+          "to": "api_gateway",
+          "kind": "http",
+          "label": "POST /v1/payments",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "14:02:10.030 network-bridge payment request sent"
+            }
+          ]
+        },
+        {
+          "from": "api_gateway",
+          "to": "vault",
+          "kind": "http",
+          "label": "store card",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "14:02:10.047 card-vault card stored"
+            }
+          ]
+        },
+        {
+          "from": "api_gateway",
+          "to": "payments",
+          "kind": "http",
+          "label": "POST /v1/payments",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "14:02:10.052 api-gateway request forwarded"
+            }
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "works",
+          "kind": "works",
+          "origin": "observed",
+          "label": "Hold at check-in",
+          "sub": "request …4410 · 14:02 UTC",
+          "result": {
+            "status": "ok",
+            "text": "100.00 EUR held, card stored"
+          },
+          "steps": [
+            {
+              "hop": "merchant",
+              "status": "ok",
+              "title": "Takes the card at check-in",
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "14:02:10.004 network-bridge message received",
+                  "text": "terminal …0417, hold request"
+                }
+              ]
+            },
+            {
+              "hop": "terminal",
+              "status": "ok",
+              "title": "Asks for a hold",
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "14:02:10.004 network-bridge message received"
+                }
+              ]
+            },
+            {
+              "hop": "network",
+              "status": "ok",
+              "title": "Approves and forwards the hold",
+              "fields": [
+                {
+                  "name": "message type",
+                  "value": "hold"
+                },
+                {
+                  "name": "amount",
+                  "value": "100.00 EUR"
+                }
+              ],
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "14:02:10.011 network-bridge message parsed",
+                  "text": "type hold, approved"
+                }
+              ]
+            },
+            {
+              "hop": "network_bridge",
+              "status": "ok",
+              "title": "Builds the payment request",
+              "fields": [
+                {
+                  "name": "capture",
+                  "value": "false"
+                }
+              ],
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "14:02:10.030 network-bridge payment request sent"
+                }
+              ]
+            },
+            {
+              "hop": "api_gateway",
+              "status": "ok",
+              "title": "Passes the full card on",
+              "fields": [
+                {
+                  "name": "card",
+                  "value": "full card, not stored yet"
+                }
+              ],
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "14:02:10.052 api-gateway request forwarded"
+                }
+              ]
+            },
+            {
+              "hop": "vault",
+              "status": "ok",
+              "title": "Stores the card",
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "14:02:10.047 card-vault card stored",
+                  "text": "card_…9c1e"
+                }
+              ]
+            },
+            {
+              "hop": "payments",
+              "status": "ok",
+              "title": "Creates the held payment",
+              "fields": [
+                {
+                  "name": "status",
+                  "value": "HELD"
+                },
+                {
+                  "name": "held amount",
+                  "value": "100.00 EUR"
+                }
+              ],
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "14:02:10.118 payment-service payment created",
+                  "text": "payment_…a1b2, HELD"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "completion",
+      "title": "Check-out completion",
+      "source": "observed",
+      "end": "Payment CAPTURED 112.00 EUR, clearing record RECONCILED",
+      "hops": [
+        {
+          "id": "merchant",
+          "label": "Merchant",
+          "role": "Closes the bill at check-out"
+        },
+        {
+          "id": "terminal",
+          "label": "Terminal",
+          "role": "Hotel Tsur's card terminal"
+        },
+        {
+          "id": "network",
+          "label": "Card network",
+          "role": "Sends the completion, then the settlement file next morning"
+        },
+        {
+          "id": "network_bridge",
+          "label": "network-bridge",
+          "role": "Turns the network message into a payment request"
+        },
+        {
+          "id": "api_gateway",
+          "label": "api-gateway",
+          "role": "Checks the caller and the card"
+        },
+        {
+          "id": "vault",
+          "label": "card-vault",
+          "role": "Says whether the card is already stored",
+          "side_of": "api_gateway"
+        },
+        {
+          "id": "payments",
+          "label": "payment-service",
+          "role": "Captures the held payment"
+        },
+        {
+          "id": "file_service",
+          "label": "file-service",
+          "role": "Next morning: books any capture missing from the settlement file, and reconciles"
+        }
+      ],
+      "transfers": [
+        {
+          "from": "merchant",
+          "to": "terminal",
+          "kind": "tcp",
+          "label": "bill closed",
+          "data": "112.00 EUR · check-out",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "10:41:07.310 network-bridge message received"
+            }
+          ]
+        },
+        {
+          "from": "terminal",
+          "to": "network",
+          "kind": "tcp",
+          "label": "completion request",
+          "data": "card · 112.00 EUR · completion",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "10:41:07.310 network-bridge message received"
+            }
+          ]
+        },
+        {
+          "from": "network",
+          "to": "network_bridge",
+          "kind": "tcp",
+          "label": "completion message",
+          "data": "approved completion · 112.00 EUR",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "10:41:07.318 network-bridge message parsed"
+            }
+          ]
+        },
+        {
+          "from": "network_bridge",
+          "to": "api_gateway",
+          "kind": "http",
+          "label": "POST /v1/payments/{id}/capture",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "10:41:07.339 network-bridge capture request sent"
+            }
+          ]
+        },
+        {
+          "from": "api_gateway",
+          "to": "vault",
+          "kind": "http",
+          "label": "is the card stored?",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "10:41:07.351 card-vault card found"
+            }
+          ]
+        },
+        {
+          "from": "api_gateway",
+          "to": "payments",
+          "kind": "http",
+          "label": "POST /v1/payments/{id}/capture",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "10:41:07.360 api-gateway request forwarded"
+            }
+          ]
+        },
+        {
+          "from": "network_bridge",
+          "to": "network",
+          "kind": "tcp",
+          "label": "answer to the completion",
+          "data": "approved 00",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "10:41:07.345 network-bridge message answered"
+            }
+          ]
+        },
+        {
+          "from": "network",
+          "to": "terminal",
+          "kind": "tcp",
+          "label": "answer to the terminal",
+          "data": "approved",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "10:41:07.345 network-bridge message answered"
+            }
+          ]
+        },
+        {
+          "from": "terminal",
+          "to": "merchant",
+          "kind": "tcp",
+          "label": "shown on the terminal",
+          "data": "approved",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "10:41:07.345 network-bridge message answered"
+            }
+          ]
+        },
+        {
+          "from": "network",
+          "to": "file_service",
+          "kind": "file",
+          "label": "settlement file, next morning",
+          "data": "Settlement file",
+          "phase": "later",
+          "when": "next morning",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "next day 05:30:02.200 file-service settlement file received"
+            }
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "works",
+          "kind": "works",
+          "origin": "observed",
+          "label": "Check-out for the held amount",
+          "sub": "request …7702 · 09:15 UTC",
+          "result": {
+            "status": "ok",
+            "text": "Captured 100.00 EUR on the spot"
+          },
+          "steps": [
+            {
+              "hop": "merchant",
+              "status": "ok",
+              "title": "Closes the bill at check-out",
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "09:15:44.310 network-bridge message received",
+                  "text": "terminal …0417, completion"
+                }
+              ]
+            },
+            {
+              "hop": "terminal",
+              "status": "ok",
+              "title": "Asks to complete the hold",
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "09:15:44.310 network-bridge message received"
+                }
+              ]
+            },
+            {
+              "hop": "network",
+              "status": "ok",
+              "title": "Approves and forwards the completion",
+              "fields": [
+                {
+                  "name": "message type",
+                  "value": "completion"
+                },
+                {
+                  "name": "amount",
+                  "value": "100.00 EUR"
+                }
+              ],
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "09:15:44.318 network-bridge message parsed",
+                  "text": "type completion, approved"
+                }
+              ]
+            },
+            {
+              "hop": "network_bridge",
+              "status": "ok",
+              "title": "Builds the capture request",
+              "fields": [
+                {
+                  "name": "capture",
+                  "value": "true"
+                },
+                {
+                  "name": "hold in request",
+                  "value": "amount 100.00"
+                }
+              ],
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "09:15:44.339 network-bridge capture request sent"
+                }
+              ]
+            },
+            {
+              "hop": "api_gateway",
+              "status": "ok",
+              "title": "Swaps the stored card and hold for references",
+              "fields": [
+                {
+                  "name": "card",
+                  "value": "card_…9c1e"
+                },
+                {
+                  "name": "hold",
+                  "value": "reference only"
+                }
+              ],
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "09:15:44.360 api-gateway request forwarded"
+                }
+              ]
+            },
+            {
+              "hop": "vault",
+              "status": "ok",
+              "title": "Card is stored",
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "09:15:44.351 card-vault card found"
+                }
+              ]
+            },
+            {
+              "hop": "payments",
+              "status": "ok",
+              "title": "Captures the hold",
+              "fields": [
+                {
+                  "name": "status",
+                  "value": "CAPTURED"
+                },
+                {
+                  "name": "captured",
+                  "value": "100.00 EUR"
+                }
+              ],
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "09:15:44.402 payment-service payment captured",
+                  "text": "amount equals the request, no tolerance check"
+                }
+              ]
+            },
+            {
+              "hop": "file_service",
+              "status": "ok",
+              "title": "Matches the capture and reconciles",
+              "fields": [
+                {
+                  "name": "missing captures",
+                  "value": "0"
+                }
+              ],
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "next day 05:44:10.870 file-service reconciliation finished"
+                }
+              ]
+            }
+          ],
+          "transfers": {
+            "network>network_bridge": {
+              "data": "100.00 EUR · stored card · hold 100.00",
+              "lines": [
+                {
+                  "depth": 0,
+                  "text": "message_type: completion"
+                },
+                {
+                  "depth": 0,
+                  "text": "amount: 100.00"
+                },
+                {
+                  "depth": 0,
+                  "text": "currency: EUR"
+                },
+                {
+                  "depth": 0,
+                  "text": "hold:"
+                },
+                {
+                  "depth": 1,
+                  "text": "amount: 100.00"
+                },
+                {
+                  "depth": 0,
+                  "text": "entry_mode: chip"
+                }
+              ],
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "09:15:44.318 network-bridge message parsed"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "fails",
+          "kind": "fails",
+          "origin": "observed",
+          "label": "Check-out 12% above the hold",
+          "sub": "request …7911 · 10:41 UTC",
+          "result": {
+            "status": "fail",
+            "text": "Approved to the network, capture refused"
+          },
+          "steps": [
+            {
+              "hop": "merchant",
+              "status": "ok",
+              "title": "Closes the bill at check-out",
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "10:41:07.310 network-bridge message received",
+                  "text": "terminal …0417, completion"
+                }
+              ]
+            },
+            {
+              "hop": "terminal",
+              "status": "ok",
+              "title": "Asks to complete the hold",
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "10:41:07.310 network-bridge message received"
+                }
+              ]
+            },
+            {
+              "hop": "network",
+              "status": "ok",
+              "title": "Approves and forwards the completion",
+              "fields": [
+                {
+                  "name": "message type",
+                  "value": "completion"
+                },
+                {
+                  "name": "amount",
+                  "value": "112.00 EUR"
+                }
+              ],
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "10:41:07.318 network-bridge message parsed",
+                  "text": "type completion, approved"
+                }
+              ]
+            },
+            {
+              "hop": "network_bridge",
+              "status": "ok",
+              "title": "Builds the capture request",
+              "fields": [
+                {
+                  "name": "capture",
+                  "value": "true"
+                },
+                {
+                  "name": "hold in request",
+                  "value": "amount 100.00"
+                }
+              ],
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "10:41:07.339 network-bridge capture request sent"
+                }
+              ]
+            },
+            {
+              "hop": "api_gateway",
+              "status": "diverge",
+              "title": "Swaps the stored card and hold for references",
+              "fields": [
+                {
+                  "name": "card",
+                  "value": "card_…9c1e"
+                },
+                {
+                  "name": "hold",
+                  "value": "reference only, amount dropped"
+                }
+              ],
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "10:41:07.360 api-gateway request forwarded"
+                }
+              ]
+            },
+            {
+              "hop": "vault",
+              "status": "ok",
+              "title": "Card is stored",
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "10:41:07.351 card-vault card found"
+                }
+              ]
+            },
+            {
+              "hop": "payments",
+              "status": "fail",
+              "title": "Refuses: amount is above the hold",
+              "fields": [
+                {
+                  "name": "requested",
+                  "value": "112.00 EUR"
+                },
+                {
+                  "name": "held amount read",
+                  "value": "none"
+                },
+                {
+                  "name": "tolerance",
+                  "value": "15% for lodging"
+                }
+              ],
+              "explain": "Lodging merchants may capture up to 15% above the hold. The rule reads the held amount from the request, and a stored hold arrives as a reference, so it finds nothing to compare with and refuses.",
+              "next": "Nothing on the spot: the terminal already shows approved. The settlement file books the capture the next morning.",
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "payment-service/src/capture/over-hold-tolerance.ts:22-41",
+                  "text": "reads request.hold.amount only"
+                },
+                {
+                  "kind": "log",
+                  "ref": "10:41:07.398 payment-service capture refused: amount exceeds hold"
+                }
+              ]
+            },
+            {
+              "hop": "file_service",
+              "status": "ok",
+              "title": "Books the missing capture and reconciles",
+              "fields": [
+                {
+                  "name": "missing captures",
+                  "value": "1"
+                },
+                {
+                  "name": "booked",
+                  "value": "112.00 EUR"
+                }
+              ],
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "next day 05:44:10.870 file-service reconciliation finished",
+                  "text": "1 capture booked from the file"
+                }
+              ]
+            }
+          ],
+          "effects": [
+            {
+              "kind": "alert",
+              "ok": false,
+              "text": "Raised: capture refused after network approval",
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "10:41:07.411 payment-service alert raised"
+                }
+              ]
+            },
+            {
+              "kind": "record",
+              "ok": true,
+              "text": "Payment HELD overnight, then CAPTURED 112.00 EUR from the settlement file",
+              "evidence": [
+                {
+                  "kind": "query",
+                  "ref": "payment by id → status CAPTURED, captured 112.00"
+                }
+              ]
+            }
+          ],
+          "transfers": {
+            "network>network_bridge": {
+              "data": "112.00 EUR · stored card · hold 100.00",
+              "lines": [
+                {
+                  "depth": 0,
+                  "text": "message_type: completion"
+                },
+                {
+                  "depth": 0,
+                  "text": "amount: 112.00"
+                },
+                {
+                  "depth": 0,
+                  "text": "currency: EUR"
+                },
+                {
+                  "depth": 0,
+                  "text": "hold:"
+                },
+                {
+                  "depth": 1,
+                  "text": "amount: 100.00"
+                },
+                {
+                  "depth": 0,
+                  "text": "entry_mode: chip"
+                }
+              ],
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "10:41:07.318 network-bridge message parsed"
+                }
+              ]
+            },
+            "network_bridge>network": {
+              "data": "approved 00",
+              "lines": [
+                {
+                  "depth": 0,
+                  "text": "response_code: 00"
+                },
+                {
+                  "depth": 0,
+                  "text": "amount: 112.00"
+                }
+              ],
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "10:41:07.345 network-bridge message answered"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "fix-ticket",
+          "kind": "fix",
+          "origin": "ticket",
+          "from": "fails",
+          "label": "Ticket: load the hold by its reference",
+          "result": {
+            "status": "proposed",
+            "text": "Captured on the spot, within tolerance"
+          },
+          "changes": [
+            {
+              "hop": "payments",
+              "title": "Loads the held amount, then applies the tolerance",
+              "explain": "When the request carries a hold reference, the rule loads the hold and compares 112.00 with 100.00 + 15%.",
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "payment-service/src/capture/over-hold-tolerance.ts:22-41"
+                }
+              ]
+            }
+          ],
+          "impact": {
+            "services": [
+              "payment-service"
+            ],
+            "files": [
+              "payment-service/src/capture/over-hold-tolerance.ts"
+            ],
+            "config": [],
+            "db": [],
+            "flows_affected": [
+              "Every completion on a stored hold, any lodging merchant"
+            ],
+            "risks": [
+              "A merchant could capture above the hold where it was refused until now; that is the documented rule"
+            ],
+            "open_questions": [
+              "Does the tolerance apply to a hold that has already expired?"
+            ]
+          }
+        },
+        {
+          "id": "fix-c1",
+          "kind": "fix",
+          "origin": "claude",
+          "from": "fails",
+          "label": "Alternative: keep the held amount in the request",
+          "asked": "Could the amount travel with the reference instead?",
+          "result": {
+            "status": "proposed",
+            "text": "Captured on the spot, one read fewer"
+          },
+          "changes": [
+            {
+              "hop": "payments",
+              "title": "Reads the held amount sent next to the reference",
+              "explain": "The rule accepts hold.amount beside hold.id; api-gateway would have to stop dropping it."
+            }
+          ],
+          "impact": {
+            "services": [
+              "payment-service",
+              "api-gateway"
+            ],
+            "files": [
+              "payment-service/src/capture/over-hold-tolerance.ts",
+              "api-gateway/src/transform/stored-references.ts"
+            ],
+            "config": [],
+            "db": [],
+            "flows_affected": [
+              "Every request that passes a stored hold through api-gateway"
+            ],
+            "risks": [
+              "The amount in the request could differ from the stored hold; the rule would trust the caller"
+            ],
+            "open_questions": []
+          }
+        }
+      ]
+    }
+  ]
+}

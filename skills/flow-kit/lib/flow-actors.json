@@ -1,0 +1,32 @@
+{
+  "actors": {
+    "customer": "Customer",
+    "merchant": "Merchant",
+    "network": "Card network",
+    "gateway": "Gateway",
+    "issuer": "Issuer",
+    "platform": "Platform"
+  },
+  "of": {
+    "merchant": "merchant",
+    "caller": "merchant",
+    "terminal": "merchant",
+    "customer": "customer",
+    "issuer": "issuer",
+    "network": "network",
+    "gateway": "gateway",
+    "api_gateway": "platform",
+    "payments": "platform",
+    "vault": "platform",
+    "connector": "platform",
+    "network_bridge": "platform",
+    "file_service": "platform",
+    "wallet": "platform",
+    "notifications": "platform",
+    "fraud": "platform",
+    "scheduler": "platform",
+    "queue": "platform",
+    "log_store": "platform",
+    "clearing": "platform"
+  }
+}

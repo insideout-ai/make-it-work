@@ -1,0 +1,6 @@
+{
+  "schema": 3,
+  "status": "done",
+  "ticket": { "key": "PAY-101", "type": "bug" },
+  "note": "An earlier run wrote this file. It must stay exactly as it is."
+}

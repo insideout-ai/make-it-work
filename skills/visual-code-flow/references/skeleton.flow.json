@@ -1,0 +1,243 @@
+{
+  "schema": 3,
+  "title": "<what the page is about, a few words>",
+  "subject": {
+    "kind": "operation_id",
+    "id": "…0000"
+  },
+  "env": "qa",
+  "date": "2026-01-01",
+  "status": "building",
+  "building": "<one short line: what is being traced next>",
+  "brief": {
+    "process": "<the process>",
+    "what": "<what failed>",
+    "where": "<actor: where>",
+    "why": "<why>"
+  },
+  "summary": "<3 to 4 sentences>",
+  "main": "main",
+  "diagnosis": {
+    "cause": "bug",
+    "action": "<what to do, one line, 160 characters at most>"
+  },
+  "flows": [
+    {
+      "id": "main",
+      "title": "<flow title>",
+      "source": "observed",
+      "end": "<where the money and the record stand when the flow is finished>",
+      "hops": [
+        {
+          "id": "merchant",
+          "label": "Merchant",
+          "role": "<who starts it>"
+        },
+        {
+          "id": "network",
+          "label": "Card network",
+          "role": "<what it does here>"
+        },
+        {
+          "id": "network_bridge",
+          "label": "network-bridge",
+          "role": "<what it does here>"
+        }
+      ],
+      "transfers": [
+        {
+          "from": "merchant",
+          "to": "network",
+          "kind": "tcp",
+          "label": "<message>",
+          "data": "<what crossed, 6 words>",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "<time service message>"
+            }
+          ]
+        },
+        {
+          "from": "network",
+          "to": "network_bridge",
+          "kind": "tcp",
+          "label": "<message>",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "<time service message>"
+            }
+          ]
+        },
+        {
+          "from": "network_bridge",
+          "to": "network",
+          "kind": "tcp",
+          "label": "<answer>",
+          "data": "<answer, 6 words>",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "<time service message>"
+            }
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "works",
+          "kind": "works",
+          "origin": "observed",
+          "label": "<6 words>",
+          "sub": "request …0000 · 00:00 UTC",
+          "result": {
+            "status": "ok",
+            "text": "<8 words>"
+          },
+          "steps": [
+            {
+              "hop": "merchant",
+              "status": "ok",
+              "title": "<6 words>",
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "<…>"
+                }
+              ]
+            },
+            {
+              "hop": "network",
+              "status": "ok",
+              "title": "<6 words>",
+              "fields": [
+                {
+                  "name": "<field>",
+                  "value": "<value>"
+                }
+              ],
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "<…>"
+                }
+              ]
+            },
+            {
+              "hop": "network_bridge",
+              "status": "ok",
+              "title": "<6 words>",
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "<…>"
+                }
+              ]
+            }
+          ],
+          "transfers": {
+            "network>network_bridge": {
+              "data": "<what crossed>",
+              "lines": [],
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "<…>"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "fails",
+          "kind": "fails",
+          "origin": "observed",
+          "label": "<6 words>",
+          "sub": "request …0000 · 00:00 UTC",
+          "result": {
+            "status": "fail",
+            "text": "<8 words>"
+          },
+          "steps": [
+            {
+              "hop": "merchant",
+              "status": "ok",
+              "title": "<6 words>",
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "<…>"
+                }
+              ]
+            },
+            {
+              "hop": "network",
+              "status": "differs",
+              "title": "<6 words>",
+              "fields": [
+                {
+                  "name": "<field>",
+                  "value": "<value>"
+                }
+              ],
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "<…>"
+                }
+              ]
+            },
+            {
+              "hop": "network_bridge",
+              "status": "fail",
+              "title": "<6 words>",
+              "explain": "<2 short sentences>",
+              "next": "<what happens after it>",
+              "evidence": [
+                {
+                  "kind": "code",
+                  "ref": "<repo/path.ts:10-20>"
+                },
+                {
+                  "kind": "log",
+                  "ref": "<…>"
+                }
+              ]
+            }
+          ],
+          "effects": [
+            {
+              "kind": "alert",
+              "ok": false,
+              "text": "<what reached the alert channel>",
+              "evidence": [
+                {
+                  "kind": "log",
+                  "ref": "<…>"
+                }
+              ]
+            },
+            {
+              "kind": "record",
+              "ok": null,
+              "text": "<how the records and the money were left>",
+              "evidence": [
+                {
+                  "kind": "mongo",
+                  "ref": "<query → result>"
+                }
+              ]
+            }
+          ],
+          "transfers": {
+            "network>network_bridge": {
+              "data": "<what crossed>",
+              "differs": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
