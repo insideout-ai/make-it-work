@@ -1,0 +1,25 @@
+evals/grade-headless.test.mjs
+  s_d6b195b81aed3d::t_4d4c25184522f8 512,520-522,526-529,538
+CHANGELOG.md
+  s_d6b195b81aed3d::t_2311cde73d4eed 20-24
+evals/architect-the-epic/autopilot/graders/design.md
+  s_d6b195b81aed3d::t_2311cde73d4eed 3-4,10
+.github/workflows/validate-plugin.yml
+  s_d6b195b81aed3d::t_2311cde73d4eed 31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "867a2cfdaa3b7fb2b8f5df3359b5082b8d6e046f",
+  "prompts": {},
+  "sessions": {
+    "s_d6b195b81aed3d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27fe3-0eba-7293-bc45-97bbe620e8b5",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
