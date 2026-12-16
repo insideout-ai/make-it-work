@@ -1,0 +1,31 @@
+docs/eval-release-checklist.md
+  s_cbd3e00457f2b7::t_2533fff41d6186 6-9,16-20,24-26
+  s_cbd3e00457f2b7::t_a763eb74c3a182 27
+CONTRIBUTING.md
+  s_cbd3e00457f2b7::t_2533fff41d6186 48-51,57-64,68,85-94,97-99
+  s_cbd3e00457f2b7::t_9310ce56a71b2b 69-70
+  s_cbd3e00457f2b7::t_8b084d1d29d6ed 95
+.githooks/pre-push
+  s_cbd3e00457f2b7::t_2533fff41d6186 4-5,8
+evals/README.md
+  s_cbd3e00457f2b7::t_2533fff41d6186 101-106,115-123
+  s_cbd3e00457f2b7::t_9310ce56a71b2b 96,107-109,111-112
+.github/pull_request_template.md
+  s_cbd3e00457f2b7::t_2533fff41d6186 19-23,30-43,45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6c48700d18974bb364c598c5252b88fe27df4ed5",
+  "prompts": {},
+  "sessions": {
+    "s_cbd3e00457f2b7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27fe4-d89d-7463-8e3e-633ac9e03c84",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
