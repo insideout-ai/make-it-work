@@ -93,21 +93,34 @@ API key, CI credential, recurring job or live-model schedule is created here.
 
 | Run | Purpose | Default execution / reported-usage cap |
 | --- | --- | --- |
-| `smoke` | One representative case per public skill; once when each PR is ready | All selected cases concurrently / $2 per case ($36 for 18) |
+| `smoke` | One representative case per public skill; once when each PR is ready, unless explicitly waived | All selected cases concurrently / $2 per case ($36 for 18) |
 | `critical` | On demand only: explicit cross-stage and failure/resume contracts | Up to 3 concurrently / $20 |
 | `extended` | On demand only: remaining behavioral scenarios and focused batches | Sequential / $12 |
 | `full` | On demand only: every discovered case, including maintenance cases | Sequential / $45 |
 
-Finish implementation, review fixes and deterministic checks before smoke.
-Open a draft PR first; run the complete smoke inventory once, immediately before
-marking that PR ready. If it fails, fix and commit the affected changes, then use
+Run focused deterministic regression checks locally and let CI run the full
+suite, as described in [CONTRIBUTING.md](../CONTRIBUTING.md#validate-your-change).
+Do not routinely repeat the full CI suite locally; broaden local checks when
+diagnosing failures or when the affected scope warrants them.
+
+Finish implementation, review fixes and focused local checks before smoke.
+Open a draft PR first; unless explicitly waived as described below, run the
+complete smoke inventory once, immediately before marking that PR ready.
+If it fails, fix and commit the affected changes, then use
 `--retry-failed`. Only failed or unfinished cases run; passing cases are retained.
-Ready-for-review and merge require passing evidence for every smoke case across
-the initial report plus retries. Do not demand another complete all-green run.
+By default, ready-for-review and merge require passing evidence for every smoke
+case across the initial report plus retries. Do not demand another complete all-green run.
 Do not launch smoke on pushes, intermediate edits or review iterations.
 
-Smoke is the only required model-evaluation tier for releases. Reuse the release
-PR's smoke sequence and [the release checklist](../docs/eval-release-checklist.md);
+Smoke is the only model-evaluation tier required by default for releases. An
+isolated fix may use an explicit maintainer waiver under the contribution guide:
+record the maintainer, approval date, scope, reason and that smoke was not run.
+Change size alone is not an exemption. Waivers do not replace CI, certify model
+behavior or excuse observed failures; a started smoke sequence still follows
+the existing retry rules.
+
+Reuse the release PR's smoke sequence or documented waiver and
+[the release checklist](../docs/eval-release-checklist.md);
 do not start another full smoke run because of a version bump or release.
 Smoke evidence records each case's tested source commit; cumulative coverage
 does not mean every case was rerun on the final commit.
