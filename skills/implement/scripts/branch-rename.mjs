@@ -14,6 +14,7 @@ import { parseState, generateDashboard } from './render-status.mjs';
 import { assertRunState, runArtifact } from './artifact-layout.mjs';
 import { readScope } from './workspace-scope.mjs';
 import { assertNoPendingRename, renamePointer, renameRecord } from './branch-rename-guard.mjs';
+import { baseRevision, resolveBaseRevision } from '../../../scripts/lib/base-ref.mjs';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const git = (root, argv) => execFileSync('git', ['-C', root, ...argv], { maxBuffer: 100 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000 });
@@ -103,8 +104,8 @@ async function captures(contract) {
       git_dir: await realpath(text(repo.root, ['rev-parse', '--absolute-git-dir'])),
       common_dir: await realpath(text(repo.root, ['rev-parse', '--path-format=absolute', '--git-common-dir'])),
       index: digest(git(repo.root, ['ls-files', '--stage', '-z'])),
-      base: selected.base, base_sha: text(repo.root, ['rev-parse', '--verify', `${selected.base}^{commit}`]),
-      merge_base: text(repo.root, ['merge-base', selected.base, 'HEAD']) };
+      base: selected.base, base_sha: resolveBaseRevision(repo.root, selected.base).sha,
+      merge_base: text(repo.root, ['merge-base', baseRevision(repo.root, selected.base), 'HEAD']) };
   }));
 }
 function hasBranch(root, branch) {

@@ -43,7 +43,7 @@ workers do not append to or replace one shared evidence file.
 
 **Inputs:**
 
-- The full change: `git diff $(git merge-base <base> HEAD)` plus untracked files, excluding `make-it-work/`.
+- The full change: `git diff $(git merge-base <base> HEAD)` plus untracked files, excluding `make-it-work/`. When `<base>` has no local branch because it exists only on the remote, use `origin/<base>` in this command.
 - Context discoveries collected during the run (from `execute` or the Lightweight report, and from review's context gaps).
 - The spec and the current plan, or the Lightweight report when the run has no plan.
 - The documentation items of the project's `CLAUDE.md` "After Any Feature Change" checklist and its quick-lookup table — not its commit-time items.

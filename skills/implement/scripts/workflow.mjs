@@ -34,6 +34,7 @@ import { inspectLightweightFix } from './lightweight-fix.mjs';
 export { planHash } from '../../../scripts/lib/plan.mjs';
 
 import { snapshot } from '../../../scripts/lib/repo-state.mjs';
+import { normalizeBaseInput } from '../../../scripts/lib/base-ref.mjs';
 import { checkReviewScope } from './review-scope.mjs';
 import { implementationBaseline, acceptBranchBaseline, freezeTestRecovery, reviseTestRecovery } from './implementation-guard.mjs';
 import { captureReviewRepos, reviewBaselineEvidence } from './review-baseline.mjs';
@@ -916,6 +917,9 @@ export async function initializeWorkflow(root, input, revalidation = null) {
   const execution = executionInput ? await executionInput.validateExecution(root, input, executionInput.executionInput(input)) : null;
   const repos = await snapshot(input.repos);
   const workspace = repos.length > 1 || repos[0].root !== root ? await approvedScope(root, input.ticket, input.repos) : null;
+  // Single-repository runs save the base they are given. Record a tracking ref
+  // as its branch name: delivery targets that branch, and the guard compares it.
+  if (!workspace && typeof input.base === 'string' && input.base) input = { ...input, base: normalizeBaseInput(repos[0].root, input.base).base };
   if (!workspace && repos.some((repo) => repo.branch === input.base)) {
     if (input.proceed_on_base !== true) fail('Branch guard requires a feature branch.');
     explicit(input);

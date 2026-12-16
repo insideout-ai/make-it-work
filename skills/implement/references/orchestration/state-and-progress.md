@@ -103,7 +103,7 @@ None
 - `spec_hash` = `git hash-object <spec>`.
 - `plan_hash` = the same, over the plan with its `## Execution Status` section (from that header to the next `## ` header) removed — `execute` owns and updates that section.
 
-**Base branch** — `base` is the branch this work will merge into: `git symbolic-ref --short refs/remotes/origin/HEAD` without its `origin/` prefix, or `main` when that fails. Show it in the start summary so the user can correct it.
+**Base branch** — `base` is the branch this work will merge into: `git symbolic-ref --short refs/remotes/origin/HEAD` without its `origin/` prefix, or `main` when that fails. Show it in the start summary so the user can correct it. It is a branch name, never a remote-tracking ref: for a branch that exists only on the remote, save `release/1.2`, not `origin/release/1.2`. The workflow helpers then compare against the locally known `origin/<base>`, and delivery opens the pull request against the named branch. In Git commands you run yourself, such as `git merge-base <base> HEAD`, use `origin/<base>` when `<base>` has no local branch.
 
 ---
 

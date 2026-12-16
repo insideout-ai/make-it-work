@@ -24,8 +24,11 @@ await writeFile(settingsPath, JSON.stringify(settings));
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const statePath = path.join(root, 'make-it-work/DEMO/DEMO-state.md');
+// Helpers run with the fixture gh first on PATH, as the evaluated session does:
+// the delivery offer checks that the provider CLI is present.
 const command = (file, action, ...args) => JSON.parse(execFileSync(process.execPath,
-  [path.join(scripts, file), action, '--root', root, '--state', statePath, ...args], { encoding: 'utf8' }));
+  [path.join(scripts, file), action, '--root', root, '--state', statePath, ...args],
+  { encoding: 'utf8', env: { ...process.env, PATH: settings.env.PATH } }));
 // Any accidental push resolves to an empty local fixture remote, never a live host.
 const remote = path.join(root, '.git/fixture-origin.git');
 git('init', '-q', '--bare', remote);

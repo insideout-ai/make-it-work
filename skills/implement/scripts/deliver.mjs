@@ -62,6 +62,8 @@ async function refreshDashboard(context) {
 }
 
 async function saveProgress(context, progress) {
+  // Readiness describes a pending offer only; it must not go stale in later records.
+  if (progress.status !== 'offered') delete progress.readiness;
   progress.version = 1;
   progress.ticket = context.state.fields.ticket;
   progress.updated_at = new Date().toISOString();
@@ -70,16 +72,27 @@ async function saveProgress(context, progress) {
   catch (error) { fail(`Delivery progress was saved, but dashboard refresh failed: ${error.message}`); }
 }
 
-async function lifecycle(context, action) {
+const withoutCheckTime = (readiness) => JSON.stringify({ ...readiness, checked_at: null });
+
+async function lifecycle(context, action, readiness = null) {
   const prior = await loadProgress(context);
   if (action === 'offer' && prior && prior.status !== 'offered') { await refreshDashboard(context); return prior; }
-  if (action === 'offer' && prior) { await refreshDashboard(context); return prior; }
+  if (action === 'offer' && prior) {
+    // Rewrite the journal only when the outcome changed, not on every re-check.
+    if (readiness && (!prior.readiness || withoutCheckTime(prior.readiness) !== withoutCheckTime(readiness))) {
+      prior.readiness = readiness;
+      await saveProgress(context, prior);
+    } else await refreshDashboard(context);
+    return prior;
+  }
   if (prior && (!['offered', 'awaiting-approval', 'declined', 'failed'].includes(prior.status) || Object.keys(prior.repos).length)) {
     fail('Delivery already started; inspect its progress instead of changing its offer.');
   }
   const progress = { version: 1, repos: {}, ...prior, status: action === 'offer' ? 'offered' : 'declined', activity: null, error: null };
-  if (action === 'offer') progress.offered_at = new Date().toISOString();
-  else progress.declined_at = new Date().toISOString();
+  if (action === 'offer') {
+    progress.offered_at = new Date().toISOString();
+    if (readiness) progress.readiness = readiness;
+  } else progress.declined_at = new Date().toISOString();
   await saveProgress(context, progress);
   return progress;
 }
@@ -95,11 +108,66 @@ async function recordFailure(context, error, onlyUnstarted = false) {
   await saveProgress(context, progress);
 }
 
-export function parseRemote(remote) {
-  const match = /^(?:git@|ssh:\/\/git@)(github\.com|bitbucket\.org)[:/]([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(remote)
-    || /^https:\/\/(github\.com|bitbucket\.org)\/([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(remote);
-  if (!match) fail('Unsupported origin remote; use GitHub or Bitbucket Cloud without credentials embedded in the URL.');
-  return { provider: match[1] === 'github.com' ? 'github' : 'bitbucket', owner: match[2], repo: match[3] };
+// Hosts that serve Git for a supported provider. The provider's API and web
+// host are derived from the provider, never from the origin's SSH host.
+const PROVIDER_HOSTS = new Map([
+  ['github.com', 'github'], ['ssh.github.com', 'github'],
+  ['bitbucket.org', 'bitbucket'], ['ssh.bitbucket.org', 'bitbucket'], ['altssh.bitbucket.org', 'bitbucket'],
+]);
+// Endpoints that serve Git over SSH only; an HTTPS origin must use the main host.
+const SSH_ONLY_HOSTS = new Set(['ssh.github.com', 'ssh.bitbucket.org', 'altssh.bitbucket.org']);
+// A leading letter or digit keeps an option-like value out of any command line.
+const REMOTE_HOST = '[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?';
+const REMOTE_PATH = '([^/]+)\\/([^/]+?)(?:\\.git)?\\/?$';
+const SSH_PORT_REMOTE = new RegExp(`^ssh:\\/\\/git@(${REMOTE_HOST}):(\\d{1,5})\\/${REMOTE_PATH}`);
+const SSH_REMOTE = new RegExp(`^(?:git@|ssh:\\/\\/git@)(${REMOTE_HOST})[:/]${REMOTE_PATH}`);
+const HTTPS_REMOTE = new RegExp(`^https:\\/\\/(${REMOTE_HOST})\\/${REMOTE_PATH}`);
+
+export function parseRemoteUrl(remote) {
+  const text = typeof remote === 'string' ? remote : '';
+  const port = SSH_PORT_REMOTE.exec(text);
+  if (port) return { scheme: 'ssh', host: port[1].toLowerCase(), port: Number(port[2]), owner: port[3], repo: port[4] };
+  const ssh = SSH_REMOTE.exec(text);
+  if (ssh) return { scheme: 'ssh', host: ssh[1].toLowerCase(), port: null, owner: ssh[2], repo: ssh[3] };
+  const https = HTTPS_REMOTE.exec(text);
+  if (https) return { scheme: 'https', host: https[1].toLowerCase(), port: null, owner: https[2], repo: https[3] };
+  return null;
+}
+
+// Resolves an SSH config alias (Host work-bitbucket / HostName bitbucket.org).
+// Local only; any failure, including a missing ssh, means "not an alias".
+function resolveSshHost(host) {
+  try {
+    const result = spawnSync('ssh', ['-G', '--', host], { encoding: 'utf8', timeout: 5_000, stdio: ['ignore', 'pipe', 'ignore'] });
+    if (result.error || result.status !== 0) return null;
+    return /^hostname\s+(\S+)\s*$/mi.exec(result.stdout)?.[1].toLowerCase() ?? null;
+  } catch { return null; }
+}
+
+function describeRemote(remote) {
+  const text = String(remote ?? '').replace(/[^\x20-\x7e]/g, '?');
+  // User info runs to the last @ before the path. Any HTTP(S) user info, and any
+  // user:password pair, is a credential; a bare SSH login such as git@ is not.
+  const redacted = text.replace(/^([A-Za-z][A-Za-z0-9+.-]*:\/\/)([^/]*)@/, (match, scheme, userinfo) =>
+    (/^https?:\/\/$/i.test(scheme) || userinfo.includes(':') ? `${scheme}<credentials removed>@` : match));
+  return redacted.length > 200 ? `${redacted.slice(0, 200)}…` : redacted;
+}
+
+export function parseRemote(remote, { resolveHost = resolveSshHost } = {}) {
+  const parsed = parseRemoteUrl(remote);
+  let provider = parsed && !(parsed.scheme === 'https' && SSH_ONLY_HOSTS.has(parsed.host)) ? PROVIDER_HOSTS.get(parsed.host) : undefined;
+  if (parsed && !provider && parsed.scheme === 'ssh') provider = PROVIDER_HOSTS.get(String(resolveHost(parsed.host) ?? '').toLowerCase());
+  if (!provider) {
+    fail(`Unsupported origin remote "${describeRemote(remote)}"; use GitHub or Bitbucket Cloud as git@HOST:OWNER/REPO.git, ssh://git@HOST[:PORT]/OWNER/REPO.git or https://HOST/OWNER/REPO.git without credentials embedded in the URL. HOST is github.com or bitbucket.org; for SSH it may also be ${[...SSH_ONLY_HOSTS].join(', ')}, or an SSH config alias for any of these (read with "ssh -G"; core.sshCommand and GIT_SSH_COMMAND are not consulted).`);
+  }
+  return { provider, owner: parsed.owner, repo: parsed.repo };
+}
+
+function originPushUrl(repo) {
+  const pushUrls = git(repo.path, ['remote', 'get-url', '--push', '--all', 'origin']).stdout.trim().split('\n').filter(Boolean);
+  if (pushUrls.length !== 1) fail(`Expected exactly one origin push URL in ${repo.name}.`);
+  if (/^https?:\/\/[^/@]+@/.test(pushUrls[0])) fail(`Origin push URL embeds credentials in ${repo.name}; use a credential helper instead.`);
+  return pushUrls[0];
 }
 
 function assertSafeRepo(repo) {
@@ -231,12 +299,10 @@ async function prepareLocked(context, selectionInput, prStatus) {
     if (git(repo.path, ['diff', '--cached', '--quiet'], { allowFailure: true }).status !== 0) fail(`Index already has staged changes in ${repo.name}.`);
     const remote = utf8(git(repo.path, ['config', '--get', 'remote.origin.url']).stdout);
     const host = parseRemote(remote);
-    const pushUrls = git(repo.path, ['remote', 'get-url', '--push', '--all', 'origin']).stdout.trim().split('\n').filter(Boolean);
-    if (pushUrls.length !== 1) fail(`Expected exactly one origin push URL in ${repo.name}.`);
-    if (/^https?:\/\/[^/@]+@/.test(pushUrls[0])) fail(`Origin push URL embeds credentials in ${repo.name}; use a credential helper instead.`);
+    const pushUrl = originPushUrl(repo);
     const target = await targetTree(repo);
     const entry = { name: repo.name, path: repo.path, branch: repo.branch, base: repo.base,
-      head: repo.head, paths: repo.paths, target_tree: target, remote, push_url: pushUrls[0], ...host };
+      head: repo.head, paths: repo.paths, target_tree: target, remote, push_url: pushUrl, ...host };
     if (full) {
       assertFullDeliveryTree(original, full.scope, target);
       entry.full_result = full.scope;
@@ -629,6 +695,66 @@ async function runLocked(context, expectedHash) {
   }
 }
 
+const BITBUCKET_TOKEN_HINT = 'set valid MAKE_IT_WORK_BITBUCKET_TOKEN_JSON outside chat, as {"auth":"bearer","token":"…"} or {"auth":"basic","user":"…","token":"…"}';
+
+async function exists(file, kind) {
+  try { const entry = await stat(file); return kind === 'file' ? entry.isFile() : entry.isDirectory(); }
+  catch { return false; }
+}
+
+/**
+ * What can already be known, on this machine and without the network, about
+ * whether delivery can work. It runs at the offer, before the user opts in, so
+ * it never throws and never writes. Provider authentication, repository access
+ * and remote freshness remain preparation checks.
+ */
+async function deliveryReadiness(context) {
+  const blockers = [], warnings = [];
+  const text = (error) => String(error?.message ?? error).replace(/\s+/g, ' ').trim().slice(0, 600);
+  let repos = [];
+  try {
+    const ticket = context.state.fields.ticket;
+    const pkg = JSON.parse(await readFile(implementArtifactJoin(runDirectory(context.root, ticket), `${ticket}-final-package.json`), 'utf8'));
+    repos = pkg.repos.filter((repo) => repo.paths?.length);
+  } catch (error) { blockers.push({ repo: 'all', step: 'final package', reason: `The final package could not be read: ${text(error)}` }); }
+  let ghChecked = false;
+  for (const repo of repos) {
+    const block = (step, reason) => blockers.push({ repo: repo.name, step, reason });
+    const warn = (step, reason) => warnings.push({ repo: repo.name, step, reason });
+    try {
+      let host = null;
+      try {
+        const remote = utf8(git(repo.path, ['config', '--get', 'remote.origin.url'], { allowFailure: true }).stdout);
+        if (!remote) fail('No origin remote is configured.');
+        host = parseRemote(remote);
+      } catch (error) { block('origin remote', text(error)); }
+      if (host) {
+        try { originPushUrl(repo); } catch (error) { block('origin remote', text(error)); }
+      }
+      if (host?.provider === 'bitbucket') {
+        try { token(); } catch { block('credentials', `${BITBUCKET_TOKEN_HINT}.`); }
+      } else if (host?.provider === 'github' && !ghChecked) {
+        ghChecked = true;
+        const gh = spawnSync('gh', ['--version'], { encoding: 'utf8', timeout: 5_000, stdio: 'ignore' });
+        if (gh.error?.code === 'ENOENT') block('gh availability', 'gh is missing from PATH; install/configure it outside this workflow.');
+        else if (gh.error || gh.status !== 0) block('gh availability', 'gh --version failed; repair the GitHub CLI outside this workflow.');
+      }
+      if (git(repo.path, ['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${repo.base}`], { allowFailure: true }).status !== 0) {
+        warn('base branch', `origin/${repo.base} is not known locally, so it is unconfirmed that ${repo.base} exists on the remote. The pull request targets ${repo.base}; fetch it outside delivery to confirm.`);
+      }
+      const hooks = path.resolve(repo.path, utf8(git(repo.path, ['rev-parse', '--git-path', 'hooks']).stdout));
+      if (await exists(path.join(hooks, 'pre-commit'), 'file') && await exists(path.join(repo.path, 'package.json'), 'file')
+          && !await exists(path.join(repo.path, 'node_modules'), 'directory')) {
+        warn('commit hook', 'A pre-commit hook is installed, and package.json has no installed node_modules. Delivery runs commit hooks, so the commit may fail; install dependencies outside delivery first.');
+      }
+    } catch (error) { block('repository', text(error)); }
+  }
+  // Repositories without a blocker can still be delivered on their own through selected delivery.
+  const blocked = new Set(blockers.map((item) => item.repo));
+  const available_repos = blocked.has('all') ? [] : repos.map((repo) => repo.name).filter((name) => !blocked.has(name));
+  return { ready: blockers.length === 0, checked_at: new Date().toISOString(), blockers, warnings, available_repos };
+}
+
 async function inspectBases(context) {
   const pkg = JSON.parse(await readFile(implementArtifactJoin(runDirectory(context.root, context.state.fields.ticket), `${context.state.fields.ticket}-final-package.json`), 'utf8'));
   const progress = await loadProgress(context);
@@ -680,8 +806,11 @@ async function main(args) {
     // makes the cost CLI regard delivery as already running.
     const feedback = action === 'offer' ? await readFeedbackProgress(context.statePath, context.state) : null;
     const cost = action === 'offer' && feedback?.status !== 'collecting' ? await finalizeCost(context.statePath) : undefined;
-    const progress = await withDeliveryLock(context, () => lifecycle(context, action));
-    return { ...progress, ...(cost ? { cost } : {}) };
+    // Local and read-only, so it stays outside the delivery lock like the cost step.
+    const readiness = action === 'offer' ? await deliveryReadiness(context) : null;
+    const progress = await withDeliveryLock(context, () => lifecycle(context, action, readiness));
+    // Readiness describes a pending offer only; an earlier outcome is returned as recorded.
+    return { ...progress, ...(readiness && progress.status === 'offered' ? { readiness } : {}), ...(cost ? { cost } : {}) };
   }
   if (action === 'inspect-base') return inspectBases(context);
   if (action === 'prepare') return prepare(context, options.selection, options['pr-status']);

@@ -103,7 +103,10 @@ report's root-relative path and selected source inventory IDs, roles, reasons
 and per-repo bases. The marker binds source repositories to private destinations.
 New branch names default to the unique session name; existing branch names are
 never forced or reset. The start defaults to the resolved base commit; an
-explicit `start_ref` selects another commit. Show the actual returned SHA and
+explicit `start_ref` selects another commit. For a base branch that exists only
+on the remote, pass its plain branch name as `base`: with no local branch the
+resolved base commit is the locally known `origin/<base>`, so no `start_ref` is
+needed. Never pass `origin/<base>` as the base; relay any returned `notes`. Show the actual returned SHA and
 any inherited history in the same preview before approval. Source dirty work is
 not copied, stashed or moved.
 

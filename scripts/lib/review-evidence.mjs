@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { digest, fail, requireText } from './artifacts.mjs';
+import { baseRevision } from './base-ref.mjs';
 
 function git(root, args) {
   return execFileSync('git', ['-C', root, ...args], { maxBuffer: 100 * 1024 * 1024 });
@@ -49,7 +50,7 @@ export async function captureReviewEvidence(input, report) {
     if (repos.some((repo) => repo.root === root)) fail('Duplicate reviewed repository.');
     requireText(selected.base, 'Review base');
     const head = git(root, ['rev-parse', 'HEAD']).toString().trim();
-    const base = selected.scope === 'working-tree' ? head : git(root, ['merge-base', selected.base, head]).toString().trim();
+    const base = selected.scope === 'working-tree' ? head : git(root, ['merge-base', baseRevision(root, selected.base), head]).toString().trim();
     const paths = [...new Set(selected.paths.map(validPath))].sort();
     const repoLimitations = limitations.filter(item => item.repo === selected.repo);
     if (repoLimitations.some(item => item.paths.some(file => !paths.includes(file)))) fail('Review limitation paths must belong to the declared scope.');

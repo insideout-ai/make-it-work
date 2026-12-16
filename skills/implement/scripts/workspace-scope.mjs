@@ -10,6 +10,7 @@ import { resolveWorkspace } from '../../../scripts/workspace.mjs';
 import { runArtifact, runDirectory } from './artifact-layout.mjs';
 import { renderScopePreview } from './workspace-view.mjs';
 import { assertNoPendingRename } from './branch-rename-guard.mjs';
+import { baseRevision, normalizeBaseInput, resolveBaseRevision } from '../../../scripts/lib/base-ref.mjs';
 import { readSessionWorkspace, checkSessionRepositories, sessionRepositoryRoot, prepareSessionRepository, SESSION_MARKER } from '../../../scripts/lib/session-workspace.mjs';
 
 const git = (root, argv) => execFileSync('git', ['-C', root, ...argv], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -51,13 +52,13 @@ async function save(root, journal) {
   if (active) {
     // Render only an existing dashboard, preserving the legacy no-backfill rule.
     try { await lstat(artifactOutputJoin(runDirectory(root, journal.plan.ticket), `${journal.plan.ticket}-status.html`)); }
-    catch (error) { if (error.code === 'ENOENT') return { file: filename(root, journal.plan.ticket), hash: journal.hash, status: journal.status, plan: journal.plan, ...(journal.warnings?.length ? { warnings: journal.warnings } : {}) }; throw error; }
+    catch (error) { if (error.code === 'ENOENT') return { file: filename(root, journal.plan.ticket), hash: journal.hash, status: journal.status, plan: journal.plan, ...(journal.warnings?.length ? { warnings: journal.warnings } : {}), ...(journal.notes?.length ? { notes: journal.notes } : {}) }; throw error; }
     await (await import('./render-status.mjs')).generateDashboard(state);
   } else {
     await atomicWrite(artifactOutputJoin(runDirectory(root, journal.plan.ticket), `${journal.plan.ticket}-status.html`), renderScopePreview(journal));
   }
   return { file: filename(root, journal.plan.ticket), hash: journal.hash, status: journal.status,
-    dashboard: artifactOutputJoin(runDirectory(root, journal.plan.ticket), `${journal.plan.ticket}-status.html`), plan: journal.plan, progress: journal.progress, ...(journal.warnings?.length ? { warnings: journal.warnings } : {}) };
+    dashboard: artifactOutputJoin(runDirectory(root, journal.plan.ticket), `${journal.plan.ticket}-status.html`), plan: journal.plan, progress: journal.progress, ...(journal.warnings?.length ? { warnings: journal.warnings } : {}), ...(journal.notes?.length ? { notes: journal.notes } : {}) };
 }
 
 export async function prepareScope(root, input) {
@@ -89,7 +90,7 @@ export async function prepareScope(root, input) {
     const reportPath = requireText(input.report, 'find-the-repos report');
     if (!reportPath.startsWith(`make-it-work/${ticket}/`)) fail('Assessment must belong to this ticket.');
     const report = { path: reportPath, sha256: digest(await readFile(await within(directory, reportPath.slice(`make-it-work/${ticket}/`.length)))) };
-    const selected = [], seen = new Set();
+    const selected = [], seen = new Set(), notes = [];
     for (const selection of input.repos) {
       const repo = workspace.repositories.find((candidate) => candidate.id === selection.id && !candidate.unavailable);
       if (!repo || seen.has(repo.id)) fail('Unknown, unavailable or duplicate selected repository.');
@@ -111,8 +112,28 @@ export async function prepareScope(root, input) {
       let base = selection.base;
       if (!base) { try { base = retained?.base ?? git(repo.root, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']).replace(/^origin\//, ''); } catch { base = 'main'; } }
       requireText(base, 'Base branch');
+      // The base is the branch work merges into, which delivery uses as a remote
+      // branch name. A newly supplied tracking ref is recorded as its branch
+      // name; a base already saved by an applied selection is never rewritten.
+      const savedBase = (activeContract?.repos ?? (previous?.status === 'applied' ? previous.plan.repos : [])).find(item => item.id === repo.id)?.base ?? retained?.base;
+      if (selection.base && base !== savedBase) {
+        const normalized = normalizeBaseInput(repo.root, base);
+        if (normalized.rewritten_from) {
+          let note = `${repo.id}: base ${normalized.rewritten_from} is a remote-tracking ref; recorded as branch ${normalized.base}, the branch this work merges into.`;
+          if (hasRef(repo.root, `refs/heads/${normalized.base}`)) {
+            const local = git(repo.root, ['rev-parse', '--verify', `refs/heads/${normalized.base}^{commit}`]);
+            const tracked = git(repo.root, ['rev-parse', '--verify', `refs/remotes/${normalized.rewritten_from}^{commit}`]);
+            if (local !== tracked) note += ` Local ${normalized.base} is at ${local}, not ${normalized.rewritten_from} at ${tracked}: comparisons and the default start use local ${normalized.base}. Synchronize it first, or pass start_ref to start from another commit.`;
+          }
+          notes.push(note);
+        }
+        base = normalized.base;
+      }
       if (git(repo.root, ['check-ref-format', '--branch', base]) !== base) fail('Use a literal base branch name.');
-      const base_sha = git(repo.root, ['rev-parse', '--verify', `${base}^{commit}`]);
+      const resolvedBase = resolveBaseRevision(repo.root, base), base_sha = resolvedBase.sha;
+      // Present only when no local branch exists, so ordinary selections keep their hash.
+      const base_ref = resolvedBase.ref === base ? {} : { base_ref: resolvedBase.ref };
+      if (base_ref.base_ref) notes.push(`${repo.id}: ${base} has no local branch; the base is the locally known ${resolvedBase.ref} at ${base_sha} (no fetch performed). It moves when the repository is fetched.`);
       let target = selection.target_branch;
       if (session && !retained) {
         if (!target) {
@@ -130,7 +151,7 @@ export async function prepareScope(root, input) {
         if (!['product', 'test', 'support'].includes(selection.role ?? 'product')) fail('Invalid repository role.');
         selected.push({ id: repo.id, root: destination, source_root: repo.root,
           git_common_dir: git(repo.root, ['rev-parse', '--path-format=absolute', '--git-common-dir']),
-          role: selection.role ?? 'product', reason: requireText(selection.reason, 'Selection evidence'), base, base_sha,
+          role: selection.role ?? 'product', reason: requireText(selection.reason, 'Selection evidence'), base, ...base_ref, base_sha,
           branch: target, action: 'worktree', target_head: null, baseline,
           start_point: { sha: start, ...distance(repo.root, base_sha, start) }, remote_base: remoteBase(repo.root, base, base_sha) });
         continue;
@@ -150,19 +171,19 @@ export async function prepareScope(root, input) {
       if (target === base && selection.proceed_on_base !== true) fail(`Explicit proceed_on_base is required for ${repo.id}.`);
       if (!['product', 'test', 'support'].includes(selection.role ?? 'product')) fail('Invalid repository role.');
       selected.push({ id: repo.id, root: checkoutRoot, ...(session ? { source_root: session.version === 4 ? session.source_root : repo.root, git_common_dir: git(checkoutRoot, ['rev-parse', '--path-format=absolute', '--git-common-dir']) } : {}), role: selection.role ?? 'product', reason: requireText(selection.reason, 'Selection evidence'),
-        base, base_sha, branch: target, action, target_head, baseline,
+        base, ...base_ref, base_sha, branch: target, action, target_head, baseline,
         start_point: { sha: start, ...distance(repo.root, base_sha, start) }, remote_base: remoteBase(repo.root, base, base_sha) });
     }
     for (const removed of (activeContract?.repos ?? (previous?.status === 'applied' ? previous.plan.repos : [])).filter((repo) => !seen.has(repo.id))) {
       const paths = ['--', '.', ':(exclude)make-it-work'];
-      if (git(removed.root, ['diff', '--name-only', removed.base, ...paths]) || git(removed.root, ['ls-files', '--others', '--exclude-standard', ...paths])) fail(`Cannot remove changed repository ${removed.id}; reconcile its changes before revising scope.`);
+      if (git(removed.root, ['diff', '--name-only', baseRevision(removed.root, removed.base), ...paths]) || git(removed.root, ['ls-files', '--others', '--exclude-standard', ...paths])) fail(`Cannot remove changed repository ${removed.id}; reconcile its changes before revising scope.`);
     }
     selected.sort((a, b) => a.id.localeCompare(b.id));
     const plan = { ticket, artifact_root: root, layout: 'workspace', report, repos: selected,
       ...(session ? { checkout: 'worktree', source_root: session.source_root } : {}),
       ...(session?.version === 3 ? { repo_naming_version: 1 } : {}) };
     const history = [...(previous?.history ?? []), ...(previous ? [{ hash: previous.hash, status: previous.status, approval: previous.approval, repos: previous.plan.repos.map(({ id, branch, base }) => ({ id, branch, base })), time: new Date().toISOString() }] : [])];
-    return save(root, { version: 1, plan, hash: digest(JSON.stringify(plan)), status: 'awaiting-approval', approval: null, progress: {}, history });
+    return save(root, { version: 1, plan, hash: digest(JSON.stringify(plan)), status: 'awaiting-approval', approval: null, progress: {}, history, ...(notes.length ? { notes } : {}) });
   });
 }
 
@@ -184,12 +205,12 @@ async function validatePlan(root, journal) {
       catch (error) { if (error.code !== 'ENOENT') throw error; }
       if (hasRef(repo.source_root, `refs/heads/${repo.branch}`) && !(journal.progress[repo.id]?.status === 'creating' && recoverableBranch(repo))) fail(`Target branch now exists in ${repo.id}; preserve it and revise the selection.`);
       git(repo.source_root, ['cat-file', '-e', `${repo.start_point.sha}^{commit}`]);
-      if (git(repo.source_root, ['rev-parse', '--verify', `${repo.base}^{commit}`]) !== repo.base_sha) warnings.push(`Base moved in ${repo.id}; worktree creation retains the approved starting commit.`);
+      if (resolveBaseRevision(repo.source_root, repo.base).sha !== repo.base_sha) warnings.push(`Base moved in ${repo.id}; worktree creation retains the approved starting commit.`);
       continue;
     }
     const current = (await snapshot([repo.root]))[0];
     if (!same(current, journal.progress[repo.id]?.snapshot ?? repo.baseline)) fail(`Repository changed since selection: ${repo.id}. Prepare and approve again.`);
-    if (git(repo.root, ['rev-parse', '--verify', `${repo.base}^{commit}`]) !== repo.base_sha) fail(`Base changed in ${repo.id}; prepare and approve again.`);
+    if (resolveBaseRevision(repo.root, repo.base).sha !== repo.base_sha) fail(`Base changed in ${repo.id}; prepare and approve again.`);
     // Old saved selections retain their original approval contract.
     if (Object.hasOwn(repo, 'remote_base') && !same(remoteBase(repo.root, repo.base, repo.base_sha), repo.remote_base)) warnings.push(`Remote-tracking base changed in ${repo.id}; the approved local branch operation is unchanged. No reapproval is needed.`);
     if (journal.progress[repo.id]) continue;

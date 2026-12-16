@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.24.2] — 2026-12-16
+
+### Fixed
+
+- Delivery accepts Bitbucket Cloud and GitHub SSH origins on `ssh.bitbucket.org`, `altssh.bitbucket.org` and `ssh.github.com`, SSH URLs with a port, and SSH config aliases for a supported host. An unsupported origin error now shows the origin it saw, without credentials, and the accepted forms.
+- A base branch that exists only on the remote is saved as its branch name instead of a remote-tracking ref, so delivery checks and pull requests target the real branch. Workspace selection, single-repository startup, review scope, final packages, branch renames and revalidation resolve such a base through the locally known `origin/<base>`; the worktree preview says so. A tracking ref can no longer bypass the base-branch guard.
+
+### Added
+
+- The delivery offer checks locally whether delivery can work before the user opts in: origin form, push URL, and provider credentials (`gh` installed, or a well-formed Bitbucket token). Blockers are listed on the dashboard and replace the Prepare delivery question when every changed repository is blocked; an unknown remote base and a commit hook without installed dependencies are reported as warnings. Network checks remain in preparation.
+- Document the accepted origin forms and the `MAKE_IT_WORK_BITBUCKET_TOKEN_JSON` shape.
+
 ## [5.24.1] — 2026-12-14
 
 ### Fixed

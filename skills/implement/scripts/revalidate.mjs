@@ -12,6 +12,7 @@ import { snapshot } from '../../../scripts/lib/repo-state.mjs';
 import { ignorePrivateSession, localDirectory, readSessionWorkspace, SESSION_MARKER } from '../../../scripts/lib/session-workspace.mjs';
 import { listSessions } from '../../../scripts/session-workspace.mjs';
 import { inspectBase } from './delivery-observations.mjs';
+import { resolveBaseRevision } from '../../../scripts/lib/base-ref.mjs';
 import { assertRunState } from './artifact-layout.mjs';
 import { parseState, generateDashboard } from './render-status.mjs';
 import { prepareScope, approveScope, runScope, readScope } from './workspace-scope.mjs';
@@ -69,7 +70,7 @@ export async function checkoutEvidence(p) {
     ? `Alignment required: this branch is ${base.behind} commit(s) behind origin/${p.f.base}. Align it separately, then prepare again.`
     : `Remote-base alignment could not be verified: ${base.reason}`);
   return { snapshot: current, base: p.f.base, base_sha: base.base_sha,
-    local_base_sha: git(current.root, 'rev-parse', `${p.f.base}^{commit}`), git_common_dir: p.repo.git_common_dir };
+    local_base_sha: resolveBaseRevision(current.root, p.f.base).sha, git_common_dir: p.repo.git_common_dir };
 }
 
 export async function noOtherRun(p, root) {

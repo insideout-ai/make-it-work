@@ -87,6 +87,15 @@ test('Autopilot initialization records its verified branch guard without losing 
   await assert.rejects(readFile(artifactJoin(path.dirname(f.statePath), 'implement-autopilot-log.jsonl')), { code: 'ENOENT' });
 });
 
+test('a single-repository base given as a tracking ref is saved as its branch name and still guards that branch', async t => {
+  const track = root => execFileSync('git', ['-C', root, 'update-ref', 'refs/remotes/origin/main', 'main'], { stdio: 'pipe' });
+  const f = await fixture(t, { init: { base: 'origin/main' }, beforeInit: track });
+  assert.equal(parseState(await readFile(f.statePath, 'utf8')).fields.base, 'main');
+  await assert.rejects(fixture(t, { init: { base: 'origin/main' }, beforeInit: async root => {
+    track(root); execFileSync('git', ['-C', root, 'switch', 'main'], { stdio: 'pipe' });
+  } }), /Branch guard requires a feature branch/);
+});
+
 test('fresh runs retain verification decisions only through an explicit user choice', async t => {
   const decision = { decision: 'Manual verification selected; build unavailable', reference: 'Prior run user decision', unverified: ['Endpoint behavior has not been observed'] };
   await assert.rejects(fixture(t, { init: { retained_verification: [decision] } }), /explicit user/);

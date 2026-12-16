@@ -5,7 +5,7 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, writeFile
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { parseRemote, pullRequest, checkDeliveryPrerequisites, discoverPullRequest } from './deliver.mjs';
+import { parseRemote, parseRemoteUrl, pullRequest, checkDeliveryPrerequisites, discoverPullRequest } from './deliver.mjs';
 import { generateDashboard, parseState } from './render-status.mjs';
 import { writeReview } from '../../../scripts/review-report.mjs';
 import { summarizeAssurance } from './assurance-summary.mjs';
@@ -521,6 +521,137 @@ test('a stale package is displayed as failed before delivery starts', async (t) 
   assert.equal(git(repo, 'rev-list', '--count', 'HEAD'), '1');
 });
 
+test('the offer reports local delivery blockers before the user opts in, and clears them once fixed', async t => {
+  const { root, repo, state, artifacts } = await fixture(t, { dashboard: true });
+  const journal = async () => JSON.parse(await readFile(artifactJoin(artifacts, 'DEMO-delivery-progress.json'), 'utf8'));
+  const dashboard = () => readFile(artifactJoin(artifacts, 'DEMO-status.html'), 'utf8');
+  const ready = cli(deliveryCli, 'offer', root, state);
+  assert.equal(ready.status, 'offered');
+  assert.equal(ready.readiness.ready, true);
+  assert.deepEqual(ready.readiness.blockers, []);
+  assert.deepEqual(ready.readiness.warnings, []);
+  assert.deepEqual(ready.readiness.available_repos, ['service']);
+  assert.match(await dashboard(), /Delivery is waiting for your decision/);
+  const saved = await journal();
+  assert.equal(saved.readiness.ready, true);
+  // An unchanged result does not rewrite the journal.
+  assert.equal(cli(deliveryCli, 'offer', root, state).readiness.ready, true);
+  assert.equal((await journal()).updated_at, saved.updated_at);
+
+  git(repo, 'remote', 'set-url', 'origin', 'https://git.example.test/team/service.git');
+  const blocked = cli(deliveryCli, 'offer', root, state);
+  assert.equal(blocked.status, 'offered', 'a blocked offer adds no delivery status');
+  assert.equal(blocked.readiness.ready, false);
+  assert.equal(blocked.readiness.blockers.length, 1);
+  assert.equal(blocked.readiness.blockers[0].repo, 'service');
+  assert.equal(blocked.readiness.blockers[0].step, 'origin remote');
+  assert.deepEqual(blocked.readiness.available_repos, []);
+  assert.match(blocked.readiness.blockers[0].reason, /Unsupported origin remote "https:\/\/git\.example\.test\/team\/service\.git"/);
+  assert.equal((await journal()).readiness.ready, false);
+  const html = await dashboard();
+  assert.match(html, /Delivery is not available yet/);
+  assert.match(html, /service — origin remote/);
+  assert.match(html, /Unsupported origin remote &quot;https:\/\/git\.example\.test\/team\/service\.git&quot;/);
+  assert.doesNotMatch(html, /Delivery is waiting for your decision/);
+  assert.equal(git(repo, 'rev-list', '--count', 'HEAD'), '1');
+
+  git(repo, 'remote', 'set-url', 'origin', 'https://github.com/example/service.git');
+  assert.equal(cli(deliveryCli, 'offer', root, state).readiness.ready, true);
+  assert.equal((await journal()).readiness.ready, true);
+  assert.match(await dashboard(), /Delivery is waiting for your decision/);
+});
+
+test('offer readiness checks provider credentials locally without leaking them', async t => {
+  const { root, repo, state, artifacts } = await fixture(t);
+  const base = { ...fixtureEnvs.get(root) };
+  delete base.MAKE_IT_WORK_BITBUCKET_TOKEN_JSON;
+  git(repo, 'remote', 'set-url', 'origin', 'git@ssh.bitbucket.org:team/service.git');
+  const missing = cli(deliveryCli, 'offer', root, state, [], base);
+  assert.equal(missing.readiness.ready, false);
+  assert.deepEqual(missing.readiness.blockers.map(item => [item.repo, item.step]), [['service', 'credentials']]);
+  assert.match(missing.readiness.blockers[0].reason, /MAKE_IT_WORK_BITBUCKET_TOKEN_JSON outside chat.*"auth":"bearer"/);
+  const malformed = execFileSync(process.execPath, [deliveryCli, 'offer', '--root', root, '--state', state],
+    { encoding: 'utf8', env: { ...base, MAKE_IT_WORK_BITBUCKET_TOKEN_JSON: '{"auth":"basic","token":"secret-value"}' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  assert.equal(JSON.parse(malformed).readiness.blockers[0].step, 'credentials');
+  assert.doesNotMatch(malformed, /secret-value/);
+  assert.doesNotMatch(await readFile(artifactJoin(artifacts, 'DEMO-delivery-progress.json'), 'utf8'), /secret-value/);
+  const valid = cli(deliveryCli, 'offer', root, state, [], { ...base, MAKE_IT_WORK_BITBUCKET_TOKEN_JSON: '{"auth":"bearer","token":"secret-value"}' });
+  assert.equal(valid.readiness.ready, true);
+
+  // GitHub: only the CLI's presence is checked here; authentication stays a preparation check.
+  git(repo, 'remote', 'set-url', 'origin', 'https://github.com/example/service.git');
+  const broken = artifactJoin(root, 'broken-bin');
+  await mkdir(broken);
+  await writeFile(artifactJoin(broken, 'gh'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  const unavailable = cli(deliveryCli, 'offer', root, state, [], { ...base, PATH: `${broken}${path.delimiter}${base.PATH}` });
+  assert.deepEqual(unavailable.readiness.blockers.map(item => [item.repo, item.step]), [['service', 'gh availability']]);
+  assert.equal(cli(deliveryCli, 'offer', root, state, [], base).readiness.ready, true);
+});
+
+test('offer readiness warns about an unknown remote base and a commit hook without installed dependencies', async t => {
+  const { root, repo, state } = await fixture(t, { initial: { 'package.json': '{}\n' } });
+  // A repository-local hooks path keeps the test independent of the developer's global Git configuration.
+  git(repo, 'config', 'core.hooksPath', '.git/fixture-hooks');
+  assert.deepEqual(cli(deliveryCli, 'offer', root, state).readiness.warnings, []);
+  const hooks = path.resolve(repo, git(repo, 'rev-parse', '--git-path', 'hooks'));
+  assert.equal(hooks, path.resolve(repo, '.git/fixture-hooks'));
+  await mkdir(hooks, { recursive: true });
+  await writeFile(artifactJoin(hooks, 'pre-commit'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+  git(repo, 'update-ref', '-d', 'refs/remotes/origin/main');
+  const warned = cli(deliveryCli, 'offer', root, state);
+  assert.equal(warned.readiness.ready, true, 'warnings never block the offer');
+  assert.deepEqual(warned.readiness.warnings.map(item => [item.repo, item.step]), [['service', 'base branch'], ['service', 'commit hook']]);
+  assert.match(warned.readiness.warnings[0].reason, /origin\/main is not known locally/);
+  assert.match(warned.readiness.warnings[1].reason, /pre-commit hook.*node_modules/);
+  await mkdir(artifactJoin(repo, 'node_modules'));
+  assert.deepEqual(cli(deliveryCli, 'offer', root, state).readiness.warnings.map(item => item.step), ['base branch']);
+});
+
+test('readiness belongs to a pending offer only and never survives a decline or a failed preparation', async t => {
+  const { root, repo, state, artifacts } = await fixture(t, { dashboard: true });
+  const journal = async () => JSON.parse(await readFile(artifactJoin(artifacts, 'DEMO-delivery-progress.json'), 'utf8'));
+  git(repo, 'remote', 'set-url', 'origin', 'https://git.example.test/team/service.git');
+  assert.equal(cli(deliveryCli, 'offer', root, state).readiness.ready, false);
+  assert.throws(() => cli(deliveryCli, 'prepare', root, state), /Unsupported origin remote/);
+  const failed = await journal();
+  assert.equal(failed.status, 'failed');
+  assert.equal(Object.hasOwn(failed, 'readiness'), false);
+  // A repeated offer after a failure returns that record as it is: readiness describes a pending offer only.
+  const repeated = cli(deliveryCli, 'offer', root, state);
+  assert.equal(repeated.status, 'failed');
+  assert.equal(Object.hasOwn(repeated, 'readiness'), false);
+  assert.equal(Object.hasOwn(await journal(), 'readiness'), false);
+  cli(deliveryCli, 'decline', root, state);
+  assert.equal(Object.hasOwn(await journal(), 'readiness'), false);
+  git(repo, 'remote', 'set-url', 'origin', 'https://github.com/example/service.git');
+  cli(deliveryCli, 'offer', root, state);
+  cli(deliveryCli, 'decline', root, state);
+  const declined = await journal();
+  assert.equal(declined.status, 'declined');
+  assert.equal(Object.hasOwn(declined, 'readiness'), false);
+});
+
+test('one blocked repository is reported without hiding the delivery question for the others', async t => {
+  const { root, repo, state, artifacts } = await fixture(t, { dashboard: true });
+  const second = artifactJoin(root, 'service-two');
+  git(root, 'clone', '-q', repo, second);
+  git(second, 'branch', 'main', 'origin/main');
+  git(second, 'remote', 'set-url', 'origin', 'https://git.example.test/example/service-two.git');
+  await writeFile(artifactJoin(second, 'code.txt'), 'second change\n');
+  await writeFile(state, stateMarkdown());
+  const built = cli(packageCli, 'build', root, state, ['--draft', artifactJoin(artifacts, 'DEMO-final-draft.json'), '--repo', repo, '--repo', second]);
+  cli(packageCli, 'approve', root, state, ['--hash', built.sha256]);
+  await writeFile(state, stateMarkdown('complete', 'Complete') + '| 2 | 2026-01-01T10:01:00Z | final-approval | complete | Implementation complete |\n');
+  const offered = cli(deliveryCli, 'offer', root, state);
+  assert.equal(offered.readiness.ready, false);
+  assert.deepEqual(offered.readiness.blockers.map(item => [item.repo, item.step]), [['service-two', 'origin remote']]);
+  assert.deepEqual(offered.readiness.available_repos, ['service']);
+  const html = await readFile(artifactJoin(artifacts, 'DEMO-status.html'), 'utf8');
+  assert.match(html, /Delivery is waiting for your decision/, 'the unblocked repository can still be delivered');
+  assert.match(html, /Blocked repositories<\/summary><ul><li><strong>service-two — origin remote:<\/strong>/);
+  assert.doesNotMatch(html, /Delivery is not available yet/);
+});
+
 test('dashboard checkpoint failure stops before publishing and retains the journal', async (t) => {
   const { root, repo, state, artifacts } = await fixture(t, { dashboard: true });
   const prepared = cli(deliveryCli, 'prepare', root, state);
@@ -610,6 +741,69 @@ test('multi-repo partial delivery shows each actual result and resumes without d
   assert.equal(git(repo, 'rev-list', '--count', 'HEAD'), '2');
   assert.equal(git(second, 'rev-list', '--count', 'HEAD'), '2');
   assert.match(await readFile(artifactJoin(artifacts, 'DEMO-status.html'), 'utf8'), /phase-mode">Delivered/);
+});
+
+test('remote parsing accepts provider SSH hosts, ports and aliases, and explains rejections', () => {
+  const never = () => { throw new Error('Listed hosts and HTTPS remotes must not be resolved.'); };
+  const bitbucket = { provider: 'bitbucket', owner: 'team', repo: 'service' };
+  const github = { provider: 'github', owner: 'team', repo: 'service' };
+  for (const url of ['git@bitbucket.org:team/service.git', 'git@ssh.bitbucket.org:team/service.git', 'git@altssh.bitbucket.org:team/service',
+    'ssh://git@altssh.bitbucket.org:443/team/service.git', 'ssh://git@bitbucket.org/team/service.git/', 'https://bitbucket.org/team/service.git']) {
+    assert.deepEqual(parseRemote(url, { resolveHost: never }), bitbucket, url);
+  }
+  for (const url of ['git@github.com:team/service.git', 'ssh://git@ssh.github.com:443/team/service.git', 'https://github.com/team/service']) {
+    assert.deepEqual(parseRemote(url, { resolveHost: never }), github, url);
+  }
+  assert.deepEqual(parseRemoteUrl('ssh://git@Altssh.Bitbucket.org:443/team/service.git'),
+    { scheme: 'ssh', host: 'altssh.bitbucket.org', port: 443, owner: 'team', repo: 'service' });
+
+  const resolved = [];
+  assert.deepEqual(parseRemote('git@work-bitbucket:team/service.git', { resolveHost: host => { resolved.push(host); return 'bitbucket.org'; } }), bitbucket);
+  assert.deepEqual(resolved, ['work-bitbucket']);
+  assert.throws(() => parseRemote('git@work-bitbucket:team/service.git', { resolveHost: () => 'git.example.test' }),
+    /Unsupported origin remote "git@work-bitbucket:team\/service\.git".*git@HOST:OWNER\/REPO\.git.*ssh\.bitbucket\.org.*SSH config alias/s);
+  assert.throws(() => parseRemote('git@work-bitbucket:team/service.git', { resolveHost: () => null }), /Unsupported origin remote/);
+
+  assert.throws(() => parseRemote('https://git.example.test/team/service.git', { resolveHost: never }),
+    /Unsupported origin remote "https:\/\/git\.example\.test\/team\/service\.git"/);
+  assert.throws(() => parseRemote('https://reader:secret-token@bitbucket.org/team/service.git', { resolveHost: never }), error => {
+    assert.match(error.message, /Unsupported origin remote "https:\/\/<credentials removed>@bitbucket\.org\/team\/service\.git".*without credentials embedded in the URL/s);
+    assert.doesNotMatch(error.message, /secret-token|reader/);
+    return true;
+  });
+  // Credentials never reach the message, which is saved in the journal and shown on the dashboard.
+  for (const [url, shown] of [
+    ['https://user:p@ss@github.com/o/r.git', 'https://<credentials removed>@github.com/o/r.git'],
+    ['https://token@github.com/o/r.git', 'https://<credentials removed>@github.com/o/r.git'],
+    ['ssh://deploy:secret@git.example.test/o/r.git', 'ssh://<credentials removed>@git.example.test/o/r.git'],
+    ['ftps://user:secret@host.example.test/o/r.git', 'ftps://<credentials removed>@host.example.test/o/r.git'],
+    ['ssh://git@git.example.test/o/r.git', 'ssh://git@git.example.test/o/r.git'],
+  ]) {
+    assert.throws(() => parseRemote(url, { resolveHost: () => null }), error => {
+      assert.ok(error.message.includes(`Unsupported origin remote "${shown}"`), error.message);
+      assert.doesNotMatch(error.message, /secret|p@ss|ss@github|token@/);
+      return true;
+    }, url);
+  }
+  // The SSH-only endpoints do not serve HTTPS Git.
+  for (const url of ['https://ssh.github.com/team/service.git', 'https://ssh.bitbucket.org/team/service.git', 'https://altssh.bitbucket.org/team/service.git']) {
+    assert.throws(() => parseRemote(url, { resolveHost: never }), /Unsupported origin remote/, url);
+  }
+  // An option-like host is never handed to ssh.
+  assert.throws(() => parseRemote('git@-oProxyCommand=touch-x:team/service.git', { resolveHost: never }), /Unsupported origin remote/);
+});
+
+test('the default SSH alias lookup asks ssh for the configured hostname and fails closed', async t => {
+  const directory = await mkdtemp(artifactJoin(os.tmpdir(), 'delivery-ssh-'));
+  const before = process.env.PATH;
+  t.after(async () => { process.env.PATH = before; await rm(directory, { recursive: true, force: true }); });
+  const log = artifactJoin(directory, 'ssh.log');
+  await writeFile(artifactJoin(directory, 'ssh'), `#!/bin/sh\nprintf '%s\\n' "$*" >> "${log}"\n[ "$3" = "broken" ] && exit 255\necho "user git"\necho "hostname Bitbucket.org"\n`, { mode: 0o755 });
+  process.env.PATH = `${directory}${path.delimiter}${before}`;
+  assert.deepEqual(parseRemote('git@work-bitbucket:team/service.git'), { provider: 'bitbucket', owner: 'team', repo: 'service' });
+  assert.throws(() => parseRemote('git@broken:team/service.git'), /Unsupported origin remote "git@broken:team\/service\.git"/);
+  assert.deepEqual(parseRemote('git@bitbucket.org:team/service.git'), { provider: 'bitbucket', owner: 'team', repo: 'service' });
+  assert.equal(await readFile(log, 'utf8'), '-G -- work-bitbucket\n-G -- broken\n');
 });
 
 test('Bitbucket PR creation uses the approved source, base, and text', async (t) => {

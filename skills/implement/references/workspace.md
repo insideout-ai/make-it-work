@@ -63,7 +63,13 @@ Save a preview-input JSON:
 `role` is `product`, `test` or `support`. Optional base/target overrides must come
 from evidence or the user. The helper defaults base per repository from origin/HEAD
 or main, verifies it resolves, keeps an existing feature branch, and suggests an
-unused ticket branch when on base. Detached HEAD stops before mutation. Existing
+unused ticket branch when on base. `base` is always the name of the branch the
+work merges into, such as `release/1.2`, never a remote-tracking ref such as
+`origin/release/1.2`: delivery uses it as the pull request destination. When that
+branch exists only on the remote, pass its plain name. The helper then compares
+against the locally known `origin/<base>`, records it as `base_ref`, and returns a
+`notes` entry; relay each note to the user with the preview. That tracking ref
+moves when the repository is fetched, which requires a new preview or package. Detached HEAD stops before mutation. Existing
 target branches are explicitly shown as switches. Continuing on base requires
 `proceed_on_base: true` in that row and the same explicit approval; delivery will
 still refuse base-branch delivery.
