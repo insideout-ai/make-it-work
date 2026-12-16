@@ -1,0 +1,156 @@
+skills/implement/scripts/workflow.mjs
+  s_d6b195b81aed3d::t_9b5b1df0cd0071 129
+  s_d6b195b81aed3d::t_ac9b8e962b3d42 238,421,596,681,685,779,784
+  s_d6b195b81aed3d::t_4ac94c5a917755 118,225,432
+  s_d6b195b81aed3d::t_07af4a083ffc37 119-123
+  s_d6b195b81aed3d::t_9842e8e03da703 91
+  s_d6b195b81aed3d::t_2993d6f2734e52 2,128
+  s_d6b195b81aed3d::t_ba54fca047832f 90,92,94,362
+  s_d6b195b81aed3d::t_3d48e7973aebee 113-114
+docs/planned-execution.md
+  s_d6b195b81aed3d::t_7da333760e604c 1-130
+evals/implement/planned-run/graders/behavior.md
+  s_d6b195b81aed3d::t_32446044dab353 1-10
+scripts/planned.test.mjs
+  s_d6b195b81aed3d::t_f9c5f121514193 85-92
+  s_d6b195b81aed3d::t_87ba9e872ae4d4 1-4,9,11-28,84
+  s_d6b195b81aed3d::t_3a0adc864a4abc 10
+  s_d6b195b81aed3d::t_44fbcc948f3eeb 8,65-83
+  s_d6b195b81aed3d::t_efb4c0cd835b3f 5-7,29-64
+.claude-plugin/plugin.json
+  s_d6b195b81aed3d::t_4c2d4f62c6f928 6
+skills/implement/references/controller.md
+  s_d6b195b81aed3d::t_fe97e2a2d9544d 1-9
+skills/review-the-code/SKILL.md
+  s_d6b195b81aed3d::t_e5fc75d6310cb6 7-12
+scripts/lib/testing-scope.test.mjs
+  s_d6b195b81aed3d::t_4ac94c5a917755 209
+README.md
+  s_d6b195b81aed3d::t_fe97e2a2d9544d 17,48,336,344,485,695
+scripts/lib/planned.mjs
+  s_d6b195b81aed3d::t_abf5ea4a5b5cdb 70-71,84
+  s_d6b195b81aed3d::t_1234cd118ec605 36-39,51-54,59,63,73,78-82
+  s_d6b195b81aed3d::t_c018c3ec97f1d5 1-4,6-9,11-29,31-35,40-50,55-58,60-62,64-69,72,74-77,83,85-91
+  s_d6b195b81aed3d::t_ac9b8e962b3d42 10,30
+  s_d6b195b81aed3d::t_4ac94c5a917755 5
+skills/execute/SKILL.md
+  s_d6b195b81aed3d::t_e5fc75d6310cb6 7-13
+skills/plan-the-work/SKILL.md
+  s_d6b195b81aed3d::t_e5fc75d6310cb6 7-13
+skills/implement/references/verification.md
+  s_d6b195b81aed3d::t_fe97e2a2d9544d 1-5
+skills/implement/SKILL.md
+  s_d6b195b81aed3d::t_fe97e2a2d9544d 3,25-32,45
+  s_d6b195b81aed3d::t_cfd432b70f2065 114
+skills/implement/references/orchestration/refinement.md
+  s_d6b195b81aed3d::t_fe97e2a2d9544d 36,40,69-75,89
+skills/implement/references/orchestration/startup.md
+  s_d6b195b81aed3d::t_fe97e2a2d9544d 25,44-46
+skills/implement/scripts/handoff.mjs
+  s_d6b195b81aed3d::t_ac9b8e962b3d42 28,146,173,192-199,289-290,439,451
+  s_d6b195b81aed3d::t_3d48e7973aebee 218
+  s_d6b195b81aed3d::t_4ac94c5a917755 2,390,392,394,399
+  s_d6b195b81aed3d::t_ae7a069c8752e6 307-311
+skills/implement/references/orchestration/startup-fresh.md
+  s_d6b195b81aed3d::t_fe97e2a2d9544d 87,107
+skills/implement/references/orchestration/planning.md
+  s_d6b195b81aed3d::t_e5fc75d6310cb6 1-6
+skills/implement/references/handoffs.md
+  s_d6b195b81aed3d::t_fe97e2a2d9544d 1-6,60
+evals/implement/planned-run/fixture.sh
+  s_d6b195b81aed3d::t_32446044dab353 1-19
+evals/implement/planned-run/graders/planned-flow.md
+  s_d6b195b81aed3d::t_32446044dab353 1-18
+skills/implement/scripts/spec-recovery.test.mjs
+  s_d6b195b81aed3d::t_4ac94c5a917755 70
+skills/implement/references/orchestration/review.md
+  s_d6b195b81aed3d::t_e5fc75d6310cb6 1-6
+skills/drive-the-epic/references/implementation.md
+  s_d6b195b81aed3d::t_fe97e2a2d9544d 36-40
+scripts/test-support/planned.mjs
+  s_d6b195b81aed3d::t_3a0adc864a4abc 1-45
+skills/implement/scripts/repo-impact.test.mjs
+  s_d6b195b81aed3d::t_0188142d8ac82e 98
+  s_d6b195b81aed3d::t_19c53f3ae0436a 89-97,99-100
+CHANGELOG.md
+  s_d6b195b81aed3d::t_4c2d4f62c6f928 9-19
+skills/implement/scripts/testing-summary.mjs
+  s_d6b195b81aed3d::t_fa3eba2e2b1bda 29-30
+skills/implement/scripts/verification.mjs
+  s_d6b195b81aed3d::t_ac9b8e962b3d42 1,30,61-67,246,248-249
+skills/implement/scripts/final-package.mjs
+  s_d6b195b81aed3d::t_9842e8e03da703 79
+  s_d6b195b81aed3d::t_c019eadf6dbb3a 2,38,190-191,212,280
+skills/execute/scripts/step-control.mjs
+  s_d6b195b81aed3d::t_ac9b8e962b3d42 2,144-145,147-148,202,258,306-307
+  s_d6b195b81aed3d::t_2993d6f2734e52 142-143,146
+skills/implement/scripts/repo-impact.mjs
+  s_d6b195b81aed3d::t_2993d6f2734e52 130
+  s_d6b195b81aed3d::t_37a89a6fdea5b9 1,209
+skills/implement/references/orchestration/state-and-progress.md
+  s_d6b195b81aed3d::t_9842e8e03da703 35-36,38
+  s_d6b195b81aed3d::t_fe97e2a2d9544d 41
+scripts/validate-plan.mjs
+  s_d6b195b81aed3d::t_ac9b8e962b3d42 2,39-42,48-50,91
+  s_d6b195b81aed3d::t_2993d6f2734e52 43-47
+skills/implement/assets/workflow-defaults.json
+  s_d6b195b81aed3d::t_3d48e7973aebee 14
+scripts/epic-finalization.mjs
+  s_d6b195b81aed3d::t_9b5b1df0cd0071 1
+  s_d6b195b81aed3d::t_8f0487ee53bd3b 44-53,77-79
+skills/implement/scripts/workflow-integration.test.mjs
+  s_d6b195b81aed3d::t_4ac94c5a917755 118
+evals/implement/planned-run/case.yaml
+  s_d6b195b81aed3d::t_32446044dab353 1-5
+skills/implement/scripts/write-feedback.test.mjs
+  s_d6b195b81aed3d::t_39c62fda4dc79e 675-686
+skills/implement/scripts/workflow.test.mjs
+  s_d6b195b81aed3d::t_4ac94c5a917755 298,408,433,519,544
+skills/implement/scripts/planned-integration.test.mjs
+  s_d6b195b81aed3d::t_e4529dcd9169f2 47
+  s_d6b195b81aed3d::t_a96b9b0f0fc2d6 1-37,39-46,48-54,56-91,93-118
+  s_d6b195b81aed3d::t_f3a79ba558ac37 38,55,92
+skills/implement/scripts/pending-input.test.mjs
+  s_d6b195b81aed3d::t_4ac94c5a917755 346,383
+  s_d6b195b81aed3d::t_95daf734e320d5 42
+skills/implement/scripts/render-status.mjs
+  s_d6b195b81aed3d::t_149b9e89c4b11e 280
+  s_d6b195b81aed3d::t_ac9b8e962b3d42 75
+  s_d6b195b81aed3d::t_3d48e7973aebee 64,148,279
+  s_d6b195b81aed3d::t_ad8bf110ac9c4c 2,447,486,1142,1190,1338,1467
+skills/implement/references/orchestration/execution.md
+  s_d6b195b81aed3d::t_e5fc75d6310cb6 1-6
+evals/implement/planned-run/prompt.md
+  s_d6b195b81aed3d::t_32446044dab353 1-20
+skills/implement/references/orchestration/fixes.md
+  s_d6b195b81aed3d::t_9842e8e03da703 8,38,40,42,44
+  s_d6b195b81aed3d::t_e5fc75d6310cb6 1-5
+  s_d6b195b81aed3d::t_fe97e2a2d9544d 36
+skills/implement/references/orchestration/transitions.md
+  s_d6b195b81aed3d::t_9842e8e03da703 1-7,14
+skills/implement/scripts/write-feedback.mjs
+  s_d6b195b81aed3d::t_cfd432b70f2065 129
+  s_d6b195b81aed3d::t_1516ea6767c459 52
+scripts/epic-finalization.test.mjs
+  s_d6b195b81aed3d::t_c964adb052ea4d 1-2,5,40-47
+scripts/lib/audit-presentation.mjs
+  s_d6b195b81aed3d::t_8e2072e0e2e624 38-39
+skills/implement/scripts/review-scope.mjs
+  s_d6b195b81aed3d::t_abcc24c87fb9e2 2,30-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "908f9133c6ea4d2b263fa4433cd95310807a74af",
+  "prompts": {},
+  "sessions": {
+    "s_d6b195b81aed3d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27fe3-0eba-7293-bc45-97bbe620e8b5",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
