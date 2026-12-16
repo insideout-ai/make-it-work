@@ -1269,6 +1269,11 @@ function renderAssessmentBadges(state, report) {
   if (!assessmentPhase(state) || !report?.audit_id || !state.audit.some(row => row.note?.kind === 'result' && row.note.id === report.audit_id)) return '';
   const title = escapeHtml(`Completeness: ${report.completeness}. ${report.reason ?? report.rationale ?? 'Overall ratings unavailable for the assessed scope.'}`);
   const rated = report.completeness !== 'unavailable' && [report.complexity, report.risk].every(rating => ['Low', 'Medium', 'High'].includes(rating));
+  const last = report.last_assessment;
+  if (report.stale && last && ['complete', 'partial'].includes(last.completeness) && [last.complexity, last.risk].every(rating => ['Low', 'Medium', 'High'].includes(rating))) {
+    const staleTitle = escapeHtml(`Last recorded assessment: ${last.timestamp}. Completeness: ${last.completeness}. These ratings describe the earlier snapshot. ${report.reason}`);
+    return [['Code complexity', last.complexity], ['Production risk', last.risk]].map(([label, rating]) => `<span class="pill assessment-warning" title="${staleTitle}">${label}: ${rating} (stale)</span>`).join('');
+  }
   if (report.stale || !rated) return `<span class="pill assessment-warning" title="${title}">Assessment: ${report.stale ? 'Stale' : 'Unavailable'}</span>`;
   return [['Code complexity', report.complexity], ['Production risk', report.risk]].map(([label, rating]) => `<span class="pill assessment-${rating.toLowerCase()}" title="${title}">${label}: ${rating}</span>`).join('');
 }

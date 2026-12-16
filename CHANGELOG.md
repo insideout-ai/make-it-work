@@ -16,6 +16,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The delivery offer checks locally whether delivery can work before the user opts in: origin form, push URL, and provider credentials (`gh` installed, or a well-formed Bitbucket token). Blockers are listed on the dashboard and replace the Prepare delivery question when every changed repository is blocked; an unknown remote base and a commit hook without installed dependencies are reported as warnings. Network checks remain in preparation.
 - Document the accepted origin forms and the `MAKE_IT_WORK_BITBUCKET_TOKEN_JSON` shape.
 
+## [5.24.1] — 2026-12-14
+
+### Fixed
+
+- Keep change assessments current when staging or committing unchanged new files by generating tracked and untracked file diffs in a consistent path order.
+- Show the last verified ratings with explicit `(stale)` labels when the assessed snapshot changes. Failed reassessments remain Unavailable with their failure reason, without recovering archived ratings.
+
 ## [5.24.0] — 2026-12-14
 
 ### Added

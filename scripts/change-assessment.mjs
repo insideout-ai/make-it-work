@@ -84,7 +84,7 @@ export async function prepareAssessment(root, ticket, scope) {
 
 export function compactAssessment(report) {
   const result = {};
-  for (const key of ['complexity', 'risk', 'completeness', 'rationale', 'reason', 'stale', 'stale_history', 'reports', 'audit_warning']) {
+  for (const key of ['complexity', 'risk', 'completeness', 'rationale', 'reason', 'stale', 'last_assessment', 'stale_history', 'reports', 'audit_warning']) {
     if (report[key] !== undefined) result[key] = report[key];
   }
   if (report.scope) result.snapshot_id = report.scope.snapshot_id;
@@ -181,6 +181,7 @@ export function assessmentMarkdown(report) {
   return `# Change assessment — ${report.scope.label}\n\n${opening}\n## Assessment details\n\n${repositories.join('\n\n')}\n\n## Evidence and exact revisions\n\nSnapshot: ${report.scope.snapshot_id}\n\nTimestamp: ${report.timestamp}; rubric: ${report.rubric_version}\n\n[JSON report](./${report.json_name})\n\n\`\`\`json\n${JSON.stringify(report, null, 2)}\n\`\`\`\n`;
 }
 export function assessmentSummary(report) {
+  if (report.stale && report.last_assessment) return `Code complexity: ${report.last_assessment.complexity} (stale) · Production change risk: ${report.last_assessment.risk} (stale) · current assessment unavailable — ${report.reason}`;
   if (report.completeness === 'unavailable') return `Assessment unavailable — ${report.reason ?? report.rationale}. Code complexity: Unknown · Production change risk: Unknown · unavailable`;
   return `Code complexity: ${report.complexity ?? 'Unknown'} · Production change risk: ${report.risk ?? 'Unknown'} · ${report.completeness}`;
 }
@@ -268,11 +269,21 @@ export async function readAssessment(root, ticket, snapshots = null) {
     const files = await assessmentPaths(root, ticket);
     const report = JSON.parse(await readFile(files.json, 'utf8'));
     if (report.version !== 1 || report.rubric_version !== RUBRIC) fail('Unsupported assessment report.');
+    if (await readFile(files.md, 'utf8') !== assessmentMarkdown(report)) fail('Markdown and JSON reports disagree.');
+    const reports = { json: path.relative(root, files.json), markdown: path.relative(root, files.md) };
+    // A failed assessment stays unavailable even if the tree changes again. Do
+    // not borrow ratings from archived history or replace its concrete failure.
+    if (report.completeness === 'unavailable') return { ...report, reports };
     const current = snapshots ? { ...report.scope, repos: snapshots.map(({ diff, diff_file, ...r }) => r).sort((a,b) => a.path.localeCompare(b.path)) } : await captureScope(report.scope);
     const id = snapshots ? hash({ label: current.label, reference: current.reference, repos: current.repos }) : current.snapshot_id;
-    if (id !== report.scope.snapshot_id && !await implementContentMatches(files, ticket, report.scope, current)) return { completeness: 'unavailable', complexity: null, risk: null, stale: true, reason: 'Delivery snapshot changed; reassessment required.', stale_history: implementRunFor(path.join(files.dir, 'probe.json')) ? path.relative(root, files.md) : path.basename(files.md) };
-    if (await readFile(files.md, 'utf8') !== assessmentMarkdown(report)) fail('Markdown and JSON reports disagree.');
-    return { ...report, reports: { json: path.relative(root, files.json), markdown: path.relative(root, files.md) } };
+    if (id !== report.scope.snapshot_id && !await implementContentMatches(files, ticket, report.scope, current)) {
+      const rated = ['complete', 'partial'].includes(report.completeness) && [report.complexity, report.risk].every(rating => levels.includes(rating));
+      return { completeness: 'unavailable', complexity: null, risk: null, stale: true, reason: 'Delivery snapshot changed; reassessment required.',
+        ...(rated ? { last_assessment: { complexity: report.complexity, risk: report.risk, completeness: report.completeness,
+          timestamp: report.timestamp, snapshot_id: report.scope.snapshot_id, reports } } : {}),
+        stale_history: implementRunFor(path.join(files.dir, 'probe.json')) ? path.relative(root, files.md) : path.basename(files.md) };
+    }
+    return { ...report, reports };
   } catch (error) {
     return { completeness: 'unavailable', complexity: null, risk: null, reason: error.code === 'ENOENT' ? 'Not assessed yet' : error.message };
   }

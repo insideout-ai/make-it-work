@@ -34,19 +34,26 @@ export async function snapshotDeliveryRepo(repoPath, base, { name: selectedName 
   const baseSha = resolveBaseRevision(repo, base).sha;
   const mergeBase = git(repo, ['merge-base', baseSha, head]).toString('utf8').trim();
   const excludes = ['--', '.', ':(exclude)make-it-work'];
-  const trackedDiff = git(repo, ['diff', '--binary', '--no-ext-diff', '--no-renames', mergeBase, ...excludes]);
   const changed = git(repo, ['diff', '--name-only', '--no-renames', '-z', mergeBase, ...excludes]).toString('utf8').split('\0').filter(Boolean);
-  const untracked = git(repo, ['ls-files', '--others', '--exclude-standard', '-z', ...excludes]).toString('utf8').split('\0').filter(Boolean).sort();
-  const pieces = [trackedDiff];
-  for (const relative of untracked) {
+  const untracked = git(repo, ['ls-files', '--others', '--exclude-standard', '-z', ...excludes]).toString('utf8').split('\0').filter(Boolean);
+  const paths = uniquePaths(changed, untracked);
+  const changedSet = new Set(changed);
+  const untrackedSet = new Set(untracked);
+  const pieces = [];
+  // Use the same path order before and after new files enter the index. Otherwise
+  // staging/committing identical content changes the diff hash used by assessment.
+  for (const relative of paths) {
     const absolute = path.resolve(repo, relative);
-    if (!absolute.startsWith(`${repo}${path.sep}`)) fail(`Untracked path escapes repo: ${relative}`);
-    pieces.push(git(repo, ['diff', '--no-index', '--binary', '--no-ext-diff', '--', '/dev/null', relative], { acceptDiff: true }));
+    if (!absolute.startsWith(`${repo}${path.sep}`)) fail(`Changed path escapes repo: ${relative}`);
+    // A file deleted in HEAD and restored locally can be both changed against
+    // the base and untracked. Preserve its deletion followed by its addition.
+    if (changedSet.has(relative)) pieces.push(git(repo, ['diff', '--binary', '--no-ext-diff', '--no-renames', mergeBase, '--', `:(literal)${relative}`]));
+    if (untrackedSet.has(relative)) pieces.push(git(repo, ['diff', '--no-index', '--binary', '--no-ext-diff', '--', '/dev/null', relative], { acceptDiff: true }));
   }
   const diff = Buffer.concat(pieces);
   return {
     name, path: repo, base, base_sha: baseSha, merge_base: mergeBase, branch, head,
-    paths: uniquePaths(changed, untracked), diff_sha256: sha(diff), diff,
+    paths, diff_sha256: sha(diff), diff,
   };
 }
 
