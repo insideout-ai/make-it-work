@@ -95,11 +95,59 @@ async function recordFailure(context, error, onlyUnstarted = false) {
   await saveProgress(context, progress);
 }
 
-export function parseRemote(remote) {
-  const match = /^(?:git@|ssh:\/\/git@)(github\.com|bitbucket\.org)[:/]([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(remote)
-    || /^https:\/\/(github\.com|bitbucket\.org)\/([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(remote);
-  if (!match) fail('Unsupported origin remote; use GitHub or Bitbucket Cloud without credentials embedded in the URL.');
-  return { provider: match[1] === 'github.com' ? 'github' : 'bitbucket', owner: match[2], repo: match[3] };
+// Hosts that serve Git for a supported provider. The provider's API and web
+// host are derived from the provider, never from the origin's SSH host.
+const PROVIDER_HOSTS = new Map([
+  ['github.com', 'github'], ['ssh.github.com', 'github'],
+  ['bitbucket.org', 'bitbucket'], ['ssh.bitbucket.org', 'bitbucket'], ['altssh.bitbucket.org', 'bitbucket'],
+]);
+// Endpoints that serve Git over SSH only; an HTTPS origin must use the main host.
+const SSH_ONLY_HOSTS = new Set(['ssh.github.com', 'ssh.bitbucket.org', 'altssh.bitbucket.org']);
+// A leading letter or digit keeps an option-like value out of any command line.
+const REMOTE_HOST = '[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?';
+const REMOTE_PATH = '([^/]+)\\/([^/]+?)(?:\\.git)?\\/?$';
+const SSH_PORT_REMOTE = new RegExp(`^ssh:\\/\\/git@(${REMOTE_HOST}):(\\d{1,5})\\/${REMOTE_PATH}`);
+const SSH_REMOTE = new RegExp(`^(?:git@|ssh:\\/\\/git@)(${REMOTE_HOST})[:/]${REMOTE_PATH}`);
+const HTTPS_REMOTE = new RegExp(`^https:\\/\\/(${REMOTE_HOST})\\/${REMOTE_PATH}`);
+
+export function parseRemoteUrl(remote) {
+  const text = typeof remote === 'string' ? remote : '';
+  const port = SSH_PORT_REMOTE.exec(text);
+  if (port) return { scheme: 'ssh', host: port[1].toLowerCase(), port: Number(port[2]), owner: port[3], repo: port[4] };
+  const ssh = SSH_REMOTE.exec(text);
+  if (ssh) return { scheme: 'ssh', host: ssh[1].toLowerCase(), port: null, owner: ssh[2], repo: ssh[3] };
+  const https = HTTPS_REMOTE.exec(text);
+  if (https) return { scheme: 'https', host: https[1].toLowerCase(), port: null, owner: https[2], repo: https[3] };
+  return null;
+}
+
+// Resolves an SSH config alias (Host work-bitbucket / HostName bitbucket.org).
+// Local only; any failure, including a missing ssh, means "not an alias".
+function resolveSshHost(host) {
+  try {
+    const result = spawnSync('ssh', ['-G', '--', host], { encoding: 'utf8', timeout: 5_000, stdio: ['ignore', 'pipe', 'ignore'] });
+    if (result.error || result.status !== 0) return null;
+    return /^hostname\s+(\S+)\s*$/mi.exec(result.stdout)?.[1].toLowerCase() ?? null;
+  } catch { return null; }
+}
+
+function describeRemote(remote) {
+  const text = String(remote ?? '').replace(/[^\x20-\x7e]/g, '?');
+  // User info runs to the last @ before the path. Any HTTP(S) user info, and any
+  // user:password pair, is a credential; a bare SSH login such as git@ is not.
+  const redacted = text.replace(/^([A-Za-z][A-Za-z0-9+.-]*:\/\/)([^/]*)@/, (match, scheme, userinfo) =>
+    (/^https?:\/\/$/i.test(scheme) || userinfo.includes(':') ? `${scheme}<credentials removed>@` : match));
+  return redacted.length > 200 ? `${redacted.slice(0, 200)}…` : redacted;
+}
+
+export function parseRemote(remote, { resolveHost = resolveSshHost } = {}) {
+  const parsed = parseRemoteUrl(remote);
+  let provider = parsed && !(parsed.scheme === 'https' && SSH_ONLY_HOSTS.has(parsed.host)) ? PROVIDER_HOSTS.get(parsed.host) : undefined;
+  if (parsed && !provider && parsed.scheme === 'ssh') provider = PROVIDER_HOSTS.get(String(resolveHost(parsed.host) ?? '').toLowerCase());
+  if (!provider) {
+    fail(`Unsupported origin remote "${describeRemote(remote)}"; use GitHub or Bitbucket Cloud as git@HOST:OWNER/REPO.git, ssh://git@HOST[:PORT]/OWNER/REPO.git or https://HOST/OWNER/REPO.git without credentials embedded in the URL. HOST is github.com or bitbucket.org; for SSH it may also be ${[...SSH_ONLY_HOSTS].join(', ')}, or an SSH config alias for any of these (read with "ssh -G"; core.sshCommand and GIT_SSH_COMMAND are not consulted).`);
+  }
+  return { provider, owner: parsed.owner, repo: parsed.repo };
 }
 
 function assertSafeRepo(repo) {

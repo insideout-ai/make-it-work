@@ -5,7 +5,7 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, writeFile
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { parseRemote, pullRequest, checkDeliveryPrerequisites, discoverPullRequest } from './deliver.mjs';
+import { parseRemote, parseRemoteUrl, pullRequest, checkDeliveryPrerequisites, discoverPullRequest } from './deliver.mjs';
 import { generateDashboard, parseState } from './render-status.mjs';
 import { writeReview } from '../../../scripts/review-report.mjs';
 import { summarizeAssurance } from './assurance-summary.mjs';
@@ -610,6 +610,69 @@ test('multi-repo partial delivery shows each actual result and resumes without d
   assert.equal(git(repo, 'rev-list', '--count', 'HEAD'), '2');
   assert.equal(git(second, 'rev-list', '--count', 'HEAD'), '2');
   assert.match(await readFile(artifactJoin(artifacts, 'DEMO-status.html'), 'utf8'), /phase-mode">Delivered/);
+});
+
+test('remote parsing accepts provider SSH hosts, ports and aliases, and explains rejections', () => {
+  const never = () => { throw new Error('Listed hosts and HTTPS remotes must not be resolved.'); };
+  const bitbucket = { provider: 'bitbucket', owner: 'team', repo: 'service' };
+  const github = { provider: 'github', owner: 'team', repo: 'service' };
+  for (const url of ['git@bitbucket.org:team/service.git', 'git@ssh.bitbucket.org:team/service.git', 'git@altssh.bitbucket.org:team/service',
+    'ssh://git@altssh.bitbucket.org:443/team/service.git', 'ssh://git@bitbucket.org/team/service.git/', 'https://bitbucket.org/team/service.git']) {
+    assert.deepEqual(parseRemote(url, { resolveHost: never }), bitbucket, url);
+  }
+  for (const url of ['git@github.com:team/service.git', 'ssh://git@ssh.github.com:443/team/service.git', 'https://github.com/team/service']) {
+    assert.deepEqual(parseRemote(url, { resolveHost: never }), github, url);
+  }
+  assert.deepEqual(parseRemoteUrl('ssh://git@Altssh.Bitbucket.org:443/team/service.git'),
+    { scheme: 'ssh', host: 'altssh.bitbucket.org', port: 443, owner: 'team', repo: 'service' });
+
+  const resolved = [];
+  assert.deepEqual(parseRemote('git@work-bitbucket:team/service.git', { resolveHost: host => { resolved.push(host); return 'bitbucket.org'; } }), bitbucket);
+  assert.deepEqual(resolved, ['work-bitbucket']);
+  assert.throws(() => parseRemote('git@work-bitbucket:team/service.git', { resolveHost: () => 'git.example.test' }),
+    /Unsupported origin remote "git@work-bitbucket:team\/service\.git".*git@HOST:OWNER\/REPO\.git.*ssh\.bitbucket\.org.*SSH config alias/s);
+  assert.throws(() => parseRemote('git@work-bitbucket:team/service.git', { resolveHost: () => null }), /Unsupported origin remote/);
+
+  assert.throws(() => parseRemote('https://git.example.test/team/service.git', { resolveHost: never }),
+    /Unsupported origin remote "https:\/\/git\.example\.test\/team\/service\.git"/);
+  assert.throws(() => parseRemote('https://reader:secret-token@bitbucket.org/team/service.git', { resolveHost: never }), error => {
+    assert.match(error.message, /Unsupported origin remote "https:\/\/<credentials removed>@bitbucket\.org\/team\/service\.git".*without credentials embedded in the URL/s);
+    assert.doesNotMatch(error.message, /secret-token|reader/);
+    return true;
+  });
+  // Credentials never reach the message, which is saved in the journal and shown on the dashboard.
+  for (const [url, shown] of [
+    ['https://user:p@ss@github.com/o/r.git', 'https://<credentials removed>@github.com/o/r.git'],
+    ['https://token@github.com/o/r.git', 'https://<credentials removed>@github.com/o/r.git'],
+    ['ssh://deploy:secret@git.example.test/o/r.git', 'ssh://<credentials removed>@git.example.test/o/r.git'],
+    ['ftps://user:secret@host.example.test/o/r.git', 'ftps://<credentials removed>@host.example.test/o/r.git'],
+    ['ssh://git@git.example.test/o/r.git', 'ssh://git@git.example.test/o/r.git'],
+  ]) {
+    assert.throws(() => parseRemote(url, { resolveHost: () => null }), error => {
+      assert.ok(error.message.includes(`Unsupported origin remote "${shown}"`), error.message);
+      assert.doesNotMatch(error.message, /secret|p@ss|ss@github|token@/);
+      return true;
+    }, url);
+  }
+  // The SSH-only endpoints do not serve HTTPS Git.
+  for (const url of ['https://ssh.github.com/team/service.git', 'https://ssh.bitbucket.org/team/service.git', 'https://altssh.bitbucket.org/team/service.git']) {
+    assert.throws(() => parseRemote(url, { resolveHost: never }), /Unsupported origin remote/, url);
+  }
+  // An option-like host is never handed to ssh.
+  assert.throws(() => parseRemote('git@-oProxyCommand=touch-x:team/service.git', { resolveHost: never }), /Unsupported origin remote/);
+});
+
+test('the default SSH alias lookup asks ssh for the configured hostname and fails closed', async t => {
+  const directory = await mkdtemp(artifactJoin(os.tmpdir(), 'delivery-ssh-'));
+  const before = process.env.PATH;
+  t.after(async () => { process.env.PATH = before; await rm(directory, { recursive: true, force: true }); });
+  const log = artifactJoin(directory, 'ssh.log');
+  await writeFile(artifactJoin(directory, 'ssh'), `#!/bin/sh\nprintf '%s\\n' "$*" >> "${log}"\n[ "$3" = "broken" ] && exit 255\necho "user git"\necho "hostname Bitbucket.org"\n`, { mode: 0o755 });
+  process.env.PATH = `${directory}${path.delimiter}${before}`;
+  assert.deepEqual(parseRemote('git@work-bitbucket:team/service.git'), { provider: 'bitbucket', owner: 'team', repo: 'service' });
+  assert.throws(() => parseRemote('git@broken:team/service.git'), /Unsupported origin remote "git@broken:team\/service\.git"/);
+  assert.deepEqual(parseRemote('git@bitbucket.org:team/service.git'), { provider: 'bitbucket', owner: 'team', repo: 'service' });
+  assert.equal(await readFile(log, 'utf8'), '-G -- work-bitbucket\n-G -- broken\n');
 });
 
 test('Bitbucket PR creation uses the approved source, base, and text', async (t) => {
