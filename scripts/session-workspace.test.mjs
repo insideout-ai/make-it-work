@@ -268,6 +268,28 @@ test('single-repo worktrees keep an explicit starting commit and preview the sou
   assert.equal(git(source, 'branch', '--show-current'), 'OTHER-42');
 });
 
+test('a worktree for a base that exists only on the remote starts from its tracking ref and saves the branch name', async t => {
+  const f = await fixture(t, 1), source = path.join(f.source, 'api');
+  git(source, 'reset', '--hard', 'HEAD');
+  const main = git(source, 'rev-parse', 'HEAD');
+  git(source, 'commit', '--allow-empty', '-qm', 'Release work');
+  const release = git(source, 'rev-parse', 'HEAD');
+  git(source, 'update-ref', 'refs/remotes/origin/release/1.2', release); git(source, 'reset', '-q', '--hard', main);
+  const session = await allocateSession(source, { ticket: 'DEMO', directory: f.directory });
+  const report = await writeAssessmentReport(source, { ticket: 'DEMO', markdown: '# Repositories\n\n## Assessment Evidence\n',
+    assessments: session.repositories.map(repo => ({ id: repo.id, status: 'Definite', search: 'code.txt:1' })) }, { artifactRoot: session.artifact_root });
+  const plan = await prepareScope(session.artifact_root, { ticket: 'DEMO', report: path.relative(session.artifact_root, report.file),
+    repos: [{ id: session.repositories[0].id, base: 'origin/release/1.2', reason: 'code.txt:1' }] });
+  const selection = plan.plan.repos[0];
+  assert.equal(selection.base, 'release/1.2'); assert.equal(selection.base_ref, 'origin/release/1.2');
+  assert.deepEqual(selection.start_point, { sha: release, ahead: 0, behind: 0 });
+  assert.deepEqual(selection.remote_base, { ref: 'origin/release/1.2', sha: release, ahead: 0, behind: 0 });
+  assert.equal(plan.notes.length, 2);
+  await approveScope(session.artifact_root, 'DEMO', plan.hash, user); await runScope(session.artifact_root, 'DEMO', plan.hash);
+  assert.equal(git(selection.root, 'rev-parse', 'HEAD'), release);
+  assert.equal(git(source, 'rev-parse', 'HEAD'), main, 'the source checkout does not move');
+  assert.equal(git(source, 'branch', '--list', 'release/1.2'), '', 'no local base branch is created');
+});
 test('partial creation retries preserve completed worktrees and recover only the exact recorded intent', async t => {
   const f = await fixture(t), { session, plan } = await preview(f);
   await approveScope(session.artifact_root, 'DEMO', plan.hash, user);

@@ -113,6 +113,93 @@ test('existing-branch preview uses the target commit and old saved selections st
   await approveScope(root, 'DEMO', legacy.hash, consent); await runScope(root, 'DEMO', legacy.hash);
   assert.equal(git(repo, 'rev-parse', 'HEAD'), target);
 });
+// A release branch that exists on the remote but has never been checked out locally.
+function remoteOnlyRelease(repo) {
+  const start = git(repo, 'rev-parse', 'HEAD');
+  git(repo, 'commit', '--allow-empty', '-m', 'Release work');
+  const release = git(repo, 'rev-parse', 'HEAD');
+  git(repo, 'update-ref', 'refs/remotes/origin/release/1.2', release);
+  git(repo, 'reset', '-q', '--hard', start);
+  return release;
+}
+test('a base that exists only on the remote is saved as a branch name and starts from its tracking ref', async t => {
+  const { root, input } = await fixture(t), repo = artifactJoin(root, 'api');
+  const release = remoteOnlyRelease(repo);
+  git(repo, 'switch', '-c', 'feature/DEMO');
+  input.repos = [{ ...input.repos[0], base: 'release/1.2' }];
+  const preview = await prepareScope(root, input), selection = preview.plan.repos[0];
+  assert.equal(selection.base, 'release/1.2');
+  assert.equal(selection.base_ref, 'origin/release/1.2');
+  assert.equal(selection.base_sha, release);
+  assert.deepEqual(selection.remote_base, { ref: 'origin/release/1.2', sha: release, ahead: 0, behind: 0 });
+  assert.match(preview.notes[0], /api: release\/1\.2 has no local branch.*origin\/release\/1\.2/);
+  const html = await readFile(preview.dashboard, 'utf8');
+  assert.match(html, /No local release\/1\.2 branch; the base is the locally known origin\/release\/1\.2/);
+  assert.doesNotMatch(html, /Local base:/);
+  await approveScope(root, 'DEMO', preview.hash, consent);
+  const applied = await runScope(root, 'DEMO', preview.hash);
+  assert.equal(applied.status, 'applied');
+  assert.equal((await approvedScope(root, 'DEMO', [repo])).repos[0].base, 'release/1.2');
+});
+test('a remote-tracking ref given as the base is recorded as its branch name', async t => {
+  const { root, input } = await fixture(t), repo = artifactJoin(root, 'api');
+  const release = remoteOnlyRelease(repo);
+  git(repo, 'switch', '-c', 'feature/DEMO');
+  input.repos = [{ ...input.repos[0], base: 'origin/release/1.2' }];
+  const preview = await prepareScope(root, input), selection = preview.plan.repos[0];
+  assert.equal(selection.base, 'release/1.2');
+  assert.equal(selection.base_sha, release);
+  assert.notEqual(selection.remote_base, null);
+  assert.match(preview.notes.join('\n'), /api: base origin\/release\/1\.2 is a remote-tracking ref; recorded as branch release\/1\.2/);
+  assert.match(await readFile(preview.dashboard, 'utf8'), /recorded as branch release\/1\.2/);
+  // An ordinary local base has no note and no extra plan field.
+  input.repos = [{ id: 'web', reason: 'source.txt:1 display' }];
+  const ordinary = await prepareScope(root, input);
+  assert.equal(ordinary.notes, undefined);
+  assert.equal(Object.hasOwn(ordinary.plan.repos[0], 'base_ref'), false);
+});
+test('a tracking-ref base cannot bypass the base-branch guard', async t => {
+  const { root, input } = await fixture(t), repo = artifactJoin(root, 'api');
+  input.repos = [{ ...input.repos[0], base: 'origin/main' }];
+  const preview = await prepareScope(root, input), selection = preview.plan.repos[0];
+  assert.equal(selection.base, 'main');
+  assert.equal(selection.action, 'create', 'work must not stay on the base branch');
+  assert.equal(selection.branch, 'DEMO');
+  input.repos = [{ ...input.repos[0], target_branch: 'main' }];
+  await assert.rejects(prepareScope(root, input), /Explicit proceed_on_base is required for api/);
+  assert.equal(git(repo, 'branch', '--show-current'), 'main');
+});
+test('a rewritten tracking-ref base says when the local branch it now names is at a different commit', async t => {
+  const { root, input } = await fixture(t), repo = artifactJoin(root, 'api');
+  const local = git(repo, 'rev-parse', 'main');
+  git(repo, 'switch', '-c', 'feature/DEMO'); git(repo, 'commit', '--allow-empty', '-m', 'Newer remote work');
+  const remote = git(repo, 'rev-parse', 'HEAD');
+  git(repo, 'update-ref', 'refs/remotes/origin/main', remote); git(repo, 'reset', '-q', '--hard', local);
+  input.repos = [{ ...input.repos[0], base: 'origin/main' }];
+  const preview = await prepareScope(root, input), selection = preview.plan.repos[0];
+  assert.equal(selection.base, 'main');
+  assert.equal(selection.base_sha, local, 'an existing local branch stays the comparison base');
+  assert.equal(preview.notes.length, 1);
+  assert.match(preview.notes[0], new RegExp(`Local main is at ${local}, not origin/main at ${remote}`));
+  assert.match(preview.notes[0], /comparisons and the default start use local main/);
+});
+test('a base already saved in an applied selection is never rewritten on a later revision', async t => {
+  const { root, input } = await fixture(t), repo = artifactJoin(root, 'api');
+  remoteOnlyRelease(repo);
+  git(repo, 'switch', '-c', 'feature/DEMO');
+  input.repos = [{ ...input.repos[0], base: 'release/1.2' }];
+  const preview = await prepareScope(root, input);
+  // An older run saved the tracking ref itself; its journal bytes and hash are kept.
+  const legacy = await readScope(root, 'DEMO');
+  legacy.plan.repos[0].base = 'origin/release/1.2'; delete legacy.plan.repos[0].base_ref; delete legacy.notes;
+  legacy.hash = digest(JSON.stringify(legacy.plan));
+  await writeFile(preview.file, JSON.stringify(legacy));
+  await approveScope(root, 'DEMO', legacy.hash, consent); await runScope(root, 'DEMO', legacy.hash);
+  input.repos = [{ ...input.repos[0], base: 'origin/release/1.2' }];
+  const revised = await prepareScope(root, input);
+  assert.equal(revised.plan.repos[0].base, 'origin/release/1.2');
+  assert.equal(revised.notes, undefined);
+});
 test('stale worktrees and changed reports invalidate approval before branch changes', async (t) => {
   const { root, input } = await fixture(t), preview = await prepareScope(root, input);
   await approveScope(root, 'DEMO', preview.hash, consent);

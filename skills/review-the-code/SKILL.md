@@ -88,7 +88,7 @@ Before doing anything else — before fetching requirements, before running any 
    > **Source (origin) branch**: `<your best guess>` / other (type below)
    > **Destination branch**: `<your best guess>` / other (type below)
 
-   Derive the best guess from the PR metadata, branch name, and `git branch -r` output. Wait for confirmation before running `git diff <base>...HEAD`.
+   Derive the best guess from the PR metadata, branch name, and `git branch -r` output. Wait for confirmation before running `git diff <base>...HEAD`. When `<base>` has no local branch because it exists only on the remote, use `origin/<base>` in this and the following Git commands.
 
 3. **Enumerate paths before reading source.** Use `git diff --name-only <base>...HEAD` to identify matching skills, then complete Step 2's loading gate before reading source or judging the diff. Once loaded, read each changed file in full at the reviewed commit. Findings frequently live in unchanged sibling code, so retain that context rather than judging isolated hunks.
 
@@ -307,7 +307,7 @@ another review round; those changes must receive review before packaging.
 
 **Diff to review** — the work is not committed and there is no PR, so review the working tree against the base:
 
-- Tracked changes: `git diff $(git merge-base <base> HEAD)` — this covers committed and uncommitted work together.
+- Tracked changes: `git diff $(git merge-base <base> HEAD)` — this covers committed and uncommitted work together. When `<base>` has no local branch because it exists only on the remote, use `origin/<base>` in this command.
 - Untracked new files: `git ls-files --others --exclude-standard -- . ':!make-it-work'` — read each one in full.
 - Exclude `make-it-work/` from everything above.
 - In the report header, label the reviewed commit as `working tree on <HEAD short-hash>`, and omit hosted-source links.

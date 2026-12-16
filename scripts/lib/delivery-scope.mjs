@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { realpath } from 'node:fs/promises';
 import path from 'node:path';
+import { resolveBaseRevision } from './base-ref.mjs';
 
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const fail = (message) => { throw new Error(message); };
@@ -29,7 +30,8 @@ export async function snapshotDeliveryRepo(repoPath, base, { name: selectedName 
   if (await realpath(top) !== repo) fail(`Not a repository root: ${repoPath}`);
   const branch = git(repo, ['symbolic-ref', '--quiet', '--short', 'HEAD']).toString('utf8').trim();
   const head = git(repo, ['rev-parse', 'HEAD']).toString('utf8').trim();
-  const baseSha = git(repo, ['rev-parse', '--verify', `${base}^{commit}`]).toString('utf8').trim();
+  // A base with no local branch is compared through its origin tracking ref.
+  const baseSha = resolveBaseRevision(repo, base).sha;
   const mergeBase = git(repo, ['merge-base', baseSha, head]).toString('utf8').trim();
   const excludes = ['--', '.', ':(exclude)make-it-work'];
   const trackedDiff = git(repo, ['diff', '--binary', '--no-ext-diff', '--no-renames', mergeBase, ...excludes]);
