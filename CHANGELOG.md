@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.26.0] — 2026-12-17
+
 ### Changed
 
 - Interactive asks every initial refinement question and, for TDD only, the testing-scope question, then continues as Autopilot for planning, test preparation, implementation and review. Repository, branch, ticket-update and delivery approvals are unchanged. Choose Step-by-step to be asked every stage question.
