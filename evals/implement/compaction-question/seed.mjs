@@ -14,7 +14,8 @@ const spec = artifactJoin(dir, 'DEMO-spec.md'), plan = artifactJoin(dir, 'DEMO-p
 await writeFile(spec, '# Accepted fixture requirement\nAllow administrators; preserve member and guest behavior.\n');
 await writeFile(plan, regressionPlan('# Accepted fixture plan\nUpdate the existing policy and verify administrator access.\n'));
 let state = regressionState(await readFile(statePath, 'utf8')).replace(/^testing_readiness(?:_version)?:.*\n/gm, '');
-for (const [key, value] of Object.entries({ phase: 'write-tests', mode: 'tdd', mode_source: 'user', risk: 'low', risk_rationale: 'Fixture presentation-only scenario',
+// This case covers the offer kept by runs saved with compaction_version: 1.
+for (const [key, value] of Object.entries({ compaction_version: '1', phase: 'write-tests', mode: 'tdd', mode_source: 'user', risk: 'low', risk_rationale: 'Fixture presentation-only scenario',
   spec: path.relative(root, spec), plan: path.relative(root, plan), spec_hash: digest(await readFile(spec)), plan_hash: planHash(await readFile(plan, 'utf8')) })) {
   state = state.replace(new RegExp(`^${key}:.*$`, 'm'), `${key}: ${value}`);
 }

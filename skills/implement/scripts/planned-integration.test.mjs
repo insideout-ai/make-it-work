@@ -46,7 +46,14 @@ for (const autonomy of ['guided', 'autonomous', 'autopilot']) test(`fresh ${auto
   await apply('context-ready');
   await apply('mode', { mode: 'planned', risk: 'medium', source: autonomy === 'autopilot' ? 'assessed' : 'user', ...(autonomy === 'autopilot' ? {} : { via: 'flag' }), rationale: 'Fresh Planned rehearsal.' });
   await writeFile(file('spec.md'), '# Greeting\nAC1: Include the supplied name in the greeting.\n');
-  await approve(await apply('handoff', { handoff: await handoff('gaps', { outcome: 'SPEC_SAVED', artifacts: { spec: ref('spec.md') }, data: { tbd_items: 0, context_updated: [] } }) }));
+  const refined = await approve(await apply('handoff', { handoff: await handoff('gaps', { outcome: 'SPEC_SAVED', artifacts: { spec: ref('spec.md') }, data: { tbd_items: 0, context_updated: [] } }) }));
+  // Planned shares the one compaction pause before planning; a run started as Autopilot skips it.
+  assert.equal(refined.fields.compaction_checkpoint, autonomy === 'autopilot' ? 'skipped' : 'due');
+  if (autonomy !== 'autopilot') {
+    const paused = await apply('compaction-checkpoint');
+    assert.match(paused.next_action.compact_command, /Next phase: Planning\./);
+    await apply('resolve-input', { pending_id: paused.pending[0].id, answer: 'continue', source: 'user', via: 'chat' });
+  }
   await writeFile(file('plan.md'), plannedFixture());
   await approve(await apply('handoff', { handoff: await handoff('plan', { outcome: 'PLAN_SAVED', artifacts: { plan: ref('plan.md') }, data: { mode: 'initial', steps_added: null, recommend_replan: null, context_updated: [] } }) }));
   assert.equal(parseState(await readFile(statePath, 'utf8')).fields.phase, 'execute');
@@ -110,7 +117,7 @@ for (const autonomy of ['guided', 'autonomous', 'autopilot']) test(`fresh ${auto
   assert.equal(state.fields.testing_scope, 'none');
   assert.equal(state.fields.test_preparation, 'none');
   assert.equal(state.fields.testing_readiness, 'none');
-  assert.equal(state.fields.compaction_checkpoint, 'pending');
+  assert.equal(state.fields.compaction_checkpoint, autonomy === 'autopilot' ? 'skipped' : 'continued');
   assert.ok(!state.audit.some(row => row.to === 'write-tests'));
   const html = await readFile(statePath.replace('-state.md', '-status.html'), 'utf8');
   assert.match(html, /Approach: Planned/);

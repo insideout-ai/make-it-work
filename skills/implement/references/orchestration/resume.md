@@ -4,7 +4,7 @@ Read with shared [startup routing](startup.md) and standing rules. Do not initia
 
 ## Compaction continuation
 
-For a saved `kind: compaction` input, follow [compaction](../compaction.md): redisplay the same offer if unanswered, or the saved continuation instructions if compaction was selected. Read the saved recovery artifact before answering continuation. Do not infer approval, actual compaction or completion from a compacted summary. The user may say **continue** or re-invoke Implement for the ticket.
+For a saved `kind: compaction` input, follow [compaction](../compaction.md): redisplay the saved wait with its command. For a run with `compaction_version: 1`, follow [its legacy offer](../compaction-legacy.md) instead: redisplay the same offer if unanswered, or the saved continuation instructions if compaction was selected. Read the saved recovery artifact before answering continuation. Do not infer approval, actual compaction or completion from a compacted summary. The user may say **continue** or re-invoke Implement for the ticket.
 
 ## Resume
 

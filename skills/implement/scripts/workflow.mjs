@@ -4,7 +4,7 @@ import { artifactDirectory } from '../../../scripts/lib/artifacts.mjs';
 import { epicLaunchMetadata } from './epic-reporting.mjs';
 import { IMPLEMENT_DIRECTORIES, implementOutputDirectories, implementReportDirectory } from '../../../scripts/lib/implement-layout.mjs';
 import { planTestingScope, assertStateTestingScope, validateScopeDecision } from '../../../scripts/lib/testing-scope.mjs';
-import { prepareCompaction, resolveCompaction, checkCompactionRecovery, compactionRequired, compactionAction } from './compaction.mjs';
+import { prepareCompaction, resolveCompaction, checkCompactionRecovery, compactionRequired, compactionAction, decidePlanningPause } from './compaction.mjs';
 import { closeActivityTiming } from './activity-timing.mjs';
 import { captureUsage } from '../../../scripts/usage.mjs';
 import { ensureArtifactIgnored } from '../../../scripts/lib/artifact-git.mjs';
@@ -237,7 +237,9 @@ export function transition(state, input, handoff = null, routeOptions = {}) {
     if (f.phase === 'spec-approval' && ['approve', 'approve-with-lightweight'].includes(input.event) && f.spec_revision_pending === 'true') f.spec_revision_pending = 'false';
     f.phase = input.event === 'redo' ? (f.phase === 'spec-approval' ? 'close-the-gaps' : 'plan') : (f.phase === 'spec-approval' ? afterSpec(f) : !plannedRun(f) && f.test_writing_version === '1' ? 'write-tests' : 'execute');
   } else if (input.event === 'compaction-checkpoint') {
-    if (f.compaction_version !== '1' || f.phase !== 'write-tests' || f.mode !== 'tdd' || f.status !== 'In Progress' || f.compaction_checkpoint !== 'pending') fail('Compaction checkpoint requires the first active TDD Write Tests boundary.');
+    if (f.compaction_version === '2') {
+      if (f.phase !== 'plan' || f.status !== 'In Progress' || f.compaction_checkpoint !== 'due') fail('Compaction checkpoint requires the start of planning, right after refinement, in a run whose pause is due.');
+    } else if (f.compaction_version !== '1' || f.phase !== 'write-tests' || f.mode !== 'tdd' || f.status !== 'In Progress' || f.compaction_checkpoint !== 'pending') fail('Compaction checkpoint requires the first active TDD Write Tests boundary.');
     if (pendingInputs(f).some(record => record.blocking)) fail('Resolve pending input before compaction.');
   } else if (input.event === 'preparation-saved') {
     if (f.phase !== 'write-tests' || f.test_writing_version !== '1' || f.status !== 'In Progress') fail('Preparation evidence requires active Write Tests.');
@@ -387,6 +389,8 @@ export function transition(state, input, handoff = null, routeOptions = {}) {
     }
   } else fail(`Unsupported workflow event: ${input.event}`);
   if (before.status === 'Complete' && !['autonomy', 'input-answered'].includes(input.event)) fail('A completed run stays complete.');
+  // Decide the planning-start pause from the mode the user refined in, before a queued mode applies.
+  if (f.phase !== before.phase) decidePlanningPause(f, before, state.audit);
   let autonomyNote;
   if (f.phase !== before.phase && f.queued_autonomy && f.queued_autonomy !== 'none') {
     if (f.status === 'Complete') {
@@ -610,12 +614,17 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
       effective = { ...effective, validated_impact: true, impact_definition_changed: state.fields.repo_impact_definition_hash !== 'none' && state.fields.repo_impact_definition_hash !== digest(JSON.stringify(impactDefinition(assessedImpact))) };
     }
     if (impactEnabled(state.fields) && ['review-context', 'sync-complete', 'preparation-saved', 'complete'].includes(effective.event)) await checkRepoImpact(root, state.fields);
-    if (compactionRequired(state.fields) && (effective.event === 'preparation-saved' || effective.event === 'handoff' && state.fields.phase === 'write-tests')) fail('Complete the compaction checkpoint before test preparation.');
+    const planningPause = state.fields.compaction_version === '2';
+    if (compactionRequired(state.fields) && planningPause && (effective.event === 'repo-impact' || effective.event === 'handoff' && state.fields.phase === 'plan')) fail('Complete the compaction checkpoint before planning.');
+    if (compactionRequired(state.fields) && !planningPause && (effective.event === 'preparation-saved' || effective.event === 'handoff' && state.fields.phase === 'write-tests')) fail('Complete the compaction checkpoint before test preparation.');
     if (resolution?.record.kind === 'compaction') {
       await checkCompactionRecovery(root, statePath, state.fields);
-      await checkTestingReadiness(root, state, { plan: await readFile(await within(root, state.fields.plan), 'utf8') });
+      if (!planningPause) await checkTestingReadiness(root, state, { plan: await readFile(await within(root, state.fields.plan), 'utf8') });
     }
-    if (effective.event === 'compaction-checkpoint') {
+    if (effective.event === 'compaction-checkpoint' && planningPause) {
+      transition(workingState, effective); // Validate eligibility before reading the accepted spec.
+      if (digest(await readFile(await within(root, state.fields.spec), 'utf8')) !== state.fields.spec_hash) fail('spec changed since checkpoint.');
+    } else if (effective.event === 'compaction-checkpoint') {
       transition(workingState, effective); // Validate eligibility before reading route-specific artifacts.
       if (state.audit.some(row => ['execute', 'lightweight'].includes(row.to)) && state.fields.escalations !== '1') fail('Compaction checkpoint is only offered before initial preparation.');
       await checkTestingReadiness(root, state, { plan: await readFile(await within(root, state.fields.plan), 'utf8') });
@@ -869,7 +878,9 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
       if (records.some((record) => record.id === request.id || record.blocking && request.blocking !== false)) fail('An unresolved pending input cannot be replaced; inspect or resolve it first.');
       if (state.audit.some((row) => row.outcome.includes(`[pending-input: ${request.id}]`) || row.outcome.startsWith(`Input ${request.id} resolved:`))) fail('Pending input IDs cannot be reused for a later request.');
       const requiredSpecApproval = f.spec_revision_pending === 'true' && f.phase === 'spec-approval' && request.kind === 'approval';
-      if (f.autonomy === 'autopilot' && request.blocking !== false && request.kind !== 'slack' && !requiredSpecApproval) fail('Autopilot cannot open an interactive wait; apply its documented default or hard stop.');
+      // The planning-start pause was earned by a present user before a queued Autopilot took effect.
+      const planningPauseWait = request.kind === 'compaction' && f.compaction_version === '2';
+      if (f.autonomy === 'autopilot' && request.blocking !== false && request.kind !== 'slack' && !requiredSpecApproval && !planningPauseWait) fail('Autopilot cannot open an interactive wait; apply its documented default or hard stop.');
       const record = createPendingInput(request, f.phase, new Date().toISOString());
       f.pending_inputs = JSON.stringify([...records, record]);
       if (record.blocking) {

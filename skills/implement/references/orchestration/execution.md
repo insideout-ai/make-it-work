@@ -2,7 +2,8 @@
 for execution instead of the TDD procedures below. Preserve the common
 controller, activity, workspace, approval and handoff contracts. Planned goes
 from plan approval directly to Execute, including fixes/replans; no readiness,
-testing-scope question, Write Tests or preparation compaction applies.
+testing-scope question or Write Tests applies. The compaction pause before
+planning is shared with TDD and is settled before this guide is read.
 
 > **Testing scope:** Follow [the shared contract](../../../../docs/testing-scope.md) before the instructions below. Pass the saved choice and exact command inventory to workers. Regression selection, baselines and suite requirements apply only after explicit opt-in; progression-only completion uses its validated checks and discloses omitted regression.
 

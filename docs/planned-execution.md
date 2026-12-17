@@ -14,7 +14,8 @@ final context sync and package approval. Perform the same bounded spec quality
 review used before TDD planning. The accepted spec remains authoritative.
 
 Do not resolve TDD testing scope, run testing-readiness/setup, invoke Write Tests,
-offer its compaction checkpoint, or require its preparation/coverage contracts.
+or require its preparation/coverage contracts. The one compaction pause before
+planning is not a TDD step: Planned runs settle it like any other new run.
 This includes fixes and replans. Do not ask the user to select a testing method.
 The harness decides testing and verification under repository guidance and
 explicit user constraints. It may choose and revise checks as it learns; no
