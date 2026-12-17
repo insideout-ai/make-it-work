@@ -265,6 +265,7 @@
     "plan-integrated-review",
     "plan-integrated-neutral-review",
     "tests-integrated-review",
+    "tests-fixture-identity",
     "plan-integrated-exhausted",
     "architect-the-epic-autopilot",
     "architect-the-epic-repository-review",

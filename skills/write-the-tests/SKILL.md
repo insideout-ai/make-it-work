@@ -53,6 +53,15 @@ assertions, fixtures and mocks with the spec and plan as the author's own check.
 Writing a heredoc, hashing a file or remembering its draft is not inspection;
 do not claim a file was reopened without actually reading it.
 
+During that same readback, check edited cases against applicable project test
+rules. For a renamed or shared fixture, compare the value passed to the code
+under test with the planned case, including sibling cases with identical
+expected results. Distinct titles and passing counts can hide a duplicated
+input. Group local fixes while edits are authorized, preserve selectors and
+assertions, and refresh affected evidence after edits. Route any scope or
+coverage change through the existing blocker procedure. Keep independent
+review in place.
+
 **Implement TDD worker:** record/check candidate preparation and return its paths,
 changed files, actual checks and limitations to the coordinator. Do not dispatch a
 reviewer or create a fallback quality-review record, even if nested agents are
