@@ -295,7 +295,7 @@ test('checkpoint clears activity, increments review once, and preserves unrelate
   await writeFile(artifactJoin(dir, 'DEMO-spec.md'), '# Spec');
   await writeFile(artifactJoin(dir, 'DEMO-handoffs/gaps-1.json'), JSON.stringify({ version: 1, ticket: 'DEMO', plan_version: 1, stage: 'gaps', status: 'done', outcome: 'SPEC_SAVED', artifacts: { spec: 'make-it-work/DEMO/DEMO-spec.md' }, data: { tbd_items: 0, context_updated: [] } }));
   await checkpointDashboard(statePath, { activity: 'Writing the refined spec.' });
-  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'assessed', rationale: 'Touches shared behavior with existing callers.' });
+  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'user', via: 'chat', rationale: 'Touches shared behavior with existing callers.' });
   const next = await apply('handoff', { handoff: 'make-it-work/DEMO/DEMO-handoffs/gaps-1.json' });
   assert.equal(next.fields.phase, 'plan');
   assert.equal(next.fields.current_activity, 'none');
@@ -405,7 +405,7 @@ test('plan content hash excludes only Execution Status', () => {
 test('mode changes preserve artifact fingerprints even when a spec changed; normal resume catches that drift', async (t) => {
   const { root, statePath, apply } = await fixture(t);
   const spec = artifactJoin(root, 'make-it-work/DEMO/DEMO-spec.md'); await writeFile(spec, 'Original spec');
-  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'assessed', rationale: 'Touches shared behavior with existing callers.' });
+  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'user', via: 'chat', rationale: 'Touches shared behavior with existing callers.' });
   await apply('context-ready', { reuse_spec: true, spec: 'make-it-work/DEMO/DEMO-spec.md', source: 'user', via: 'chat' });
   const previous = parseState(await readFile(statePath, 'utf8')).fields;
   await writeFile(spec, 'Changed spec');
@@ -430,7 +430,7 @@ test('queued requests survive render failure and replay, then apply once at a re
 test('the controller retains the existing handoff boundary requiring testing policy before execution', async (t) => {
   const { root, statePath, apply } = await fixture(t);
   await writeFile(artifactJoin(root, 'make-it-work/DEMO/DEMO-spec.md'), '# Spec');
-  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'assessed', rationale: 'Touches shared behavior with existing callers.' });
+  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'user', via: 'chat', rationale: 'Touches shared behavior with existing callers.' });
   await apply('context-ready', { reuse_spec: true, spec: 'make-it-work/DEMO/DEMO-spec.md', source: 'user', via: 'chat' });
   const directory = artifactJoin(root, 'make-it-work/DEMO/DEMO-handoffs'); await mkdir(directory);
   await writeFile(artifactJoin(root, 'make-it-work/DEMO/DEMO-plan.md'), regressionPlan('# Plan without readiness policy\n\n**Test coverage contract:** 1\n\n## Regression Impact\n\n| Changed code | Domain | UC / behavior | Decision | Reason / evidence | Test scenarios |\n| --- | --- | --- | --- | --- | --- |\n| src/new.js | new | New flow | Excluded | Independent new code | None |\n\n## Test Plan\n\n| Scenario | Purpose | Type | File / command |\n| --- | --- | --- | --- |\n| Save | Progression | Unit | test.js |\n\n**AC traceability:**\n\n| Acceptance criterion | Requirement clause | Test scenario |\n| --- | --- | --- |\n| AC1 | Save record | Save |\n'));
@@ -516,7 +516,7 @@ test('spec conflict persists an approval wait that Autopilot cannot skip', async
   const { root, statePath, apply } = await fixture(t, { init: { autonomy: 'autopilot' } });
   const spec = 'make-it-work/DEMO/DEMO-spec.md';
   await writeFile(artifactJoin(root, spec), '# Accepted spec\nAC1: preserve error parity.\n');
-  await apply('mode', { mode: 'tdd', risk: 'medium', source: 'assessed', rationale: 'Requirements affect error parity.' });
+  await apply('mode', { mode: 'tdd', risk: 'medium', source: 'user', via: 'chat', rationale: 'Requirements affect error parity.' });
   await apply('context-ready', { reuse_spec: true, spec, source: 'user', via: 'chat' });
   const conflict = await apply('spec-conflict', { reason: 'AC1 versus provider.js:4; confirm parity. Snapshot: DEMO-spec-before-conflict-v1.md.' });
   assert.equal(conflict.fields.status, 'Paused');
@@ -541,7 +541,7 @@ test('spec conflict persists an approval wait that Autopilot cannot skip', async
 test('a fresh controller rejects a scenario-only plan without advancing state', async (t) => {
   const { root, statePath, apply } = await fixture(t);
   await writeFile(artifactJoin(root, 'make-it-work/DEMO/DEMO-spec.md'), '# Spec');
-  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'assessed', rationale: 'Touches shared behavior.' });
+  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'user', via: 'chat', rationale: 'Touches shared behavior.' });
   await apply('context-ready', { reuse_spec: true, spec: 'make-it-work/DEMO/DEMO-spec.md', source: 'user', via: 'chat' });
   const dir = artifactJoin(root, 'make-it-work/DEMO/DEMO-handoffs'); await mkdir(dir);
   await writeFile(artifactJoin(root, 'make-it-work/DEMO/DEMO-plan.md'), regressionPlan('# Plan\n\n**Test coverage contract:** 1\n\n## Regression Impact\n\n| Changed code | Domain | UC / behavior | Decision | Reason / evidence | Test scenarios |\n| --- | --- | --- | --- | --- | --- |\n| src/new.js | new | New flow | Excluded | Independent new code | None |\n\n## Test Plan\n\n| Scenario | Purpose | Type | File / command |\n| --- | --- | --- | --- |\n| Save | Progression | Unit | test.js |\n\n**AC traceability:**\n\n| Acceptance criterion | Test scenario |\n| --- | --- |\n| AC1 | Total passes |\n'));

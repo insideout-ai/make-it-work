@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.25.0] — 2026-12-16
+
+### Added
+
+- Introduce Planned execution for fresh `/implement` runs and their callers: plan the work, execute it, and independently review the result while leaving testing decisions to the harness. Planned skips TDD testing-scope questions, readiness and test-preparation stages, and records actual verification evidence and gaps.
+- Support `--mode planned`, Planned dashboards and final packages, and Epic children with Planned plans. Standalone skill defaults remain unchanged; historical workflows are not migrated.
+
+### Changed
+
+- Default Medium- and High-risk implementation work, including automatic Lightweight escalation, to Planned. Low-risk work remains Lightweight; TDD remains available by explicit user choice with its existing contracts intact.
+
+### Fixed
+
+- Preserve the durable execution-start journal when a non-Planned dashboard checkpoint is missing, so retrying the same dispatch retains its original start time. Planned still requires valid owning state before any dispatch record is created.
+- Read Maven 3.9.9's SHA-512 checksum from the official Apache archive when provisioning compilation CI; Maven Central does not serve that checksum URL.
+- Allow retained architecture versions in the smoke grader and evaluate the final document identified by the execution trace.
+
 ## [5.24.2] — 2026-12-16
 
 ### Fixed

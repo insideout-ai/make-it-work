@@ -33,6 +33,7 @@ for (const [variant, relative] of cases) {
     assert.equal(state.fields.phase, 'plan');
     assert.equal(state.fields.status, 'In Progress');
     assert.equal(state.fields.mode, 'tdd');
+    assert.equal(state.fields.mode_source, 'user');
     assert.equal(state.fields.controller_version, '1');
     assert.equal(state.fields.testing_readiness_version, '1');
     assert.equal(state.fields.testing_scope, 'progression-only');

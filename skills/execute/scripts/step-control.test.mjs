@@ -1,4 +1,5 @@
 import { regressionPlan } from '../../../evals/fixtures/testing-scope.mjs';
+import { plannedFixture } from '../../../scripts/test-support/planned.mjs';
 import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -177,11 +178,22 @@ test('a real batch starts together and failed evidence cannot clear its running 
 test('a failed start checkpoint blocks dispatch and the same event recovers without a new start time', async (t) => {
   const { file, options, run } = await fixture(t);
   const event = { action: 'start', id: 'recover-start', steps: [1] };
-  await assert.rejects(executionControl(file, event, { ...options, dashboardState: `${file}.missing-state.md` }), /ENOENT/);
+  const missingState = `${file}.missing-state.md`;
+  await assert.rejects(executionControl(file, event, { ...options, dashboardState: missingState }), error => error.code === 'ENOENT' && error.path === missingState);
   const saved = JSON.parse(await readFile(`${file}.execution.json`, 'utf8'));
   assert.deepEqual(saved.active_steps, [1]);
+  assert.equal(saved.active_dispatch, event.id);
   assert.equal((await run(event)).started_at, saved.started_at);
   assert.match(await readFile(file, 'utf8'), /Step 0 of 2 complete/);
+});
+test('Planned rejects a missing owning state before creating dispatch or verification evidence', async t => {
+  const { file, options } = await fixture(t);
+  await writeFile(file, plannedFixture());
+  const missingState = `${file}.missing-state.md`;
+  await assert.rejects(executionControl(file, { action: 'start', id: 'planned-start', steps: [1] }, { ...options, dashboardState: missingState }), error => error.code === 'ENOENT' && error.path === missingState);
+  await assert.rejects(readFile(`${file}.execution.json`), { code: 'ENOENT' });
+  await assert.rejects(readFile(options.ledgerPath), { code: 'ENOENT' });
+  assert.match(await readFile(file, 'utf8'), /Step 0 of 1 complete/);
 });
 
 async function dashboardFixture(t, parallel = false) {

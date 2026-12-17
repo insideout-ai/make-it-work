@@ -86,6 +86,18 @@ test('impact preserves normal gates for changes, scopes unchanged consumers and 
   assert.throws(() => validateImpactDefinition(blocked), /explicit user/);
 });
 
+test('Planned workspace impact retains required checks and repository boundaries without inherited TDD scope', async t => {
+  const f = await fixture(t), d = definition();
+  Object.assign(f.fields, { mode: 'planned', planned_version: '1', testing_scope: 'progression-only' });
+  await f.save(d); // Configured full checks are not rejected by an automatic TDD default.
+  const source = '**Planned execution contract:** 1\n\n' + plan(d).split('## Verification Policy')[0];
+  const impact = await checkRepoImpact(f.root, f.fields, { plan: source });
+  assert.equal(impact.checks.length, 3);
+  assert.throws(() => validateImpactGate(impact, { mode: 'harness', result: 'pass', note: 'Incomplete evidence' }, { passing: true }), /every required/);
+  await writeFile(path.join(f.repos[2].root, 'app.js'), 'unapproved context change');
+  await assert.rejects(checkRepoImpact(f.root, f.fields, { plan: source }), /Repository impact drift in docs/);
+});
+
 test('actual/inherited/untracked changes and dependency drift cannot stay skipped', async t => {
   const f = await fixture(t); await f.save();
   const web = f.repos[1].root;

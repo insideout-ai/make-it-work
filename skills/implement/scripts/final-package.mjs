@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { plannedRun, plannedPlan } from '../../../scripts/lib/planned.mjs';
 import { implementArtifactJoin, implementLayoutVersion } from '../../../scripts/lib/implement-layout.mjs';
 import { planTestingScope, assertStateTestingScope, regressionOmission } from '../../../scripts/lib/testing-scope.mjs';
 import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
@@ -34,7 +35,7 @@ const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const fail = (message) => { throw new Error(message); };
 const LIGHTWEIGHT_VALIDATION = 'Lightweight — no regression gate; verified by independent review';
 const UNRELATED_GATE_RESULT = 'fail — accepted: only unrelated pre-existing failures (see Known unrelated regressions)';
-const MODE_LABEL = { lightweight: 'Lightweight', tdd: 'TDD', none: 'none' };
+const MODE_LABEL = { lightweight: 'Lightweight', planned: 'Planned', tdd: 'TDD', none: 'none' };
 
 function git(repo, args, { acceptDiff = false } = {}) {
   const result = spawnSync('git', ['-C', repo, ...args], { encoding: null, maxBuffer: 100 * 1024 * 1024 });
@@ -75,7 +76,7 @@ export function packageMarkdown(pkg, { purpose = true } = {}) {
     ...(pkg.assurance_version === 1 ? [`**Assurance: ${summarizeAssurance(pkg).text}**`, ''] : []),
     pkg.validation.mode === 'lightweight'
       ? `Review: ${pkg.review.status}. Validation: ${pkg.validation.result}.`
-      : `Review: ${pkg.review.status}. Validation: ${pkg.validation.mode} — ${pkg.validation.result}.`,
+      : `Review: ${pkg.review.status}. Validation: ${pkg.validation.mode === 'harness' ? 'harness-selected checks' : pkg.validation.mode} — ${pkg.validation.result}.`,
     ...(pkg.validation.testing_scope === 'progression-only' ? [regressionOmission] : []),
     '',
     ...(acceptance ? [`**${pkg.assurance_version === 1 ? 'Acceptance verification' : 'Verification'}: ${acceptance.text}**`, '', ...(acceptance.pending ? [
@@ -186,7 +187,8 @@ async function packageFromState(root, statePath, repoInputs, baseInputs, draftPa
     review: await artifact(root, runArtifact(f.ticket, `${f.ticket}-review.md`, f)),
   };
   if (adaptive && f.implementation_report !== 'none') evidence.implementation = await artifact(root, f.implementation_report);
-  if (f.testing_readiness !== undefined) {
+  plannedPlan(await readFile(artifactResolve(root, f.plan), 'utf8'), f);
+  if (!plannedRun(f) && f.testing_readiness !== undefined) {
     runArtifactName(f.testing_readiness, f.ticket, 'Testing readiness');
     evidence.testing_readiness = await artifact(root, f.testing_readiness);
     const readiness = await checkTestingReadiness(root, state, { plan: await readFile(artifactResolve(root, f.plan), 'utf8') });
@@ -207,7 +209,7 @@ async function packageFromState(root, statePath, repoInputs, baseInputs, draftPa
     if (verification.gate.mode !== f.gate) fail('Verification gate mode disagrees with state.');
     evidence.verification = await artifact(root, relative);
   } else if (f.execution !== 'passed' && !unrelatedGate) fail('Final package requires passed execution.');
-  const testingScope = f.testing_scope_version === '1' ? planTestingScope(await readFile(artifactResolve(root, f.plan), 'utf8'), { required: true }) : null;
+  const testingScope = !plannedRun(f) && f.testing_scope_version === '1' ? planTestingScope(await readFile(artifactResolve(root, f.plan), 'utf8'), { required: true }) : null;
   if (testingScope) assertStateTestingScope(f, testingScope);
   const validation = { ...(testingScope ? { testing_scope: testingScope.mode } : {}), mode: f.gate, result: unrelatedGate ? UNRELATED_GATE_RESULT : verification ? verification.gate.result : f.gate === 'none' ? 'automated gate skipped; see execution report for manual verification' : 'PASS' };
   return assemble(root, state, repoInputs, baseInputs, draftArtifact, draft, evidence, validation, verification ? { acceptance: verification.acceptance.map((row) => {
@@ -275,7 +277,7 @@ async function assemble(root, state, repoInputs, baseInputs, draftArtifact, draf
   if (testingSummary !== null && JSON.stringify(parseTestingSummary(f.testing_summary)) !== JSON.stringify(testingSummary)) fail('Testing summary changed; complete final sync again before packaging.');
   const changeAssessment = f.change_assessment_version === '1' ? await readAssessment(root, f.ticket, repos) : null;
   let testCoverage = null;
-  if (f.plan && f.plan !== 'none') {
+  if (!plannedRun(f) && f.plan && f.plan !== 'none') {
     try {
       const planText = await readFile(artifactResolve(root, f.plan), 'utf8');
       let prepared = null;

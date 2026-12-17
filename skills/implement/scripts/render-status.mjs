@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { plannedRun } from '../../../scripts/lib/planned.mjs';
 import { formatStageDuration, WORKFLOW_STAGE_TIMERS } from '../../../scripts/lib/workflow-timing.mjs';
 import { implementArtifactJoin, implementLayoutVersion, implementRunFor } from '../../../scripts/lib/implement-layout.mjs';
 import { autonomyLabel } from '../../../scripts/lib/autonomy-labels.mjs';
@@ -60,7 +61,7 @@ const PHASE_VALUES = new Set([
   'lightweight',
 ]);
 const RISK_VALUES = new Set(['none', 'low', 'medium', 'high']);
-const MODE_VALUES = new Set(['none', 'lightweight', 'tdd']);
+const MODE_VALUES = new Set(['none', 'lightweight', 'planned', 'tdd']);
 const MODE_SOURCE_VALUES = new Set(['none', 'assessed', 'user']);
 const AUTONOMY_VALUES = new Set(['guided', 'autonomous', 'autopilot', 'pending']);
 const EXECUTION_MODE_VALUES = new Set(['none', 'subagent-driven', 'inline']);
@@ -71,7 +72,7 @@ const EXECUTION_VALUES = new Set([
 ]);
 const REVIEW_VALUES = new Set(['not-started', 'clean', 'fix-required', 'replan-required', 'human-decision']);
 const FIX_DISPATCH_VALUES = new Set(['none', 'sequential', 'parallel']);
-const GATE_VALUES = new Set(['none', 'full-suite', 'scoped', 'scoped+full', 'progression-only']);
+const GATE_VALUES = new Set(['none', 'full-suite', 'scoped', 'scoped+full', 'progression-only', 'harness']);
 const CANONICAL_PHASES = new Set([
   'context-check', 'close-the-gaps', 'plan', 'write-tests', 'execute', 'review', 'fix-plan',
   'final-sync', 'final-approval', 'complete',
@@ -144,7 +145,7 @@ const LIGHTWEIGHT_FIX_INFO = {
   tooltip: 'a fresh subagent fixes the review findings directly, without a plan.',
 };
 const SKIPPED_TOOLTIP = 'Skipped (Lightweight) — this low-risk run implements from the spec without a plan, TDD or regression gate.';
-const MODE_LABELS = { lightweight: 'Lightweight', tdd: 'TDD' };
+const MODE_LABELS = { lightweight: 'Lightweight', planned: 'Planned', tdd: 'TDD' };
 
 const AUTONOMY_TOOLTIP =
   'Step-by-step: pauses for your approval after the spec, after the plan, and at every human decision along the way. Interactive: no approval gates, and replans automatically when the plan stops holding — still asks every genuine question. Autopilot: resolves every documented safe default without prompting, creates a feature branch from the base branch, and stops with a recorded reason when required facts are missing or contradictory. Workspace repository and branch selections always require explicit user confirmation before branch changes, in every mode.';
@@ -275,6 +276,8 @@ function validateAdaptiveFields(fields) {
     if (!Object.hasOwn(fields, name) || fields[name] === '') fail(`Missing required state field: ${name}`);
   }
   if (!RISK_VALUES.has(fields.risk)) fail(`Unsupported risk: ${fields.risk}`);
+  if (fields.mode === 'planned' && fields.planned_version !== '1') fail('Planned requires a fresh Planned-enabled run.');
+  if (fields.mode === 'planned' && fields.phase === 'write-tests') fail('Planned skips Write Tests.');
   if (!MODE_VALUES.has(fields.mode)) fail(`Unsupported mode: ${fields.mode}`);
   if (!MODE_SOURCE_VALUES.has(fields.mode_source)) fail(`Unsupported mode_source: ${fields.mode_source}`);
   if ((fields.mode === 'none') !== (fields.mode_source === 'none')) fail('Fields "mode" and "mode_source" must both be none or both be set.');
@@ -441,7 +444,7 @@ export function buildTimeline(state) {
   let phases = state.fields.final_package_version === '1'
     ? [...BASELINE_PHASES.slice(0, -1), 'final-approval', 'complete']
     : BASELINE_PHASES;
-  if (state.fields.test_writing_version === '1') phases = phases.flatMap(phase => phase === 'execute' ? ['write-tests', phase] : [phase]);
+  if (!plannedRun(state.fields) && state.fields.test_writing_version === '1') phases = phases.flatMap(phase => phase === 'execute' ? ['write-tests', phase] : [phase]);
   if (lightweightTimeline) phases = phases.flatMap((phase) => phase === 'review' ? ['lightweight', phase] : [phase]);
   const slots = phases.map((phase) => ({
     ...newSlot(phase),
@@ -480,7 +483,7 @@ export function buildTimeline(state) {
     activeSlot = nextSlot;
   }
 
-  if (state.fields.test_writing_version === '1') {
+  if (!plannedRun(state.fields) && state.fields.test_writing_version === '1') {
     for (const slot of slots.filter(item => item.phase === 'write-tests')) slot.preparationExempt = state.audit.find(row => row.number > (slot.activationRow?.number ?? Infinity) && row.from === 'write-tests' && row.to !== 'write-tests')?.outcome.includes('not-applicable') ?? false;
   }
   return { slots, activeSlot };
@@ -1136,7 +1139,7 @@ function renderCompletion({ state, timing, invalidTimestampFrom, delivery, feedb
     ...(delivery?.followupError ? [delivery.followupError] : []),
     ...(state.knownRegressions.length ? [`${state.knownRegressions.length} known unrelated test failure(s), documented, not fixed`] : []),
     ...(ac?.pending ? [`${ac.pending} acceptance criteria pending`] : []),
-    ...(verification?.gate && ['fail', 'no-result'].includes(verification.gate.result) ? [`Regression gate: ${verification.gate.result}`] : []),
+    ...(verification?.gate && ['fail', 'no-result'].includes(verification.gate.result) ? [`${plannedRun(state.fields) ? 'Harness verification' : 'Regression gate'}: ${verification.gate.result}`] : []),
     ...(verification?.gate?.result === 'manual-accepted' ? [state.fields.testing_scope === 'progression-only' ? 'Manual progression verification completed' : 'Manual verification completed; automated regression unavailable'] : []),
     ...(state.fields.testing_scope === 'progression-only' ? [regressionOmission] : []),
     ...(state.fields.mode === 'lightweight' && !reviewNotice(delivery) ? ['Lightweight — no regression gate; verified by independent review'] : []),
@@ -1184,6 +1187,7 @@ function renderModePill(state) {
   }
   const explanation = mode === 'tdd'
     ? 'Plans the work, prepares tests, then implements and verifies each step.'
+    : mode === 'planned' ? 'Plans and executes the work; the harness chooses testing and verification, followed by independent review.'
     : 'Implements a low-risk change directly from the refined spec, with tests and independent review.';
   const tooltip = `${explanation}${source === 'user' ? ' Selected by you.' : ''}`;
   const approach = `<span class="pill mode-pill mode-${mode}" title="${escapeHtml(tooltip)}">Approach: ${escapeHtml(MODE_LABELS[mode])}</span>`;
@@ -1331,7 +1335,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     DELIVERY_STATUS: renderDeliveryDetails(delivery, state.fields.ticket),
     WORKSPACE_PANEL: renderRepositoryLocations(state, scope),
     SPEC_LINK: artifactTileContent('Spec', artifactLink(state.fields.spec, 'spec', state.fields.ticket, 'Spec')),
-    PREPARATION_TILE: state.fields.test_writing_version === '1' ? renderTddArtifactTile(state, 'test_preparation_report', 'Test Preparation', preparationNote) : '',
+    PREPARATION_TILE: !plannedRun(state.fields) && state.fields.test_writing_version === '1' ? renderTddArtifactTile(state, 'test_preparation_report', 'Test Preparation', preparationNote) : '',
     TEST_PREPARATION: '', // Compatibility with older templates; details live in artifacts.
     PLAN_TILE: renderTddArtifactTile(state, 'plan', 'Plan'),
     EXECUTE_TILE: renderTddArtifactTile(state, 'execute_report', 'Execute'),
@@ -1460,7 +1464,7 @@ export async function generateDashboard(statePath) {
   catch (error) { postImplement = { skill: 'miw-post-implement', status: 'unavailable', freshness: 'unknown', reason: error.message }; }
   const outputPath = absoluteStatePath.replace(/-state\.md$/, '-status.html');
   let preparation = null;
-  if (state.fields.test_writing_version === '1' && state.fields.test_preparation !== 'none') {
+  if (!plannedRun(state.fields) && state.fields.test_writing_version === '1' && state.fields.test_preparation !== 'none') {
     try {
       preparation = JSON.parse(await readFile(artifactResolve(path.dirname(path.dirname(path.dirname(absoluteStatePath))), state.fields.test_preparation), 'utf8'));
       if (!preparation || !Array.isArray(preparation.entries)) throw new Error('Invalid preparation evidence.');

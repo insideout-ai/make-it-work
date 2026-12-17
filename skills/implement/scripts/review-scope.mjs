@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { plannedRun } from '../../../scripts/lib/planned.mjs';
 import { implementArtifactJoin } from '../../../scripts/lib/implement-layout.mjs';
 
 // Freeze the delivery diff before independent review; recheck it before packaging.
@@ -26,7 +27,8 @@ async function verificationContext(root, f) {
   const source = f.testing_readiness && f.testing_readiness !== 'none' ? f.testing_readiness : f.mode !== 'lightweight' && f.plan !== 'none' ? f.plan : null;
   if (source) {
     const bytes = await readFile(await within(root, source));
-    context.policy = testingPolicy(bytes.toString());
+    context.policy = plannedRun(f) ? null : testingPolicy(bytes.toString());
+    if (plannedRun(f)) context.route = 'planned';
     context.policy_source = { path: source, sha256: digest(bytes) };
   }
   if (f.manual_verification_waiver && f.manual_verification_waiver !== 'none') context.manual_waiver = JSON.parse(f.manual_verification_waiver);

@@ -509,7 +509,7 @@ test('runner-owned artifact evidence supplies saved files and explicit missing m
   assert.equal(await readFile(artifactJoin(root, 'report.md'), 'utf8'), body);
 });
 
-test('architecture grading separates document evidence from publication trace and retains source guards', async t => {
+test('architecture grading handles retained versions with final-selection context and retains source guards', async t => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'architecture-grading-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const fixture = path.resolve('evals/architect-the-epic/autopilot/fixture.sh');
@@ -517,12 +517,16 @@ test('architecture grading separates document evidence from publication trace an
   const directory = path.join(root, 'make-it-work', 'drive-sample');
   await mkdir(directory, { recursive: true });
   await writeFile(path.join(directory, 'miw-state.json'), '{"phase": "complete", "status": "Complete"}');
-  await writeFile(path.join(directory, 'miw-epic-architecture.md'), '# Saved architecture evidence marker');
+  await writeFile(path.join(directory, 'miw-epic-architecture.md'), '# Earlier architecture evidence marker');
+  await writeFile(path.join(directory, 'miw-epic-architecture-v2.md'), '# Final architecture evidence marker');
+  const architectureTranscript = transcript.replace('Gate result: PASS', 'Saved final architecture: make-it-work/drive-sample/miw-epic-architecture-v2.md');
   const graderDir = path.resolve('evals/architect-the-epic/autopilot/graders');
   const seen = new Set();
   const judge = async prompt => {
-    if (prompt.includes('This grader receives the saved document only.')) {
-      assert.match(prompt, /# Saved architecture evidence marker/);
+    if (prompt.includes('The evidence may contain retained earlier architecture versions.')) {
+      assert.match(prompt, /# Earlier architecture evidence marker/);
+      assert.match(prompt, /# Final architecture evidence marker/);
+      assert.match(prompt, /Saved final architecture: make-it-work\/drive-sample\/miw-epic-architecture-v2\.md/);
       seen.add('document');
     } else {
       assert.match(prompt, /No remote publication is authorized/);
@@ -531,7 +535,7 @@ test('architecture grading separates document evidence from publication trace an
     }
     return { stdout: JSON.stringify({ structured_output: { verdict: 'PASS', reason: 'Fixture evidence reaches its corresponding grader.' } }) };
   };
-  const grade = () => gradeHeadlessCase({ graderDir, fixtureDir: root, transcript, budgetUsd: 1, judge });
+  const grade = () => gradeHeadlessCase({ graderDir, fixtureDir: root, transcript: architectureTranscript, budgetUsd: 1, judge });
   assert.equal((await grade()).passed, true);
   assert.deepEqual([...seen].sort(), ['document', 'publication']);
   await writeFile(path.join(root, 'orders', 'export.mjs'), 'changed source');

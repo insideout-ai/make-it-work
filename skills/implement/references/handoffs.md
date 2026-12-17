@@ -1,3 +1,9 @@
+**Planned handoffs:** For a fresh `mode: planned` run, follow
+[Planned execution](../../../docs/planned-execution.md). Plan and fix-plan route
+directly to Execute; use version 2 verification with gate `harness`, not TDD
+preparation, coverage or testing-scope contracts. Keep the common handoff shape,
+artifact paths, version binding, report/outcome matching and correction limits.
+
 # Implement handoffs (version 1)
 
 This contract applies only inside `/make-it-work:implement` runs whose state file has `handoff_version: 1`. Standalone skills keep their existing reports. Runs created before this field existed continue using their original handoff and transition instructions until they finish; never add the field to an old run during Resume.
@@ -51,7 +57,7 @@ For `controller_version: 1` runs, use `workflow.mjs apply` with event `handoff` 
 2. Write the JSON handoff using the actual artifact paths and current plan/review counters. These JSON files are local run data under the same ignored `make-it-work/` directory as the other artifacts.
 3. Run `node "<implement-base>/scripts/handoff.mjs" validate --handoff <path> --root <artifact-root>`. The artifact root is the directory containing `make-it-work/`, not necessarily a service repo. On validation failure, correct the result or report a blocked run; never route from invalid JSON.
 4. Run `node "<implement-base>/scripts/handoff.mjs" next --handoff <path> --root <artifact-root> --state <state-file>`. It reads state and artifacts but writes nothing. Use its JSON `action` as the routing decision:
-   - `phase`: checkpoint the returned `phase`; apply `operation` (`replan`, `manual-walkthrough`, `resume-after-edit`, `resume-with-baseline-decision`, `fix`, or `escalate`) using the existing phase instructions. `fix` re-enters `lightweight` to fix the review findings directly (`fix_cycle += 1`). `escalate` enters `plan` with the Lightweight → TDD side effects; the Audit-log reason starts with `Escalation:`.
+   - `phase`: checkpoint the returned `phase`; apply `operation` (`replan`, `manual-walkthrough`, `resume-after-edit`, `resume-with-baseline-decision`, `fix`, or `escalate`) using the existing phase instructions. `fix` re-enters `lightweight` to fix the review findings directly (`fix_cycle += 1`). `escalate` enters `plan` with the Lightweight → Planned side effects (TDD only by explicit choice); the Audit-log reason starts with `Escalation:`.
    - `ask`: present its question and `choices` in the main session. Record the developer's answer, then call `next` again with `--choice <choice>` and use the returned action. For a `needs_input` handoff, answer the stage's questions and run that stage again; it emits a new handoff.
    - `triage`: run the existing Gate triage, asking about uncertain tests. Then call `next` again with `--related-failures <count>`. If this yields `ask`, apply the preceding bullet and pass the same count again with `--choice`.
    - `pause`: checkpoint `status: Paused` with the returned `pause_reason`, keep the current phase, and show its reason. `QUESTIONS_SENT` is the only outcome that pauses; Resume reads the questions path from this handoff.

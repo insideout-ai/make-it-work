@@ -115,7 +115,7 @@ for (const grouped of [false, true]) for (const { autonomy, workspace, worktree 
     return path.relative(root, file);
   };
   await writeFile(artifactJoin(directory, 'DEMO-2-spec.md'), '# Formal greeting\n\nAdd a formal greeting while preserving the existing greeting.\n');
-  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'assessed', rationale: 'Touches shared behavior with existing callers.' });
+  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'user', via: 'chat', rationale: 'Touches shared behavior with existing callers.' });
   await apply('testing-scope', { mode: 'progression-and-regression', source: 'user', via: 'chat', reason: 'Explicitly exercise progression and existing greeting regression in this integration scenario' });
   const specResult = await apply('handoff', { handoff: await saveHandoff('gaps', { outcome: 'SPEC_SAVED', artifacts: { spec: reference('DEMO-2-spec.md') }, data: { tbd_items: 0, context_updated: [] } }) });
   if (autonomy === 'guided') {

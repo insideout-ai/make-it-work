@@ -1,6 +1,8 @@
+import { plannedFixture } from './test-support/planned.mjs';
+import { regressionPlan } from '../evals/fixtures/testing-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateFinalInventory } from './epic-finalization.mjs';
+import { validateFinalInventory, slicePlanVerification } from './epic-finalization.mjs';
 
 const target = (regression = false) => ({
   testing: regression ? { mode: 'progression-and-regression', source: 'user', via: 'chat', reason: 'Explicit Epic-wide regression request' }
@@ -34,4 +36,12 @@ test('automated scenarios cannot silently become manual; declared manual work re
   assert.throws(() => validateFinalInventory(target(), 'target', manual), /substitute manual/);
   const allowed = target(); allowed.requirements[1].automated = false;
   assert.equal(validateFinalInventory(allowed, 'target', manual).manual.length, 1);
+});
+
+test('Epic finalization accepts Planned children without TDD inventories and keeps TDD contracts strict', () => {
+  assert.deepEqual(slicePlanVerification(plannedFixture()), { commands: [], rows: [] });
+  assert.throws(() => slicePlanVerification('# Missing TDD scope'), /scope|contract/i);
+  assert.throws(() => slicePlanVerification(plannedFixture() + '\n**Test coverage contract:** 1'), /cannot be combined/);
+  const tdd = regressionPlan('# TDD plan\n\n## Test Plan\n\n| Scenario | Type | File / command |\n| --- | --- | --- |\n| Save | Unit | test.js |\n');
+  assert.equal(slicePlanVerification(tdd).rows[0].Scenario, 'Save');
 });
