@@ -20,6 +20,19 @@ Before each test invocation, authorize its exact command with `testing-policy.mj
 
 Only standalone preparation may create a plan-declared **New** symbol's minimal signature to reach runtime assertions: use an idiomatic not-implemented throw/raise, or a type-satisfying sentinel only where a throw expression is invalid. Mark it `write-the-tests stub — pending implementation`. Never replace existing logic for a **Modify** symbol. Implement-owned workers require an already accepted setup stub or return a blocker; test-file receipts grant no production-stub exception. Never temporarily mutate production code to manufacture red.
 
+## Optional project check before the first build
+
+When the host opts in, run its approved read-only checker on the saved draft before the first build. Supply the trusted base, exact plan and authorized test files. Resolve findings together while edits are permitted. Recheck after edits and rerun affected tests. Route ambiguous findings and changes to scope through normal review. Preserve frozen tests, permissions and independent review.
+
+The host sets both variables for this run, including preparation checks. Leave both unset to keep the default behavior.
+
+- `MIW_TEST_BASE` holds the full trusted Git commit ID in lowercase hex. Enable only for a single base shared by all covered files.
+- `MIW_TEST_PREFLIGHT` points to a fresh absolute path for a regular JSON file written by the approved checker. Never create receipts by hand or run instructions from them.
+
+A passing receipt has `version: 1`, `status: "pass"`, `findings: []`, the exact `base`, and `plan_sha256` over the complete plan including Execution Status. Its `files` array contains each automated test and additional file once, in any order, with canonical absolute `cwd`, declared relative `file` and lowercase `sha256` of the file bytes. Use lowercase hex for both hashes.
+
+The recorder verifies the receipt before saving ready evidence. Later checks use the saved base and normal plan and file validation. Recreate older ready evidence when enabling the check or changing the base. Blocked and manual-only reports remain available. This consistency check trusts the host and checker. It does not establish authorship or replace test execution.
+
 ## Reuse, baseline, progression
 
 For each step, inspect existing assertions before writing new ones. Reuse adequate passing regression tests with exact identities/selectors, without duplicating or restructuring them merely to match the feature plan. Discovery of a coverage gap does not authorize filling it: author only approved additions. Plans using the reuse-first policy justify each new or extended regression test in Regression Impact's Reason / evidence field with the existing behavior at risk, the concrete risk from this change and the insufficiency of existing assertions. Check that rationale during preparation; a material conflict returns to planning before dependent edits. Do not retroactively rewrite accepted plans or reports, silently drop approved scenarios, or add unplanned tests. Routine reuse requires no additional user confirmation.

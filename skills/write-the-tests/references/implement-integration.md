@@ -1,5 +1,7 @@
 # Fresh test-writing worker
 
+For a configured project preflight, give the test author the approved checker, exact plan, base commit, authorized paths and a fresh run-specific receipt location before the first test. Preserve MIW_TEST_BASE and MIW_TEST_PREFLIGHT through recording and preparation checks. Follow the authoring guide before the build. Missing coverage or project findings stay with the existing author while edits are permitted.
+
 **Output layout:** Follow [Implement output layout](../../../docs/artifact-observability.md#implement-output-layout) for an Implement-owned run. The parent supplies saved layout and exact output paths: documents go to the returned `artifacts` directory, stage/worker evidence to `reports`, and generated previews to `previews`. Preserve folder components in returned references. Filename examples below describe logical roles; resolve manual writes in the supplied category directory. Missing layout version retains flat outputs. Standalone behavior is unchanged.
 
 Implement's coordinator dispatches this skill in a fresh context, without inherited chat, after applicable plan approval. The dispatch starts with the task, source precedence and edit restrictions, then supplies authoritative references: exact plan/spec paths, workflow state path and implement directory, current mode, plan version, selected repository/workspace contract, readiness evidence and accepted setup baseline, authorization receipts, relevant prior preparation report, and context-discovery/activity contracts. Do not preload unrelated guides or old logs.

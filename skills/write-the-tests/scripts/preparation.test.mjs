@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, realpath, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { digest } from '../../../scripts/lib/artifacts.mjs';
+import { checkProjectReceipt, projectPreflight } from './project-check.mjs';
 import { planHash } from '../../../scripts/lib/plan.mjs';
 import { checkPreparation, recordPreparation, validatePreparation } from './preparation.mjs';
 import { executionControl } from '../../execute/scripts/step-control.mjs';
@@ -189,4 +191,68 @@ test('missing planned export retains failed linker evidence and unexecuted asser
   await writeFile(path.join(f.root, 'feature.mjs'), 'export const newBehavior = () => 2;\n');
   execFileSync(process.execPath, args, { cwd: f.root, stdio: 'pipe' });
   assert.equal((await checkPreparation(f.file)).entries[0].result, 'not-run', 'later passing execution does not rewrite preparation history');
+});
+
+test('optional project check binds the plan and exact prepared files before record', async t => {
+  const f = await fixture(t);
+  await recordPreparation(f.file, { ...f.input, project_preflight_base: 'a'.repeat(40) });
+  assert.equal((await checkPreparation(f.file)).project_preflight_base, undefined);
+  const previous = process.env.MIW_TEST_PREFLIGHT;
+  const previousBase = process.env.MIW_TEST_BASE;
+  const base = 'a'.repeat(40);
+  process.env.MIW_TEST_BASE = base;
+  t.after(() => {
+    if (previousBase === undefined) delete process.env.MIW_TEST_BASE;
+    else process.env.MIW_TEST_BASE = previousBase;
+    if (previous === undefined) delete process.env.MIW_TEST_PREFLIGHT;
+    else process.env.MIW_TEST_PREFLIGHT = previous;
+  });
+  const location = path.join(await realpath(f.root), 'project.json');
+  delete process.env.MIW_TEST_PREFLIGHT;
+  assert.equal(projectPreflight('not-applicable'), undefined);
+  await assert.rejects(recordPreparation(f.file, f.input), /MIW_TEST_PREFLIGHT/);
+  process.env.MIW_TEST_PREFLIGHT = 'relative.json';
+  await assert.rejects(recordPreparation(f.file, f.input), /MIW_TEST_PREFLIGHT/);
+  process.env.MIW_TEST_PREFLIGHT = location;
+  delete process.env.MIW_TEST_BASE;
+  await assert.rejects(recordPreparation(f.file, f.input), /MIW_TEST_BASE/);
+  process.env.MIW_TEST_BASE = base;
+  await assert.rejects(checkPreparation(f.file), /lacks a project test preflight/);
+  const file = path.join(f.root, f.entry.file);
+  const savedFile = { cwd: await realpath(f.root),
+    file: f.entry.file, sha256: digest(await readFile(file)) };
+  const receipt = { version: 1, base, findings: [], status: 'pass', plan_sha256: digest(f.plan), files: [savedFile] };
+  await assert.rejects(recordPreparation(f.file, f.input), /missing or unreadable/);
+  await writeFile(location, '{');
+  await assert.rejects(recordPreparation(f.file, f.input), /missing or unreadable/);
+  for (const delta of [{ base: 'b'.repeat(40) }, { findings: ['unresolved'] }, { status: 'fail' }, { version: 2 }, { plan_sha256: 'stale' },
+    { files: [] }, { files: [savedFile, savedFile] }, { files: [{ ...savedFile, cwd: '/' }] },
+    { files: [{ ...savedFile, file: 'elsewhere' }] }]) {
+    await writeFile(location, JSON.stringify({ ...receipt, ...delta }));
+    await assert.rejects(recordPreparation(f.file, f.input), /Project test preflight/);
+  }
+  await assert.rejects(checkPreparation(f.file), /lacks a project test preflight/);
+  const blocked = await recordPreparation(f.file, { ...f.input, status: 'blocked', entries: [] });
+  assert.equal(blocked.status, 'blocked');
+  await writeFile(location, JSON.stringify(receipt));
+  await recordPreparation(f.file, f.input);
+  assert.equal((await checkPreparation(f.file)).project_preflight_base, base);
+  process.env.MIW_TEST_BASE = 'c'.repeat(40);
+  await assert.rejects(checkPreparation(f.file), /lacks a project test preflight/);
+  process.env.MIW_TEST_BASE = base;
+  await writeFile(file, '// edited after review');
+  await assert.rejects(recordPreparation(f.file, f.input), /mismatch/);
+  await assert.rejects(checkPreparation(f.file), /files changed/);
+});
+
+test('project receipt requires each prepared file once and accepts any order', async t => {
+  const f = await fixture(t);
+  const config = { location: path.join(f.root, 'receipt.json'), base: 'c'.repeat(64) };
+  const files = ['one.js', 'two.js'].map(file => ({ cwd: f.root, file, sha256: digest(file) }));
+  const header = { version: 1, base: config.base, plan_sha256: digest(f.plan), status: 'pass', findings: [] };
+  const save = values => writeFile(config.location, JSON.stringify({ ...header, files: values }));
+  await save([files[0], files[0]]);
+  await assert.rejects(checkProjectReceipt(config, f.plan, files), /file mismatch/);
+  await save([...files].reverse());
+  await checkProjectReceipt(config, f.plan, files);
 });
