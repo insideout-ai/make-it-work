@@ -3,7 +3,8 @@ Risk assessment chooses Low → Lightweight, Medium/High → Planned; explicit u
 route choices win. Planned spec approval offers the normal approval choices plus
 Switch to TDD and review. Planned plan approval/amendment goes directly to Execute.
 Read [Planned execution](../../../docs/planned-execution.md) before using TDD-only
-scope, readiness, preparation, compaction or verification procedures below.
+scope, readiness, preparation or verification procedures below. The compaction
+pause before planning applies to Planned and TDD alike.
 The execution summary gate is `harness`; verification uses ledger version 2.
 Historical contracts are not migrated.
 
@@ -340,7 +341,11 @@ After a real handback, apply `preparation-saved` with `preparation: <root-relati
 
 ## Compaction boundary (new runs)
 
-Before initial Write Tests authorization/dispatch, follow [compaction](compaction.md). Apply `compaction-checkpoint` with the usual `id`, `expected_hash`, explicit `repos` and optional `notes` (up to 4,000 characters). New defaults include `compaction_version: 1`, `compaction_checkpoint: pending`, `compaction_recovery: none`; never backfill them. The event saves a recovery artifact and uses controller-owned `kind: compaction` questions. At `offered`, call `AskUserQuestion` with the full saved question and both choices, single-select; only an actual tool failure permits the reference's complete chat fallback. Resolve the actual user answer through `resolve-input`. The compaction `next_action` includes its state path and run ID for resumed-session presentation checks; it supplies the copyable command and resume invocation only at `awaiting-continuation`, after Compact first is selected. Neither that event nor an answer proves compaction occurred. Publication of the accepted plan precedes this event.
+New defaults include `compaction_version: 2`, `compaction_checkpoint: pending`, `compaction_recovery: none`; never backfill or change them. The transition that moves a run from refinement to `plan` settles the checkpoint from the mode the user refined in: `due` for Step-by-step and Interactive (including Interactive with Autopilot queued), otherwise `skipped`. While it is `due` or `awaiting-continuation` the controller rejects a plan handoff and a repository-impact event, and hooks hold worker dispatch and planning activity. Follow [compaction](compaction.md): when a result carries `next_action.type: compaction` with checkpoint `due`, apply `compaction-checkpoint` with the usual `id`, `expected_hash`, explicit `repos` and optional `notes` (up to 4,000 characters) before any planning work. The event saves a recovery artifact bound to the accepted spec and opens one controller-owned `kind: compaction` wait at `awaiting-continuation`; its `next_action` supplies the copyable command and resume invocation at once. There is no offer and no `AskUserQuestion`. Resolve the user's actual **continue** through `resolve-input`; this wait is allowed while Autopilot is in effect, and a policy can never answer it. Neither the event nor the answer proves compaction occurred.
+
+### Runs saved with `compaction_version: 1`
+
+Before initial Write Tests authorization/dispatch, follow [the legacy offer](compaction-legacy.md). Apply `compaction-checkpoint` with the usual `id`, `expected_hash`, explicit `repos` and optional `notes` (up to 4,000 characters). The event saves a recovery artifact and uses controller-owned `kind: compaction` questions. At `offered`, call `AskUserQuestion` with the full saved question and both choices, single-select; only an actual tool failure permits the reference's complete chat fallback. Resolve the actual user answer through `resolve-input`. The compaction `next_action` includes its state path and run ID for resumed-session presentation checks; it supplies the copyable command and resume invocation only at `awaiting-continuation`, after Compact first is selected. Neither that event nor an answer proves compaction occurred. Publication of the accepted plan precedes this event.
 
 ## Test coverage visibility
 

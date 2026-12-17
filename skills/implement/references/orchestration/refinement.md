@@ -71,9 +71,10 @@ Pass the entry to the shared writer in its own tool call with the run's existing
 ### Resolve Planned or TDD entry
 
 For Planned, follow [Planned execution](../../../../docs/planned-execution.md).
-Skip the TDD entry below: no testing-scope answer, readiness/setup, preparation
-or compaction checkpoint is required. Inherited Epic automatic testing defaults
-apply only to TDD; preserve actual user instructions.
+Skip the TDD entry below: no testing-scope answer, readiness/setup or preparation
+is required. The [pause before planning](#pause-before-planning) applies to Planned
+and TDD alike. Inherited Epic automatic testing defaults apply only to TDD;
+preserve actual user instructions.
 
 ### Resolve TDD testing scope
 
@@ -99,4 +100,8 @@ complete the required review again within its existing allowance and refresh the
 request before acceptance. Record the current `spec_hash` at approval.
 
 On actual approval, publish that exact accepted version if authorized, before advancing — to `lightweight` or `plan` by `mode` (an older run: Plan). A publication error leaves the artifact local and does not invalidate spec approval.
+
+### Pause before planning
+
+The controller result that moves the run to `plan` says whether the compaction pause is due (`next_action.type: compaction`). When it is, follow [compaction](../compaction.md) now: apply the checkpoint, show its command and wait, before loading the planning guide or starting any planning work. This holds for Interactive with Autopilot queued; it is the last wait before the run continues unattended. Lightweight runs and runs that started as Autopilot have no pause. A saved run with `compaction_version: 1` keeps [its offer before Write Tests](../compaction-legacy.md).
 

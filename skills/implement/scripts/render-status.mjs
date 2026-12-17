@@ -321,9 +321,11 @@ export function parseState(markdown, statePath = '') {
   if (fields.review_scope_version !== undefined && fields.review_scope_version !== '1') fail('Unsupported review_scope_version.');
   if (fields.final_package_version !== undefined && fields.final_package_version !== '1') fail(`Unsupported final_package_version: ${fields.final_package_version}`);
   if (fields.acceptance_evidence_version !== undefined && (fields.acceptance_evidence_version !== '1' || fields.verification_version !== '1')) fail('Clause evidence requires acceptance_evidence_version: 1 and verification_version: 1.');
-  if (fields.compaction_version !== undefined && fields.compaction_version !== '1') fail('Unsupported compaction_version.');
-  if (fields.compaction_version === '1') {
-    if (!['pending', 'offered', 'awaiting-continuation', 'declined', 'continued', 'skipped', 'cancelled'].includes(fields.compaction_checkpoint)) fail('Invalid compaction checkpoint.');
+  if (fields.compaction_version !== undefined && !['1', '2'].includes(fields.compaction_version)) fail('Unsupported compaction_version.');
+  if (fields.compaction_version !== undefined) {
+    const checkpoints = fields.compaction_version === '2' ? ['pending', 'due', 'awaiting-continuation', 'continued', 'skipped', 'cancelled']
+      : ['pending', 'offered', 'awaiting-continuation', 'declined', 'continued', 'skipped', 'cancelled'];
+    if (!checkpoints.includes(fields.compaction_checkpoint)) fail('Invalid compaction checkpoint.');
     if (typeof fields.compaction_recovery !== 'string' || !fields.compaction_recovery.trim()
         || ['offered', 'awaiting-continuation'].includes(fields.compaction_checkpoint) && fields.compaction_recovery === 'none') fail('Compaction checkpoint needs its recovery artifact.');
   }

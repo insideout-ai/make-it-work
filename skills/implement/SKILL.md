@@ -105,11 +105,12 @@ The state file is authoritative. Keep existing run markers unchanged. Read
 lacks the controller contract or its documented migration needs the old defaults;
 do not load the legacy template on an ordinary new run.
 
-For new runs at the first accepted TDD plan, follow [compaction](references/compaction.md) before authorizing or dispatching Write Tests. Step-by-step and Interactive offer a saved manual compaction checkpoint; Autopilot continues without asking.
+For new runs, when refinement ends and the controller result carries a `compaction` next action, follow [compaction](references/compaction.md) before reading the planning guide or doing any planning work. Step-by-step and Interactive pause once there and show the compaction command, including Interactive with Autopilot queued; a run that started as Autopilot continues without pausing. A saved run with `compaction_version: 1` keeps [its offer before Write Tests](references/compaction-legacy.md).
 
 ## Execute the saved phase
 
-Read the complete guide for the current phase when it begins. Load another guide
+Read the complete guide for the current phase when it begins; for Plan, that is
+after a due compaction pause has been settled. Load another guide
 only when taking its documented route. The guides retain the existing phase
 procedures; this relocation does not change inline/delegated execution placement. For an explicitly enabled `refinement_worker_version: 1` initial local Autopilot run, follow [the refinement worker route](references/refinement-worker.md) instead of reading the full close-the-gaps skill in the parent. New TDD runs dispatch write-the-tests in a fresh worker; other stage placements remain unchanged.
 

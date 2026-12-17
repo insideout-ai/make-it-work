@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- New Planned and TDD runs in Step-by-step and Interactive pause once when refinement is finished, before planning starts, and show the `/compact` command at once: run it and say **continue**, or just say **continue**. This replaces the offer that came after the plan was accepted, on TDD runs only. Interactive pauses here before it continues as Autopilot. Runs started as Autopilot and Lightweight runs do not pause. Runs started before this change keep their earlier offer.
+- New work for an artifact that a worker already handed back (a new plan version, a revision, a correction round) goes to a fresh worker that reads the saved artifact, instead of waking the earlier worker with its whole investigation.
+
 ## [5.26.0] — 2026-12-17
 
 ### Changed
