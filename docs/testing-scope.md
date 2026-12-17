@@ -61,6 +61,14 @@ retry with a broader command. This checks the reviewed inventory; it cannot prov
 that mislabeled shell scripts are isolated. Compare the returned scope with the saved run choice when
 Implement owns the work. Run the plan validator before planning handoff as usual.
 
+A successful preflight returns `authorized: true` for testing scope and
+`execution_permission: "not-checked"`. It neither requests runtime permission
+nor runs the command. Follow the execution tool’s normal permission checks.
+If that tool explicitly denies the invocation before it starts, preserve
+the refusal and any completed evidence. Do not retry the
+same denied invocation across workers until permission or the relevant
+environment changes. Use the existing permission or blocker route. A command
+that actually ran and failed still follows normal failure handling.
 
 Every new TDD plan carries `**Testing scope contract:** 1` after its header and a
 `## Testing Scope` section with JSON of this shape (use actual choices/commands):
