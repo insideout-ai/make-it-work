@@ -2,6 +2,8 @@
 
 Phase `lightweight`, legal only with `mode: lightweight`. There is no plan, testing readiness, test-first step, or regression gate; the plan fields keep their defaults (`plan: none`, `plan_hash: none`, `plan_version: 1`, `execution: not-started`, `gate: none`, `execute_report: none`, `testing_readiness: none`). The independent review is the verification.
 
+For an opted-in project check on initial and fix dispatches, pass the trusted base, approved checker and authorized test paths to the implementation worker. Check changed test fixtures and selectors before running checks, then recheck after edits and before returning. Keep unrelated changes and product decisions on their existing review routes. This adds no TDD plan, receipt, permissions or approval.
+
 **Route before dispatch, including Resume:** when `fix_cycle > 0`, use **Lightweight fix** below before any corrective edit or agent launch. Recover its saved diagnosis checkpoint first; do not restart initial implementation or patch source in the parent session. Both initial implementation and fixes require a fresh implementation subagent.
 
 Before initial or fix dispatch, narrate the implementation work and checkpoint that exact sentence with category `coding`:
