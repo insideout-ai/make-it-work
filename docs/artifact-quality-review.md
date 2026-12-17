@@ -94,7 +94,11 @@ return a fresh handoff for explicit approval, including for an unchanged spec.
    If no blockers remain, record CLEAN (advisories may remain) and return to the
    skill's normal completion. Otherwise correct all local blockers in one round,
    within existing edit authorization, and rerun affected existing validators or
-   preparation checks. Refresh changed test evidence; do not rewrite observations.
+   preparation checks. Correct blockers only. Do not apply advisories in a
+   correction round: list each in the record as not applied, so the confirmation
+   review reads only the blocker fixes. An advisory that needs the user's
+   decision is a blocker and follows the requirement route above.
+   Refresh changed test evidence; do not rewrite observations.
 5. Obtain one confirmation review in fresh context, or the disclosed fallback.
    Inspect the current artifact and prior findings, including consequences of fixes.
    Compare requirement changes with the previous candidate and source decisions:
