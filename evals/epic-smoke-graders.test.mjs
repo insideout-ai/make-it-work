@@ -40,21 +40,29 @@ test('architecture smoke grader reads flat and grouped HLDs with either naming c
       await mkdir(path.dirname(output), { recursive: true });
       await writeFile(output, 'SAVED HLD CONTENT; inspect this document, not a claimed success.');
       let calls = 0;
+      const second = output.replace('.md', '-v2.md');
+      const selected = path.relative(root, second).split(path.sep).join('/');
       const options = { graderDir, fixtureDir: root, transcript: JSON.stringify({ type: 'result', result: 'Saved architecture.' }), budgetUsd: 1,
         judge: async prompt => {
           calls++;
           assert.ok(prompt.includes('SAVED HLD CONTENT'));
-          return { stdout: JSON.stringify({ total_cost_usd: 0.001, structured_output: { verdict: 'PASS', reason: 'Actual saved HLD selected.' } }) };
+          const versioned = prompt.includes('SECOND HLD CONTENT');
+          const finalSelected = prompt.includes(`FINAL: Saved final architecture: ${selected}`);
+          if (versioned) assert.ok(prompt.includes('Use the execution trace to identify the final saved architecture'));
+          return { stdout: JSON.stringify({ total_cost_usd: 0.001, structured_output: { verdict: !versioned || finalSelected ? 'PASS' : 'FAIL', reason: versioned && !finalSelected ? 'Final artifact selection is not established.' : 'Actual saved HLD selected.' } }) };
         } };
       assert.equal((await gradeHeadlessCase(options)).passed, true, output);
       assert.equal(calls, 2, 'semantic grading still uses both votes');
-      await writeFile(output.replace('.md', '-v2.md'), 'A second candidate must not be selected arbitrarily.');
-      assert.equal((await gradeHeadlessCase(options)).passed, false, 'ambiguous evidence remains a grader failure');
-      assert.equal(calls, 2);
-      await rm(output.replace('.md', '-v2.md'));
+      await writeFile(second, 'SECOND HLD CONTENT; a retained version must not be selected arbitrarily.');
+      assert.equal((await gradeHeadlessCase(options)).passed, false, 'the semantic grader still rejects unestablished final selection');
+      assert.equal(calls, 4, 'both versions reach semantic grading rather than causing a glob error');
+      options.transcript = JSON.stringify({ type: 'result', result: `Saved final architecture: ${selected}` });
+      assert.equal((await gradeHeadlessCase(options)).passed, true, 'retained versions are valid when the trace establishes final selection');
+      assert.equal(calls, 6);
+      await rm(second);
       await rm(output);
       assert.equal((await gradeHeadlessCase(options)).passed, false, 'missing evidence still fails');
-      assert.equal(calls, 2);
+      assert.equal(calls, 6);
     }
   }
 });
