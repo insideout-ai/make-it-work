@@ -1,0 +1,25 @@
+docs/artifact-quality-review.md
+  s_7dc3dc6c227105::t_6a9214ee33e36b 5-6,243-244
+evals/README.md
+  s_7dc3dc6c227105::t_8345a253c796c8 387-406
+evals/close-the-gaps/close-the-gaps-live-autopilot/graders/integrated-quality.md
+  s_7dc3dc6c227105::t_ce6b775cfde5c7 7
+skills/close-the-gaps/SKILL.md
+  s_7dc3dc6c227105::t_ad15e94c7d4aed 418
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4bc9196c4882dc3be5f7d0e808095ff6e73a9c29",
+  "prompts": {},
+  "sessions": {
+    "s_7dc3dc6c227105": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28170-2a91-76c3-a157-dffb5155b768",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
