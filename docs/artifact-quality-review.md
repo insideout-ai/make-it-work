@@ -2,8 +2,8 @@
 
 Read this procedure when refinement, planning, test preparation or versioned Epic artifact review calls it. This
 is part of the producing skill, not a workflow phase or final code review.
-Standalone calls review their output. Implement calls review TDD artifacts only;
-Lightweight skips it. Follow the caller's explicit artifact root, approved source
+Standalone calls review their output. Implement reviews Planned specs/plans and
+TDD artifacts under their route contracts; Lightweight skips it. Follow the caller's explicit artifact root, approved source
 roots, activity ownership, authorization and accepted decisions.
 
 ## Inputs and ownership
@@ -240,8 +240,8 @@ questions or `blocked` reason with the review-record path (non-done handoffs mus
 not include artifacts/data/outcome). No new blocker code is introduced.
 Step-by-step/Interactive use existing pending-input handling to offer Retry with corrective
 direction or Stop; for spec conflicts use the existing refinement route instead.
-When the remaining blocker is another instance of a clause that already blocked
-an earlier review in this stage, do not ask. Run one full trace of the flow for
+For the plan stage only, when the remaining blocker is another instance of a
+clause that already blocked an earlier plan review, do not ask. Run one full trace of the flow for
 the outcomes the clause names, correct every instance it finds in one round, and
 take one further review. Record that this route was taken and why. Ask the user
 only if that review is still BLOCKED, or if the correction would narrow,

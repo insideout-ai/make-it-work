@@ -415,7 +415,7 @@ These items are not requirements of this ticket and are not built; planning trea
 Standalone, before final completion/publication, follow the spec checklist and
 [bounded artifact quality review](../../docs/artifact-quality-review.md). Preserve
 unresolved-draft and external-answer waits; review does not answer product questions.
-Under Implement, defer this review to the caller after TDD mode selection, before
+Under Implement, defer this review to the caller after Planned/TDD mode selection, before
 acceptance/publication; do not add a review to Lightweight. Return the draft for
 risk assessment without claiming its integrated review passed. The caller invokes
 this same procedure with current inputs. Complete context updates before review
