@@ -190,3 +190,35 @@ test('missing planned export retains failed linker evidence and unexecuted asser
   execFileSync(process.execPath, args, { cwd: f.root, stdio: 'pipe' });
   assert.equal((await checkPreparation(f.file)).entries[0].result, 'not-run', 'later passing execution does not rewrite preparation history');
 });
+
+test('a current handback retains the exact selection without replaying tests', async t => {
+  const f = await fixture(t);
+  const target = path.join(f.root, f.entry.file);
+  const marker = path.join(f.root, 'started');
+  const source = `const { test } = require('node:test');
+require('node:fs').appendFileSync('started', 'run\\n');
+for (const name of ['feature new one', 'feature new two', 'feature new three', 'feature old one', 'feature old two']) test(name, () => {});
+`;
+  await writeFile(target, source);
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const run = pattern => execFileSync(process.execPath, [
+    '--test', '--test-reporter=tap', '--test-name-pattern', pattern, f.entry.file,
+  ], { cwd: f.root, env, encoding: 'utf8' });
+  const original = run('feature new');
+  assert.match(original, /# pass 3\b/);
+  const command = 'node --test --test-reporter=tap --test-name-pattern "feature new" test/change.test.js';
+  const entry = { ...f.entry, result: 'pass', reason: 'Three named cases passed', command, evidence: 'selected.tap' };
+  await writeFile(path.join(f.root, entry.evidence), original);
+  const saved = await recordPreparation(f.file, { ...f.input, entries: [entry] });
+  const current = await checkPreparation(f.file, { file: saved.file, required: true });
+  assert.equal(current.entries[0].command, command);
+  assert.equal(current.entries[0].cwd, f.root);
+  assert.equal(await readFile(marker, 'utf8'), 'run\n');
+
+  // Negative control: even a green broader run selects a different set.
+  assert.match(run('feature'), /# pass 5\b/);
+  await writeFile(target, source + '// changed after preparation\n');
+  await assert.rejects(checkPreparation(f.file, { file: saved.file, required: true }), /files changed/);
+  assert.equal(await readFile(marker, 'utf8'), 'run\nrun\n');
+});
