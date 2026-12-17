@@ -708,3 +708,33 @@ test('a requested pause after Context check retains its completed boundary witho
   assert.equal(resumed.fields.spec, 'none');
   assert.equal(await readFile(artifactJoin(root, 'source.txt'), 'utf8'), source);
 });
+
+for (const [mode, phase] of [['lightweight', 'lightweight'], ['planned', 'plan'], ['tdd', 'plan']]) {
+  test(`Interactive refinement queues Autopilot without losing ${mode} route or explicit TDD scope`, () => {
+    const start = fields('close-the-gaps', {
+      adaptive_version: '1', planned_version: '1', mode, risk: mode === 'lightweight' ? 'low' : 'medium',
+      autonomy: 'autonomous', testing_scope_version: '1', testing_scope: 'none', testing_scope_source: 'none',
+    });
+    let queued = transition(start, { event: 'autonomy', mode: 'autopilot', source: 'user', via: 'chat' });
+    assert.equal(queued.fields.autonomy, 'autonomous');
+    if (mode === 'tdd') {
+      assert.throws(() => transition(queued, { event: 'testing-scope', mode: 'progression-only', source: 'autopilot', via: 'policy', reason: 'Attempt default while Interactive is active.' }), /explicit answer/);
+      queued = transition(queued, { event: 'testing-scope', mode: 'progression-and-regression', source: 'user', via: 'question', reason: 'User chose testing scope.' });
+      assert.equal(queued.fields.queued_autonomy, 'autopilot');
+    } else {
+      assert.throws(() => transition(queued, { event: 'testing-scope', mode: 'progression-only', source: 'user', via: 'question', reason: 'User chose testing scope.' }), /entering TDD/);
+    }
+    const gaps = { version: 1, ticket: 'DEMO', plan_version: 1, stage: 'gaps', status: 'done', outcome: 'SPEC_SAVED',
+      artifacts: { spec: 'make-it-work/DEMO/DEMO-spec.md' }, data: { tbd_items: 0, context_updated: [] } };
+    const pending = transition(queued, { event: 'handoff' }, { ...gaps, data: { ...gaps.data, tbd_items: 1 } });
+    assert.equal(pending.fields.phase, 'close-the-gaps');
+    assert.equal(pending.fields.autonomy, 'autonomous');
+    const next = transition(queued, { event: 'handoff' }, gaps);
+    assert.equal(next.fields.phase, phase);
+    assert.equal(next.fields.mode, mode);
+    assert.equal(next.fields.autonomy, 'autopilot');
+    assert.equal(next.fields.queued_autonomy, 'none');
+    assert.equal(next.fields.testing_scope, mode === 'tdd' ? 'progression-and-regression' : 'none');
+    assert.equal(next.fields.testing_scope_source, mode === 'tdd' ? 'user' : 'none');
+  });
+}

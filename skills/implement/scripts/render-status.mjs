@@ -148,7 +148,7 @@ const SKIPPED_TOOLTIP = 'Skipped (Lightweight) — this low-risk run implements 
 const MODE_LABELS = { lightweight: 'Lightweight', planned: 'Planned', tdd: 'TDD' };
 
 const AUTONOMY_TOOLTIP =
-  'Step-by-step: pauses for your approval after the spec, after the plan, and at every human decision along the way. Interactive: no approval gates, and replans automatically when the plan stops holding — still asks every genuine question. Autopilot: resolves every documented safe default without prompting, creates a feature branch from the base branch, and stops with a recorded reason when required facts are missing or contradictory. Workspace repository and branch selections always require explicit user confirmation before branch changes, in every mode.';
+  'Step-by-step: pauses for your approval after the spec, after the plan, and at every human decision along the way. Interactive: asks every initial refinement question and, for TDD only, the testing-scope question, then continues as Autopilot — later stages take their recommended option and record it. Autopilot: resolves every documented safe default without prompting, creates a feature branch from the base branch, and stops with a recorded reason when required facts are missing or contradictory. Workspace repository and branch selections always require explicit user confirmation before branch changes, in every mode.';
 const PENDING_AUTONOMY_TOOLTIP =
   'not yet chosen — Context Check and/or Choose Autonomy are still running.';
 

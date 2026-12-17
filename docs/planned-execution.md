@@ -50,6 +50,8 @@ Requirement Summary inventories every material spec clause:
 | --- | --- | --- |
 | AC1 | Greeting includes the supplied name | Named greeting |
 
+For clauses that hold on every path, follow [universal requirement tracing](universal-requirements.md). Record the trace and known output-producing instances in Approach, and name the output observation for each relevant outcome in Requirement Summary and the affected steps' Verify fields. The harness chooses how to establish those observations; this does not require a Test Plan, configured test layer, test inventory or TDD scope answer.
+
 Observation names describe observable behavior; they do not prescribe tests.
 Use the ordinary numbered step syntax, Files, Depends on, Can run in parallel
 with, What to do and Verify fields. Verify states an observable completion outcome;

@@ -56,6 +56,8 @@ that approval. For reused specs or later Lightweight-to-TDD escalation, run it
 before TDD planning unless a retained record covers unchanged relevant inputs.
 Accepted-spec changes follow existing spec-conflict/reapproval rules.
 
+For a fresh Interactive selection with Autopilot queued, keep refinement active through risk assessment and spec review. If the selected route is TDD and testing scope is unresolved, ask and save its explicit answer now, before routing the gaps handoff applies the queue. Planned and Lightweight skip this question. Reuse a saved explicit testing instruction.
+
 Log the result as a decision row (topic `Implementation mode`, per the workflow-decision audit), refresh the dashboard, then call `handoff.mjs next`. Step-by-step shows it at Spec approval; Interactive and Autopilot apply it without asking. On controller runs, the controller's `mode` event writes these fields and the row; apply it before the refinement handoff (or a reused spec's `context-ready`). Escalation and Lightweight fix rounds likewise use its events, never hand edits.
 
 In Autopilot, also append this assessed mode to the initialized `implement` decision log using `kind: checkpoint` and `site: implementation-mode`. This records a policy assessment, so omit `question`, `options`, and `multiSelect`; those fields are allowed only for `askUserQuestion` entries. Use the actual selected mode and rationale, including any user override. For example:
