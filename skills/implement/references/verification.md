@@ -1,3 +1,8 @@
+**Planned evidence:** For `mode: planned`, use the version 2 evidence contract in
+[Planned execution](../../../docs/planned-execution.md#execution) instead of the
+TDD version 1 rules below. Preserve actual requirement-clause observations,
+unverified gaps, approved plan binding and full-scope independent review.
+
 # Verification evidence for new Implement runs
 
 Impact-enabled plans use [repository impact](repository-impact.md) for `gate.checks` and required-check completeness. Preserve actual full-suite records in `full_suites`; scoped evidence never counts as a full-suite pass.

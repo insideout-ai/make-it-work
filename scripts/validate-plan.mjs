@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { plannedPlan, validatePlannedPlan } from './lib/planned.mjs';
 import { readFile } from 'node:fs/promises';
 import { args, atomicWrite, cli, fail, section, table } from './lib/artifacts.mjs';
 import { scenarios as plannedScenarios, validateCoverage, testDeclarationErrors } from './lib/test-coverage.mjs';
@@ -35,6 +36,18 @@ export function validatePlan(plan, { executionOnly = false, checkTestDeclaration
   const steps = check(() => parseSteps(plan));
   const status = check(() => inspectPlan(plan));
   if (steps && status && status.total !== steps.length) errors.push('Progress total must equal the number of steps.');
+  const planned = check(() => plannedPlan(plan));
+  if (planned) {
+    check(() => validatePlannedPlan(plan));
+    const risk = check(() => riskSummary(plan));
+    if (risk) for (const which of ['before', 'after']) {
+      const line = plan.split('\n').find(line => line.startsWith(`**Overall risk (${which} mitigations):**`));
+      const value = line?.split('**').at(-1).trim().split(/\s/)[0];
+      if (!value || severity(value) !== severity(risk[which])) errors.push(`Overall risk (${which} mitigations) must be ${risk[which]}.`);
+    }
+    if (risk?.after === 'High' && !/^### Phasing alternative\s*$/m.test(plan)) errors.push('High residual risk requires a Phasing alternative.');
+    return { valid: errors.length === 0, errors, steps: steps?.length ?? 0, risk };
+  }
   if (executionOnly) return { valid: errors.length === 0, errors, steps: steps?.length ?? 0 };
   for (const name of REQUIRED) if (!check(() => section(plan, name))) errors.push(`Required section is missing/empty: ${name}`);
   const unquoted = plan.replace(/^```[^\n]*\n[\s\S]*?^```[^\n]*$/gm, '').replace(/`[^`\n]+`/g, '');
@@ -75,7 +88,7 @@ cli(import.meta.url, async (argv) => {
   const plan = await readFile(o.plan, 'utf8');
   if (o.command === 'normalize-risk') { await atomicWrite(o.plan, normalizeRisk(plan)); return riskSummary(plan); }
   if (!['check', 'steps'].includes(o.command)) fail('Unknown plan command.');
-  planTestingScope(plan, { required: true });
+  if (!plannedPlan(plan)) planTestingScope(plan, { required: true });
   const result = validatePlan(plan, { executionOnly: o.command === 'steps', checkTestDeclarations: o['check-test-declarations'] === '1' });
   if (!result.valid) process.exitCode = 1;
   return result;

@@ -206,7 +206,7 @@ test('interactive scope choice uses durable pending input and same-version resum
   const initialized = await initializeWorkflow(root, { ticket: 'DEMO', autonomy: 'autonomous', base: 'main', repos: [root], branch_guard: 'Feature branch' });
   const statePath = initialized.state;
   const apply = async input => applyWorkflow({ root, statePath, input: { repos: [root], ...input, expected_hash: digest(await readFile(statePath, 'utf8')) }, render: async () => null });
-  await apply({ id: 'mode', event: 'mode', mode: 'tdd', source: 'assessed', risk: 'medium', rationale: 'Changed behavior' });
+  await apply({ id: 'mode', event: 'mode', mode: 'tdd', source: 'user', via: 'chat', risk: 'medium', rationale: 'Changed behavior' });
   const pending = { id: 'testing-scope-question', kind: 'question', question: 'What testing scope should this TDD run use?', choices: [
     { id: 'progression-only', label: 'Progression only (default)' },
     { id: 'progression-and-regression', label: 'Progression + regression' },

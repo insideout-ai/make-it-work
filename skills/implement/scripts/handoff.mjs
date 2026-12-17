@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { assessedMode, plannedRun, plannedPlan, validatePlannedPlan } from '../../../scripts/lib/planned.mjs';
 import { implementArtifactJoin, implementRunFor, implementReference } from '../../../scripts/lib/implement-layout.mjs';
 import { validateCoverage } from '../../../scripts/lib/test-coverage.mjs';
 import { artifactJoin, logicalArtifactName } from '../../../scripts/lib/artifact-path.mjs';
@@ -24,7 +25,7 @@ const STAGES = {
   review: ['CLEAN', 'FIX_REQUIRED', 'REPLAN_REQUIRED', 'HUMAN_DECISION'],
 };
 const ROUTES = new Set(['fix', 'replan', 'human']);
-const MODES = new Set(['none', 'full-suite', 'scoped', 'scoped+full', 'progression-only']);
+const MODES = new Set(['none', 'full-suite', 'scoped', 'scoped+full', 'progression-only', 'harness']);
 
 function fail(message) { throw new Error(message); }
 function object(value, name) {
@@ -142,7 +143,7 @@ export function validateHandoff(input) {
   return h;
 }
 
-export async function validateArtifacts(handoff, root, { requireClauses = false, requireCoverage = false } = {}) {
+export async function validateArtifacts(handoff, root, { requireClauses = false, requireCoverage = false, fields = null } = {}) {
   const h = validateHandoff(handoff);
   if (h.status !== 'done') return h;
   const rootPath = await realpath(root);
@@ -169,6 +170,7 @@ export async function validateArtifacts(handoff, root, { requireClauses = false,
       if (logicalArtifactName(artifactResolve(rootPath, artifact)) !== expected) fail(`Verification artifact does not match ticket and plan version: ${artifact}`);
       const planName = h.plan_version === 1 ? `${h.ticket}-plan.md` : `${h.ticket}-plan-v${h.plan_version}.md`;
       const plan = await readFile(implementArtifactJoin(directory, planName), 'utf8');
+      plannedPlan(plan, fields);
       const verification = await readVerification(rootPath, artifact, { ticket: h.ticket, planVersion: h.plan_version, plan, outcome: h.outcome, requireClauses });
       if (verification.gate && verification.gate.mode !== h.data.gate) fail('Handoff gate disagrees with verification evidence.');
       continue;
@@ -187,8 +189,14 @@ export async function validateArtifacts(handoff, root, { requireClauses = false,
     const actual = await realpath(resolved);
     if (!actual.startsWith(`${directory}${path.sep}`)) fail(`Artifact symlink escapes run artifacts: ${artifact}`);
     if (!(await stat(resolved)).isFile()) fail(`Artifact is not a file: ${artifact}`);
-    if (h.stage === 'plan') validateCoverage(await readFile(actual, 'utf8'), { required: requireCoverage });
-    if (h.stage === 'plan' && requireClauses) traceability(await readFile(actual, 'utf8'), { requireClauses: true });
+    if (h.stage === 'plan') {
+      const plan = await readFile(actual, 'utf8');
+      if (plannedPlan(plan, fields)) validatePlannedPlan(plan);
+      else {
+        validateCoverage(plan, { required: requireCoverage });
+        if (requireClauses) traceability(plan, { requireClauses: true });
+      }
+    }
     if (h.stage === 'execute' || h.stage === 'review') {
       const report = await readFile(actual, 'utf8');
       const label = h.stage === 'execute' ? 'Execute outcome' : 'Orchestrator outcome';
@@ -207,7 +215,7 @@ function ask(reason, routes) { return outcome('ask', reason, { choices: Object.k
 function adaptiveMode(fields) {
   if (fields.adaptive_version === undefined) return null;
   if (fields.adaptive_version !== '1' && fields.adaptive_version !== 1) fail(`Unsupported adaptive_version: ${fields.adaptive_version}`);
-  if (!['none', 'lightweight', 'tdd'].includes(fields.mode)) fail(`Unsupported mode: ${fields.mode}`);
+  if (!['none', 'lightweight', 'planned', 'tdd'].includes(fields.mode)) fail(`Unsupported mode: ${fields.mode}`);
   return fields.mode;
 }
 function canEscalate(fields) { return adaptiveMode(fields) === 'lightweight' && Number(fields.escalations) === 0; }
@@ -278,7 +286,8 @@ function decideCore(state, handoff, { relatedFailures = null, previousReview = n
     }
     return outcome('phase', `Lightweight implementation finished.${h.data.risk_reassessment ? ` Risk reassessment: ${h.data.risk_reassessment}` : ''}`, { phase: 'review' });
   }
-  const preparedNext = fields.test_writing_version === '1' ? 'write-tests' : 'execute';
+  const preparedNext = !plannedRun(fields) && fields.test_writing_version === '1' ? 'write-tests' : 'execute';
+  if (plannedRun(fields) && h.stage === 'tests') fail('Planned skips test preparation.');
   if (h.stage === 'tests') return outcome('phase', 'Test preparation finished; implementation remains unverified.', { phase: 'execute' });
   if (h.stage === 'plan' && fields.phase === 'plan') {
     return outcome('phase', 'Plan is ready.', { phase: nextGuided ? 'plan-approval' : preparedNext });
@@ -295,6 +304,11 @@ function decideCore(state, handoff, { relatedFailures = null, previousReview = n
   }
   if (h.stage === 'execute') {
     if (fields.verification_version === '1' && !h.artifacts.verification) fail('New Execute runs require a verification artifact.');
+    if (plannedRun(fields)) {
+      if (h.outcome === 'VERIFIED_MANUALLY') fail('Planned does not use the TDD manual-policy outcome.');
+      if (h.outcome === 'PASSED' && h.data.gate !== 'harness') fail('Planned completion requires its harness verification summary.');
+      if (h.outcome === 'GATE_NO_RESULT') return outcome('stop', 'Harness verification produced no result; retain the evidence gap and resolve the blocker.');
+    } else if (h.data.gate === 'harness') fail('Harness verification belongs only to Planned execution.');
     if (h.outcome === 'PASSED') return outcome('phase', 'Execution passed.', { phase: 'review' });
     if (h.outcome === 'VERIFIED_MANUALLY') return outcome('phase', 'Manual verification completed; automated regression unavailable.', { phase: 'review' });
     if (h.outcome === 'GUARDRAIL' || h.outcome === 'RETRY_LIMIT') {
@@ -373,15 +387,16 @@ function previousRegions(h, previousReview) {
   return new Set(previous?.data.findings.map((f) => f.region) ?? []);
 }
 
-// Lightweight review: fix directly, escalate to TDD on early-replan triggers or decisions.
+// Lightweight review: fix directly, escalate to the assessed planning route.
 function lightweightReview(h, fields, { autopilot, fixes, previousReview }) {
+  const label = assessedMode(fields, 'medium') === 'planned' ? 'Planned' : 'TDD';
   const escalateOrStop = (reason) => canEscalate(fields)
-    ? escalation(`${reason} Escalating to TDD.`)
+    ? escalation(`${reason} Escalating to ${label}.`)
     : outcome('stop', `${reason} Escalation limit reached.`);
   const human = h.data.findings.some((f) => f.route === 'human');
   if (human) {
     return autopilot ? outcome('stop', 'Review requires a human decision.')
-      : ask('Resolve human findings, then escalate to TDD.', {
+      : ask(`Resolve human findings, then escalate to ${label}.`, {
         'decide-and-escalate': escalateOrStop('Human findings decided.'),
         stop: outcome('stop', 'Developer stopped at review findings.'),
       });
@@ -421,7 +436,7 @@ async function main(args) {
     fail('Usage: handoff.mjs validate|next --handoff PATH --root PROJECT_ROOT [--state PATH] [--previous-review PATH] [--related-failures N] [--choice CHOICE] [--escalate REASON]');
   }
   const state = options.state ? parseState(await readFile(options.state, 'utf8'), options.state) : null;
-  const h = await validateArtifacts(JSON.parse(await readFile(options.handoff, 'utf8')), options.root, { requireCoverage: state?.fields.test_coverage_version === '1', requireClauses: state?.fields.acceptance_evidence_version === '1' });
+  const h = await validateArtifacts(JSON.parse(await readFile(options.handoff, 'utf8')), options.root, { fields: state?.fields, requireCoverage: state?.fields.test_coverage_version === '1', requireClauses: state?.fields.acceptance_evidence_version === '1' });
   const expectedDirectory = artifactJoin(runDirectory(artifactResolve(options.root), h.ticket), `${h.ticket}-handoffs`);
   if (path.dirname(artifactResolve(options.handoff)) !== expectedDirectory || !new RegExp(`^(?:miw-)?${h.stage}-[1-9]\\d*\\.json$`).test(path.basename(options.handoff))) {
     fail(`Handoff path must be make-it-work/${h.ticket}/${h.ticket}-handoffs/${h.stage}-<N>.json.`);
@@ -433,7 +448,7 @@ async function main(args) {
   if (currentNumber !== Math.max(...numbers)) fail('Handoff is stale; use the newest result for this stage.');
   if (command === 'validate') return { valid: true, ticket: h.ticket, stage: h.stage, outcome: h.outcome ?? h.status };
   if (!options.state) fail('next requires --state.');
-  if (h.stage === 'plan' && h.status === 'done' && Object.hasOwn(state.fields, 'testing_readiness')) {
+  if (!plannedRun(state.fields) && h.stage === 'plan' && h.status === 'done' && Object.hasOwn(state.fields, 'testing_readiness')) {
     testingPolicy(await readFile(artifactResolve(options.root, h.artifacts.plan), 'utf8'), { required: true });
     await checkTestingReadiness(options.root, state, { plan: await readFile(artifactResolve(options.root, h.artifacts.plan), 'utf8') });
   }

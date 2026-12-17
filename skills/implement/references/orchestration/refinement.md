@@ -33,11 +33,11 @@ Once the spec has passed the normal acceptance route, publish it through the pub
 
 Runs with `adaptive_version: 1` (every new run) choose a run mode here. Older runs never assess risk and keep the TDD workflow; every mode, Lightweight, and escalation rule in this skill applies only to adaptive runs.
 
-After close-the-gaps saves the spec, judge the ticket's risk yourself — judgment, no rubric — from the accepted spec and what refinement already learned about the code: scope, dependencies, architectural impact, security, and uncertainty. Do not start a new investigation. **Low** → `mode: lightweight`; **Medium** or **High** → `mode: tdd` (the two run identically). Write `risk`, `mode`, `mode_source: assessed`, and a one-line `risk_rationale` naming the factors that drove the level.
+After close-the-gaps saves the spec, judge the ticket's risk yourself — judgment, no rubric — from the accepted spec and what refinement already learned about the code: scope, dependencies, architectural impact, security, and uncertainty. Do not start a new investigation. **Low** → `mode: lightweight`; **Medium** or **High** → `mode: planned`. TDD is selected only by an explicit user request. Write `risk`, `mode`, `mode_source: assessed`, and a one-line `risk_rationale` naming the factors that drove the level.
 
 A mode the user forced (`--mode` or an explicit chat request) wins: set it with `mode_source: user`, still record the assessed `risk`, and note the override and any disagreement in `risk_rationale` (e.g. `…; user forced tdd, assessed low`).
 
-**TDD spec quality:** after selecting TDD and before accepting/routing the completed
+**Planned/TDD spec quality:** after selecting Planned or TDD and before accepting/routing the completed
 refinement handoff or publishing, invoke refinement's [integrated spec review](../../../close-the-gaps/SKILL.md#integrated-spec-review)
 with the current draft and relevant context. Keep phase ownership in refinement.
 If corrections change risk-relevant scope, reassess
@@ -56,6 +56,8 @@ that approval. For reused specs or later Lightweight-to-TDD escalation, run it
 before TDD planning unless a retained record covers unchanged relevant inputs.
 Accepted-spec changes follow existing spec-conflict/reapproval rules.
 
+For a fresh Interactive selection with Autopilot queued, keep refinement active through risk assessment and spec review. If the selected route is TDD and testing scope is unresolved, ask and save its explicit answer now, before routing the gaps handoff applies the queue. Planned and Lightweight skip this question. Reuse a saved explicit testing instruction.
+
 Log the result as a decision row (topic `Implementation mode`, per the workflow-decision audit), refresh the dashboard, then call `handoff.mjs next`. Step-by-step shows it at Spec approval; Interactive and Autopilot apply it without asking. On controller runs, the controller's `mode` event writes these fields and the row; apply it before the refinement handoff (or a reused spec's `context-ready`). Escalation and Lightweight fix rounds likewise use its events, never hand edits.
 
 In Autopilot, also append this assessed mode to the initialized `implement` decision log using `kind: checkpoint` and `site: implementation-mode`. This records a policy assessment, so omit `question`, `options`, and `multiSelect`; those fields are allowed only for `askUserQuestion` entries. Use the actual selected mode and rationale, including any user override. For example:
@@ -65,6 +67,13 @@ In Autopilot, also append this assessed mode to the initialized `implement` deci
 ```
 
 Pass the entry to the shared writer in its own tool call with the run's existing root and ticket, following `docs/autopilot-log-schema.md`. This log append is separate from the controller's state/Audit update; it does not replace or replay that update.
+
+### Resolve Planned or TDD entry
+
+For Planned, follow [Planned execution](../../../../docs/planned-execution.md).
+Skip the TDD entry below: no testing-scope answer, readiness/setup, preparation
+or compaction checkpoint is required. Inherited Epic automatic testing defaults
+apply only to TDD; preserve actual user instructions.
 
 ### Resolve TDD testing scope
 
@@ -79,7 +88,7 @@ entry check for Lightweight-to-TDD escalation, without re-asking a saved choice.
 Show the spec path and, in an adaptive run, the assessed risk, mode, and rationale.
 Present the exact question, labels and descriptions from the controller's saved
 pending request; do not add options to the displayed question. Its choices are
-**Approve** / **Switch to TDD and review** (Lightweight) or **Approve with Lightweight**
+**Approve** / **Switch to TDD and review** (Lightweight or Planned) or **Approve with Lightweight**
 (TDD) / **Request changes** (with notes) / **Stop**. Non-adaptive runs have no mode
 choice. Resolve the actual saved choice with `resolve-input`; do not issue a
 separate `mode` event while approval is pending. Switching to TDD is not approval:

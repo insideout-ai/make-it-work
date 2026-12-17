@@ -1,3 +1,12 @@
+**Fresh Planned runs:** `planned_version: 1` enables `mode: planned`.
+Risk assessment chooses Low → Lightweight, Medium/High → Planned; explicit user
+route choices win. Planned spec approval offers the normal approval choices plus
+Switch to TDD and review. Planned plan approval/amendment goes directly to Execute.
+Read [Planned execution](../../../docs/planned-execution.md) before using TDD-only
+scope, readiness, preparation, compaction or verification procedures below.
+The execution summary gate is `harness`; verification uses ledger version 2.
+Historical contracts are not migrated.
+
 # Scripted workflow checkpoints
 
 **Output layout:** Follow [Implement output layout](../../../docs/artifact-observability.md#implement-output-layout) for an Implement-owned run. The parent supplies saved layout and exact output paths: documents go to the returned `artifacts` directory, stage/worker evidence to `reports`, and generated previews to `previews`. Preserve folder components in returned references. Filename examples below describe logical roles; resolve manual writes in the supplied category directory. Missing layout version retains flat outputs. Standalone behavior is unchanged.

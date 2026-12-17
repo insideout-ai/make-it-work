@@ -8,10 +8,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- Interactive asks every refinement question and the testing-scope question, then continues as Autopilot for planning, test preparation, implementation and review. Repository, branch, ticket-update and delivery approvals are unchanged. Choose Step-by-step to be asked every stage question.
+- Interactive asks every initial refinement question and, for TDD only, the testing-scope question, then continues as Autopilot for planning, test preparation, implementation and review. Repository, branch, ticket-update and delivery approvals are unchanged. Choose Step-by-step to be asked every stage question.
 - Refinement sorts each gap before asking. A gap in another flow that the ticket's change does not reach is listed in the spec under **Noticed Outside This Ticket** instead of becoming a question. When the change does reach it and the condition already exists, the recommended option is ticket scope, and the wider option states its counted reach.
 - For a requirement that must hold on every path of a flow, planning traces the flow once from its entry point and plans a scenario that asserts on the output itself. Plan review returns every uncovered instance together.
 - When a plan review blocks again on a clause that already blocked an earlier review, the workflow runs one full trace, corrects every instance and takes one further review before asking.
+
+## [5.25.0] — 2026-12-16
+
+### Added
+
+- Introduce Planned execution for fresh `/implement` runs and their callers: plan the work, execute it, and independently review the result while leaving testing decisions to the harness. Planned skips TDD testing-scope questions, readiness and test-preparation stages, and records actual verification evidence and gaps.
+- Support `--mode planned`, Planned dashboards and final packages, and Epic children with Planned plans. Standalone skill defaults remain unchanged; historical workflows are not migrated.
+
+### Changed
+
+- Default Medium- and High-risk implementation work, including automatic Lightweight escalation, to Planned. Low-risk work remains Lightweight; TDD remains available by explicit user choice with its existing contracts intact.
+
+### Fixed
+
+- Preserve the durable execution-start journal when a non-Planned dashboard checkpoint is missing, so retrying the same dispatch retains its original start time. Planned still requires valid owning state before any dispatch record is created.
+- Read Maven 3.9.9's SHA-512 checksum from the official Apache archive when provisioning compilation CI; Maven Central does not serve that checksum URL.
+- Allow retained architecture versions in the smoke grader and evaluate the final document identified by the execution trace.
 
 ## [5.24.2] — 2026-12-16
 

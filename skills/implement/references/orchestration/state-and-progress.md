@@ -32,12 +32,13 @@ change_assessment_version: 1   # informational assessment after final sync; new 
 final_package_version: 1       # new runs build a content-bound final package; absent on older runs
 acceptance_evidence_version: 1 # new TDD runs map requirement clauses to assertions/observations
 verification_version: 1        # new runs persist per-step and AC evidence; absent on older runs
-adaptive_version: 1            # new runs assess risk and choose a run mode; absent on older runs, which carry none of the fields through implementation_report below
+adaptive_version: 1            # risk-assessed implementation route
+planned_version: 1             # fresh three-route contract; no historical migration
 risk: none                     # none | low | medium | high — none until assessed
-mode: none                     # none | lightweight | tdd — low → lightweight; medium/high → tdd
+mode: none                     # none | lightweight | planned | tdd — low → lightweight; medium/high → planned
 mode_source: none              # none | assessed | user — user = forced by flag, chat, or spec-approval override
 risk_rationale: none           # one line: the factors that drove the assessment, plus any override/disagreement note
-escalations: 0                 # Lightweight → TDD escalations (limit 1)
+escalations: 0                 # Lightweight → Planned escalations (limit 1)
 implementation_report: none    # make-it-work/<TICKET>/<TICKET>-lightweight.md once Lightweight implementation ran
 autonomy: guided               # effective mode for the current phase: guided | autonomous | autopilot; legacy runs may have pending
 queued_autonomy: none          # none | guided | autonomous | autopilot; applies only at the next phase transition

@@ -51,7 +51,7 @@ export async function seedPlanningSpecSync(directoryRoot, variant) {
   }, render: async () => '' });
   const spec = `${directory}/miw-${ticket}-spec.md`;
   await put(spec, initialSpec);
-  await apply('mode', { mode: 'tdd', risk: 'medium', source: 'assessed', rationale: 'New adapter behavior needs verification.' });
+  await apply('mode', { mode: 'tdd', risk: 'medium', source: 'user', via: 'flag', rationale: 'Fixture explicitly selects TDD to exercise its spec-sync and readiness contract.' });
   await apply('context-ready', { reuse_spec: true, spec, source: 'user', via: 'chat' });
   const firstApproval = JSON.parse((await state()).fields.pending_inputs).find(p => p.blocking);
   if (firstApproval) await apply('resolve-input', { pending_id: firstApproval.id, answer: 'approve', source: 'user', via: 'chat' });

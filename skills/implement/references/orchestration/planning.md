@@ -1,3 +1,9 @@
+**Planned route:** For `mode: planned`, follow [Planned execution](../../../../docs/planned-execution.md)
+for planning and fix planning instead of the TDD procedures below. Preserve the common
+controller, activity, workspace, approval and handoff contracts. Planned goes
+from plan approval directly to Execute, including fixes/replans; no readiness,
+testing-scope question, Write Tests or preparation compaction applies.
+
 > **Testing scope:** Follow [the shared contract](../../../../docs/testing-scope.md) before the instructions below. Pass the saved choice and exact command inventory to workers. Regression selection, baselines and suite requirements apply only after explicit opt-in; progression-only completion uses its validated checks and discloses omitted regression.
 
 ### Plan

@@ -295,7 +295,7 @@ test('checkpoint clears activity, increments review once, and preserves unrelate
   await writeFile(artifactJoin(dir, 'DEMO-spec.md'), '# Spec');
   await writeFile(artifactJoin(dir, 'DEMO-handoffs/gaps-1.json'), JSON.stringify({ version: 1, ticket: 'DEMO', plan_version: 1, stage: 'gaps', status: 'done', outcome: 'SPEC_SAVED', artifacts: { spec: 'make-it-work/DEMO/DEMO-spec.md' }, data: { tbd_items: 0, context_updated: [] } }));
   await checkpointDashboard(statePath, { activity: 'Writing the refined spec.' });
-  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'assessed', rationale: 'Touches shared behavior with existing callers.' });
+  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'user', via: 'chat', rationale: 'Touches shared behavior with existing callers.' });
   const next = await apply('handoff', { handoff: 'make-it-work/DEMO/DEMO-handoffs/gaps-1.json' });
   assert.equal(next.fields.phase, 'plan');
   assert.equal(next.fields.current_activity, 'none');
@@ -405,7 +405,7 @@ test('plan content hash excludes only Execution Status', () => {
 test('mode changes preserve artifact fingerprints even when a spec changed; normal resume catches that drift', async (t) => {
   const { root, statePath, apply } = await fixture(t);
   const spec = artifactJoin(root, 'make-it-work/DEMO/DEMO-spec.md'); await writeFile(spec, 'Original spec');
-  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'assessed', rationale: 'Touches shared behavior with existing callers.' });
+  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'user', via: 'chat', rationale: 'Touches shared behavior with existing callers.' });
   await apply('context-ready', { reuse_spec: true, spec: 'make-it-work/DEMO/DEMO-spec.md', source: 'user', via: 'chat' });
   const previous = parseState(await readFile(statePath, 'utf8')).fields;
   await writeFile(spec, 'Changed spec');
@@ -430,7 +430,7 @@ test('queued requests survive render failure and replay, then apply once at a re
 test('the controller retains the existing handoff boundary requiring testing policy before execution', async (t) => {
   const { root, statePath, apply } = await fixture(t);
   await writeFile(artifactJoin(root, 'make-it-work/DEMO/DEMO-spec.md'), '# Spec');
-  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'assessed', rationale: 'Touches shared behavior with existing callers.' });
+  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'user', via: 'chat', rationale: 'Touches shared behavior with existing callers.' });
   await apply('context-ready', { reuse_spec: true, spec: 'make-it-work/DEMO/DEMO-spec.md', source: 'user', via: 'chat' });
   const directory = artifactJoin(root, 'make-it-work/DEMO/DEMO-handoffs'); await mkdir(directory);
   await writeFile(artifactJoin(root, 'make-it-work/DEMO/DEMO-plan.md'), regressionPlan('# Plan without readiness policy\n\n**Test coverage contract:** 1\n\n## Regression Impact\n\n| Changed code | Domain | UC / behavior | Decision | Reason / evidence | Test scenarios |\n| --- | --- | --- | --- | --- | --- |\n| src/new.js | new | New flow | Excluded | Independent new code | None |\n\n## Test Plan\n\n| Scenario | Purpose | Type | File / command |\n| --- | --- | --- | --- |\n| Save | Progression | Unit | test.js |\n\n**AC traceability:**\n\n| Acceptance criterion | Requirement clause | Test scenario |\n| --- | --- | --- |\n| AC1 | Save record | Save |\n'));
@@ -516,7 +516,7 @@ test('spec conflict persists an approval wait that Autopilot cannot skip', async
   const { root, statePath, apply } = await fixture(t, { init: { autonomy: 'autopilot' } });
   const spec = 'make-it-work/DEMO/DEMO-spec.md';
   await writeFile(artifactJoin(root, spec), '# Accepted spec\nAC1: preserve error parity.\n');
-  await apply('mode', { mode: 'tdd', risk: 'medium', source: 'assessed', rationale: 'Requirements affect error parity.' });
+  await apply('mode', { mode: 'tdd', risk: 'medium', source: 'user', via: 'chat', rationale: 'Requirements affect error parity.' });
   await apply('context-ready', { reuse_spec: true, spec, source: 'user', via: 'chat' });
   const conflict = await apply('spec-conflict', { reason: 'AC1 versus provider.js:4; confirm parity. Snapshot: DEMO-spec-before-conflict-v1.md.' });
   assert.equal(conflict.fields.status, 'Paused');
@@ -541,7 +541,7 @@ test('spec conflict persists an approval wait that Autopilot cannot skip', async
 test('a fresh controller rejects a scenario-only plan without advancing state', async (t) => {
   const { root, statePath, apply } = await fixture(t);
   await writeFile(artifactJoin(root, 'make-it-work/DEMO/DEMO-spec.md'), '# Spec');
-  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'assessed', rationale: 'Touches shared behavior.' });
+  await apply('mode', { risk: 'medium', mode: 'tdd', source: 'user', via: 'chat', rationale: 'Touches shared behavior.' });
   await apply('context-ready', { reuse_spec: true, spec: 'make-it-work/DEMO/DEMO-spec.md', source: 'user', via: 'chat' });
   const dir = artifactJoin(root, 'make-it-work/DEMO/DEMO-handoffs'); await mkdir(dir);
   await writeFile(artifactJoin(root, 'make-it-work/DEMO/DEMO-plan.md'), regressionPlan('# Plan\n\n**Test coverage contract:** 1\n\n## Regression Impact\n\n| Changed code | Domain | UC / behavior | Decision | Reason / evidence | Test scenarios |\n| --- | --- | --- | --- | --- | --- |\n| src/new.js | new | New flow | Excluded | Independent new code | None |\n\n## Test Plan\n\n| Scenario | Purpose | Type | File / command |\n| --- | --- | --- | --- |\n| Save | Progression | Unit | test.js |\n\n**AC traceability:**\n\n| Acceptance criterion | Test scenario |\n| --- | --- |\n| AC1 | Total passes |\n'));
@@ -708,3 +708,33 @@ test('a requested pause after Context check retains its completed boundary witho
   assert.equal(resumed.fields.spec, 'none');
   assert.equal(await readFile(artifactJoin(root, 'source.txt'), 'utf8'), source);
 });
+
+for (const [mode, phase] of [['lightweight', 'lightweight'], ['planned', 'plan'], ['tdd', 'plan']]) {
+  test(`Interactive refinement queues Autopilot without losing ${mode} route or explicit TDD scope`, () => {
+    const start = fields('close-the-gaps', {
+      adaptive_version: '1', planned_version: '1', mode, risk: mode === 'lightweight' ? 'low' : 'medium',
+      autonomy: 'autonomous', testing_scope_version: '1', testing_scope: 'none', testing_scope_source: 'none',
+    });
+    let queued = transition(start, { event: 'autonomy', mode: 'autopilot', source: 'user', via: 'chat' });
+    assert.equal(queued.fields.autonomy, 'autonomous');
+    if (mode === 'tdd') {
+      assert.throws(() => transition(queued, { event: 'testing-scope', mode: 'progression-only', source: 'autopilot', via: 'policy', reason: 'Attempt default while Interactive is active.' }), /explicit answer/);
+      queued = transition(queued, { event: 'testing-scope', mode: 'progression-and-regression', source: 'user', via: 'question', reason: 'User chose testing scope.' });
+      assert.equal(queued.fields.queued_autonomy, 'autopilot');
+    } else {
+      assert.throws(() => transition(queued, { event: 'testing-scope', mode: 'progression-only', source: 'user', via: 'question', reason: 'User chose testing scope.' }), /entering TDD/);
+    }
+    const gaps = { version: 1, ticket: 'DEMO', plan_version: 1, stage: 'gaps', status: 'done', outcome: 'SPEC_SAVED',
+      artifacts: { spec: 'make-it-work/DEMO/DEMO-spec.md' }, data: { tbd_items: 0, context_updated: [] } };
+    const pending = transition(queued, { event: 'handoff' }, { ...gaps, data: { ...gaps.data, tbd_items: 1 } });
+    assert.equal(pending.fields.phase, 'close-the-gaps');
+    assert.equal(pending.fields.autonomy, 'autonomous');
+    const next = transition(queued, { event: 'handoff' }, gaps);
+    assert.equal(next.fields.phase, phase);
+    assert.equal(next.fields.mode, mode);
+    assert.equal(next.fields.autonomy, 'autopilot');
+    assert.equal(next.fields.queued_autonomy, 'none');
+    assert.equal(next.fields.testing_scope, mode === 'tdd' ? 'progression-and-regression' : 'none');
+    assert.equal(next.fields.testing_scope_source, mode === 'tdd' ? 'user' : 'none');
+  });
+}

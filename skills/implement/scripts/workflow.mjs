@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { assessedMode, plannedRun } from '../../../scripts/lib/planned.mjs';
 import { artifactDirectory } from '../../../scripts/lib/artifacts.mjs';
 import { epicLaunchMetadata } from './epic-reporting.mjs';
 import { IMPLEMENT_DIRECTORIES, implementOutputDirectories, implementReportDirectory } from '../../../scripts/lib/implement-layout.mjs';
@@ -86,8 +87,11 @@ function reviewChangedScope(f, commandFactsChanged = false) {
 }
 function escalate(f, input, reason) {
   if (!adaptive(f) || f.mode !== 'lightweight' || f.escalations !== '0') fail('Escalation needs a Lightweight run with no prior escalation.');
-  Object.assign(f, { phase: 'plan', mode: 'tdd', escalations: '1', review_cycle: '0', fix_cycle: '0', review: 'not-started',
+  let mode = assessedMode(f, 'medium');
+  if (input.mode === 'tdd') { explicit(input); mode = 'tdd'; f.mode_source = 'user'; }
+  Object.assign(f, { phase: 'plan', mode, escalations: '1', review_cycle: '0', fix_cycle: '0', review: 'not-started',
     fix_plan_round_steps: 'none', fix_plan_dispatch: 'none' });
+  if (plannedRun(f) && f.testing_scope_source === 'autopilot') Object.assign(f, { testing_scope: 'none', testing_scope_source: 'none', testing_scope_via: 'none' });
   if (input.risk !== undefined) {
     if (!['medium', 'high'].includes(input.risk)) fail('An escalated risk must be medium or high.');
     f.risk = input.risk;
@@ -106,20 +110,23 @@ function selectMode(f, input) {
   if (!adaptive(f)) fail('Run modes need adaptive_version: 1.');
   if (pendingInputs(f).some(record => record.blocking && record.kind === 'approval')) fail('Resolve the saved approval choice with resolve-input before changing mode.');
   if (!['low', 'medium', 'high'].includes(input.risk)) fail('Invalid risk.');
-  if (!['lightweight', 'tdd'].includes(input.mode)) fail('Invalid mode.');
+  if (!['lightweight', 'planned', 'tdd'].includes(input.mode)) fail('Invalid mode.');
+  if (input.mode === 'planned' && f.planned_version !== '1') fail('Start a fresh run for Planned execution.');
   if (input.source === 'user') {
     if (!['question', 'chat', 'flag'].includes(input.via)) fail('This event requires an explicit user decision.');
   } else if (input.source !== 'assessed') fail('Mode source must be assessed or user.');
-  if (input.source === 'assessed' && input.mode !== (input.risk === 'low' ? 'lightweight' : 'tdd')) fail('An assessed mode must follow its risk level.');
+  if (input.source === 'assessed' && input.mode !== assessedMode(f, input.risk)) fail('An assessed mode must follow its risk level.');
+  if (f.mode_source === 'user' && input.source === 'assessed' && f.mode !== 'none') {
+    Object.assign(f, { risk: input.risk, risk_rationale: oneLine(input.rationale, 'Risk rationale') });
+    return `Implementation mode: ${f.mode} (${f.risk} risk, ${f.mode_source}) — ${f.risk_rationale}`;
+  }
+  if ((f.mode === 'planned' || input.mode === 'planned') && !['context-check', 'close-the-gaps', 'spec-approval'].includes(f.phase) && f.mode !== input.mode) fail('Changing a started Planned route requires a fresh run.');
   if (f.mode === 'tdd' && input.mode === 'lightweight' && input.source !== 'user') fail('Only the user can downgrade a run to Lightweight.');
   const started = !['context-check', 'close-the-gaps', 'spec-approval'].includes(f.phase);
   if (f.mode === 'tdd' && input.mode === 'lightweight' && started) fail('Cannot switch this started TDD run to Lightweight. Resume its existing verification route, or explicitly start a new Lightweight run reusing the spec and code. No mode or phase was changed.');
   if (f.mode === 'lightweight' && input.mode === 'tdd' && started) fail('Use escalate to move a started Lightweight run to TDD.');
-  if (f.mode_source === 'user' && input.source === 'assessed' && f.mode !== 'none') {
-    Object.assign(f, { risk: input.risk, risk_rationale: oneLine(input.rationale, 'Risk rationale') });
-  } else {
-    Object.assign(f, { risk: input.risk, mode: input.mode, mode_source: input.source, risk_rationale: oneLine(input.rationale, 'Risk rationale') });
-  }
+  Object.assign(f, { risk: input.risk, mode: input.mode, mode_source: input.source, risk_rationale: oneLine(input.rationale, 'Risk rationale') });
+  if (plannedRun(f) && f.testing_scope_source === 'autopilot') Object.assign(f, { testing_scope: 'none', testing_scope_source: 'none', testing_scope_via: 'none' });
   return `Implementation mode: ${f.mode} (${f.risk} risk, ${f.mode_source}) — ${f.risk_rationale}`;
 }
 
@@ -215,7 +222,7 @@ export function transition(state, input, handoff = null, routeOptions = {}) {
       if (adaptive(f) && !input.plan) f.phase = nextAutonomy(f) === 'guided' ? (afterSpec(f), 'spec-approval') : afterSpec(f);
     }
   } else if (input.event === 'spec-review') {
-    if (f.mode !== 'lightweight') fail('Switch to TDD and review requires Lightweight specification approval.');
+    if (!['lightweight', 'planned'].includes(f.mode)) fail('Switch to TDD and review requires Lightweight or Planned specification approval.');
     reason = approvalMode(f, input, 'tdd');
     Object.assign(f, { phase: 'close-the-gaps', status: 'In Progress', pause_reason: 'none', spec_revision_pending: 'true' });
     reason += '; review the current candidate before a fresh explicit specification approval.';
@@ -228,7 +235,7 @@ export function transition(state, input, handoff = null, routeOptions = {}) {
       reason = approvalMode(f, input, 'lightweight');
     }
     if (f.phase === 'spec-approval' && ['approve', 'approve-with-lightweight'].includes(input.event) && f.spec_revision_pending === 'true') f.spec_revision_pending = 'false';
-    f.phase = input.event === 'redo' ? (f.phase === 'spec-approval' ? 'close-the-gaps' : 'plan') : (f.phase === 'spec-approval' ? afterSpec(f) : f.test_writing_version === '1' ? 'write-tests' : 'execute');
+    f.phase = input.event === 'redo' ? (f.phase === 'spec-approval' ? 'close-the-gaps' : 'plan') : (f.phase === 'spec-approval' ? afterSpec(f) : !plannedRun(f) && f.test_writing_version === '1' ? 'write-tests' : 'execute');
   } else if (input.event === 'compaction-checkpoint') {
     if (f.compaction_version !== '1' || f.phase !== 'write-tests' || f.mode !== 'tdd' || f.status !== 'In Progress' || f.compaction_checkpoint !== 'pending') fail('Compaction checkpoint requires the first active TDD Write Tests boundary.');
     if (pendingInputs(f).some(record => record.blocking)) fail('Resolve pending input before compaction.');
@@ -352,7 +359,7 @@ export function transition(state, input, handoff = null, routeOptions = {}) {
     Object.assign(f, { status: 'In Progress', pause_reason: 'none', phase: 'context-check', plan: 'none', plan_hash: 'none', testing_readiness: 'none',
       plan_version: String(Number(f.plan_version) + 1), review: 'not-started', review_cycle: '0', fix_cycle: '0',
       fix_plan_round_steps: 'none', fix_plan_dispatch: 'none', execution: 'not-started', execute_report: 'none', gate: 'none', context_updated: 'none' });
-    if (adaptive(f)) Object.assign(f, { mode: 'tdd', mode_source: 'assessed', risk: 'medium', risk_rationale: 'Repository scope changed; reassess the retained spec before planning.' });
+    if (adaptive(f)) Object.assign(f, { mode: f.mode_source === 'user' ? f.mode : assessedMode(f, 'medium'), mode_source: f.mode_source === 'user' ? 'user' : 'assessed', risk: 'medium', risk_rationale: 'Repository scope changed; reassess the retained spec before planning.' });
     reason = `Repository scope changed; revalidate context and retained spec, then replan. ${input.reason}`;
   } else if (input.event === 'accept-workspace') {
     explicit(input);
@@ -411,7 +418,7 @@ async function refresh(statePath) {
 async function loadHandoff(root, state, input) {
   if (input.event !== 'handoff') return null;
   const file = await within(root, input.handoff);
-  const handoff = await validateArtifacts(JSON.parse(await readFile(file, 'utf8')), root, { requireCoverage: state.fields.test_coverage_version === '1', requireClauses: state.fields.acceptance_evidence_version === '1' });
+  const handoff = await validateArtifacts(JSON.parse(await readFile(file, 'utf8')), root, { fields: state.fields, requireCoverage: state.fields.test_coverage_version === '1', requireClauses: state.fields.acceptance_evidence_version === '1' });
   const directory = artifactJoin(root, 'make-it-work', state.fields.ticket, `${state.fields.ticket}-handoffs`);
   const number = path.basename(file).match(new RegExp(`^(?:miw-)?${handoff.stage}-([1-9]\\d*)\\.json$`));
   if (!number || path.dirname(file) !== directory) fail('Invalid handoff location.');
@@ -422,7 +429,7 @@ async function loadHandoff(root, state, input) {
 const APPROVAL_CHOICES = [{ id: 'approve', label: 'Approve' }, { id: 'redo', label: 'Request changes' }, { id: 'stop', label: 'Stop' }];
 function approvalChoices(fields) {
   if (fields.phase !== 'spec-approval' || !adaptive(fields)) return APPROVAL_CHOICES;
-  const alternative = fields.mode === 'lightweight'
+  const alternative = ['lightweight', 'planned'].includes(fields.mode)
     ? { id: 'switch-to-tdd', label: 'Switch to TDD and review', description: 'Review the current specification in TDD mode, then request approval of the reviewed specification.' }
     : fields.mode === 'tdd'
       ? { id: 'approve-with-lightweight', label: 'Approve with Lightweight', description: 'Approve this specification and continue in Lightweight mode.' } : null;
@@ -586,7 +593,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
           const steps = parseSteps(plan), progress = parsePlanStatus(plan);
           const hashes = journal.step_hashes;
           if (journal.version !== 1 || journal.stopped || journal.active_steps?.length || !Array.isArray(hashes) || !hashes.length || progress.complete !== hashes.length || steps.length <= hashes.length || !hashes.every((hash, i) => hash === digest(JSON.stringify(steps[i])))) fail('Path amendment requires unchanged completed steps and appended fix steps.');
-          validateImpactPolicy(assessedImpact, testingPolicy(plan, { required: true }), { testingScope: planTestingScope(plan) });
+          if (!plannedRun(fields)) validateImpactPolicy(assessedImpact, testingPolicy(plan, { required: true }), { testingScope: planTestingScope(plan) });
         } else {
           if (planHash(plan) !== fields.plan_hash) fail('Plan changed before evidence refresh; reconcile its amendment first.');
           if (fields.phase === 'execute') {
@@ -671,11 +678,11 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
     if (handoff?.stage === 'implement' && handoff.status === 'done' && state.fields.mode === 'lightweight' && Number(state.fields.fix_cycle) > 0) {
       await inspectLightweightFix(root, statePath, handoff.artifacts.report);
     }
-    if (state.fields.testing_scope_version === '1' && handoff?.status === 'done' && (['plan', 'tests'].includes(handoff.stage) || handoff.stage === 'execute' && ['PASSED', 'VERIFIED_MANUALLY'].includes(handoff.outcome))) {
+    if (!plannedRun(state.fields) && state.fields.testing_scope_version === '1' && handoff?.status === 'done' && (['plan', 'tests'].includes(handoff.stage) || handoff.stage === 'execute' && ['PASSED', 'VERIFIED_MANUALLY'].includes(handoff.outcome))) {
       const file = handoff.stage === 'plan' ? handoff.artifacts.plan : state.fields.plan;
       assertStateTestingScope(state.fields, planTestingScope(await readFile(await within(root, file), 'utf8'), { required: true }));
     }
-    if (handoff?.stage === 'plan' && handoff.status === 'done' && Object.hasOwn(state.fields, 'testing_readiness')) {
+    if (!plannedRun(state.fields) && handoff?.stage === 'plan' && handoff.status === 'done' && Object.hasOwn(state.fields, 'testing_readiness')) {
       const policy = testingPolicy(await readFile(await within(root, handoff.artifacts.plan), 'utf8'), { required: true });
       await checkTestingReadiness(root, state, { plan: await readFile(await within(root, handoff.artifacts.plan), 'utf8') });
       if (impactEnabled(state.fields)) validateImpactPolicy(await checkRepoImpact(root, state.fields), policy, { testingScope: planTestingScope(await readFile(await within(root, handoff.artifacts.plan), 'utf8')) });
@@ -769,12 +776,12 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
       const evidence = JSON.parse(await readFile(await within(root, handoff.artifacts.preparation), 'utf8'));
       next.reason = `Test preparation ${evidence.status}; ${handoff.artifacts.report}. Implementation remains unverified.`;
     }
-    if (f.test_writing_version === '1' && f.phase === 'execute' && state.fields.phase !== 'execute') {
+    if (!plannedRun(f) && f.test_writing_version === '1' && f.phase === 'execute' && state.fields.phase !== 'execute') {
       const preparation = await checkPreparation(await within(root, f.plan), { file: f.test_preparation === 'none' ? undefined : await within(root, f.test_preparation), required: true });
       f.test_preparation = path.relative(root, preparation.file);
       f.test_preparation_report = path.relative(root, preparation.reportPath);
     }
-    if (f.testing_readiness_version === '1' && ['write-tests', 'execute'].includes(f.phase) && state.fields.phase !== f.phase) await checkTestingReadiness(root, { ...state, fields: f }, { plan: await readFile(await within(root, f.plan), 'utf8') });
+    if (!plannedRun(f) && f.testing_readiness_version === '1' && ['write-tests', 'execute'].includes(f.phase) && state.fields.phase !== f.phase) await checkTestingReadiness(root, { ...state, fields: f }, { plan: await readFile(await within(root, f.plan), 'utf8') });
     if (input.event === 'scope-update') {
       const reviewBaseline = reviewBaselineEvidence(state.fields).baseline;
       if (reviewBaseline) {

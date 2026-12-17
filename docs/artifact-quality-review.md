@@ -173,13 +173,15 @@ Progression/Regression purposes and Required/Excluded/Unresolved Regression Impa
 reasoning. Domain membership discovers candidates; it does not itself require
 coverage. Respect existing scope, configured layers and manual verification policy.
 
-For a clause that holds on every path of a flow, review the plan's trace and its
-entry-point scenarios instead of sampling sites. A plan with neither is BLOCKED
-once, for that omission. When you find one uncovered instance, follow the same
-flow for the outcomes the clause names and return every instance you find
+For a clause that holds on every path of a flow, follow
+[universal requirement tracing](universal-requirements.md). Review the trace and
+output observations (TDD entry-point scenarios or Planned observations), rather
+than sampling sites. Missing both is one BLOCKED finding for that omission.
+Planned does not require TDD scenarios or testing artifacts. When you find one
+uncovered instance, follow the same flow for the outcomes the clause names and return every instance you find
 together, with the path you followed; a single instance returned alone must say
-why the rest of the flow was not followed. An instance that a planned entry-point
-scenario would expose is an advisory.
+why the rest of the flow was not followed. An instance already addressed by the
+plan and its output observation need not become a separate blocker; an actual unaddressed correctness gap remains a blocker.
 
 For Implement-owned planning, also trace material product answers back into the
 current accepted spec. A behavior recorded only in the plan, chat or an earlier

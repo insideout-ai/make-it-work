@@ -1,3 +1,4 @@
+import { plannedRun } from '../../../scripts/lib/planned.mjs';
 // Shared impact/verification scope. Semantic dependency assessment is parent work;
 // this helper binds it to real repository changes and retained evidence.
 import { planTestingScope, assertScopedCommand } from '../../../scripts/lib/testing-scope.mjs';
@@ -126,7 +127,7 @@ export async function inspectRepoImpact(fields) {
 export async function assessRepoImpact(root, fields, input) {
   if (!impactEnabled(fields) || fields.workspace_version !== '1') fail('This run is not enabled for repository impact.');
   validateImpactDefinition(input);
-  validateImpactTestingScope(input, fields.testing_scope === 'progression-only' ? { mode: fields.testing_scope } : null);
+  if (!plannedRun(fields)) validateImpactTestingScope(input, fields.testing_scope === 'progression-only' ? { mode: fields.testing_scope } : null);
   const scope = selected(fields);
   if (input.repos.length !== scope.length || input.repos.some(r => !scope.some(s => s.id === r.repo && s.role === r.role))) fail('Impact must cover every approved repository with its saved role.');
   if (fields.spec === 'none' || digest(await readFile(await within(root, fields.spec))) !== fields.spec_hash) fail('Impact assessment requires the unchanged accepted spec.');
@@ -205,7 +206,7 @@ export async function checkImpactUpdate(root, fields, assessed, update) {
 export async function checkRepoImpact(root, fields, { plan = null, requireChecks = false } = {}) {
   const value = await readImpact(root, fields);
   if (!value) return null;
-  validateImpactTestingScope(value, plan === null ? (fields.testing_scope === 'progression-only' ? { mode: fields.testing_scope } : null) : planTestingScope(plan));
+  if (!plannedRun(fields)) validateImpactTestingScope(value, plan === null ? (fields.testing_scope === 'progression-only' ? { mode: fields.testing_scope } : null) : planTestingScope(plan));
   const current = await checkImpactObservations(fields, value);
   for (const item of value.evidence) {
     const repo = selected(fields).find(r => r.id === item.repo);
