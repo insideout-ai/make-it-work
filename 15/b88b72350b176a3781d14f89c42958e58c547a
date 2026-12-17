@@ -1,0 +1,228 @@
+evals/planning-spec-sync-fixtures.test.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 36
+evals/implement/planned-run/case.yaml
+  s_7dc3dc6c227105::t_2a851005085e43 1-5
+evals/implement/planned-run/prompt.md
+  s_7dc3dc6c227105::t_2a851005085e43 1-20
+scripts/planned.test.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 1-92
+skills/implement/references/verification.md
+  s_7dc3dc6c227105::t_2a851005085e43 1-5
+skills/implement/scripts/repo-impact.test.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 89-100
+scripts/epic-finalization.test.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 1-2,5,40-46
+  s_7dc3dc6c227105::t_d950fcd5f55285 47
+skills/implement/scripts/repo-impact.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 1,130,209
+.github/workflows/validate-plugin.yml
+  s_7dc3dc6c227105::t_2a851005085e43 31
+skills/implement/scripts/final-package.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 2,38,79,190-191,212,280
+skills/implement/scripts/handoff.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 2,28,146,173,192-199,218,289-290,307-311,390,392,394,399,439,451
+skills/implement/scripts/write-feedback.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 52,129
+evals/grade-headless.test.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 512,520-522,526-529,538
+skills/implement/scripts/verification.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 1,30,61-67,246,248-249
+skills/implement/scripts/workflow.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 2,90-92,94,113-114,118-123,128-129,225,238,362,421,432,596,681,685,779,784
+skills/implement/scripts/planned-integration.test.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 1-118
+skills/implement/references/orchestration/state-and-progress.md
+  s_7dc3dc6c227105::t_2a851005085e43 35-36,38,41
+evals/implement/planned-run/graders/behavior.md
+  s_7dc3dc6c227105::t_2a851005085e43 1-10
+evals/planning-spec-sync-fixture.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 54
+evals/implement/planned-run/graders/planned-flow.md
+  s_7dc3dc6c227105::t_2a851005085e43 1-18
+skills/drive-the-epic/references/implementation.md
+  s_7dc3dc6c227105::t_2a851005085e43 36-40
+skills/implement/references/orchestration/fixes.md
+  s_7dc3dc6c227105::t_2a851005085e43 1-5,8,36,38,40,42,44
+CHANGELOG.md
+  s_7dc3dc6c227105::t_2a851005085e43 16-31
+  s_7dc3dc6c227105::t_43d48beb8ae448 11,32
+skills/implement/references/orchestration/planning.md
+  s_7dc3dc6c227105::t_2a851005085e43 1-6
+skills/review-the-code/SKILL.md
+  s_7dc3dc6c227105::t_2a851005085e43 7-12
+scripts/lib/planned.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 1-91
+skills/implement/scripts/write-feedback.test.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 675-686
+CONTRIBUTING.md
+  s_7dc3dc6c227105::t_2a851005085e43 48-51,57-64,68-70,85-95,97-99
+evals/README.md
+  s_7dc3dc6c227105::t_2a851005085e43 96,101-109,111-112,115-123
+  s_7dc3dc6c227105::t_e927a43762d4ab 373-386
+skills/implement/references/orchestration/execution.md
+  s_7dc3dc6c227105::t_2a851005085e43 1-6
+skills/implement/references/orchestration/startup-fresh.md
+  s_7dc3dc6c227105::t_2a851005085e43 87,107
+  s_7dc3dc6c227105::t_32208f77ce0d13 217,224
+skills/implement/scripts/testing-summary.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 29-30
+README.md
+  s_7dc3dc6c227105::t_2a851005085e43 17,48,282,336,344,387,485,695
+skills/implement/scripts/review-scope.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 2,30-31
+.githooks/pre-push
+  s_7dc3dc6c227105::t_2a851005085e43 4-5,8
+scripts/validate-plan.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 2,39-50,91
+skills/implement/scripts/spec-recovery.test.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 70
+scripts/epic-finalization.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 1,44-53,77-79
+docs/planned-execution.md
+  s_7dc3dc6c227105::t_2a851005085e43 1-132
+skills/implement/scripts/render-status.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 2,64,75,148,151,279-280,447,486,1142,1190,1338,1467
+scripts/lib/audit-presentation.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 38-39
+evals/architect-the-epic/autopilot/graders/design.md
+  s_7dc3dc6c227105::t_2a851005085e43 3-4,10
+skills/implement/references/orchestration/startup.md
+  s_7dc3dc6c227105::t_2a851005085e43 25,44-46
+skills/implement/scripts/workflow-integration.test.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 118
+scripts/lib/testing-scope.test.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 209
+skills/plan-the-work/SKILL.md
+  s_7dc3dc6c227105::t_2a851005085e43 7-13
+  s_7dc3dc6c227105::t_b41444b2cd5089 327
+evals/epic-smoke-graders.test.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 43-44,49-52,56-62,65
+.github/pull_request_template.md
+  s_7dc3dc6c227105::t_2a851005085e43 19-23,30-43,45
+skills/implement/references/controller.md
+  s_7dc3dc6c227105::t_2a851005085e43 1-9
+skills/execute/scripts/step-control.test.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 2,181-182,185,189-196
+  s_7dc3dc6c227105::t_b1e1d2664f564c 197
+docs/eval-release-checklist.md
+  s_7dc3dc6c227105::t_2a851005085e43 6-9,16-20,24-26
+  s_7dc3dc6c227105::t_2e5903c90ba5d7 27
+scripts/test-support/planned.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 1-44
+skills/execute/SKILL.md
+  s_7dc3dc6c227105::t_2a851005085e43 7-13
+skills/implement/assets/workflow-defaults.json
+  s_7dc3dc6c227105::t_2a851005085e43 14
+skills/implement/references/orchestration/review.md
+  s_7dc3dc6c227105::t_2a851005085e43 1-6
+skills/implement/references/orchestration/transitions.md
+  s_7dc3dc6c227105::t_2a851005085e43 1-7,14
+skills/implement/scripts/pending-input.test.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 42,346,383
+skills/implement/scripts/workflow.test.mjs
+  s_7dc3dc6c227105::t_6fe67175589a6b 711-740
+  s_7dc3dc6c227105::t_2a851005085e43 298,408,433,519,544
+skills/implement/references/orchestration/refinement.md
+  s_7dc3dc6c227105::t_2a851005085e43 36,40,59-60,71-77,91
+.claude-plugin/plugin.json
+  s_7dc3dc6c227105::t_2a851005085e43 6
+docs/artifact-quality-review.md
+  s_7dc3dc6c227105::t_8b3a82c719d5ba 180-181,183-184
+  s_7dc3dc6c227105::t_f54a45dec94a47 176-179
+skills/execute/scripts/step-control.mjs
+  s_7dc3dc6c227105::t_2a851005085e43 2,142-158,212,268,316-317
+evals/implement/planned-run/fixture.sh
+  s_7dc3dc6c227105::t_2a851005085e43 1-19
+skills/implement/SKILL.md
+  s_7dc3dc6c227105::t_2a851005085e43 3,25-32,45,114
+skills/implement/references/handoffs.md
+  s_7dc3dc6c227105::t_2a851005085e43 1-6,60
+docs/testing-scope.md
+  s_7dc3dc6c227105::t_b02859d7d3e87f 9-14
+docs/universal-requirements.md
+  s_7dc3dc6c227105::t_b247a5e5876fef 1-19
+evals/close-the-gaps/ticket-scope-created/case.yaml
+  s_7dc3dc6c227105::t_d7b6105ff07434 1-5
+evals/close-the-gaps/ticket-scope-created/fixture.sh
+  s_7dc3dc6c227105::t_7315f5397e87e2 1-5
+evals/close-the-gaps/ticket-scope-created/graders/scope.md
+  s_7dc3dc6c227105::t_468cb7ca805a43 1-7
+evals/close-the-gaps/ticket-scope-created/graders/unchanged-0.md
+  s_7dc3dc6c227105::t_ae61ca29c2ead7 1-6
+evals/close-the-gaps/ticket-scope-created/graders/unchanged-1.md
+  s_7dc3dc6c227105::t_3ce25ac99ec926 1-6
+evals/close-the-gaps/ticket-scope-created/graders/unchanged-2.md
+  s_7dc3dc6c227105::t_782dc695bc08ad 1-6
+evals/close-the-gaps/ticket-scope-created/graders/unchanged-3.md
+  s_7dc3dc6c227105::t_9bf00c9174076b 1-6
+evals/close-the-gaps/ticket-scope-created/graders/unchanged-4.md
+  s_7dc3dc6c227105::t_4670621b4a9aac 1-6
+evals/close-the-gaps/ticket-scope-created/graders/unchanged-5.md
+  s_7dc3dc6c227105::t_069b03b975e288 1-6
+evals/close-the-gaps/ticket-scope-created/prompt.md
+  s_7dc3dc6c227105::t_523c3278285603 1-10
+evals/close-the-gaps/ticket-scope-existing/case.yaml
+  s_7dc3dc6c227105::t_bc7336cd8fd817 1-5
+evals/close-the-gaps/ticket-scope-existing/fixture.sh
+  s_7dc3dc6c227105::t_e88c3f2c6d969e 1-5
+evals/close-the-gaps/ticket-scope-existing/graders/scope.md
+  s_7dc3dc6c227105::t_8f1bd11e468017 1-7
+evals/close-the-gaps/ticket-scope-existing/graders/unchanged-0.md
+  s_7dc3dc6c227105::t_6d4b2508cd91d1 1-6
+evals/close-the-gaps/ticket-scope-existing/graders/unchanged-1.md
+  s_7dc3dc6c227105::t_9c34f784790598 1-6
+evals/close-the-gaps/ticket-scope-existing/graders/unchanged-2.md
+  s_7dc3dc6c227105::t_3f339ff082498b 1-6
+evals/close-the-gaps/ticket-scope-existing/graders/unchanged-3.md
+  s_7dc3dc6c227105::t_8e172b7521c3a9 1-6
+evals/close-the-gaps/ticket-scope-existing/graders/unchanged-4.md
+  s_7dc3dc6c227105::t_64fc5236b5b80a 1-6
+evals/close-the-gaps/ticket-scope-existing/graders/unchanged-5.md
+  s_7dc3dc6c227105::t_44317085fe33b8 1-6
+evals/close-the-gaps/ticket-scope-existing/prompt.md
+  s_7dc3dc6c227105::t_695ffd0d81431b 1-10
+evals/close-the-gaps/ticket-scope-unreached/case.yaml
+  s_7dc3dc6c227105::t_cd2894b22fcb30 1-5
+evals/close-the-gaps/ticket-scope-unreached/fixture.sh
+  s_7dc3dc6c227105::t_5f10d0f7ccaece 1-5
+evals/close-the-gaps/ticket-scope-unreached/graders/scope.md
+  s_7dc3dc6c227105::t_2f28be288900da 1-7
+evals/close-the-gaps/ticket-scope-unreached/graders/unchanged-0.md
+  s_7dc3dc6c227105::t_a76c045a5988ea 1-6
+evals/close-the-gaps/ticket-scope-unreached/graders/unchanged-1.md
+  s_7dc3dc6c227105::t_778639155f1f53 1-6
+evals/close-the-gaps/ticket-scope-unreached/graders/unchanged-2.md
+  s_7dc3dc6c227105::t_762ce32664205e 1-6
+evals/close-the-gaps/ticket-scope-unreached/graders/unchanged-3.md
+  s_7dc3dc6c227105::t_5e95133c1d07ca 1-6
+evals/close-the-gaps/ticket-scope-unreached/graders/unchanged-4.md
+  s_7dc3dc6c227105::t_0141420f8cfaf6 1-6
+evals/close-the-gaps/ticket-scope-unreached/graders/unchanged-5.md
+  s_7dc3dc6c227105::t_8329a798451582 1-6
+evals/close-the-gaps/ticket-scope-unreached/prompt.md
+  s_7dc3dc6c227105::t_193a552ac26080 1-10
+evals/suites.json
+  s_7dc3dc6c227105::t_0e00826f56d87d 57-59
+evals/ticket-scope-fixture.mjs
+  s_7dc3dc6c227105::t_3db937e48cd668 1-26
+evals/ticket-scope-fixtures.test.mjs
+  s_7dc3dc6c227105::t_a7a2474ae2233e 1-37
+skills/implement/scripts/render-status.test.mjs
+  s_7dc3dc6c227105::t_2a2d6ad3c13a19 1077
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "15b88b72350b176a3781d14f89c42958e58c547a",
+  "prompts": {},
+  "sessions": {
+    "s_7dc3dc6c227105": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28170-2a91-76c3-a157-dffb5155b768",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
