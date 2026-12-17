@@ -1,0 +1,23 @@
+evals/planning-spec-sync-fixtures.test.mjs
+  s_d6b195b81aed3d::t_ec93ff60c80751 36
+evals/epic-smoke-graders.test.mjs
+  s_d6b195b81aed3d::t_ec93ff60c80751 43-44,49-52,56-62,65
+evals/planning-spec-sync-fixture.mjs
+  s_d6b195b81aed3d::t_ec93ff60c80751 54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aa303f967fa60bd7e38c6a2b70564b951dd8320a",
+  "prompts": {},
+  "sessions": {
+    "s_d6b195b81aed3d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27fe3-0eba-7293-bc45-97bbe620e8b5",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
