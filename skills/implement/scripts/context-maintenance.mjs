@@ -1,3 +1,4 @@
+import { testMapPolicy, checkTestMapWrites } from './test-map-policy.mjs';
 import { artifactJoin, artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import { realpath } from 'node:fs/promises';
@@ -9,6 +10,10 @@ import { validateMap, MAP_PATH, REPORT_PATH } from '../../../scripts/test-map.mj
 // Mechanical proof of the declared scope, not proof of semantic completeness.
 export async function assessContextMaintenance(root, repoRoots, records, { fields = {} } = {}) {
   const impact = await checkRepoImpact(root, fields);
+  if (testMapPolicy(fields) === 'disabled') {
+    await checkTestMapWrites(fields);
+    return [];
+  }
   const scope = impact ? JSON.parse(fields.workspace_contract).repos : [];
   const roots = await Promise.all(repoRoots.map(value => realpath(value)));
   if (!Array.isArray(records) || records.length !== roots.length) fail('test_map_maintenance must contain one assessment per approved repository.');
@@ -60,6 +65,11 @@ export async function assessContextMaintenance(root, repoRoots, records, { field
 }
 
 export async function checkContextMaintenance(root, fields) {
+  if (testMapPolicy(fields) === 'disabled') {
+    if (impactEnabled(fields)) await checkRepoImpact(root, fields);
+    await checkTestMapWrites(fields);
+    return [];
+  }
   if (fields.review_context_version !== '2') return [];
   if (impactEnabled(fields)) await checkRepoImpact(root, fields);
   const records = JSON.parse(fields.test_map_maintenance ?? '[]');

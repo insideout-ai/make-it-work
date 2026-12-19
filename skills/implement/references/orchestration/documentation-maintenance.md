@@ -1,3 +1,10 @@
+**New-run mode override:** Follow [the Implement test-map policy](../../../../docs/implement-test-map-policy.md)
+when `test_map_policy_version: 1` is present. Only TDD performs mapping.
+Lightweight/Planned skip the map requirements below (including maintenance
+records and review assessments), retain ordinary documentation/testing/review,
+and add no replacement coverage task. Forward the resolved policy to workers.
+Existing runs without the marker retain their saved contracts.
+
 # Documentation maintenance before review
 
 Routine documentation and native test-map updates belong before the independent

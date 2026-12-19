@@ -25,6 +25,8 @@ test_preparation_report: none
 review_scope_version: 1       # full delivery diff required for clean review and packaging             # new runs use validated JSON handoffs; absent on older runs
 review_context_version: 2     # prepare known context and evidenced test-map assessment; new runs only
 review_checks_version: 1      # required skill/rule and mapping assessment evidence; new runs only
+test_map_policy_version: 1     # fresh runs: only TDD performs test-map work; never backfill
+test_map_baseline: none        # script captures starting map/report byte hashes per approved repo
 feedback_evidence_version: 1  # numbered source packet and inspection coverage; new runs only
 status: In Progress            # In Progress | Paused | Stopped | Complete
 phase: context-check           # context-check | close-the-gaps | spec-approval | plan | plan-approval | write-tests | execute | lightweight | review | fix-plan | final-sync | final-approval | complete

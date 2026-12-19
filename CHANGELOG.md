@@ -6,8 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.27.0] — 2026-12-19
+
 ### Changed
 
+- Restrict test-map work to TDD in new Implement runs. Lightweight and Planned skip mapping, maintenance and mapping review without adding a replacement coverage task. Guard against unintended map/report edits, preserve pre-existing changes, and retain older runs' saved contracts.
 - New Planned and TDD runs in Step-by-step and Interactive pause once when refinement is finished, before planning starts, and show the `/compact` command at once: run it and say **continue**, or just say **continue**. This replaces the offer that came after the plan was accepted, on TDD runs only. Interactive pauses here before it continues as Autopilot. Runs started as Autopilot and Lightweight runs do not pause. Runs started before this change keep their earlier offer.
 - When a spec, plan or test review comes back blocked, the correction round fixes the blockers only. Advisories are listed in the review record as not applied, so the confirmation review reads only the blocker fixes. Before, advisory edits made in the same round could become the next review's blocker.
 - New work for an artifact that a worker already handed back (a new plan version, a revision, a correction round) goes to a fresh worker that reads the saved artifact, instead of waking the earlier worker with its whole investigation.

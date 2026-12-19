@@ -345,7 +345,7 @@ export function parseState(markdown, statePath = '') {
   }
   if (fields.testing_readiness_version !== undefined && fields.testing_readiness_version !== '1') fail('Unsupported testing_readiness_version.');
   if (fields.verification_version !== undefined && fields.verification_version !== '1') fail(`Unsupported verification_version: ${fields.verification_version}`);
-  for (const name of ['review_checks_version', 'feedback_evidence_version']) if (fields[name] !== undefined && fields[name] !== '1') fail(`Unsupported ${name}: ${fields[name]}`);
+  for (const name of ['review_checks_version', 'feedback_evidence_version', 'test_map_policy_version']) if (fields[name] !== undefined && fields[name] !== '1') fail(`Unsupported ${name}: ${fields[name]}`);
   if (fields.plugin_version !== undefined && !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(fields.plugin_version)) {
     fail('Unsupported plugin_version.');
   }

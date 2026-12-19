@@ -64,5 +64,7 @@
   "testing_scope_version": "1",
   "testing_scope": "none",
   "testing_scope_source": "none",
-  "testing_scope_via": "none"
+  "testing_scope_via": "none",
+  "test_map_policy_version": "1",
+  "test_map_baseline": "none"
 }
