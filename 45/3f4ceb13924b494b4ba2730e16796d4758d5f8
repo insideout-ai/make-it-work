@@ -1,0 +1,84 @@
+skills/implement/references/orchestration/resume.md
+  s_e549aab28d3f36::t_ba82586ca2d0ad 36
+skills/implement/scripts/workflow.mjs
+  s_e549aab28d3f36::t_c461757cedd5ac 538,1034
+  s_e549aab28d3f36::t_fda07ec6ab350f 2,679,803,894,921,982,1045,1063,1069
+.claude-plugin/plugin.json
+  s_e549aab28d3f36::t_95c08f44bc4911 6
+skills/implement/assets/workflow-defaults.json
+  s_e549aab28d3f36::t_fda07ec6ab350f 67-69
+docs/test-map-contract.md
+  s_e549aab28d3f36::t_ba82586ca2d0ad 1-7
+skills/implement/references/review-checks.md
+  s_e549aab28d3f36::t_ba82586ca2d0ad 1-7
+docs/planned-execution.md
+  s_e549aab28d3f36::t_ba82586ca2d0ad 1-7
+docs/implement-test-map-policy.md
+  s_e549aab28d3f36::t_c461757cedd5ac 34-36
+  s_e549aab28d3f36::t_b68da6071b51e4 1-33,37-54
+skills/implement/references/orchestration/lightweight.md
+  s_e549aab28d3f36::t_ba82586ca2d0ad 1-7
+skills/implement/scripts/review-checks.mjs
+  s_e549aab28d3f36::t_c461757cedd5ac 30
+  s_e549aab28d3f36::t_fda07ec6ab350f 1,11-12,28,41,62,81
+skills/implement/scripts/render-status.mjs
+  s_e549aab28d3f36::t_fda07ec6ab350f 348
+skills/implement/references/context-discovery.md
+  s_e549aab28d3f36::t_ba82586ca2d0ad 1-7
+skills/implement/references/orchestration/state-and-progress.md
+  s_e549aab28d3f36::t_fda07ec6ab350f 28-29
+skills/implement/references/orchestration/documentation-maintenance.md
+  s_e549aab28d3f36::t_ba82586ca2d0ad 1-7
+skills/plan-the-work/SKILL.md
+  s_e549aab28d3f36::t_ba82586ca2d0ad 7-12
+skills/implement/scripts/test-map-policy.mjs
+  s_e549aab28d3f36::t_b61e0616956e24 26-32
+  s_e549aab28d3f36::t_d3c1a1d83c7f9e 1-25,33-65
+skills/implement/references/orchestration/review.md
+  s_e549aab28d3f36::t_ba82586ca2d0ad 1-7
+skills/implement/references/orchestration/final-sync.md
+  s_e549aab28d3f36::t_ba82586ca2d0ad 1-7
+skills/implement/SKILL.md
+  s_e549aab28d3f36::t_ba82586ca2d0ad 25-30
+CHANGELOG.md
+  s_e549aab28d3f36::t_95c08f44bc4911 9-10,13
+skills/implement/scripts/lightweight-map-integration.test.mjs
+  s_e549aab28d3f36::t_14aaeacb21dfa3 1-76
+skills/implement/scripts/context-maintenance.mjs
+  s_e549aab28d3f36::t_e307018afe57f9 69
+  s_e549aab28d3f36::t_fda07ec6ab350f 1,13-16,68,70-72
+skills/implement/references/controller.md
+  s_e549aab28d3f36::t_ba82586ca2d0ad 1-7
+skills/review-the-code/SKILL.md
+  s_e549aab28d3f36::t_ba82586ca2d0ad 7-12
+skills/define-test-strategy/references/test-strategy-template.md
+  s_e549aab28d3f36::t_ba82586ca2d0ad 88
+skills/execute/SKILL.md
+  s_e549aab28d3f36::t_ba82586ca2d0ad 7-12
+skills/implement/scripts/test-map-policy.test.mjs
+  s_e549aab28d3f36::t_b61e0616956e24 3,74-84
+  s_e549aab28d3f36::t_f508b200146637 1-2,4-73,85-98
+  s_e549aab28d3f36::t_d07552b5f4cdad 99-115
+skills/implement/scripts/review-scope.mjs
+  s_e549aab28d3f36::t_fda07ec6ab350f 2,25,298
+skills/implement/references/final-sync-mapping.md
+  s_e549aab28d3f36::t_ba82586ca2d0ad 1-7
+skills/implement/scripts/planned-integration.test.mjs
+  s_e549aab28d3f36::t_d80a3c6a94ee21 28-31,67,99,101-105,116,126-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "453f4ceb13924b494b4ba2730e16796d4758d5f8",
+  "prompts": {},
+  "sessions": {
+    "s_e549aab28d3f36": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2859e-cbd9-7f50-a118-f349c2ca99be",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
