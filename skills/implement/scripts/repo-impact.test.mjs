@@ -70,6 +70,71 @@ async function fixture(t, controller = false) {
   return { root, repos, dir, git, save, updateState, get fields() { return fields; }, statePath };
 }
 
+test('Plan reports all planned test evidence conflicts together before saving impact or spending a replan', async t => {
+  const f = await fixture(t, true);
+  Object.assign(f.fields, { mode: 'tdd', mode_source: 'user', risk: 'medium', risk_rationale: 'Test planning' });
+  await f.updateState('plan');
+  const d = definition(), api = d.repos[0], consumer = d.repos[1];
+  for (const file of ['request.test.js', 'mapping.spec.js']) {
+    await writeFile(path.join(f.repos[0].root, file), 'initial');
+    api.planned_paths.push(file);
+  }
+  api.evidence.push({ repo: 'api', path: './request.test.js' });
+  consumer.evidence.push({ repo: 'api', path: 'mapping.spec.js' }, { repo: 'api', path: 'request.test.js' });
+  const before = await readFile(f.statePath, 'utf8');
+  const submit = () => applyWorkflow({ root: f.root, statePath: f.statePath, input: {
+    event: 'repo-impact', id: 'initial-impact', expected_hash: digest(before), repos: f.repos.map(r => r.root), assessment: d,
+  } });
+  await assert.rejects(submit(), error => {
+    assert.match(error.message, /stable dependency evidence/);
+    assert.equal(error.message.match(/api:request\.test\.js/g)?.length, 1);
+    assert.match(error.message, /api:mapping\.spec\.js/);
+    return true;
+  });
+  assert.equal(await readFile(f.statePath, 'utf8'), before);
+  api.evidence.splice(1);
+  consumer.evidence.splice(1);
+  const saved = await submit();
+  assert.equal(saved.fields.plan_version, '1');
+  assert.equal(saved.fields.replans_used, '0');
+  await writeFile(path.join(f.repos[0].root, 'request.test.js'), 'authorized edit');
+  assert.ok(await checkRepoImpact(f.root, saved.fields));
+  await writeFile(path.join(f.repos[0].root, 'contract.json'), 'unexpected edit');
+  await assert.rejects(checkRepoImpact(f.root, saved.fields), /dependency evidence changed/);
+});
+
+test('impact permits test evidence in another repo, read-only tests and existing Execute refresh routes', async t => {
+  const f = await fixture(t), d = definition();
+  const fields = { ...f.fields, mode: 'tdd', test_writing_version: '1', phase: 'plan' };
+  const api = d.repos[0];
+  api.planned_paths.push('contract.json', 'client.test.js');
+  for (const repo of f.repos.slice(0, 2)) await writeFile(path.join(repo.root, 'client.test.js'), 'reference');
+  f.git(f.repos[1].root, 'add', '.');
+  f.git(f.repos[1].root, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'reference');
+  f.git(f.repos[1].root, 'branch', '-f', 'main', 'HEAD');
+  api.evidence.push({ repo: 'web', path: 'client.test.js' });
+  await writeFile(path.join(f.repos[0].root, 'readonly.test.js'), 'reused');
+  api.evidence.push({ repo: 'api', path: 'readonly.test.js' });
+  await assessRepoImpact(f.root, fields, d);
+  api.evidence.push({ repo: 'api', path: 'client.test.js' });
+  for (const override of [{ phase: 'execute' }, { mode: 'lightweight' }, { mode: 'planned', planned_version: '1' }, { test_writing_version: undefined }]) {
+    await assessRepoImpact(f.root, { ...fields, ...override }, d);
+  }
+});
+
+test('Write Tests refuses a specific embedded evidence target before issuing its authorization', async t => {
+  const f = await fixture(t, true), d = definition();
+  Object.assign(f.fields, { mode: 'tdd', mode_source: 'user', risk: 'medium', risk_rationale: 'Test planning' });
+  d.repos[1].evidence.push({ repo: 'api', path: 'app.js' });
+  await f.save(d);
+  await f.updateState('write-tests');
+  const before = (await readFile(f.statePath, 'utf8')).replace('compaction_checkpoint: pending', 'compaction_checkpoint: continued');
+  await writeFile(f.statePath, before);
+  await assert.rejects(authorizePlanningTests(f.statePath, { repo: f.repos[0].root, file: 'app.js', kind: 'embedded', step: 1, reason: 'Update inline test' }), /stable dependency evidence.*api:app\.js/);
+  assert.equal(await readFile(f.statePath, 'utf8'), before);
+  await assert.rejects(readFile(f.statePath.replace(/-state\.md$/, '-planning-tests.json')), { code: 'ENOENT' });
+});
+
 test('impact preserves normal gates for changes, scopes unchanged consumers and deduplicates QA', async t => {
   const f = await fixture(t), d = definition(); await f.save();
   assert.equal((await checkRepoImpact(f.root, f.fields, { plan: plan(d) })).repos.length, 4);
