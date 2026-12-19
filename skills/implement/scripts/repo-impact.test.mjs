@@ -128,7 +128,7 @@ test('Write Tests refuses a specific embedded evidence target before issuing its
   d.repos[1].evidence.push({ repo: 'api', path: 'app.js' });
   await f.save(d);
   await f.updateState('write-tests');
-  const before = (await readFile(f.statePath, 'utf8')).replace('compaction_checkpoint: pending', 'compaction_checkpoint: declined');
+  const before = (await readFile(f.statePath, 'utf8')).replace('compaction_checkpoint: pending', 'compaction_checkpoint: continued');
   await writeFile(f.statePath, before);
   await assert.rejects(authorizePlanningTests(f.statePath, { repo: f.repos[0].root, file: 'app.js', kind: 'embedded', step: 1, reason: 'Update inline test' }), /stable dependency evidence.*api:app\.js/);
   assert.equal(await readFile(f.statePath, 'utf8'), before);
