@@ -1,3 +1,10 @@
+**New-run mode override:** Follow [the Implement test-map policy](../../../docs/implement-test-map-policy.md)
+when `test_map_policy_version: 1` is present. Only TDD performs mapping.
+Lightweight/Planned skip the map requirements below (including maintenance
+records and review assessments), retain ordinary documentation/testing/review,
+and add no replacement coverage task. Forward the resolved policy to workers.
+Existing runs without the marker retain their saved contracts.
+
 # Ticket-scoped context discovery
 
 This contract applies only to implement-owned runs, in every autonomy mode, independently for each approved repository. Complete go-deep context retains existing behavior. Absent or partial go-deep context uses available guidance plus bounded investigation; it never launches go-deep or full onboarding/repair.

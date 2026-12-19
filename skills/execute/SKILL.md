@@ -4,6 +4,12 @@ description: "Implements a plan step by step, verifies named tests or explicit m
 disable-model-invocation: true
 ---
 
+**Implement test-map mode policy:** For a caller with `test_map_policy_version: 1`,
+follow [the test-map mode policy](../../docs/implement-test-map-policy.md) before
+any mapping instructions below. Only TDD enables mapping; Lightweight/Planned
+skip all map work without a replacement coverage task. Forward the policy to
+all workers and reviewers. Existing runs and standalone defaults are unchanged.
+
 **Implement-owned Planned route:** Before loading TDD procedures below, inspect the
 caller-supplied workflow state. For `mode: planned`, read and follow
 [Planned execution](../../docs/planned-execution.md) for this stage instead of the

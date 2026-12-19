@@ -1,3 +1,10 @@
+**New-run mode override:** Follow [the Implement test-map policy](../../../docs/implement-test-map-policy.md)
+when `test_map_policy_version: 1` is present. Only TDD performs mapping.
+Lightweight/Planned skip the map requirements below (including maintenance
+records and review assessments), retain ordinary documentation/testing/review,
+and add no replacement coverage task. Forward the resolved policy to workers.
+Existing runs without the marker retain their saved contracts.
+
 **Fresh Planned runs:** `planned_version: 1` enables `mode: planned`.
 Risk assessment chooses Low → Lightweight, Medium/High → Planned; explicit user
 route choices win. Planned spec approval offers the normal approval choices plus

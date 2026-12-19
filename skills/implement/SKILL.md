@@ -22,6 +22,12 @@ hooks:
           timeout: 60
 ---
 
+**Implement test-map mode policy:** For a caller with `test_map_policy_version: 1`,
+follow [the test-map mode policy](../../docs/implement-test-map-policy.md) before
+any mapping instructions below. Only TDD enables mapping; Lightweight/Planned
+skip all map work without a replacement coverage task. Forward the policy to
+all workers and reviewers. Existing runs and standalone defaults are unchanged.
+
 **Fresh implementation routes:** Low risk defaults to Lightweight; Medium/High
 risk defaults to Planned. TDD is an explicit choice (`--mode tdd` or chat), never
 the risk-based default. Accept `--mode lightweight|planned|tdd`. For Planned,

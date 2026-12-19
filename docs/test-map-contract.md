@@ -1,3 +1,10 @@
+**New-run mode override:** Follow [the Implement test-map policy](implement-test-map-policy.md)
+when `test_map_policy_version: 1` is present. Only TDD performs mapping.
+Lightweight/Planned skip the map requirements below (including maintenance
+records and review assessments), retain ordinary documentation/testing/review,
+and add no replacement coverage task. Forward the resolved policy to workers.
+Existing runs without the marker retain their saved contracts.
+
 # Non-intrusive test map
 
 All testing skills use this contract. Resolve the helper as `<skill-base>/../../scripts/test-map.mjs`. Read this contract before generating, refreshing or consuming mappings. Mapping work never edits, moves or removes user source/tests, comments, legacy tags, filenames or placeholder scaffolds. TDD may intentionally change source/tests for the requested feature; adding mapping annotations is never part of that work.

@@ -1,3 +1,10 @@
+**New-run mode override:** Follow [the Implement test-map policy](../../../../docs/implement-test-map-policy.md)
+when `test_map_policy_version: 1` is present. Only TDD performs mapping.
+Lightweight/Planned skip the map requirements below (including maintenance
+records and review assessments), retain ordinary documentation/testing/review,
+and add no replacement coverage task. Forward the resolved policy to workers.
+Existing runs without the marker retain their saved contracts.
+
 ### Lightweight implementation
 
 Phase `lightweight`, legal only with `mode: lightweight`. There is no plan, testing readiness, test-first step, or regression gate; the plan fields keep their defaults (`plan: none`, `plan_hash: none`, `plan_version: 1`, `execution: not-started`, `gate: none`, `execute_report: none`, `testing_readiness: none`). The independent review is the verification.

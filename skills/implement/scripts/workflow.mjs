@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { captureTestMapBaseline, testMapContext, checkTestMapWrites } from './test-map-policy.mjs';
 import { assessedMode, plannedRun } from '../../../scripts/lib/planned.mjs';
 import { artifactDirectory } from '../../../scripts/lib/artifacts.mjs';
 import { epicLaunchMetadata } from './epic-reporting.mjs';
@@ -534,7 +535,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
     const prior = state.audit.find((row) => row.outcome.includes(`[workflow-event: ${input.id};`));
     if (prior) {
       if (!prior.outcome.includes(marker)) fail('Event id already records a different event.');
-      return { replayed: true, ...(input.event === 'context-ready' ? contextAction(state.fields) : reviewScopeAction(state.fields, input.event)), ...specReviewAction(state.fields, input), ...feedbackAction(statePath, state.fields), ...postImplementAction(statePath, state.fields), ...compactionAction(state.fields, statePath), ...implementOutputDirectories(state.fields), fields: state.fields, pending: pendingInputs(state.fields), dashboard: await render(statePath) };
+      return { replayed: true, ...testMapContext(state.fields), ...(input.event === 'context-ready' ? contextAction(state.fields) : reviewScopeAction(state.fields, input.event)), ...specReviewAction(state.fields, input), ...feedbackAction(statePath, state.fields), ...postImplementAction(statePath, state.fields), ...compactionAction(state.fields, statePath), ...implementOutputDirectories(state.fields), fields: state.fields, pending: pendingInputs(state.fields), dashboard: await render(statePath) };
     }
     if (input.expected_hash !== digest(original)) fail('Workflow state changed; inspect and recompute the event.');
     let workingState = state, effective = input, resolution = null, replaced = null;
@@ -675,7 +676,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
       } else if (effective.event === 'sync-complete') await checkContextMaintenance(root, state.fields);
     }
     if (state.fields.review_checks_version === '1' && effective.event === 'review-context') {
-      effective = { ...effective, review_requirements: await reviewRequirements(reposInput ?? [root], effective.review_requirements, effective.test_map_maintenance, { impact: await checkRepoImpact(root, state.fields), contract: workspaceContract }) };
+      effective = { ...effective, review_requirements: await reviewRequirements(reposInput ?? [root], effective.review_requirements, effective.test_map_maintenance, { impact: await checkRepoImpact(root, state.fields), contract: workspaceContract, fields: state.fields }) };
     }
     if (state.fields.review_scope_version === '1') {
       if (handoff?.stage === 'review' && handoff.status === 'done' && handoff.outcome === 'CLEAN') await checkReviewScope(root, statePath);
@@ -799,6 +800,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
           f.review_baseline = JSON.stringify({ ...reviewBaseline, repos: [...reviewBaseline.repos, ...await captureReviewRepos(added.map(repo => repo.root))].sort((a, b) => a.root.localeCompare(b.root)) });
         } catch (error) { f.review_baseline_warning = JSON.stringify(`Additional review provenance could not be captured: ${error.message}`); }
       }
+      if (f.test_map_policy_version === '1') f.test_map_baseline = JSON.stringify(await captureTestMapBaseline(workspaceContract.repos.map(repo => repo.root), JSON.parse(f.test_map_baseline)));
       f.workspace_contract = JSON.stringify(workspaceContract);
       f.branch = workspaceContract.repos[0].branch;
       f.base = workspaceContract.repos[0].base;
@@ -889,6 +891,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
       }
     }
     if (resolution?.finalApproval) await approveFinalPackage(root, statePath, resolution.finalApproval);
+    if (effective.event === 'complete') await checkTestMapWrites(f);
     if (effective.event === 'complete') await checkFinalPackage(root, statePath, state.fields.autonomy === 'guided');
     let updated = setFields(original, f);
     if (contextLimitations.length) updated = appendItems(updated, 'Context discoveries', contextLimitations);
@@ -915,7 +918,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
     await atomicWrite(statePath, updated);
     if (f.phase !== state.fields.phase || effective.event === 'resume' || ['complete', 'stop'].includes(effective.event)) await captureUsage(path.dirname(statePath));
     // Keep the event on render failure. Replaying its id refreshes without recounting.
-    return { ...implementOutputDirectories(f), fields: f, pending: pendingInputs(f), ...(effective.event === 'context-ready' ? contextAction(f) : reviewScopeAction(f, effective.event)), ...specReviewAction(f, effective), ...feedbackAction(statePath, f), ...postImplementAction(statePath, f), ...compactionAction(f, statePath), ...(resolution ? { resolved: resolution.record.id, response: resolution.response.value, continuation: resolution.record.continuation?.event ?? 'resume-stage' } : {}), dashboard: await render(statePath), event: input.id };
+    return { ...implementOutputDirectories(f), ...testMapContext(f), fields: f, pending: pendingInputs(f), ...(effective.event === 'context-ready' ? contextAction(f) : reviewScopeAction(f, effective.event)), ...specReviewAction(f, effective), ...feedbackAction(statePath, f), ...postImplementAction(statePath, f), ...compactionAction(f, statePath), ...(resolution ? { resolved: resolution.record.id, response: resolution.response.value, continuation: resolution.record.continuation?.event ?? 'resume-stage' } : {}), dashboard: await render(statePath), event: input.id };
   });
 }
 export async function workflowDefaults() {
@@ -976,6 +979,7 @@ export async function initializeWorkflow(root, input, revalidation = null) {
   if (workspace?.checkout === 'worktree') Object.assign(fields, { branch_rename_version: '1', code_review_started: 'false' });
   if (input.refinement_worker) fields.refinement_worker_version = '1';
   fields.implementation_baseline = JSON.stringify({ version: 1, runId: time, origin_hash: digest(JSON.stringify(baseline)), repos: baseline });
+  fields.test_map_baseline = JSON.stringify(await captureTestMapBaseline(repos.map(repo => repo.root)));
   fields.review_baseline_version = '1';
   fields.review_reconciliation_version = '1';
   try {
@@ -1027,7 +1031,7 @@ export async function initializeWorkflow(root, input, revalidation = null) {
   }
   const dashboard = await generateDashboard(statePath);
   const target = encodeURI(dashboard).replace(/[?#]/g, (character) => encodeURIComponent(character));
-  return { state: statePath, dashboard, output_directories: { ...IMPLEMENT_DIRECTORIES },
+  return { state: statePath, dashboard, ...testMapContext(fields), output_directories: { ...IMPLEMENT_DIRECTORIES },
     startup_message: `[Open implementation dashboard](<${target}>)`,
     implementation_baseline: baseline, fields };
 }
@@ -1038,7 +1042,7 @@ export function startupEnvelope(initialized) {
       instruction: 'Emit this clickable dashboard link now as a standalone assistant response with no tool calls, then finish the response. The Stop hook verifies actual chat and continues Context check automatically; no user acknowledgment is needed. Preserve an offline answer wait when applicable.' },
     continuation: offline ? 'wait_for_offline_answers' : 'continue_context_check_without_user_reply',
     runId: initialized.fields.start_time, state: initialized.state, dashboard: initialized.dashboard, ...implementOutputDirectories(initialized.fields),
-    implementation_baseline: initialized.implementation_baseline };
+    implementation_baseline: initialized.implementation_baseline, ...testMapContext(initialized.fields) };
 }
 
 cli(import.meta.url, async (argv) => {
@@ -1056,13 +1060,13 @@ cli(import.meta.url, async (argv) => {
       },
       continuation: offline ? 'wait_for_offline_answers' : 'continue_context_check_without_user_reply',
       runId: initialized.fields.start_time,
-      state: initialized.state, dashboard: initialized.dashboard, ...implementOutputDirectories(initialized.fields), implementation_baseline: initialized.implementation_baseline };
+      state: initialized.state, dashboard: initialized.dashboard, ...implementOutputDirectories(initialized.fields), implementation_baseline: initialized.implementation_baseline, ...testMapContext(initialized.fields) };
   }
   if (!o.state) fail('--state is required.');
   const savedPath = await within(o.root, o.state);
   const saved = parseState(await readFile(savedPath, 'utf8'), savedPath);
   if (saved.fields.testing_scope_version !== '1') fail('Start a fresh run with this plugin version; cross-version resume is unsupported.');
-  if (o.command === 'inspect') { const markdown = await readFile(savedPath, 'utf8'); return { ...implementOutputDirectories(saved.fields), ...parseState(markdown, savedPath), ...postImplementAction(savedPath, saved.fields), state_hash: digest(markdown) }; }
+  if (o.command === 'inspect') { const markdown = await readFile(savedPath, 'utf8'); return { ...implementOutputDirectories(saved.fields), ...parseState(markdown, savedPath), ...testMapContext(saved.fields), ...postImplementAction(savedPath, saved.fields), state_hash: digest(markdown) }; }
   if (o.command === 'apply') return applyWorkflow({ root: o.root, statePath: o.state, input: await jsonInput(o.input) });
   fail('Unknown workflow command.');
 });

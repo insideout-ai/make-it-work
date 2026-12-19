@@ -25,6 +25,10 @@ for (const autonomy of ['guided', 'autonomous', 'autopilot']) test(`fresh ${auto
   await writeFile(path.join(root, 'CLAUDE.md'), '# Skill Loading Gate\nRead domain-demo before changing greetings.\n');
   await writeFile(path.join(root, '.gitignore'), '/make-it-work/\n');
   await writeFile(path.join(root, 'src/greeting.js'), 'module.exports = () => "Hello";\n');
+  await mkdir(path.join(root, '.claude/testing'), { recursive: true });
+  await writeFile(path.join(root, '.claude/testing/test-map.json'), 'pre-existing malformed map');
+  await writeFile(path.join(root, '.claude/testing/TEST-MAP.md'), 'pre-existing stale report');
+  await writeFile(path.join(root, 'src/greeting.test.js'), '// Existing test fixture\n');
   git('add', '.'); git('commit', '-m', 'Fixture'); git('switch', '-c', 'DEMO');
   const initialized = await initializeWorkflow(root, { ticket: 'DEMO', autonomy, base: 'main', repos: [root], branch_guard: 'Existing feature branch' });
   const statePath = initialized.state, directory = path.dirname(statePath);
@@ -60,6 +64,7 @@ for (const autonomy of ['guided', 'autonomous', 'autopilot']) test(`fresh ${auto
   const context = { ledgerPath: file('verification-v1.json'), ticket: 'DEMO', planVersion: 1, dashboardState: statePath };
   await executionControl(file('plan.md'), { action: 'start', id: 'greeting-1', steps: [1] }, context);
   await writeFile(path.join(root, 'src/greeting.js'), autonomy === 'guided' ? 'module.exports = name => name === "Bob" ? "Hello" : `Hello ${name}`;\n' : 'module.exports = name => `Hello ${name}`;\n');
+  await writeFile(path.join(root, 'src/greeting.test.js'), '// Test changed during Planned implementation\n');
   const command = "node -e \"console.log(require('./src/greeting')('Ann'))\"";
   const observed = execFileSync(process.execPath, ['-e', "console.log(require('./src/greeting')('Ann'))"], { cwd: root, encoding: 'utf8' }).trim();
   assert.equal(observed, 'Hello Ann');
@@ -91,10 +96,13 @@ for (const autonomy of ['guided', 'autonomous', 'autopilot']) test(`fresh ${auto
     await writeFile(context.ledgerPath, JSON.stringify(fixedLedger));
     await apply('handoff', { handoff: await handoff('execute', { outcome: 'PASSED', artifacts: { report: ref('execute.md'), verification: ref('verification-v1.json') }, data: { discoveries: [], failing_tests: [], gate: 'harness' } }) });
   }
-  await apply('review-context', { context_updated: [], test_map_maintenance: [{ repo: root, status: 'not-applicable', affected_tests: [], reason: 'No affected tests or test map.' }], review_requirements: [{ repo: root, skills: [{ name: 'domain-demo', method: 'Read' }], reason: 'Greeting domain.' }] });
+  await apply('review-context', { context_updated: [], review_requirements: [{ repo: root, skills: [{ name: 'domain-demo', method: 'Read' }], reason: 'Greeting domain.' }] });
   const target = await prepareReviewScope(root, statePath);
-  const requirements = JSON.parse(await readFile(artifactJoin(root, target.review_target), 'utf8')).review_requirements;
-  const reviewChecks = requirements.map(r => ({ repo: r.repo, skills: r.skills.map(s => ({ name: s.name, method: s.method, sha256: s.sha256, rules: [{ line: 4, rule: 'Preserve greeting behavior.', observation: 'Inspected greeting function and actual command output.', result: 'satisfied' }] })), test_map: { status: 'not-applicable', note: 'No affected tests or map.', tests: [] } }));
+  const frozen = JSON.parse(await readFile(artifactJoin(root, target.review_target), 'utf8'));
+  assert.deepEqual(frozen.verification_context.test_map_policy, { version: 1, policy: 'disabled' });
+  const requirements = frozen.review_requirements;
+  assert.equal(requirements[0].test_map.policy, 'disabled');
+  const reviewChecks = requirements.map(r => ({ repo: r.repo, skills: r.skills.map(s => ({ name: s.name, method: s.method, sha256: s.sha256, rules: [{ line: 4, rule: 'Preserve greeting behavior.', observation: 'Inspected greeting function and actual command output.', result: 'satisfied' }] })) }));
   const review = await writeReview(root, { version: 1, ticket: 'DEMO', branch: 'DEMO', commit: `working tree on ${git('rev-parse', 'HEAD')}`, working_tree: true, coverage: 'Fixture supplies clean full-scope review evidence; semantic agent review is separate.', findings: [], repo_roots: { [path.basename(root)]: root }, review_limitations: [], review_checks: reviewChecks, review_target: target.review_target, review_target_sha256: target.sha256,
     review_scope: target.repos.map(repo => ({ repo: path.basename(root), base: repo.base, scope: 'branch', paths: repo.paths })), implement: { handoff_version: 1, plan_version: 1, review_cycle: autonomy === 'guided' ? 2 : 1, review_scope_version: 1 } });
   await apply('handoff', { handoff: path.relative(root, review.handoff) });
@@ -105,6 +113,7 @@ for (const autonomy of ['guided', 'autonomous', 'autopilot']) test(`fresh ${auto
   execFileSync(process.execPath, [helper, 'build', '--root', root, '--state', statePath, '--draft', draft, '--repo', root, '--base', 'main'], { stdio: 'pipe' });
   const pkg = JSON.parse(await readFile(file('final-package.json'), 'utf8'));
   assert.equal(pkg.adaptive.mode, 'planned');
+  assert.deepEqual(pkg.test_map_maintenance, []);
   assert.deepEqual(pkg.validation, { mode: 'harness', result: 'pass' });
   assert.equal(pkg.acceptance[0].evidence.observed, 'Hello Ann');
   assert.ok(!pkg.evidence.testing_readiness);
@@ -114,6 +123,8 @@ for (const autonomy of ['guided', 'autonomous', 'autopilot']) test(`fresh ${auto
   } else await apply('complete');
   const state = parseState(await readFile(statePath, 'utf8'));
   assert.equal(state.fields.status, 'Complete');
+  assert.equal(await readFile(path.join(root, '.claude/testing/test-map.json'), 'utf8'), 'pre-existing malformed map');
+  assert.equal(await readFile(path.join(root, '.claude/testing/TEST-MAP.md'), 'utf8'), 'pre-existing stale report');
   assert.equal(state.fields.testing_scope, 'none');
   assert.equal(state.fields.test_preparation, 'none');
   assert.equal(state.fields.testing_readiness, 'none');

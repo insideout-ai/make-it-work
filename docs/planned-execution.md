@@ -1,3 +1,10 @@
+**New-run mode override:** Follow [the Implement test-map policy](implement-test-map-policy.md)
+when `test_map_policy_version: 1` is present. Only TDD performs mapping.
+Lightweight/Planned skip the map requirements below (including maintenance
+records and review assessments), retain ordinary documentation/testing/review,
+and add no replacement coverage task. Forward the resolved policy to workers.
+Existing runs without the marker retain their saved contracts.
+
 # Planned execution in Implement
 
 This contract applies only when an Implement caller supplies `mode: planned`
