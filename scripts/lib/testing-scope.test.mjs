@@ -109,9 +109,13 @@ test('progression completion requires named passing checks and forbids full-suit
   assert.throws(() => verify(wrongGate), /cannot claim regression/);
 });
 
-test('regression opt-in retains existing full-suite requirements and coverage assessment', () => {
+function regressionPlan() {
   const config = { ...decision('progression-and-regression'), commands: [] };
-  const text = plan(config).replace('Not assessed — regression testing not requested', '| Changed code | Domain | UC / behavior | Decision | Reason / evidence | Test scenarios |\n| --- | --- | --- | --- | --- | --- |\n| app:app.cjs | local | Existing behavior | Excluded | No dependency affected | None |');
+  return plan(config).replace('Not assessed — regression testing not requested', '| Changed code | Domain | UC / behavior | Decision | Reason / evidence | Test scenarios |\n| --- | --- | --- | --- | --- | --- |\n| app:app.cjs | local | Existing behavior | Excluded | No dependency affected | None |');
+}
+
+test('regression opt-in retains existing full-suite requirements and coverage assessment', () => {
+  const text = regressionPlan();
   const value = ledger(); value.gate.mode = 'full-suite';
   assert.throws(() => verify(value, text), /every automated product repo full suite/);
   value.gate.full_suites = [{ repo: 'app', command: 'node --test', result: 'pass', note: 'Actual full suite passed' }];
@@ -261,15 +265,36 @@ test('command preflight authorizes the exact isolated command and rejects expans
   await writeFile(input, JSON.stringify({ command, scenario: 'New behavior' }));
   const allowed = spawnSync(process.execPath, argv, { encoding: 'utf8' });
   assert.equal(allowed.status, 0, allowed.stderr);
-  assert.equal(JSON.parse(allowed.stdout).authorized, true);
+  assert.deepEqual(JSON.parse(allowed.stdout), {
+    authorized: true, testing_scope: 'progression-only', command, execution_permission: 'not-checked',
+  });
   await writeFile(input, JSON.stringify({ command: 'node --test', scenario: 'New behavior' }));
   const denied = spawnSync(process.execPath, argv, { encoding: 'utf8' });
   assert.notEqual(denied.status, 0); assert.match(denied.stderr, /not authorized/);
   await writeFile(input, JSON.stringify({ command: 'node --check app.cjs', scenario: 'New behavior' }));
   assert.notEqual(spawnSync(process.execPath, argv, { encoding: 'utf8' }).status, 0);
   await writeFile(input, JSON.stringify({ command: 'node --check app.cjs' }));
-  assert.equal(spawnSync(process.execPath, argv, { encoding: 'utf8' }).status, 0);
+  const build = spawnSync(process.execPath, argv, { encoding: 'utf8' });
+  assert.equal(build.status, 0, build.stderr);
+  assert.equal(JSON.parse(build.stdout).execution_permission, 'not-checked');
   const checked = spawnSync(process.execPath, ['skills/implement/scripts/testing-policy.mjs', 'check', '--plan', file, '--required'], { encoding: 'utf8' });
   assert.equal(checked.status, 0, checked.stderr);
   assert.equal(JSON.parse(checked.stdout).testing_scope.mode, 'progression-only');
+});
+
+test('regression opt-in grants no runtime permission and preflight never launches the command', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'miw-command-permission-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const file = path.join(root, 'plan.md'), input = path.join(root, 'command.json');
+  const marker = path.join(root, 'ran');
+  const command = "node -e \"require('node:fs').writeFileSync(process.env.MIW_TEST_MARKER, 'ran')\"";
+  await writeFile(file, regressionPlan());
+  await writeFile(input, JSON.stringify({ command, scenario: 'New behavior' }));
+  const args = ['skills/implement/scripts/testing-policy.mjs', 'authorize-command', '--plan', file, '--input', input];
+  const result = spawnSync(process.execPath, args, { encoding: 'utf8', env: { ...process.env, MIW_TEST_MARKER: marker } });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), {
+    authorized: true, testing_scope: 'progression-and-regression', command, execution_permission: 'not-checked',
+  });
+  await assert.rejects(access(marker), { code: 'ENOENT' });
 });
