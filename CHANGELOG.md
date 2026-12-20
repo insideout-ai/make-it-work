@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.28.0] — 2026-12-20
+
+### Changed
+
+- Step workers save their check evidence to a file and hand back a short summary. The main session records the file as written instead of retyping it, so execution uses less context and each step is recorded sooner.
+
 ## [5.27.0] — 2026-12-19
 
 ### Changed
