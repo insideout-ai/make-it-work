@@ -95,7 +95,10 @@ execution. Supply `--ledger <absolute-ledger> --ticket <ticket> --plan-version N
 Use `step-control.mjs apply --plan <absolute-plan> --input <event.json>` for
 `{action:"start",id:"step-1",steps:[1]}`, corrective `begin-attempt` events and
 `{action:"complete",steps:[{number:1,checks:[...]}]}`. The helper owns progress and
-evidence; workers return observations without editing shared ledgers. Preserve
+evidence; workers write their completion payload to a reserved evidence file and
+return a short summary, as
+[Worker evidence and coordinator completion](../skills/execute/references/step-control.md#worker-evidence-and-coordinator-completion)
+describes, without editing shared ledgers. Preserve
 the five-attempt limit and diagnosis requirements. Scope changes require normal
 plan/impact reconciliation before edits outside declared paths or repositories.
 
