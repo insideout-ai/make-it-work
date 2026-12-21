@@ -29,9 +29,10 @@ build or assertion run. Respect testing scope; do not run an existing suite in a
 progression-only run merely to discover compilation scope.
 
 Compare planned invocations with the runner, working directory and environment
-setup observed during readiness. Flag known permission conflicts before test
-authoring. A different wrapper or environment prefix can change what the
-execution tool permits. Preserve required setup and selectors. Do not probe
+setup observed during readiness. Record known permission conflicts in the plan's
+Pre-flight section before test authoring. A difference alone requires review,
+not a claim that permission was denied. A different wrapper or environment
+prefix can change what the execution tool permits. Preserve required setup and selectors. Do not probe
 permissions by executing commands during planning.
 
 ## Design feasible checkpoints

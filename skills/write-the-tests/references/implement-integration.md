@@ -14,7 +14,7 @@ The coordinator validates numbered candidate preparation evidence and accepts th
 
 On replan/amend/resume, pass only current approved inputs and relevant prior evidence. Reuse valid tests; update evidence for the current plan revision, preserving previous numbered reports as history. For a manual-only plan the coordinator can record exempt scenario rows and emit a not-applicable preparation result without dispatching an authoring worker. Mixed plans dispatch for automated rows and retain manual rows as exempt.
 
-When a worker reports a pre-launch permission denial, retain the blocked report and completed checks. Resolve the permission or environment issue before retrying the same invocation. Repeating it in the coordinator or a fresh worker adds no evidence. A refusal alone does not establish a plan defect.
+When a worker reports a pre-launch permission denial, retain its blocked report and follow [permission-denial recovery](../../../docs/testing-scope.md#permission-denial-during-test-preparation): apply a blocked `tests` handoff with `code: "PREPARATION_PERMISSION_DENIED"` so the controller saves a `kind: "permission"` wait before any retry. A refusal alone does not establish a plan defect.
 
 ## Integrated quality review ownership
 

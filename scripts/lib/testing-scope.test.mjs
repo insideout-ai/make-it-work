@@ -282,7 +282,7 @@ test('command preflight authorizes the exact isolated command and rejects expans
   assert.equal(JSON.parse(checked.stdout).testing_scope.mode, 'progression-only');
 });
 
-test('regression opt-in grants no runtime permission and preflight never launches the command', async t => {
+test('regression opt-in reports unchecked execution permission and preflight never launches the command', async t => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'miw-command-permission-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const file = path.join(root, 'plan.md'), input = path.join(root, 'command.json');
