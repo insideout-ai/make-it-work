@@ -2,6 +2,8 @@
 
 ## Completion
 
+Follow [Lightweight assessment policy](../../../../docs/lightweight-assessment-policy.md) for new marked runs. When the package records `status: not-requested`, preserve the actual initial-risk qualification and unassessed complexity in the summary/details; no post-change analysis, rating or success is implied. This is intentional omission, not an unavailable assessment error. Actual reports and their failed/stale qualifications still take precedence.
+
 After session evidence capture, use the automatic cost outcome described in
 [Session evidence capture](feedback.md) before reading the final dashboard or
 offering delivery. Estimation is enabled by default; set `MIW_ESTIMATE_COST=0`

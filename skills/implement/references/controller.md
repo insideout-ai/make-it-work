@@ -17,6 +17,8 @@ Historical contracts are not migrated.
 
 # Scripted workflow checkpoints
 
+**Optional final assessment:** [Lightweight assessment policy](../../../docs/lightweight-assessment-policy.md) defines the new-run `change_assessment_policy` field. Initialization accepts optional boolean `assess_change` for an explicit full-assessment request. The controller captures accepted initial risk once. `request-change-assessment` (stable id/current hash/approved repos, `source: user`, actual `via: chat|flag|question`) records a later request in a marked nonterminal run; it preserves phase, pending inputs and counters. After a request, rebuild any affected active package and obtain required fresh approval. Do not retrofit saved policies or rewrite completed packages.
+
 **Output layout:** Follow [Implement output layout](../../../docs/artifact-observability.md#implement-output-layout) for an Implement-owned run. The parent supplies saved layout and exact output paths: documents go to the returned `artifacts` directory, stage/worker evidence to `reports`, and generated previews to `previews`. Preserve folder components in returned references. Filename examples below describe logical roles; resolve manual writes in the supplied category directory. Missing layout version retains flat outputs. Standalone behavior is unchanged.
 
 New runs use `controller_version: 1`. Older runs keep their existing checkpoint and fingerprint rules; do not retrofit this field.

@@ -14,6 +14,7 @@ import { initializeFlatWorkflow as initializeWorkflow } from '../../../scripts/t
 import { prematureImplementation } from './implementation-guard.mjs';
 import { readReviewBaseline } from './review-baseline.mjs';
 import { updateLog } from '../../../scripts/decision-log.mjs';
+import { assessmentPolicy, newAssessmentPolicy, skipsFinalAssessment } from '../../../scripts/lib/change-assessment-policy.mjs';
 
 async function fixture(t, { prefix = 'workflow-controller-', init = {}, dirty = false, beforeInit = async () => {} } = {}) {
   const root = await mkdtemp(artifactJoin(os.tmpdir(), prefix));
@@ -441,6 +442,48 @@ test('the controller retains the existing handoff boundary requiring testing pol
 });
 const lightweight = (phase, overrides = {}) => fields(phase, { adaptive_version: '1', risk: 'low', mode: 'lightweight', mode_source: 'assessed', risk_rationale: 'One small helper.', escalations: '0', implementation_report: 'none', review: 'not-started', fix_plan_round_steps: 'none', fix_plan_dispatch: 'none', ...overrides });
 const gapsDone = { version: 1, ticket: 'DEMO', plan_version: 1, stage: 'gaps', status: 'done', outcome: 'SPEC_SAVED', artifacts: { spec: 'make-it-work/DEMO/DEMO-spec.md' }, data: { tbd_items: 0, context_updated: [] } };
+test('new assessment policy initializes defaults and explicit startup request', async t => {
+  for (const requested of [false, true]) {
+    const f = await fixture(t, { init: { assess_change: requested } });
+    assert.deepEqual(assessmentPolicy(parseState(await readFile(f.statePath, 'utf8')).fields), {
+      version: 1, full_requested: requested, initial_risk: null, initial_rationale: null,
+    });
+  }
+});
+test('accepted assessment snapshot survives fixes and escalation restores full assessment', () => {
+  const initial = lightweight('close-the-gaps', { planned_version: '1', change_assessment_version: '1', change_assessment_policy: newAssessmentPolicy() });
+  const accepted = transition(initial, { event: 'handoff' }, gapsDone).fields;
+  assert.equal(assessmentPolicy(accepted).initial_risk, 'low');
+  assert.equal(skipsFinalAssessment(accepted), true);
+  const fixed = transition({ fields: { ...accepted, phase: 'final-approval', risk: 'medium' } }, { event: 'lightweight-fix', source: 'user', via: 'chat', reason: 'Correct the display' }).fields;
+  assert.equal(assessmentPolicy(fixed).initial_risk, 'low');
+  const escalated = transition({ fields: { ...accepted, phase: 'review' } }, { event: 'escalate', reason: 'Shared contract risk', risk: 'medium' }).fields;
+  assert.equal(escalated.mode, 'planned');
+  assert.equal(skipsFinalAssessment(escalated), false);
+});
+test('assessment request is explicit, preserves paused inputs and counters, and rejects completed or legacy runs', () => {
+  const initial = lightweight('spec-approval', { status: 'Paused', pause_reason: 'Approval pending', pending_inputs: '[{"id":"approval"}]', change_assessment_policy: newAssessmentPolicy() });
+  const event = { event: 'request-change-assessment', source: 'user', via: 'chat' };
+  const requested = transition(initial, event).fields;
+  assert.equal(assessmentPolicy(requested).full_requested, true);
+  for (const field of ['phase', 'status', 'pause_reason', 'pending_inputs', 'current_activity', 'review_cycle', 'fix_cycle', 'replans_used']) assert.equal(requested[field], initial.fields[field]);
+  assert.deepEqual(transition({ fields: requested }, event).fields, requested);
+  assert.throws(() => transition(initial, { ...event, source: 'policy' }), /explicit/);
+  assert.throws(() => transition(lightweight('complete', { status: 'Complete', change_assessment_policy: newAssessmentPolicy() }), event), /historical/);
+  assert.throws(() => transition(lightweight('review'), event), /existing assessment policy/);
+});
+test('persisted assessment request replays without clearing a pause or rewriting its saved state', async t => {
+  const f = await fixture(t);
+  await f.apply('pause', { reason: 'Waiting for user scope decision' });
+  const before = parseState(await readFile(f.statePath, 'utf8'));
+  const input = { id: 'explicit-assessment', event: 'request-change-assessment', source: 'user', via: 'flag', repos: [f.root], expected_hash: digest(await readFile(f.statePath, 'utf8')) };
+  const result = await applyWorkflow({ root: f.root, statePath: f.statePath, input });
+  assert.equal(assessmentPolicy(result.fields).full_requested, true);
+  for (const field of ['status', 'phase', 'pause_reason', 'pending_inputs', 'review_cycle', 'fix_cycle', 'replans_used']) assert.equal(result.fields[field], before.fields[field]);
+  const saved = await readFile(f.statePath, 'utf8');
+  assert.equal((await applyWorkflow({ root: f.root, statePath: f.statePath, input })).replayed, true);
+  assert.equal(await readFile(f.statePath, 'utf8'), saved);
+});
 test('adaptive runs record the assessed mode and route spec acceptance by it', () => {
   const unassessed = lightweight('close-the-gaps', { risk: 'none', mode: 'none', mode_source: 'none', risk_rationale: 'none' });
   assert.throws(() => transition(unassessed, { event: 'handoff' }, gapsDone), /Risk assessment required/);

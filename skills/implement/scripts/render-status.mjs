@@ -11,6 +11,7 @@ import { readPhaseBreakdown } from '../../../scripts/lib/cost-phases.mjs';
 import { artifactReference } from '../../../scripts/lib/artifact-path.mjs';
 import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 import { assessmentPhase, checkpointAssessment } from './assessment-audit.mjs';
+import { assessmentPolicy, skipsFinalAssessment } from '../../../scripts/lib/change-assessment-policy.mjs';
 import { assertNoPendingRename } from './branch-rename-guard.mjs';
 
 import { randomUUID } from 'node:crypto';
@@ -361,6 +362,7 @@ export function parseState(markdown, statePath = '') {
   if (!FIX_DISPATCH_VALUES.has(fields.fix_plan_dispatch)) fail(`Unsupported fix_plan_dispatch: ${fields.fix_plan_dispatch}`);
   if (!GATE_VALUES.has(fields.gate)) fail(`Unsupported gate: ${fields.gate}`);
   validateAdaptiveFields(fields);
+  assessmentPolicy(fields);
   if (fields.current_activity_updated_at !== undefined && fields.current_activity_updated_at !== 'none') {
     parseIsoTimestamp(fields.current_activity_updated_at, 'Field "current_activity_updated_at"');
   }
@@ -433,7 +435,9 @@ function isAdaptive(state) {
 function slotInfo(slot, state = null) {
   if (slot.finalizing) return {
     label: slot.completed ? 'Complete' : 'Finalizing', skill: '',
-    tooltip: state?.fields.change_assessment_version === '1'
+    tooltip: state && skipsFinalAssessment(state.fields)
+      ? 'confirms the reviewed context, prepares the final package and captures session evidence. Additional change assessment runs only when explicitly requested.'
+      : state?.fields.change_assessment_version === '1'
       ? 'updates project documentation, assesses code complexity and production risk, prepares final review, and collects session feedback. Its elapsed time includes the assessment.'
       : 'updates project documentation and prepares the completed work for final review.',
   };
@@ -1273,6 +1277,11 @@ function renderFeedbackProgress(feedback) {
 
 function renderAssessmentBadges(state, report) {
   if (!assessmentPhase(state) || !report?.audit_id || !state.audit.some(row => row.note?.kind === 'result' && row.note.id === report.audit_id)) return '';
+  if (report.status === 'not-requested') {
+    const title = escapeHtml(`${report.rationale}${report.initial_rationale ? ` Initial rationale: ${report.initial_rationale}` : ''}`);
+    const risk = report.initial_risk ? `${report.initial_risk} (initial)` : 'Not assessed';
+    return `<span class="pill" title="Post-change code complexity was not assessed.">Code complexity: Not assessed</span><span class="pill" title="${title}">Production risk: ${escapeHtml(risk)}</span>`;
+  }
   const title = escapeHtml(`Completeness: ${report.completeness}. ${report.reason ?? report.rationale ?? 'Overall ratings unavailable for the assessed scope.'}`);
   const rated = report.completeness !== 'unavailable' && [report.complexity, report.risk].every(rating => ['Low', 'Medium', 'High'].includes(rating));
   const last = report.last_assessment;
