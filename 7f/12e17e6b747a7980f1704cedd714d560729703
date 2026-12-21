@@ -1,0 +1,75 @@
+skills/implement/scripts/render-status.test.mjs
+  s_8153ef2c6093ec::t_dc653df3dbbece 502-503,505,507-516,522
+  s_8153ef2c6093ec::t_620da172f81484 506
+  s_8153ef2c6093ec::t_1118512f7b00cf 504
+  s_8153ef2c6093ec::t_867aa2c9be0dff 517-521
+scripts/change-assessment.mjs
+  s_8153ef2c6093ec::t_a56b58a2f4d8eb 53,56
+  s_8153ef2c6093ec::t_eb5a41fdcdcbe4 287
+  s_8153ef2c6093ec::t_620da172f81484 92
+  s_8153ef2c6093ec::t_867aa2c9be0dff 286,288
+  s_8153ef2c6093ec::t_2e52dcca526b7e 14,55,57-58,189,273-285
+  s_8153ef2c6093ec::t_4256b8629952fd 289
+skills/implement/references/orchestration/final-package.md
+  s_8153ef2c6093ec::t_6b7780baa5944b 16-18,23
+skills/implement/scripts/final-package.mjs
+  s_8153ef2c6093ec::t_cf0334726519d8 30,279
+  s_8153ef2c6093ec::t_a56b58a2f4d8eb 31,297
+docs/lightweight-assessment-policy.md
+  s_8153ef2c6093ec::t_0680fc4800b8a4 1-69
+skills/implement/scripts/workflow.test.mjs
+  s_8153ef2c6093ec::t_867aa2c9be0dff 475-486
+  s_8153ef2c6093ec::t_c7cc75301d5dd3 17,445-474
+skills/implement/scripts/assessment-audit.mjs
+  s_8153ef2c6093ec::t_1118512f7b00cf 21
+  s_8153ef2c6093ec::t_cf0334726519d8 3-4,16-20,22-24
+skills/implement/scripts/workflow.mjs
+  s_8153ef2c6093ec::t_668d2d1f1cc061 50,145,284-290,420,424,920
+  s_8153ef2c6093ec::t_a56b58a2f4d8eb 941,961
+skills/implement/references/orchestration/completion.md
+  s_8153ef2c6093ec::t_6b7780baa5944b 5-6
+scripts/lib/change-assessment-policy.mjs
+  s_8153ef2c6093ec::t_2e52dcca526b7e 1-39
+skills/implement/scripts/final-package.test.mjs
+  s_8153ef2c6093ec::t_dc653df3dbbece 14,412-430,432-446
+  s_8153ef2c6093ec::t_62a7b4937b19ce 431
+  s_8153ef2c6093ec::t_ca5fb9f43395d1 447-448
+skills/implement/SKILL.md
+  s_8153ef2c6093ec::t_0680fc4800b8a4 39-44
+skills/implement/scripts/render-status.mjs
+  s_8153ef2c6093ec::t_cf0334726519d8 14,365,438-440,1280-1284
+scripts/change-assessment.test.mjs
+  s_8153ef2c6093ec::t_eb5a41fdcdcbe4 87-88
+  s_8153ef2c6093ec::t_f92a2f1adb972c 4,10-11,53-62,64-83,89-91
+  s_8153ef2c6093ec::t_ace217985cecfe 63,84-86
+README.md
+  s_8153ef2c6093ec::t_a8dbbbc2e4fee0 695
+scripts/lib/change-assessment-policy.test.mjs
+  s_8153ef2c6093ec::t_c7cc75301d5dd3 1-36
+docs/change-assessment.md
+  s_8153ef2c6093ec::t_80ac22199854ee 39
+  s_8153ef2c6093ec::t_6b7780baa5944b 3-4
+skills/assess-change/SKILL.md
+  s_8153ef2c6093ec::t_6b7780baa5944b 17-18,21
+skills/implement/references/orchestration/startup-fresh.md
+  s_8153ef2c6093ec::t_a8dbbbc2e4fee0 87
+  s_8153ef2c6093ec::t_6b7780baa5944b 108
+skills/implement/references/controller.md
+  s_8153ef2c6093ec::t_6b7780baa5944b 20-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7f12e17e6b747a7980f1704cedd714d560729703",
+  "prompts": {},
+  "sessions": {
+    "s_8153ef2c6093ec": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29773-690c-7c33-a4dc-1381f6103038",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
