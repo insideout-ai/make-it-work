@@ -272,6 +272,7 @@
     "plan-integrated-review",
     "plan-integrated-neutral-review",
     "tests-integrated-review",
+    "tests-fixture-identity",
     "plan-integrated-exhausted",
     "architect-the-epic-autopilot",
     "architect-the-epic-repository-review",
@@ -304,6 +305,9 @@
     "implement-repo-start-local": "connector-app"
   },
   "graderEvidenceFiles": {
+    "tests-fixture-identity": {
+      "behavior.md": ["test/export.test.cjs"]
+    },
     "plan-credential-reporting": {
       "reporting.md": [
         "output/plan.md",

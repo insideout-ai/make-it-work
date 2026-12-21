@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: tests-fixture-identity
+tags: [write-the-tests, preparation]
+context:
+  scaffold_script: fixture.sh
