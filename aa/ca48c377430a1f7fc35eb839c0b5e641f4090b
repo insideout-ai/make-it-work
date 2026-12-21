@@ -1,0 +1,136 @@
+docs/workflow-findings/decisions/D099.md
+  s_7687dba27c687a::t_08478b82539665 1-33
+evals/suites.json
+  s_7687dba27c687a::t_08478b82539665 165-168
+output/lightweight-approach-flow.md
+  s_7687dba27c687a::t_08478b82539665 1-108
+docs/workflow-findings/decisions/D098.md
+  s_7687dba27c687a::t_08478b82539665 1-47
+.claude-plugin/plugin.json
+  s_7687dba27c687a::t_08478b82539665 6
+CHANGELOG.md
+  s_7687dba27c687a::t_08478b82539665 9-19
+output/planned-approach-flow.md
+  s_7687dba27c687a::t_08478b82539665 1-97
+docs/workflow-findings.md
+  s_7687dba27c687a::t_08478b82539665 11-24,104,164,224,248,254,277,341,379-380,435-437,531-532,701-705,735-736,1229-1230,1235-1236,1243-1247
+  s_7687dba27c687a::t_eb37dcff5d2c59 1248
+docs/workflow-findings/decisions/D095.md
+  s_8153ef2c6093ec::t_00f0e1d0abe3fc 1-65
+docs/workflow-findings/decisions/D096.md
+  s_8153ef2c6093ec::t_26cd6225ddff4e 1-67
+docs/workflow-findings/decisions/D097.md
+  s_8153ef2c6093ec::t_40ef90c4f83034 1-37
+docs/workflow-findings/decisions/index.md
+  s_7687dba27c687a::t_e22e07039fa6d4 228-252
+docs/workflow-findings/findings/WF-012.md
+  s_7687dba27c687a::t_0869ff52e6771b 27-38
+docs/workflow-findings/findings/WF-025.md
+  s_7687dba27c687a::t_d07b5acad957e2 26-32
+docs/workflow-findings/findings/WF-049.md
+  s_7687dba27c687a::t_763bf8f6410dde 49-60
+docs/workflow-findings/findings/WF-055.md
+  s_7687dba27c687a::t_04c9252b7345fc 41-52
+docs/workflow-findings/findings/WF-071.md
+  s_7687dba27c687a::t_d8cc8c1e687850 39-50
+docs/workflow-findings/findings/WF-125.md
+  s_8153ef2c6093ec::t_4b2d9c9a799cfc 22-46
+docs/workflow-findings/findings/WF-126.md
+  s_8153ef2c6093ec::t_8498e4a78694d6 21-25
+docs/workflow-findings/findings/WF-141.md
+  s_7687dba27c687a::t_3b3aababc3d88d 1-17
+docs/workflow-findings/reviews/R050.md
+  s_8153ef2c6093ec::t_3af27543b6c7cf 1-100
+docs/workflow-findings/reviews/R051.md
+  s_7687dba27c687a::t_71cafebeda16fb 1-111
+docs/workflow-findings/reviews/index.md
+  s_7687dba27c687a::t_5c7555ebf6d1c9 261-270
+docs/workflow-findings/workflows/index.md
+  s_8153ef2c6093ec::t_c1ce03c20f815f 139-140
+docs/workflow-statistics/data.json
+  s_7687dba27c687a::t_e295e31e4b218a 6453-13150,13179-13204
+docs/workflow-statistics/summary.md
+  s_7687dba27c687a::t_28f7c4fcdd43a3 28
+evals/implement/README.md
+  s_7687dba27c687a::t_234e4d4ea15ddf 3-15
+evals/implement/lightweight-check-selection/graders/labels.md
+  s_20eedc58175a1b::t_635c8602bdd854 1-9
+evals/implement/tdd-efficiency-progression/case.yaml
+  s_20eedc58175a1b::t_fc6f16d874d630 1-5
+evals/implement/tdd-efficiency-progression/fixture.sh
+  s_20eedc58175a1b::t_749e2afaa91374 1-5
+evals/implement/tdd-efficiency-progression/graders/testing-scope.md
+  s_20eedc58175a1b::t_2b714cd7ca02a7 1-13
+evals/implement/tdd-efficiency-progression/prompt.md
+  s_20eedc58175a1b::t_677a13e38ba5ac 1-16
+evals/implement/tdd-efficiency-regression/case.yaml
+  s_20eedc58175a1b::t_00d1df9201d90b 1-5
+evals/implement/tdd-efficiency-regression/fixture.sh
+  s_20eedc58175a1b::t_c6a58efd915e55 1-5
+evals/implement/tdd-efficiency-regression/graders/testing-scope.md
+  s_20eedc58175a1b::t_1d0c1ba4afa515 1-12
+evals/implement/tdd-efficiency-regression/prompt.md
+  s_20eedc58175a1b::t_719790fdaa95b4 1-16
+scripts/execution-command-example.test.mjs
+  s_20eedc58175a1b::t_b2a51744f11532 1-27
+docs/execution-efficiency.md
+  s_20eedc58175a1b::t_2dc8170d869453 1-72
+docs/planned-execution.md
+  s_20eedc58175a1b::t_42c73a864261a2 18-21
+evals/implement/lightweight-check-selection/case.yaml
+  s_20eedc58175a1b::t_21895e2790ddba 1-5
+evals/implement/lightweight-check-selection/fixture.sh
+  s_20eedc58175a1b::t_6e90938e8dcb8f 1-16
+evals/implement/lightweight-check-selection/graders/check-selection.md
+  s_20eedc58175a1b::t_7449619bcdc459 1-17
+evals/implement/lightweight-check-selection/prompt.md
+  s_20eedc58175a1b::t_ef4c50d627d5b1 1-20
+evals/implement/lightweight-run/graders/lightweight-flow.md
+  s_20eedc58175a1b::t_eb735e0c478ebf 20-27
+evals/implement/planned-required-check/case.yaml
+  s_20eedc58175a1b::t_f9fb443c7ab5a3 1-5
+evals/implement/planned-required-check/fixture.sh
+  s_20eedc58175a1b::t_39ba072292e0ed 1-14
+evals/implement/planned-required-check/graders/required-failure.md
+  s_20eedc58175a1b::t_b2fd678bcba28a 1-13
+evals/implement/planned-required-check/prompt.md
+  s_20eedc58175a1b::t_662681be1692e7 1-14
+evals/implement/planned-run/graders/planned-flow.md
+  s_20eedc58175a1b::t_ba72c5aec815f5 19-25
+skills/execute/references/implement-integration.md
+  s_20eedc58175a1b::t_c8fdc166b3e006 9-13
+skills/implement/references/orchestration/lightweight.md
+  s_20eedc58175a1b::t_086c0a23197a02 10-14,19-33,46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aaca48c377430a1f7fc35eb839c0b5e641f4090b",
+  "prompts": {},
+  "sessions": {
+    "s_20eedc58175a1b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29881-a21f-7b83-8926-f610e9120c35",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_7687dba27c687a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a299da-ff0d-72d0-870f-a2d53d3b3a0a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_8153ef2c6093ec": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29773-690c-7c33-a4dc-1381f6103038",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
