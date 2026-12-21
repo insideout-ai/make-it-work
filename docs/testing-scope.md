@@ -6,6 +6,12 @@ It applies to fresh Implement runs and newly generated standalone plans. Upgradi
 the plugin starts a fresh run; do not migrate or resume older paused runs/plans.
 Read-only historical parsers do not grant permission to continue an older run.
 
+Planned and Lightweight do not use this TDD questionnaire. For a fresh Interactive
+run that queues Autopilot after refinement, resolve an explicitly selected TDD
+route's scope before the refinement handoff applies that queue. A later explicit
+request to select TDD resolves any missing scope as part of that user request
+before planning; do not infer an answer from the queued switch.
+
 ## Resolve before testing readiness or planning
 
 When TDD is selected (including escalation from Lightweight), before readiness,

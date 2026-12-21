@@ -4,6 +4,12 @@ description: "Reviews code changes and pull requests in three documentation-grou
 disable-model-invocation: true
 ---
 
+**Implement test-map mode policy:** For a caller with `test_map_policy_version: 1`,
+follow [the test-map mode policy](../../docs/implement-test-map-policy.md) before
+any mapping instructions below. Only TDD enables mapping; Lightweight/Planned
+skip all map work without a replacement coverage task. Forward the policy to
+all workers and reviewers. Existing runs and standalone defaults are unchanged.
+
 **Implement-owned Planned review:** If the caller supplies `mode: planned`, read
 [Planned review](../../docs/planned-execution.md#review-and-final-package). Its
 harness-owned verification contract replaces TDD testing/preparation requirements;
@@ -308,8 +314,8 @@ branch` and all actually inspected paths for every approved repo. The writer
 requires target-aligned evidence and detects scope changes during review. Do not
 hand-write a CLEAN handoff after a rejected report or imply that merely listing
 paths proves semantic review. Return the stale-scope error to the parent so it
-can prepare and review the updated target. Later final-sync changes may cause
-another review round; those changes must receive review before packaging.
+can prepare and review the updated target. If the repository changes after review,
+those changes must receive review before packaging. Final Sync itself does not author repository changes.
 
 **Diff to review** — the work is not committed and there is no PR, so review the working tree against the base:
 
@@ -320,7 +326,7 @@ another review round; those changes must receive review before packaging.
 
 **Unchanged steps** — Steps 2–5 and Step 7 apply as written, including Step 5's unresolved-stub check.
 
-**Docs-sync override (Step 6)** — `implement` updates skills and rules files in its own final context sync, after review. A missing or stale `uc-*`, `domain-*`, or rules-file update is therefore **not** a finding here: list each one under a `**Context gaps (for final sync):**` block in the report instead. A skill or rules update that *is* in the diff but contradicts the code is still a finding.
+**Documentation gaps (Step 6)** — `implement` maintains affected documentation before review; Final Sync is read-only for repository files. List remaining nonblocking missing/stale `uc-*`, `domain-*`, or rules-file information in the existing `context_gaps` field and `**Context gaps (for final sync):**` report block. That legacy heading means final disclosure, not an assignment to repair files. State the affected document, outdated/missing information and actual implemented behavior. The parent retains the gap in Context discoveries and the final package. A documentation update in the diff that contradicts the code remains a normal finding. A gap revealing a code defect, unmet accepted requirement or invalid required verification must follow its normal actionable route; disclosure cannot waive it.
 
 **Known unrelated regressions** — list the ones `implement` passed in under a `**Known unrelated regressions (documented, out of scope):**` block, not as findings — unless the diff demonstrably caused one, in which case report it as a normal finding with that evidence.
 
@@ -356,7 +362,7 @@ For a finding that violates the current accepted spec, set `requirement_violatio
 
 - `Route: advisory` — Minor only: nonblocking polish or maintenance left unfixed. Use this default for optional nits, including nonblocking test-map maintenance. Keep it in both report tiers and the final package as an unfixed advisory; exclude it from actionable handoffs and fix scope. Do not print `Route: fix` for an item you intend to leave unresolved. Severity and disposition are distinct: not every Minor must block completion.
 
-Advisory severity determines code-fix routing, not whether `implement` performs its required documentation/test-map maintenance. Keep affected mapping gaps in Context gaps for parent reconciliation; do not authorize skipping them to avoid another review.
+Required documentation/test-map preparation belongs before review. Report remaining nonblocking context gaps for disclosure, without requesting Final Sync repairs or new map assessments. Preserve any existing maintenance blocker and route evidence that invalidates required verification or test selection through the normal stop/correction rules; an advisory label or disclosure cannot validate uncertain evidence.
 
 Record `review_limitations: [{repo, paths, depth: "skimmed | partial | not-reviewed", reason}]` for work only skimmed, partially reviewed or not reviewed against its requirements, including inherited branch changes. Use repo IDs from `repo_roots` and exact paths from `review_scope`. New context-version-2 runs require an explicit array (`[]` only when no qualifications apply). Keep the same qualifications in report/chat coverage; matching snapshot hashes and a CLEAN verdict do not upgrade review depth. The renderer carries the structured qualifications into evidence, packages, delivery previews and PR text.
 

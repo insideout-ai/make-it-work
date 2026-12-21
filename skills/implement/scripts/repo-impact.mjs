@@ -7,6 +7,7 @@ import { realpath } from 'node:fs/promises';
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import { args, cli, digest, fail, section, within } from '../../../scripts/lib/artifacts.mjs';
 import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
+import { assertStableTestEvidence, dedicatedTestPath } from './test-evidence.mjs';
 import { snapshotDeliveryRepo } from '../../../scripts/lib/delivery-scope.mjs';
 
 const text = (value, label) => { if (typeof value !== 'string' || !value.trim() || /[\r\n]/.test(value)) fail(`${label} must be a nonempty line.`); };
@@ -131,6 +132,10 @@ export async function assessRepoImpact(root, fields, input) {
   const scope = selected(fields);
   if (input.repos.length !== scope.length || input.repos.some(r => !scope.some(s => s.id === r.repo && s.role === r.role))) fail('Impact must cover every approved repository with its saved role.');
   if (fields.spec === 'none' || digest(await readFile(await within(root, fields.spec))) !== fields.spec_hash) fail('Impact assessment requires the unchanged accepted spec.');
+  if (fields.test_writing_version === '1' && fields.mode === 'tdd' && ['plan', 'spec-approval'].includes(fields.phase)) {
+    const writes = input.repos.flatMap(row => row.planned_paths.filter(dedicatedTestPath).map(path => ({ repo: row.repo, path })));
+    assertStableTestEvidence(input, writes);
+  }
   const observations = await inspectRepoImpact(fields);
   for (const row of input.repos) {
     if (row.classification === 'change' && !row.planned_paths.length && !observations.find(o => o.repo === row.repo).paths.length) fail('A change classification needs planned edits or actual changes.');

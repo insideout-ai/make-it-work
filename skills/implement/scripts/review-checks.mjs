@@ -1,3 +1,4 @@
+import { testMapPolicy } from './test-map-policy.mjs';
 import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
 import { realpath } from 'node:fs/promises';
@@ -7,7 +8,8 @@ import { MAP_PATH } from '../../../scripts/test-map.mjs';
 
 // Bind the parent's minimum context to a review target. Selection and semantic
 // assessment remain model work; a hash is not proof that a rule was understood.
-export async function reviewRequirements(repoRoots, records, maintenance = [], { impact = null, contract = null } = {}) {
+export async function reviewRequirements(repoRoots, records, maintenance = [], { impact = null, contract = null, fields = {} } = {}) {
+  const disabled = testMapPolicy(fields) === 'disabled';
   const roots = await Promise.all(repoRoots.map(root => realpath(root)));
   if (!Array.isArray(records) || records.length !== roots.length) fail('review_requirements must contain one context selection per approved repository.');
   const seen = new Set(), result = [];
@@ -23,9 +25,9 @@ export async function reviewRequirements(repoRoots, records, maintenance = [], {
     catch (error) { if (error.code !== 'ENOENT') throw error; }
     if (strategy && !selected.some(s => s.name === 'test-strategy')) selected.push({ name: 'test-strategy', method: 'Read' });
     let hasMap = false;
-    try { if (!contextOnly) { await readFile(artifactJoin(repo, MAP_PATH)); hasMap = true; } }
+    try { if (!contextOnly && !disabled) { await readFile(artifactJoin(repo, MAP_PATH)); hasMap = true; } }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
-    const affectedTests = maintenance.find(m => m.repo === repo)?.affected_tests ?? [];
+    const affectedTests = disabled ? [] : maintenance.find(m => m.repo === repo)?.affected_tests ?? [];
     const skills = [];
     for (const skill of selected) {
       if (!/^[a-z0-9][a-z0-9-]*$/.test(skill.name ?? '') || !['Skill', 'Read'].includes(skill.method) || skills.some(s => s.name === skill.name)) fail('Required skills need unique names and the repository-prescribed Skill or Read method.');
@@ -36,7 +38,7 @@ export async function reviewRequirements(repoRoots, records, maintenance = [], {
       skills.push({ name: skill.name, method: skill.method, path: relative, sha256: digest(bytes), lines: bytes.split(/\r?\n/).length });
     }
     result.push({ repo, reason: entry.reason, skills,
-      test_map: { required: !contextOnly && (/^## Test Map\s*$/m.test(strategy) || hasMap || affectedTests.length > 0), affected_tests: affectedTests } });
+      test_map: disabled ? { policy: 'disabled', required: false, affected_tests: [] } : { required: !contextOnly && (/^## Test Map\s*$/m.test(strategy) || hasMap || affectedTests.length > 0), affected_tests: affectedTests } });
   }
   return result;
 }
@@ -57,6 +59,7 @@ export function validateReviewChecks(checks, requirements) {
         requireText(rule.rule, 'Applied skill rule'); requireText(rule.observation, 'Actual code/test check and result');
       }
     }
+    if (required.test_map.policy === 'disabled') continue;
     const map = check.test_map;
     if (!map || !(required.test_map.required ? ['assessed'] : ['assessed', 'not-applicable']).includes(map.status)) fail('Assess the affected test mappings or return the documented blocked handoff; a review limitation cannot waive the required assessment.');
     requireText(map.note, 'Mapping assessment evidence or actual non-applicability reason');
@@ -75,7 +78,7 @@ export function reviewChecksText(checks) {
   if (!Array.isArray(checks)) fail('review_checks must be an array.');
   return checks.flatMap(c => [
     ...(c.skills ?? []).flatMap(s => (s.rules ?? []).map(r => `- ${s.name} (${s.method}, line ${r.line}): ${r.rule} — ${r.observation} [${r.result}]`)),
-    `- Test mapping: ${c.test_map?.status ?? 'not-recorded'} — ${c.test_map?.note ?? 'Assessment missing'}`,
+    ...(c.test_map ? [`- Test mapping: ${c.test_map.status} — ${c.test_map.note}`] : []),
     ...(c.test_map?.tests ?? []).map(t => `- ${t.file}: ${t.result} — ${t.observation}`),
   ]).join('\n');
 }

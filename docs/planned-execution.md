@@ -1,3 +1,10 @@
+**New-run mode override:** Follow [the Implement test-map policy](implement-test-map-policy.md)
+when `test_map_policy_version: 1` is present. Only TDD performs mapping.
+Lightweight/Planned skip the map requirements below (including maintenance
+records and review assessments), retain ordinary documentation/testing/review,
+and add no replacement coverage task. Forward the resolved policy to workers.
+Existing runs without the marker retain their saved contracts.
+
 # Planned execution in Implement
 
 This contract applies only when an Implement caller supplies `mode: planned`
@@ -14,7 +21,8 @@ final context sync and package approval. Perform the same bounded spec quality
 review used before TDD planning. The accepted spec remains authoritative.
 
 Do not resolve TDD testing scope, run testing-readiness/setup, invoke Write Tests,
-offer its compaction checkpoint, or require its preparation/coverage contracts.
+or require its preparation/coverage contracts. The one compaction pause before
+planning is not a TDD step: Planned runs settle it like any other new run.
 This includes fixes and replans. Do not ask the user to select a testing method.
 The harness decides testing and verification under repository guidance and
 explicit user constraints. It may choose and revise checks as it learns; no
@@ -49,6 +57,8 @@ Requirement Summary inventories every material spec clause:
 | Acceptance criterion | Requirement clause | Observation |
 | --- | --- | --- |
 | AC1 | Greeting includes the supplied name | Named greeting |
+
+For clauses that hold on every path, follow [universal requirement tracing](universal-requirements.md). Record the trace and known output-producing instances in Approach, and name the output observation for each relevant outcome in Requirement Summary and the affected steps' Verify fields. The harness chooses how to establish those observations; this does not require a Test Plan, configured test layer, test inventory or TDD scope answer.
 
 Observation names describe observable behavior; they do not prescribe tests.
 Use the ordinary numbered step syntax, Files, Depends on, Can run in parallel
@@ -85,7 +95,10 @@ execution. Supply `--ledger <absolute-ledger> --ticket <ticket> --plan-version N
 Use `step-control.mjs apply --plan <absolute-plan> --input <event.json>` for
 `{action:"start",id:"step-1",steps:[1]}`, corrective `begin-attempt` events and
 `{action:"complete",steps:[{number:1,checks:[...]}]}`. The helper owns progress and
-evidence; workers return observations without editing shared ledgers. Preserve
+evidence; workers write their completion payload to a reserved evidence file and
+return a short summary, as
+[Worker evidence and coordinator completion](../skills/execute/references/step-control.md#worker-evidence-and-coordinator-completion)
+describes, without editing shared ledgers. Preserve
 the five-attempt limit and diagnosis requirements. Scope changes require normal
 plan/impact reconciliation before edits outside declared paths or repositories.
 

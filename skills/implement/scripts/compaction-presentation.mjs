@@ -12,10 +12,27 @@ const fallbackShown = (value, pending) => {
   return text.includes(normalize(pending.question)) && pending.choices.every(choice => text.includes(normalize(choice.label))) && failureExplained(text);
 };
 
+// Version 2 has no offer: the wait itself must show the saved command. Code blocks count here.
+function commandHold(input, pending, events) {
+  const since = Date.parse(pending.requested_at);
+  const shown = text => typeof text === 'string' && text.includes('/compact ');
+  for (const event of events) {
+    if (event.type !== 'assistant' || !parent(event) || !(Date.parse(event.timestamp) >= since)) continue;
+    for (const part of Array.isArray(event.message?.content) ? event.message.content : []) if (part.type === 'text' && shown(part.text)) return null;
+  }
+  // Stop supplies final chat before its JSONL record necessarily flushes.
+  if (shown(input.last_assistant_message)) return null;
+  return `The saved compaction pause has not shown its command. Display next_action.compact_command exactly, as a copyable line, with the recovery link and the resume invocation. Say the user can run it and then say continue, or just say continue to go on without compacting. Keep pending request ${pending.id}; do not recreate it, ask a question about it or answer it on the user's behalf.`;
+}
+
 export function compactionPresentationHold(input, state, events) {
   const { fields, pendingInputs = [] } = state;
-  if (input.hook_event_name !== 'Stop' || fields.status !== 'Paused' || !compactionRequired(fields) ||
-      fields.compaction_checkpoint !== 'offered') return null;
+  if (input.hook_event_name !== 'Stop' || fields.status !== 'Paused' || !compactionRequired(fields)) return null;
+  if (fields.compaction_version === '2') {
+    const waiting = fields.compaction_checkpoint === 'awaiting-continuation' && pendingInputs.find(item => item.blocking && item.kind === 'compaction');
+    return waiting ? commandHold(input, waiting, events) : null;
+  }
+  if (fields.compaction_checkpoint !== 'offered') return null;
   const pending = pendingInputs.find(item => item.blocking && item.kind === 'compaction');
   if (!pending) return null;
   const since = Math.max(Date.parse(pending.requested_at), Date.parse(fields.start_time));

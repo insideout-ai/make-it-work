@@ -28,13 +28,19 @@ while the parent is Stopped. Inspect/start repairs a journaled audit checkpoint
 before further dispatch; after a resolution checkpoint failure, inspect the
 saved journal rather than resolving an already-resolved stop again. Existing
 HTML is refreshed but a missing legacy dashboard is never created.
-- After actual Verify and named checks pass, use the completion example below. Checks use the existing [verification schema](../../implement/references/verification.md) (`type`, `subject`, `command`, `result`, `note`). Supply every member together for a real batch, only after all returned. One failed member means do not call completion; leave ledger and Progress unchanged and record the stop. Participating controller runs require the exact started step/batch. The helper validates/persists evidence, clears the running state, then calls plan-status to advance Progress and refresh the dashboard with the verified count and readiness for the next step/gate. Subagents return actual checks; the orchestrator alone runs this completion command. Do not also write the ledger or call complete-step/complete-batch directly.
+- After actual Verify and named checks pass, use the completion example below. Checks use the existing [verification schema](../../implement/references/verification.md) (`type`, `subject`, `command`, `result`, `note`). Supply every member together for a real batch, only after all returned. One failed member means do not call completion; leave ledger and Progress unchanged and record the stop. Participating controller runs require the exact started step/batch. The helper validates/persists evidence, clears the running state, then calls plan-status to advance Progress and refresh the dashboard with the verified count and readiness for the next step/gate. Subagents write their actual checks to their evidence file, as the next section describes; the orchestrator alone runs this completion command. Do not also write the ledger or call complete-step/complete-batch directly.
 
 ### Worker evidence and coordinator completion
 
-Before dispatch, include this evidence contract and the applicable verification-schema requirements in each controller-enabled worker's prompt. Workers return actual checks and raw-result references; they never write the shared verification ledger or Progress, including for a single step. The coordinator alone records completion through this helper.
+Before dispatch, reserve an evidence file for each controller-enabled step worker ([dispatch](dispatch.md) gives the command). Include its path, this evidence contract and the applicable verification-schema requirements in the worker's prompt. When its Verify and named checks pass, the worker writes its completion payload, in the shape below, to that file. It hands back a short summary, not the checks: files changed, any deviation from the step, every check that failed or did not run with the reason, raw-result references, and the evidence file's path. Aim for 3,000 characters; never drop material information to reach it. Workers never write the shared verification ledger or Progress, including for a single step. The coordinator alone records completion through this helper.
 
-For an actually executed, passing automated check, the coordinator's completion payload has this shape (replace every example value with retained observations):
+Pass the worker's file to `--input` as written. Do not copy its checks into chat or type them into a new file. Read it only when the helper rejects it, when resuming without the worker's hand-back, or when the summary gives a reason to doubt a recorded pass. A correction goes in a separate payload file; the worker's file stays as written. A missing or empty file is not evidence: have the same worker write it. For a real batch, combine the members' files into one separate payload with a command, in the order the batch was started, without printing them:
+
+```bash
+node -e 'const fs=require("fs");const [out,...files]=process.argv.slice(1);fs.writeFileSync(out,JSON.stringify({action:"complete",steps:files.flatMap(f=>JSON.parse(fs.readFileSync(f,"utf8")).steps)}))' <batch-payload.json> <member-file>...
+```
+
+For an actually executed, passing automated check, the completion payload has this shape (replace every example value with retained observations):
 
 ```json
 {
@@ -46,7 +52,7 @@ For an actually executed, passing automated check, the coordinator's completion 
       "subject": "Price calculation returns the expected total",
       "command": "node --test test/price.test.js",
       "result": "pass",
-      "note": "Named assertion passed; raw result retained in the worker evidence artifact"
+      "note": "Named assertion passed; raw result retained in the worker's raw log"
     }]
   }]
 }
