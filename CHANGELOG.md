@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Keep implementation checks appropriate to the selected Lightweight, Planned or TDD route. Reuse supported unchanged worker evidence without automatic parent reruns or pristine-baseline work; preserve required project checks, TDD red/green observations, testing-scope decisions and honest failure reporting.
 - Document reliable file-list arguments and command exit-status capture. Add focused check-selection and required-check evaluation cases, workflow diagrams, and sanitized maintainer review/statistics records.
+- Clarify that Epic spec quality review uses the caller's saved autonomy: automatic product-question deferrals remain allowed in Autopilot, while Interactive still requires answers or explicit user deferrals.
 
 ## [5.29.1] — 2026-12-21
 
