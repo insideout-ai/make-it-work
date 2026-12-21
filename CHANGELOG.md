@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.29.1] — 2026-12-21
+
+### Fixed
+
+- Check each edited test's saved inputs against its approved scenario and fix duplicated inputs within the authorized test files before independent review.
+
 ## [5.29.0] — 2026-12-21
 
 ### Added
