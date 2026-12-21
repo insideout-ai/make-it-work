@@ -67,6 +67,43 @@ retry with a broader command. This checks the reviewed inventory; it cannot prov
 that mislabeled shell scripts are isolated. Compare the returned scope with the saved run choice when
 Implement owns the work. Run the plan validator before planning handoff as usual.
 
+A successful preflight returns `authorized: true` for testing scope and
+`execution_permission: "not-checked"`. It neither requests runtime permission
+nor runs the command. Follow the execution tool's normal permission checks.
+
+### Permission denial during test preparation
+
+If the execution tool denies a preparation command before launch, retain the
+exact command, absolute working directory and sanitized refusal in the numbered
+preparation report. Set the report's `status: "blocked"` and affected automated
+entries to `result: "not-run"`, `execution_permission: "denied"`. The required
+`evidence` must state that the command never started and include the sanitized
+permission refusal; it must not claim assertion output. Preserve completed
+observations and prior reports. Other qualified `not-run` cases retain their
+existing rules.
+
+For an Implement-owned run, return a blocked `tests` handoff with
+`code: "PREPARATION_PERMISSION_DENIED"`. Include the retained report paths,
+command, working directory and sanitized reason in `reason` (blocked handoffs
+cannot carry `artifacts`). The coordinator applies that handoff through the
+workflow controller. It creates a saved blocking input with `kind: "permission"`
+and pauses in `write-tests`, including in Autopilot. Resolve it through
+`resolve-input`: `retry` resumes preparation after the user reports permission or
+the relevant environment changed; `stop` retains the evidence and stops. An
+answer authorizes resuming preparation, not command execution: the execution
+tool still checks permission normally. Standalone preparation returns the blocked
+report and requests direction from the user.
+
+After a user or policy refusal, do not retry the same invocation in this worker
+or another until permission or the relevant environment changes. A worker that
+cannot display a permission prompt may hand control to the coordinator to use
+the normal permission flow; that limitation is not a user or policy refusal.
+Do not change wrappers or drop required checks to work around a denial. If the
+plan needs a different command, use normal plan correction and validate the
+replacement against the saved scope. A command that actually ran and failed
+still follows normal failure handling. This recovery route covers test
+preparation; Execute and reviewer-run commands retain their existing blocker
+routes and must not claim results for commands that never started.
 
 Every new TDD plan carries `**Testing scope contract:** 1` after its header and a
 `## Testing Scope` section with JSON of this shape (use actual choices/commands):

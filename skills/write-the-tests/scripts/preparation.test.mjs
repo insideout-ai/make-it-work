@@ -190,3 +190,20 @@ test('missing planned export retains failed linker evidence and unexecuted asser
   execFileSync(process.execPath, args, { cwd: f.root, stdio: 'pipe' });
   assert.equal((await checkPreparation(f.file)).entries[0].result, 'not-run', 'later passing execution does not rewrite preparation history');
 });
+
+test('permission-denied preparation cannot be ready or start execution and retains completed evidence', async t => {
+  const f = await fixture(t);
+  const first = await recordPreparation(f.file, f.input);
+  const denied = { ...f.entry, result: 'not-run', execution_permission: 'denied',
+    reason: 'Execution tool denied permission before launch', evidence: 'Command never started; permission denied before launch' };
+  assert.throws(() => validatePreparation({ ...f.input, entries: [denied] }, f.plan), /permission.*blocked/i);
+  assert.throws(() => validatePreparation({ ...f.input, status: 'blocked', entries: [{ ...denied, result: 'pass' }] }, f.plan), /not-run/);
+  assert.throws(() => validatePreparation({ ...f.input, status: 'blocked', entries: [{ ...denied, evidence: '' }] }, f.plan), /evidence/);
+  assert.throws(() => validatePreparation({ ...f.input, entries: [{ ...f.entry, execution_permission: 'unknown' }] }, f.plan), /execution permission/i);
+  const saved = await recordPreparation(f.file, { ...f.input, status: 'blocked', entries: [denied] });
+  assert.deepEqual(JSON.parse(await readFile(saved.file, 'utf8')).entries, [denied]);
+  assert.match(await readFile(saved.report, 'utf8'), /Command never started; permission denied before launch/);
+  await assert.rejects(checkPreparation(f.file), /blocked/);
+  await assert.rejects(executionControl(f.file, { action: 'start', id: 'denied', steps: [1] }), /blocked/);
+  assert.match(await readFile(first.report, 'utf8'), /expected-red/);
+});

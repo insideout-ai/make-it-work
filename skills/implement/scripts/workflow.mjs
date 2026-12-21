@@ -857,7 +857,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
       request.binding = actual;
     }
     if (next.pending?.action === 'ask') {
-      request = { id: `${input.id}:input`, kind: 'question', question: next.pending.questions?.join('\n') ?? next.pending.reason,
+      request = { id: `${input.id}:input`, kind: next.pending.kind ?? 'question', question: next.pending.questions?.join('\n') ?? next.pending.reason,
         choices: (next.pending.choices ?? []).map((id) => ({ id, label: id.replaceAll('-', ' ') })),
         continuation: handoff.status === 'needs_input' ? { event: 'resume-stage' } : { event: 'handoff', handoff: effective.handoff, ...(effective.related_failures === undefined ? {} : { related_failures: effective.related_failures }) },
         binding: await bindingFor(root, f.ticket, effective.handoff, 'handoff', true) };
@@ -891,7 +891,8 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
       const requiredSpecApproval = f.spec_revision_pending === 'true' && f.phase === 'spec-approval' && request.kind === 'approval';
       // The planning-start pause was earned by a present user before a queued Autopilot took effect.
       const planningPauseWait = request.kind === 'compaction' && f.compaction_version === '2';
-      if (f.autonomy === 'autopilot' && request.blocking !== false && request.kind !== 'slack' && !requiredSpecApproval && !planningPauseWait) fail('Autopilot cannot open an interactive wait; apply its documented default or hard stop.');
+      const preparationPermissionWait = next.pending?.kind === 'permission' && handoff?.code === 'PREPARATION_PERMISSION_DENIED';
+      if (f.autonomy === 'autopilot' && !preparationPermissionWait && request.blocking !== false && request.kind !== 'slack' && !requiredSpecApproval && !planningPauseWait) fail('Autopilot cannot open an interactive wait; apply its documented default or hard stop.');
       const record = createPendingInput(request, f.phase, new Date().toISOString());
       f.pending_inputs = JSON.stringify([...records, record]);
       if (record.blocking) {

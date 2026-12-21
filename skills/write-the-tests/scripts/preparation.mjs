@@ -59,6 +59,11 @@ export function validatePreparation(data, plan) {
     if (!scenario) fail(`Preparation references an unknown scenario: ${entry.scenario}`);
     if (!['progression', 'regression', 'manual'].includes(entry.kind) || !['pass', 'expected-red', 'not-run', 'exempt', 'accepted-failure', 'fail'].includes(entry.result)) fail('Invalid preparation kind/result.');
     text(entry.reason, 'Preparation reason');
+    if (entry.execution_permission !== undefined) {
+      if (entry.execution_permission !== 'denied') fail('Invalid preparation execution permission.');
+      if (entry.kind === 'manual' || entry.result !== 'not-run') fail('A permission-denied command requires automated not-run assertions.');
+      if (data.status !== 'blocked') fail('A permission-denied preparation must be blocked.');
+    }
     if (entry.result === 'accepted-failure') {
       text(entry.decision, 'Explicit baseline-failure decision');
       if (entry.kind !== 'regression') fail('Only a regression baseline can have an accepted failure.');
