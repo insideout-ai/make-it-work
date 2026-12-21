@@ -290,6 +290,37 @@ test('a worktree for a base that exists only on the remote starts from its track
   assert.equal(git(source, 'rev-parse', 'HEAD'), main, 'the source checkout does not move');
   assert.equal(git(source, 'branch', '--list', 'release/1.2'), '', 'no local base branch is created');
 });
+test('fetch latest re-prepares the same session from the fetched base without moving local main', async t => {
+  const f = await fixture(t, 1), source = path.join(f.source, 'api');
+  const origin = path.join(f.root, 'origin.git'), upstream = path.join(f.root, 'upstream');
+  execFileSync('git', ['clone', '-q', '--bare', source, origin]);
+  git(source, 'remote', 'add', 'origin', origin); git(source, 'fetch', '-q', 'origin');
+  const localMain = git(source, 'rev-parse', 'main');
+  const { session, plan } = await preview(f, source);
+  const first = plan.plan.repos[0];
+  assert.equal(first.start_point.sha, localMain);
+  execFileSync('git', ['clone', '-q', origin, upstream]);
+  git(upstream, 'config', 'user.name', 'Test'); git(upstream, 'config', 'user.email', 'test@example.invalid');
+  git(upstream, 'commit', '--allow-empty', '-qm', 'Pushed after the last fetch'); git(upstream, 'push', '-q', 'origin', 'main');
+  const latest = git(upstream, 'rev-parse', 'HEAD');
+  // The exact fetch the reference prescribes: only the remote-tracking ref moves.
+  git(source, 'fetch', '--no-tags', 'origin', '+refs/heads/main:refs/remotes/origin/main');
+  const report = (await readScope(session.artifact_root, 'DEMO')).plan.report.path;
+  const refreshed = await prepareScope(session.artifact_root, { ticket: 'DEMO', report,
+    repos: [{ id: first.id, base: 'main', reason: 'code.txt:1', start_ref: 'origin/main', target_branch: first.branch }] });
+  const selection = refreshed.plan.repos[0];
+  assert.notEqual(refreshed.hash, plan.hash, 'a changed start needs its own hash');
+  assert.equal(selection.branch, first.branch); assert.equal(selection.root, first.root);
+  assert.deepEqual(selection.start_point, { sha: latest, ahead: 1, behind: 0 });
+  assert.deepEqual(selection.remote_base, { ref: 'origin/main', sha: latest, ahead: 0, behind: 1 });
+  await assert.rejects(approveScope(session.artifact_root, 'DEMO', plan.hash, user));
+  await approveScope(session.artifact_root, 'DEMO', refreshed.hash, user); await runScope(session.artifact_root, 'DEMO', refreshed.hash);
+  assert.equal(git(selection.root, 'rev-parse', 'HEAD'), latest);
+  assert.equal(git(source, 'rev-parse', 'main'), localMain, 'local main is not reset or pulled');
+  assert.equal(git(source, 'diff', '--cached', '--name-only'), 'code.txt', 'staged source work stays');
+  assert.equal(await readFile(path.join(source, 'local.txt'), 'utf8'), 'untracked local work');
+});
+
 test('partial creation retries preserve completed worktrees and recover only the exact recorded intent', async t => {
   const f = await fixture(t), { session, plan } = await preview(f);
   await approveScope(session.artifact_root, 'DEMO', plan.hash, user);

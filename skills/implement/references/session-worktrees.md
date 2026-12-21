@@ -125,15 +125,20 @@ commits behind the locally known tracking ref. These are saved local refs, not a
 fresh remote query. If `start_point.sha === base_sha`, explicitly say this worktree
 will start from that older local commit, repeat the lag in the existing short
 creation question, and replace its creation option with **Create from older local
-<base>**. Keep **Use a different branch name** and **Back**. For multiple repos,
+<base>**, placed after **Fetch latest <base> and create**, which goes first here.
+Keep **Use a different branch name** and **Back**. For multiple repos,
 name each affected repo and say approval includes those older starts. Do not add
 another question, including under Autopilot. If the selected start differs from
 local base, retain the actual SHA and comparisons; local-base lag does not prove
 that selected start is older than the tracking ref. Missing tracking information
 means freshness unknown. Back retains the normal selection flow: synchronization
-is optional and separately authorized, never an automatic fetch/reset/stash.
+is optional and separately authorized, never an automatic fetch/reset/stash. The
+user-chosen **Fetch latest <base> and create** below is the one fetch this
+approval offers.
 After synchronization changes the proposed start, prepare and show a new exact
 preview for approval; never reuse the earlier hash for a changed starting point.
+The fetch option is the one exception: choosing it already approves the fetched
+start, so the new hash is applied without another question.
 
 The HTML Notes column repeats this warning in a **collapsed-by-default** disclosure;
 the count/ref remain visible in its summary. Once applied, the dashboard retains
@@ -157,8 +162,30 @@ full preview still discloses local-base lag, unavailable remote freshness,
 inherited commits and local edits before approval; compact presentation does
 not change the selected starting point or authorize a fetch/reset. No extra
 user reply is needed between the chat preview and its confirmation dialog.
-Offer **Create worktree and branch**, **Use a different branch name**,
-and **Back**. Accepting the preview approves the suggested names without another
+Offer **Create worktree and branch**, **Fetch latest <base> and create** (when
+every selected repo has an `origin` remote; use the actual base name, or
+**Fetch latest and create** when repos have different bases), **Use a different
+branch name**, and **Back**. When local base lags and the start equals it, the
+fetch option goes first, as above; otherwise it goes second.
+
+**Fetch latest <base> and create** approves creating the shown branch names and
+worktree locations from the server's current base, whatever commit that turns
+out to be. For each selected repo, run only
+`git -C <source-root> fetch --no-tags origin +refs/heads/<base>:refs/remotes/origin/<base>`.
+This updates the remote-tracking ref alone: local `<base>`, the source checkout,
+its index and local edits stay unchanged; never reset, merge, pull or stash.
+Then prepare again in the same allocated session with each selection's
+`start_ref` set to `origin/<base>` and the branch names unchanged, and approve and
+run with the newly returned hash without asking again; this choice is the
+explicit answer for the refreshed start, in every autonomy mode. Afterwards say,
+per repo, the actual starting commit and that it was fetched just now, and give
+the refreshed preview link. If local base had commits the fetched base lacks
+(`remote_base.ahead` positive after the fetch), say those local commits are not
+in the new worktree. If a fetch or the new preparation fails, show the actual
+error, create nothing, and ask the original question again with its original
+preview and hash.
+
+Accepting the preview approves the suggested names without another
 naming question. On a rename request, ask only for the desired name (and repo if
 ambiguous), set that selection's `target_branch`, and prepare again using the
 same allocated session. Show the refreshed name, location, starting commit and

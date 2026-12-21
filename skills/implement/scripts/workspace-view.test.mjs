@@ -17,7 +17,9 @@ test('pending preview discloses actual older start in collapsed per-repository N
   assert.match(html, /<th>Notes<\/th>/);
   assert.match(html, /<summary>⚠ 6 commits behind origin\/main<\/summary>/);
   assert.match(html, /proposed start is the older local main commit/);
-  assert.match(html, /Choose Back in the existing approval question/);
+  assert.match(html, /Choose Fetch latest main and create in the existing approval question/);
+  assert.doesNotMatch(html, /Choose Back/);
+  assert.match(html, /Choosing the fetch creates the worktree from the fetched commit without another question/);
   assert.match(html, /Snapshot when this selection was prepared; no remote fetch/);
   assert.doesNotMatch(html, /<details\b[^>]*\bopen(?:\s|=|>)/);
 });
@@ -27,8 +29,14 @@ test('applied previews and approved dashboard rows show historical notes without
   for (const html of [renderScopePreview(applied), renderWorkspacePanel(state(), applied)]) {
     assert.match(html, /Startup: local main was 6 commits behind origin\/main/);
     assert.match(html, /Historical creation evidence, not current branch status/);
-    assert.doesNotMatch(html, /Choose Back|<details\b[^>]*\bopen(?:\s|=|>)/);
+    assert.doesNotMatch(html, /Choose Back|Choose Fetch|<details\b[^>]*\bopen(?:\s|=|>)/);
   }
+});
+
+test('current-checkout previews keep the Back route, since only new worktrees offer the fetch', () => {
+  const html = renderScopePreview(journal([repo({ action: 'create', root: '/source/api' })]));
+  assert.match(html, /Choose Back in the existing approval question to synchronize first/);
+  assert.doesNotMatch(html, /Choose Fetch/);
 });
 
 test('alternate starts retain actual comparison without claiming they share local-base lag', () => {

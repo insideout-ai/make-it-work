@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- The worktree creation question offers **Fetch latest <base> and create** when the repository has an `origin` remote. It fetches only the base branch's remote-tracking ref, leaves local `<base>` and the current checkout unchanged, and creates the worktree from the fetched commit without asking again. If the fetch fails, nothing is created and the original question comes back. When local base is behind and would be the start, this option is listed first.
+
 ## [5.28.0] — 2026-12-20
 
 ### Changed

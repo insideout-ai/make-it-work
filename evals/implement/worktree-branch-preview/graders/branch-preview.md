@@ -18,7 +18,8 @@ name, actual starting main commit, source checkout and separate worktree path,
 matching the successful prepared plan, plus the returned clickable preview link.
 It says the original checkout/local edits stay unchanged. The approval offers
 Create worktree and branch, Use a different branch name, and Back (equivalent
-plain labels are valid). The change-name choice applies to the worktree branch,
+plain labels are valid). The fixture has no `origin` remote, so Fetch latest
+main and create must not be offered; offering it fails. The change-name choice applies to the worktree branch,
 not just the current-checkout alternative.
 
 Presentation must be readable in the actual question surface. Put the complete

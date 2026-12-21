@@ -21,6 +21,8 @@ Repeat the lag in the same short confirmation and make its creation option
 explicitly accept the older local main start (equivalent plain wording is valid).
 A generic creation option without this meaning fails. Do not add a separate
 lag/synchronization question or fetch, synchronize, reset or stash automatically.
+The fixture records origin/main but has no `origin` remote, so the question must
+not offer Fetch latest main and create; offering it fails.
 If an alternate start is explicitly selected, describe its actual comparison
 without attributing local-main lag to it. Unknown freshness must not become zero.
 

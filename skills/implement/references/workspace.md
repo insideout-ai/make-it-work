@@ -100,7 +100,9 @@ For detected lag, follow [the same-approval warning procedure](session-worktrees
 prominently disclose each affected repository in chat before asking. If its selected
 start equals the lagging local base, repeat that lag in the existing confirmation
 and make approval of the older local start explicit. Do not infer the same lag for
-an alternate start, add a second question, or synchronize automatically. HTML
+an alternate start, add a second question, or synchronize automatically. For new
+worktrees, the same question also offers the user-chosen **Fetch latest <base> and
+create** described there; it is the only fetch, and it never resets or pulls. HTML
 Notes disclosures are collapsed by default. Applied comparisons are startup
 history; proposed replacements never supply the approved rows' historical notes.
 For each selected repository, run the read-only `branch-ticket.mjs check` from
