@@ -308,6 +308,12 @@ until separately authorized and executed.
 
 ## Interactive checkout selection
 
+Fresh default-base worktree previews offer **Use latest remote <base>
+(Recommended)**, exact-start creation, optional branch naming, and **Change
+checkout choice**. Latest-remote selection authorizes fetching selected source
+repos and refreshing the same session's preview from pinned remote SHAs; it
+does not approve creation. Unanswered preview fixtures must not fetch.
+
 `implement-worktree-offer` starts a fresh Step-by-step request on main with autonomy
 and refinement destination already supplied, but no checkout choice. It must
 offer recommended isolated worktrees and an explicit current-checkout branch action, explain the latter's

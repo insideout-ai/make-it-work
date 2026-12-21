@@ -17,8 +17,8 @@ test('pending preview discloses actual older start in collapsed per-repository N
   assert.match(html, /<th>Notes<\/th>/);
   assert.match(html, /<summary>⚠ 6 commits behind origin\/main<\/summary>/);
   assert.match(html, /proposed start is the older local main commit/);
-  assert.match(html, /Choose Back in the existing approval question/);
-  assert.match(html, /Snapshot when this selection was prepared; no remote fetch/);
+  assert.match(html, /Choose Use latest remote main in chat/);
+  assert.match(html, /Snapshot when this selection was prepared; preview preparation does not fetch/);
   assert.doesNotMatch(html, /<details\b[^>]*\bopen(?:\s|=|>)/);
 });
 
@@ -27,7 +27,7 @@ test('applied previews and approved dashboard rows show historical notes without
   for (const html of [renderScopePreview(applied), renderWorkspacePanel(state(), applied)]) {
     assert.match(html, /Startup: local main was 6 commits behind origin\/main/);
     assert.match(html, /Historical creation evidence, not current branch status/);
-    assert.doesNotMatch(html, /Choose Back|<details\b[^>]*\bopen(?:\s|=|>)/);
+    assert.doesNotMatch(html, /Choose Use latest remote|<details\b[^>]*\bopen(?:\s|=|>)/);
   }
 });
 
@@ -36,7 +36,9 @@ test('alternate starts retain actual comparison without claiming they share loca
   assert.match(html, /⚠ Local main: 6 commits behind origin\/main/);
   assert.match(html, /starting commit <code>remote-commit<\/code> differs from local main: 6 ahead, 0 behind/);
   assert.doesNotMatch(html, /start is the older local main commit/);
-  assert.match(html, /does not establish how this start compares/);
+  assert.match(html, /This start matches the locally known origin\/main commit/);
+  assert.doesNotMatch(html, /Choose Use latest remote/);
+  assert.match(html, /Change checkout choice/);
 });
 
 test('zero lag has no note, unavailable tracking stays unknown, legacy metadata stays absent', () => {
@@ -69,4 +71,10 @@ test('multi-repository notes preserve attribution, partial application and escap
   assert.match(html, /2 ahead, 1 behind the locally known origin\/develop/);
   assert.match(html, /&lt;bad&gt;/);
   assert.doesNotMatch(html, /<script>|<bad>|<details\b[^>]*\bopen(?:\s|=|>)/);
+});
+
+test('other alternate starts do not imply they match the remote base', () => {
+  const html = renderScopePreview(journal([repo({ start_point: { sha: 'custom-commit', ahead: 2, behind: 1 } })]));
+  assert.match(html, /does not establish how this start compares/);
+  assert.doesNotMatch(html, /This start matches/);
 });

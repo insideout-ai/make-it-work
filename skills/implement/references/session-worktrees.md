@@ -125,15 +125,64 @@ commits behind the locally known tracking ref. These are saved local refs, not a
 fresh remote query. If `start_point.sha === base_sha`, explicitly say this worktree
 will start from that older local commit, repeat the lag in the existing short
 creation question, and replace its creation option with **Create from older local
-<base>**. Keep **Use a different branch name** and **Back**. For multiple repos,
+<base>**. Offer **Use latest remote <base> (Recommended)** first, followed by
+that exact-start creation option, **Use a different branch name**, and
+**Change checkout choice**. For multiple repos,
 name each affected repo and say approval includes those older starts. Do not add
 another question, including under Autopilot. If the selected start differs from
 local base, retain the actual SHA and comparisons; local-base lag does not prove
 that selected start is older than the tracking ref. Missing tracking information
-means freshness unknown. Back retains the normal selection flow: synchronization
-is optional and separately authorized, never an automatic fetch/reset/stash.
-After synchronization changes the proposed start, prepare and show a new exact
-preview for approval; never reuse the earlier hash for a changed starting point.
+means freshness unknown; still offer the latest-remote choice, even when the
+locally recorded refs show zero lag. Never fetch just to prepare the initial
+preview, including under Autopilot.
+
+### Use latest remote base
+
+This route applies to fresh pending worktrees only; existing applied sessions
+and current-checkout branch selection keep their existing behavior.
+
+For a pending fresh worktree, **Use latest remote <base> (Recommended)** means
+fetch and refresh the preview, not approve creation. Its description says:
+"Fetch origin/<base> and prepare a new preview from that commit. Your source
+checkout stays unchanged." For multiple repos use **Use latest remote bases
+(Recommended)** and name each selected repo/base in chat. Refresh all selected
+worktree bases; do not touch unselected repositories. If the user explicitly
+chose a custom `start_ref`, keep its exact-start creation option first and offer
+the latest-remote alternative without recommending that it replace their choice.
+
+Only after the user selects this action, run in each selected source repository:
+
+```sh
+git -C <source-root> fetch --no-tags origin +refs/heads/<base>:refs/remotes/origin/<base>
+git -C <source-root> rev-parse --verify refs/remotes/origin/<base>^{commit}
+```
+
+Use argument arrays or proper shell quoting for paths/refs. The forced refspec
+updates only the remote-tracking ref, including after an upstream rewrite; it
+never resets a local branch. Do not pull, switch, merge, rebase, reset, stash or
+move local `<base>`. Use the returned full commit SHA as `start_ref` in
+`workspace-scope.mjs prepare`, keeping `base` as the plain branch name. Reuse the
+same allocated session, selected repos, report, branch names and destinations.
+Starting at the remote commit deliberately excludes any local-only base commits;
+show local-base ahead/behind comparisons rather than silently merging them.
+
+After all fetches succeed, prepare and show the refreshed exact preview and
+returned hash/link, stating the fetched ref/SHA in chat. Ask for **Create worktree
+and branch**, **Use a different branch name**, or **Change checkout choice**.
+Do not repeat the recommendation to fetch in this refreshed confirmation.
+Latest means the fetched snapshot, not a guarantee the remote will remain there.
+The selected commit stays pinned even if the remote-tracking ref later moves.
+A changed start requires a new preview and approval; never reuse the earlier
+hash or treat the latest-remote selection as creation approval.
+
+On a failed fetch or missing remote branch, report the actual repo/ref/error.
+Do not create anything or claim the start is latest. Offer **Retry fetch**,
+**Create from displayed start**, and **Change checkout choice**; the local
+option explicitly names the original preview's SHA and known lag/unknown freshness.
+For multiple repos, already successful fetches may have updated tracking refs;
+retain the original pinned preview and do not silently mix starts after a failure.
+Choosing the displayed start requires its exact approval; a retry fetches all
+selected bases again and prepares a new preview only when all succeed.
 
 The HTML Notes column repeats this warning in a **collapsed-by-default** disclosure;
 the count/ref remain visible in its summary. Once applied, the dashboard retains
@@ -155,19 +204,23 @@ Use the actual prepared branch/ref/SHA in that summary. For multiple repos,
 refer to the displayed selection rather than duplicating all its paths. The
 full preview still discloses local-base lag, unavailable remote freshness,
 inherited commits and local edits before approval; compact presentation does
-not change the selected starting point or authorize a fetch/reset. No extra
+not change the selected starting point or authorize a fetch/reset; selecting
+**Use latest remote <base>** authorizes only the fetch-and-refresh route above. No extra
 user reply is needed between the chat preview and its confirmation dialog.
-Offer **Create worktree and branch**, **Use a different branch name**,
-and **Back**. Accepting the preview approves the suggested names without another
+On the initial default-base preview, offer **Use latest remote <base>
+(Recommended)** first, **Create worktree and branch** (or the older-local label
+above), **Use a different branch name**, and **Change checkout choice**. Accepting
+the exact-start creation option approves the suggested names without another
 naming question. On a rename request, ask only for the desired name (and repo if
 ambiguous), set that selection's `target_branch`, and prepare again using the
-same allocated session. Show the refreshed name, location, starting commit and
+same allocated session. Preserve the selected starting SHA, including a fetched
+remote start, as `start_ref` when renaming; do not revert to the local base. Show the refreshed name, location, starting commit and
 returned hash/link for approval before creation; the prior hash cannot approve
 the changed branch. If the name is invalid or taken, show that actual error and
 let the user choose another; never force/reset a branch or silently guess a name.
-Back returns to checkout selection with no branch/worktree creation; retain the
-preflight artifacts without automatic cleanup. Custom naming does not require
-renaming or reallocating the private session directory. Include the
+**Change checkout choice** returns to the isolated-worktree/current-checkout
+selection with no branch/worktree creation; retain the preflight artifacts
+without automatic cleanup. Custom naming does not require renaming or reallocating the private session directory. Include the
 current-checkout alternative's actual branch action in the startup choice; that route follows its existing guard.
 
 Tell the user the branch name locks when code Review first starts. Before that,
