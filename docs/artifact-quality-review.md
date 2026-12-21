@@ -2,8 +2,8 @@
 
 Read this procedure when refinement, planning, test preparation or versioned Epic artifact review calls it. This
 is part of the producing skill, not a workflow phase or final code review.
-Standalone calls review their output. Implement calls review TDD artifacts only;
-Lightweight skips it. Follow the caller's explicit artifact root, approved source
+Standalone calls review their output. Implement reviews Planned specs/plans and
+TDD artifacts under their route contracts; Lightweight skips it. Follow the caller's explicit artifact root, approved source
 roots, activity ownership, authorization and accepted decisions.
 
 ## Inputs and ownership
@@ -94,7 +94,11 @@ return a fresh handoff for explicit approval, including for an unchanged spec.
    If no blockers remain, record CLEAN (advisories may remain) and return to the
    skill's normal completion. Otherwise correct all local blockers in one round,
    within existing edit authorization, and rerun affected existing validators or
-   preparation checks. Refresh changed test evidence; do not rewrite observations.
+   preparation checks. Correct blockers only. Do not apply advisories in a
+   correction round: list each in the record as not applied, so the confirmation
+   review reads only the blocker fixes. An advisory that needs the user's
+   decision is a blocker and follows the requirement route above.
+   Refresh changed test evidence; do not rewrite observations.
 5. Obtain one confirmation review in fresh context, or the disclosed fallback.
    Inspect the current artifact and prior findings, including consequences of fixes.
    Compare requirement changes with the previous candidate and source decisions:
@@ -173,6 +177,16 @@ Progression/Regression purposes and Required/Excluded/Unresolved Regression Impa
 reasoning. Domain membership discovers candidates; it does not itself require
 coverage. Respect existing scope, configured layers and manual verification policy.
 
+For a clause that holds on every path of a flow, follow
+[universal requirement tracing](universal-requirements.md). Review the trace and
+output observations (TDD entry-point scenarios or Planned observations), rather
+than sampling sites. Missing both is one BLOCKED finding for that omission.
+Planned does not require TDD scenarios or testing artifacts. When you find one
+uncovered instance, follow the same flow for the outcomes the clause names and return every instance you find
+together, with the path you followed; a single instance returned alone must say
+why the rest of the flow was not followed. An instance already addressed by the
+plan and its output observation need not become a separate blocker; an actual unaddressed correctness gap remains a blocker.
+
 For Implement-owned planning, also trace material product answers back into the
 current accepted spec. A behavior recorded only in the plan, chat or an earlier
 answer/report is a blocker for parent-owned spec synchronization, even when the
@@ -230,6 +244,13 @@ questions or `blocked` reason with the review-record path (non-done handoffs mus
 not include artifacts/data/outcome). No new blocker code is introduced.
 Step-by-step/Interactive use existing pending-input handling to offer Retry with corrective
 direction or Stop; for spec conflicts use the existing refinement route instead.
+For the plan stage only, when the remaining blocker is another instance of a
+clause that already blocked an earlier plan review, do not ask. Run one full trace of the flow for
+the outcomes the clause names, correct every instance it finds in one round, and
+take one further review. Record that this route was taken and why. Ask the user
+only if that review is still BLOCKED, or if the correction would narrow,
+contradict or replace a requirement. This applies in every mode, before the
+Autopilot stop below.
 Autopilot stops. Standalone reports the same options and awaits direction.
 Only explicit user authorization of another attempt resets the local allowance;
 a retry request must supply corrective direction or resolve the named blocker.

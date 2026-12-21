@@ -153,6 +153,7 @@ export async function prepareScope(root, input) {
           git_common_dir: git(repo.root, ['rev-parse', '--path-format=absolute', '--git-common-dir']),
           role: selection.role ?? 'product', reason: requireText(selection.reason, 'Selection evidence'), base, ...base_ref, base_sha,
           branch: target, action: 'worktree', target_head: null, baseline,
+          has_origin: git(repo.root, ['remote']).split('\n').includes('origin'),
           start_point: { sha: start, ...distance(repo.root, base_sha, start) }, remote_base: remoteBase(repo.root, base, base_sha) });
         continue;
       }

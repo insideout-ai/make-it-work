@@ -6,6 +6,40 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.29.0] — 2026-12-21
+
+### Added
+
+- Fresh worktree previews recommend **Use latest remote base** when every selected repository has a configured `origin` remote. Selecting it fetches the selected remote bases and refreshes the same session's preview from exact commits before creation approval, preserving the source checkout and local work. Failed fetches offer retry or explicit creation from the displayed start.
+
+### Changed
+
+- Rename the worktree preview's **Back** option to **Change checkout choice**, making its return to isolated-worktree/current-checkout selection clear. Preview notes distinguish a selected remote commit from a stale local base.
+
+## [5.28.0] — 2026-12-20
+
+### Changed
+
+- Step workers save their check evidence to a file and hand back a short summary. The main session records the file as written instead of retyping it, so execution uses less context and each step is recorded sooner.
+
+## [5.27.0] — 2026-12-19
+
+### Changed
+
+- Restrict test-map work to TDD in new Implement runs. Lightweight and Planned skip mapping, maintenance and mapping review without adding a replacement coverage task. Guard against unintended map/report edits, preserve pre-existing changes, and retain older runs' saved contracts.
+- New Planned and TDD runs in Step-by-step and Interactive pause once when refinement is finished, before planning starts, and show the `/compact` command at once: run it and say **continue**, or just say **continue**. This replaces the offer that came after the plan was accepted, on TDD runs only. Interactive pauses here before it continues as Autopilot. Runs started as Autopilot and Lightweight runs do not pause. Runs started before this change keep their earlier offer.
+- When a spec, plan or test review comes back blocked, the correction round fixes the blockers only. Advisories are listed in the review record as not applied, so the confirmation review reads only the blocker fixes. Before, advisory edits made in the same round could become the next review's blocker.
+- New work for an artifact that a worker already handed back (a new plan version, a revision, a correction round) goes to a fresh worker that reads the saved artifact, instead of waking the earlier worker with its whole investigation.
+
+## [5.26.0] — 2026-12-17
+
+### Changed
+
+- Interactive asks every initial refinement question and, for TDD only, the testing-scope question, then continues as Autopilot for planning, test preparation, implementation and review. Repository, branch, ticket-update and delivery approvals are unchanged. Choose Step-by-step to be asked every stage question.
+- Refinement sorts each gap before asking. A gap in another flow that the ticket's change does not reach is listed in the spec under **Noticed Outside This Ticket** instead of becoming a question. When the change does reach it and the condition already exists, the recommended option is ticket scope, and the wider option states its counted reach.
+- For a requirement that must hold on every path of a flow, planning traces the flow once from its entry point and plans a scenario that asserts on the output itself. Plan review returns every uncovered instance together.
+- When a plan review blocks again on a clause that already blocked an earlier review, the workflow runs one full trace, corrects every instance and takes one further review before asking.
+
 ## [5.25.0] — 2026-12-16
 
 ### Added

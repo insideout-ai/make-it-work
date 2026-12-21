@@ -1,10 +1,11 @@
 #!/usr/bin/env node
+import { captureTestMapBaseline, testMapContext, checkTestMapWrites } from './test-map-policy.mjs';
 import { assessedMode, plannedRun } from '../../../scripts/lib/planned.mjs';
 import { artifactDirectory } from '../../../scripts/lib/artifacts.mjs';
 import { epicLaunchMetadata } from './epic-reporting.mjs';
 import { IMPLEMENT_DIRECTORIES, implementOutputDirectories, implementReportDirectory } from '../../../scripts/lib/implement-layout.mjs';
 import { planTestingScope, assertStateTestingScope, validateScopeDecision } from '../../../scripts/lib/testing-scope.mjs';
-import { prepareCompaction, resolveCompaction, checkCompactionRecovery, compactionRequired, compactionAction } from './compaction.mjs';
+import { prepareCompaction, resolveCompaction, checkCompactionRecovery, compactionRequired, compactionAction, decidePlanningPause } from './compaction.mjs';
 import { closeActivityTiming } from './activity-timing.mjs';
 import { captureUsage } from '../../../scripts/usage.mjs';
 import { ensureArtifactIgnored } from '../../../scripts/lib/artifact-git.mjs';
@@ -46,6 +47,7 @@ import { assessContextMaintenance, checkContextMaintenance } from './context-mai
 import { reviewRequirements } from './review-checks.mjs';
 import { assessRepoImpact, checkRepoImpact, checkImpactUpdate, checkCommandReplan, impactEnabled, impactDefinition, impactSummary, validateImpactPolicy, validateImpactGate, planImpact } from './repo-impact.mjs';
 import { manualWaiver } from './manual-waiver.mjs';
+import { assessmentPolicy, newAssessmentPolicy, captureInitialRisk } from '../../../scripts/lib/change-assessment-policy.mjs';
 import { inheritedTestEntries, readTestRecovery, fileImage } from './planning-tests.mjs';
 import { updatePlan } from '../../execute/scripts/plan-status.mjs';
 export { snapshot } from '../../../scripts/lib/repo-state.mjs';
@@ -140,7 +142,7 @@ function approvalMode(f, input, mode) {
 export function transition(state, input, handoff = null, routeOptions = {}) {
   const before = state.fields;
   const f = { ...before };
-  if (['Paused', 'Stopped'].includes(f.status) && !['scope-update', 'await-input', 'input-answered', 'autonomy', 'mode', 'resume', 'accept-workspace', 'stop', 'pause', 'waive-manual-verification'].includes(input.event)) fail('Resume the saved run before transitioning it.');
+  if (['Paused', 'Stopped'].includes(f.status) && !['scope-update', 'await-input', 'input-answered', 'autonomy', 'mode', 'resume', 'accept-workspace', 'stop', 'pause', 'waive-manual-verification', 'request-change-assessment'].includes(input.event)) fail('Resume the saved run before transitioning it.');
   let reason = input.reason || input.event;
   let action;
   if (input.event === 'handoff') {
@@ -237,7 +239,9 @@ export function transition(state, input, handoff = null, routeOptions = {}) {
     if (f.phase === 'spec-approval' && ['approve', 'approve-with-lightweight'].includes(input.event) && f.spec_revision_pending === 'true') f.spec_revision_pending = 'false';
     f.phase = input.event === 'redo' ? (f.phase === 'spec-approval' ? 'close-the-gaps' : 'plan') : (f.phase === 'spec-approval' ? afterSpec(f) : !plannedRun(f) && f.test_writing_version === '1' ? 'write-tests' : 'execute');
   } else if (input.event === 'compaction-checkpoint') {
-    if (f.compaction_version !== '1' || f.phase !== 'write-tests' || f.mode !== 'tdd' || f.status !== 'In Progress' || f.compaction_checkpoint !== 'pending') fail('Compaction checkpoint requires the first active TDD Write Tests boundary.');
+    if (f.compaction_version === '2') {
+      if (f.phase !== 'plan' || f.status !== 'In Progress' || f.compaction_checkpoint !== 'due') fail('Compaction checkpoint requires the start of planning, right after refinement, in a run whose pause is due.');
+    } else if (f.compaction_version !== '1' || f.phase !== 'write-tests' || f.mode !== 'tdd' || f.status !== 'In Progress' || f.compaction_checkpoint !== 'pending') fail('Compaction checkpoint requires the first active TDD Write Tests boundary.');
     if (pendingInputs(f).some(record => record.blocking)) fail('Resolve pending input before compaction.');
   } else if (input.event === 'preparation-saved') {
     if (f.phase !== 'write-tests' || f.test_writing_version !== '1' || f.status !== 'In Progress') fail('Preparation evidence requires active Write Tests.');
@@ -277,6 +281,13 @@ export function transition(state, input, handoff = null, routeOptions = {}) {
   } else if (input.event === 'complete') {
     if (f.phase !== 'final-approval' || f.review !== 'clean') fail('Completion requires final approval and clean review.');
     f.phase = 'complete'; f.status = 'Complete';
+  } else if (input.event === 'request-change-assessment') {
+    if (f.status === 'Complete') fail('Completed packages are historical; request a separate assessment.');
+    if (input.source !== 'user' || !['chat', 'question', 'flag'].includes(input.via)) fail('Full assessment requires an explicit user request.');
+    const policy = assessmentPolicy(f);
+    if (!policy) fail('This saved run retains its existing assessment policy.');
+    f.change_assessment_policy = JSON.stringify({ ...policy, full_requested: true });
+    reason = `Decision: Full post-change assessment requested; source: user; via: ${input.via}`;
   } else if (input.event === 'execution-mode') {
     if (f.phase !== 'execute' || f.status !== 'In Progress') fail('Execution mode requires active Execute.');
     if (!['inline', 'subagent-driven'].includes(input.mode)) fail('Invalid execution mode.');
@@ -387,6 +398,8 @@ export function transition(state, input, handoff = null, routeOptions = {}) {
     }
   } else fail(`Unsupported workflow event: ${input.event}`);
   if (before.status === 'Complete' && !['autonomy', 'input-answered'].includes(input.event)) fail('A completed run stays complete.');
+  // Decide the planning-start pause from the mode the user refined in, before a queued mode applies.
+  if (f.phase !== before.phase) decidePlanningPause(f, before, state.audit);
   let autonomyNote;
   if (f.phase !== before.phase && f.queued_autonomy && f.queued_autonomy !== 'none') {
     if (f.status === 'Complete') {
@@ -404,10 +417,11 @@ export function transition(state, input, handoff = null, routeOptions = {}) {
   if (f.branch_rename_version === '1' && (before.phase === 'review' || f.phase === 'review')) f.code_review_started = 'true';
   if (f.test_writing_version === '1' && f.phase !== before.phase && ['plan', 'fix-plan', 'write-tests'].includes(f.phase)) Object.assign(f, { test_preparation: 'none', test_preparation_report: 'none' });
   if (f.phase === 'fix-plan' && before.phase !== 'fix-plan') Object.assign(f, { fix_plan_round_steps: 'none', fix_plan_dispatch: 'none' });
-  if (f.phase !== before.phase || f.status !== before.status || f.status !== 'In Progress') {
+  if (f.phase !== before.phase || f.status !== before.status || f.status !== 'In Progress' && input.event !== 'request-change-assessment') {
     f.current_activity = 'none';
     if (Object.hasOwn(f, 'current_activity_updated_at')) f.current_activity_updated_at = 'none';
   }
+  if (['context-check', 'close-the-gaps', 'spec-approval'].includes(before.phase) && ['lightweight', 'plan'].includes(f.phase)) captureInitialRisk(f);
   return { fields: f, reason, action, ...(autonomyNote ? { autonomyNote } : {}) };
 }
 async function refresh(statePath) {
@@ -530,7 +544,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
     const prior = state.audit.find((row) => row.outcome.includes(`[workflow-event: ${input.id};`));
     if (prior) {
       if (!prior.outcome.includes(marker)) fail('Event id already records a different event.');
-      return { replayed: true, ...(input.event === 'context-ready' ? contextAction(state.fields) : reviewScopeAction(state.fields, input.event)), ...specReviewAction(state.fields, input), ...feedbackAction(statePath, state.fields), ...postImplementAction(statePath, state.fields), ...compactionAction(state.fields, statePath), ...implementOutputDirectories(state.fields), fields: state.fields, pending: pendingInputs(state.fields), dashboard: await render(statePath) };
+      return { replayed: true, ...testMapContext(state.fields), ...(input.event === 'context-ready' ? contextAction(state.fields) : reviewScopeAction(state.fields, input.event)), ...specReviewAction(state.fields, input), ...feedbackAction(statePath, state.fields), ...postImplementAction(statePath, state.fields), ...compactionAction(state.fields, statePath), ...implementOutputDirectories(state.fields), fields: state.fields, pending: pendingInputs(state.fields), dashboard: await render(statePath) };
     }
     if (input.expected_hash !== digest(original)) fail('Workflow state changed; inspect and recompute the event.');
     let workingState = state, effective = input, resolution = null, replaced = null;
@@ -610,12 +624,17 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
       effective = { ...effective, validated_impact: true, impact_definition_changed: state.fields.repo_impact_definition_hash !== 'none' && state.fields.repo_impact_definition_hash !== digest(JSON.stringify(impactDefinition(assessedImpact))) };
     }
     if (impactEnabled(state.fields) && ['review-context', 'sync-complete', 'preparation-saved', 'complete'].includes(effective.event)) await checkRepoImpact(root, state.fields);
-    if (compactionRequired(state.fields) && (effective.event === 'preparation-saved' || effective.event === 'handoff' && state.fields.phase === 'write-tests')) fail('Complete the compaction checkpoint before test preparation.');
+    const planningPause = state.fields.compaction_version === '2';
+    if (compactionRequired(state.fields) && planningPause && (effective.event === 'repo-impact' || effective.event === 'handoff' && state.fields.phase === 'plan')) fail('Complete the compaction checkpoint before planning.');
+    if (compactionRequired(state.fields) && !planningPause && (effective.event === 'preparation-saved' || effective.event === 'handoff' && state.fields.phase === 'write-tests')) fail('Complete the compaction checkpoint before test preparation.');
     if (resolution?.record.kind === 'compaction') {
       await checkCompactionRecovery(root, statePath, state.fields);
-      await checkTestingReadiness(root, state, { plan: await readFile(await within(root, state.fields.plan), 'utf8') });
+      if (!planningPause) await checkTestingReadiness(root, state, { plan: await readFile(await within(root, state.fields.plan), 'utf8') });
     }
-    if (effective.event === 'compaction-checkpoint') {
+    if (effective.event === 'compaction-checkpoint' && planningPause) {
+      transition(workingState, effective); // Validate eligibility before reading the accepted spec.
+      if (digest(await readFile(await within(root, state.fields.spec), 'utf8')) !== state.fields.spec_hash) fail('spec changed since checkpoint.');
+    } else if (effective.event === 'compaction-checkpoint') {
       transition(workingState, effective); // Validate eligibility before reading route-specific artifacts.
       if (state.audit.some(row => ['execute', 'lightweight'].includes(row.to)) && state.fields.escalations !== '1') fail('Compaction checkpoint is only offered before initial preparation.');
       await checkTestingReadiness(root, state, { plan: await readFile(await within(root, state.fields.plan), 'utf8') });
@@ -666,7 +685,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
       } else if (effective.event === 'sync-complete') await checkContextMaintenance(root, state.fields);
     }
     if (state.fields.review_checks_version === '1' && effective.event === 'review-context') {
-      effective = { ...effective, review_requirements: await reviewRequirements(reposInput ?? [root], effective.review_requirements, effective.test_map_maintenance, { impact: await checkRepoImpact(root, state.fields), contract: workspaceContract }) };
+      effective = { ...effective, review_requirements: await reviewRequirements(reposInput ?? [root], effective.review_requirements, effective.test_map_maintenance, { impact: await checkRepoImpact(root, state.fields), contract: workspaceContract, fields: state.fields }) };
     }
     if (state.fields.review_scope_version === '1') {
       if (handoff?.stage === 'review' && handoff.status === 'done' && handoff.outcome === 'CLEAN') await checkReviewScope(root, statePath);
@@ -790,6 +809,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
           f.review_baseline = JSON.stringify({ ...reviewBaseline, repos: [...reviewBaseline.repos, ...await captureReviewRepos(added.map(repo => repo.root))].sort((a, b) => a.root.localeCompare(b.root)) });
         } catch (error) { f.review_baseline_warning = JSON.stringify(`Additional review provenance could not be captured: ${error.message}`); }
       }
+      if (f.test_map_policy_version === '1') f.test_map_baseline = JSON.stringify(await captureTestMapBaseline(workspaceContract.repos.map(repo => repo.root), JSON.parse(f.test_map_baseline)));
       f.workspace_contract = JSON.stringify(workspaceContract);
       f.branch = workspaceContract.repos[0].branch;
       f.base = workspaceContract.repos[0].base;
@@ -837,7 +857,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
       request.binding = actual;
     }
     if (next.pending?.action === 'ask') {
-      request = { id: `${input.id}:input`, kind: 'question', question: next.pending.questions?.join('\n') ?? next.pending.reason,
+      request = { id: `${input.id}:input`, kind: next.pending.kind ?? 'question', question: next.pending.questions?.join('\n') ?? next.pending.reason,
         choices: (next.pending.choices ?? []).map((id) => ({ id, label: id.replaceAll('-', ' ') })),
         continuation: handoff.status === 'needs_input' ? { event: 'resume-stage' } : { event: 'handoff', handoff: effective.handoff, ...(effective.related_failures === undefined ? {} : { related_failures: effective.related_failures }) },
         binding: await bindingFor(root, f.ticket, effective.handoff, 'handoff', true) };
@@ -869,7 +889,10 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
       if (records.some((record) => record.id === request.id || record.blocking && request.blocking !== false)) fail('An unresolved pending input cannot be replaced; inspect or resolve it first.');
       if (state.audit.some((row) => row.outcome.includes(`[pending-input: ${request.id}]`) || row.outcome.startsWith(`Input ${request.id} resolved:`))) fail('Pending input IDs cannot be reused for a later request.');
       const requiredSpecApproval = f.spec_revision_pending === 'true' && f.phase === 'spec-approval' && request.kind === 'approval';
-      if (f.autonomy === 'autopilot' && request.blocking !== false && request.kind !== 'slack' && !requiredSpecApproval) fail('Autopilot cannot open an interactive wait; apply its documented default or hard stop.');
+      // The planning-start pause was earned by a present user before a queued Autopilot took effect.
+      const planningPauseWait = request.kind === 'compaction' && f.compaction_version === '2';
+      const preparationPermissionWait = next.pending?.kind === 'permission' && handoff?.code === 'PREPARATION_PERMISSION_DENIED';
+      if (f.autonomy === 'autopilot' && !preparationPermissionWait && request.blocking !== false && request.kind !== 'slack' && !requiredSpecApproval && !planningPauseWait) fail('Autopilot cannot open an interactive wait; apply its documented default or hard stop.');
       const record = createPendingInput(request, f.phase, new Date().toISOString());
       f.pending_inputs = JSON.stringify([...records, record]);
       if (record.blocking) {
@@ -878,6 +901,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
       }
     }
     if (resolution?.finalApproval) await approveFinalPackage(root, statePath, resolution.finalApproval);
+    if (effective.event === 'complete') await checkTestMapWrites(f);
     if (effective.event === 'complete') await checkFinalPackage(root, statePath, state.fields.autonomy === 'guided');
     let updated = setFields(original, f);
     if (contextLimitations.length) updated = appendItems(updated, 'Context discoveries', contextLimitations);
@@ -894,7 +918,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
     const reason = resolution ? `Input ${resolution.record.id} resolved: ${resolution.response.label}; source: ${input.source}; via: ${input.via}`
       : request ? `${replaced ? `Input ${replaced.id} superseded. ` : ''}Awaiting ${request.waiting_for === 'pm' ? 'Product Manager' : 'user'} input: ${request.question} [pending-input: ${request.id}]`
       : next.reason;
-    const transparent = input.event === 'autonomy' ? ` [decision-id: ${input.id}; resume: transparent]` : '';
+    const transparent = ['autonomy', 'request-change-assessment'].includes(input.event) ? ` [decision-id: ${input.id}; resume: transparent]` : '';
     const outcome = `${reason}${next.autonomyNote ? ` ${next.autonomyNote}` : ''}`;
     const row = `| ${state.audit.length + 1} | ${time} | ${state.fields.phase} | ${f.phase} | ${String(outcome).replaceAll('|', '&#124;').replaceAll('\n', ' ')} ${marker}${transparent} |\n`;
     updated = updated.trimEnd() + '\n' + row;
@@ -904,7 +928,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
     await atomicWrite(statePath, updated);
     if (f.phase !== state.fields.phase || effective.event === 'resume' || ['complete', 'stop'].includes(effective.event)) await captureUsage(path.dirname(statePath));
     // Keep the event on render failure. Replaying its id refreshes without recounting.
-    return { ...implementOutputDirectories(f), fields: f, pending: pendingInputs(f), ...(effective.event === 'context-ready' ? contextAction(f) : reviewScopeAction(f, effective.event)), ...specReviewAction(f, effective), ...feedbackAction(statePath, f), ...postImplementAction(statePath, f), ...compactionAction(f, statePath), ...(resolution ? { resolved: resolution.record.id, response: resolution.response.value, continuation: resolution.record.continuation?.event ?? 'resume-stage' } : {}), dashboard: await render(statePath), event: input.id };
+    return { ...implementOutputDirectories(f), ...testMapContext(f), fields: f, pending: pendingInputs(f), ...(effective.event === 'context-ready' ? contextAction(f) : reviewScopeAction(f, effective.event)), ...specReviewAction(f, effective), ...feedbackAction(statePath, f), ...postImplementAction(statePath, f), ...compactionAction(f, statePath), ...(resolution ? { resolved: resolution.record.id, response: resolution.response.value, continuation: resolution.record.continuation?.event ?? 'resume-stage' } : {}), dashboard: await render(statePath), event: input.id };
   });
 }
 export async function workflowDefaults() {
@@ -915,6 +939,7 @@ export async function workflowDefaults() {
 }
 export async function initializeWorkflow(root, input, revalidation = null) {
   root = await realpath(root);
+  const assessment = newAssessmentPolicy(input.assess_change);
   await ensureArtifactIgnored(artifactJoin(root, 'make-it-work'));
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(input.ticket ?? '')) fail('Unsafe ticket.');
   if (!['guided', 'autonomous', 'autopilot'].includes(input.autonomy)) fail('Choose autonomy first.');
@@ -934,6 +959,7 @@ export async function initializeWorkflow(root, input, revalidation = null) {
   if (input.refinement_worker !== undefined && typeof input.refinement_worker !== 'boolean') fail('refinement_worker must be boolean.');
   if (input.refinement_worker && (input.autonomy !== 'autopilot' || workspace || input.offline_pending || ![undefined, 'here'].includes(input.refinement_destination))) fail('Refinement worker requires a new local single-repository Autopilot run.');
   const fields = await workflowDefaults();
+  fields.change_assessment_policy = assessment;
   if (execution) Object.assign(fields, { epic_execution: JSON.stringify(execution), testing_scope: execution.testing.mode,
     testing_scope_source: execution.testing.source, testing_scope_via: execution.testing.via });
   const epicLaunch = input.epic_launch ? epicLaunchMetadata(input.epic_launch)
@@ -965,6 +991,7 @@ export async function initializeWorkflow(root, input, revalidation = null) {
   if (workspace?.checkout === 'worktree') Object.assign(fields, { branch_rename_version: '1', code_review_started: 'false' });
   if (input.refinement_worker) fields.refinement_worker_version = '1';
   fields.implementation_baseline = JSON.stringify({ version: 1, runId: time, origin_hash: digest(JSON.stringify(baseline)), repos: baseline });
+  fields.test_map_baseline = JSON.stringify(await captureTestMapBaseline(repos.map(repo => repo.root)));
   fields.review_baseline_version = '1';
   fields.review_reconciliation_version = '1';
   try {
@@ -1016,7 +1043,7 @@ export async function initializeWorkflow(root, input, revalidation = null) {
   }
   const dashboard = await generateDashboard(statePath);
   const target = encodeURI(dashboard).replace(/[?#]/g, (character) => encodeURIComponent(character));
-  return { state: statePath, dashboard, output_directories: { ...IMPLEMENT_DIRECTORIES },
+  return { state: statePath, dashboard, ...testMapContext(fields), output_directories: { ...IMPLEMENT_DIRECTORIES },
     startup_message: `[Open implementation dashboard](<${target}>)`,
     implementation_baseline: baseline, fields };
 }
@@ -1027,7 +1054,7 @@ export function startupEnvelope(initialized) {
       instruction: 'Emit this clickable dashboard link now as a standalone assistant response with no tool calls, then finish the response. The Stop hook verifies actual chat and continues Context check automatically; no user acknowledgment is needed. Preserve an offline answer wait when applicable.' },
     continuation: offline ? 'wait_for_offline_answers' : 'continue_context_check_without_user_reply',
     runId: initialized.fields.start_time, state: initialized.state, dashboard: initialized.dashboard, ...implementOutputDirectories(initialized.fields),
-    implementation_baseline: initialized.implementation_baseline };
+    implementation_baseline: initialized.implementation_baseline, ...testMapContext(initialized.fields) };
 }
 
 cli(import.meta.url, async (argv) => {
@@ -1045,13 +1072,13 @@ cli(import.meta.url, async (argv) => {
       },
       continuation: offline ? 'wait_for_offline_answers' : 'continue_context_check_without_user_reply',
       runId: initialized.fields.start_time,
-      state: initialized.state, dashboard: initialized.dashboard, ...implementOutputDirectories(initialized.fields), implementation_baseline: initialized.implementation_baseline };
+      state: initialized.state, dashboard: initialized.dashboard, ...implementOutputDirectories(initialized.fields), implementation_baseline: initialized.implementation_baseline, ...testMapContext(initialized.fields) };
   }
   if (!o.state) fail('--state is required.');
   const savedPath = await within(o.root, o.state);
   const saved = parseState(await readFile(savedPath, 'utf8'), savedPath);
   if (saved.fields.testing_scope_version !== '1') fail('Start a fresh run with this plugin version; cross-version resume is unsupported.');
-  if (o.command === 'inspect') { const markdown = await readFile(savedPath, 'utf8'); return { ...implementOutputDirectories(saved.fields), ...parseState(markdown, savedPath), ...postImplementAction(savedPath, saved.fields), state_hash: digest(markdown) }; }
+  if (o.command === 'inspect') { const markdown = await readFile(savedPath, 'utf8'); return { ...implementOutputDirectories(saved.fields), ...parseState(markdown, savedPath), ...testMapContext(saved.fields), ...postImplementAction(savedPath, saved.fields), state_hash: digest(markdown) }; }
   if (o.command === 'apply') return applyWorkflow({ root: o.root, statePath: o.state, input: await jsonInput(o.input) });
   fail('Unknown workflow command.');
 });

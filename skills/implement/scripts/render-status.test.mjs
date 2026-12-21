@@ -499,6 +499,27 @@ test('assessment badges appear only in final approval/completion after a recorde
   }
 });
 
+test('intentional omission badges disclose actual initial risk with neutral unassessed complexity', () => {
+  const id = 'change-assessment-policy:initial';
+  const rows = [['2026-01-01T10:01:00Z', 'final-approval', 'final-approval', noteCell({ kind: 'result', id, text: 'Post-change assessment not requested', reference: 'DEMO-state.md' })]];
+  for (const risk of ['Low', 'Medium', 'High', null]) for (const phase of ['review', 'final-approval', 'complete']) {
+    const state = parseState(stateMarkdown({ fields: { phase, status: phase === 'complete' ? 'Complete' : 'In Progress', final_package_version: '1', change_assessment_version: '1' }, rows }));
+    const report = { status: 'not-requested', audit_id: id, initial_risk: risk, initial_rationale: '<initial scope>', rationale: 'Based on the initial scope assessment. No post-change assessment was performed.' };
+    const html = renderStatus({ state, template: '{{WORKFLOW_HEADER}}', assessment: report });
+    if (phase === 'review') { assert.doesNotMatch(html, /Production risk:|Code complexity:/); continue; }
+    assert.match(html, /Code complexity: Not assessed/);
+    assert.ok(html.includes(`Production risk: ${risk ? `${risk} (initial)` : 'Not assessed'}`));
+    assert.match(html, /No post-change assessment was performed/);
+    assert.match(html, /&lt;initial scope&gt;/);
+    assert.doesNotMatch(html, /assessment-warning|assessment-low|assessment-high|Assessment: Unavailable|<initial scope>/);
+  }
+});
+test('state parsing rejects corrupt assessment policy rather than treating it as a legacy run', () => {
+  for (const policy of ['null', '{}', 'bad JSON', '{"version":2,"full_requested":false,"initial_risk":null,"initial_rationale":null}']) {
+    assert.throws(() => parseState(stateMarkdown({ fields: { change_assessment_policy: policy } })), /change_assessment_policy/);
+  }
+});
+
 test('stale assessment badges show only supported previous ratings with an explicit historical tooltip', () => {
   const id = 'change-assessment:stale';
   const rows = [['2026-01-01T10:01:00Z', 'final-approval', 'final-approval', noteCell({ kind: 'result', id, text: 'Stale assessment', reference: 'DEMO-change-assessment.md' })]];
@@ -1074,7 +1095,7 @@ test('legacy saved mode IDs display current effective and queued mode names', as
     const { html: unqueued } = await renderFixture(t, state.replace(`queued_autonomy: ${queued}`, 'queued_autonomy: none'));
     assert.ok(unqueued.includes(`Control: ${label}</span>`));
     assert.match(unqueued, /Step-by-step: pauses/);
-    assert.match(unqueued, /Interactive: no approval gates/);
+    assert.match(unqueued, /Interactive: asks every initial refinement question/);
     assert.equal(parseState(state).fields.autonomy, autonomy);
     assert.equal(parseState(state).fields.queued_autonomy, queued);
   }

@@ -1,12 +1,19 @@
+**New-run mode override:** Follow [the Implement test-map policy](../../../docs/implement-test-map-policy.md)
+when `test_map_policy_version: 1` is present. Only TDD performs mapping.
+Lightweight/Planned skip the map requirements below (including maintenance
+records and review assessments), retain ordinary documentation/testing/review,
+and add no replacement coverage task. Forward the resolved policy to workers.
+Existing runs without the marker retain their saved contracts.
+
 # Bounded test-map maintenance
 
 <a id="bounded-test-map-maintenance-at-final-sync"></a>
 
 Use with [documentation maintenance before review](orchestration/documentation-maintenance.md)
 and `docs/test-map-contract.md` against the finished affected documentation, before
-freezing the review target. Final Sync reuses this evidence; it invokes this
-procedure only for an explicit newly discovered correction, following its
-[recovery route](orchestration/final-sync.md#newly-discovered-corrections).
+freezing the review target. Final Sync reuses this evidence without invoking this
+authoring procedure; it [records and discloses](orchestration/final-sync.md#record-gaps-without-repairing-files)
+later nonblocking gaps without modifying maps or documentation.
 This pass maintains mappings affected by the implementation; full onboarding or
 repair needs its own explicit scope.
 
@@ -19,8 +26,8 @@ Use the spec, the finished change's paths, the plan/Lightweight report, review d
 Read the strategy when present (otherwise readiness and actual configuration), map completeness/assessed-token fields, and presence of repo snapshots and location discovery signatures before interpreting freshness. Run the existing read-only `inspect` helper, synchronizing changed registrations/vocabulary as the shared contract requires. Its repo-wide inventory is mechanical; it is not permission for repo-wide semantic reading. With no saved snapshot, hundreds of reported changes and all known tests being stale mean there is no comparison baseline, not that this feature changed every file. Do not claim those tests are current or unrelated solely from that list.
 
 - **Usable baseline:** follow targeted freshness dependencies. A genuine configuration change, missing evidence or unknown behavioral impact may still require broader discovery under the shared contract; explain that cause instead of treating all rebuilds as onboarding debt.
-- **Pre-existing missing baseline/incomplete discovery:** follow the shared contract's bounded Final Sync exception. Review the feature's affected/new tests and evidence, preserve unrelated entries and user decisions, and leave unfinished scope incomplete. Do not silently undertake full onboarding. If an explicit full rebuild is already in scope, complete it under the normal refresh protocol.
-- **Unavailable or ambiguous evidence:** retain uncertainty and report what could not be established. If the prior gate/review depends on that unresolved scope, use Final Sync's stop rule; an incomplete map alone is not a passing validation result.
+- **Pre-existing missing baseline/incomplete discovery:** follow the shared contract's bounded pre-review maintenance exception. Review the feature's affected/new tests and evidence, preserve unrelated entries and user decisions, and leave unfinished scope incomplete. Do not silently undertake full onboarding. If an explicit full rebuild is already in scope, complete it under the normal refresh protocol.
+- **Unavailable or ambiguous evidence:** retain uncertainty and report what could not be established. If the prior gate/review depends on that unresolved scope, use the existing stop/correction rule outside Final Sync; an incomplete map alone is not a passing validation result.
 
 ## Keep the model inputs bounded
 

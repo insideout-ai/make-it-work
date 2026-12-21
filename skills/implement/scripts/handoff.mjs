@@ -67,7 +67,8 @@ export function validateHandoff(input) {
     }
     if (h.status === 'blocked') {
       string(h.reason, 'handoff.reason');
-      if (h.code !== undefined && !['PRE_EXISTING_REGRESSION', 'PREPARATION_PLAN_CONFLICT'].includes(h.code)) fail('Unknown blocker code.');
+      if (h.code !== undefined && !['PRE_EXISTING_REGRESSION', 'PREPARATION_PLAN_CONFLICT', 'PREPARATION_PERMISSION_DENIED'].includes(h.code)) fail('Unknown blocker code.');
+      if (h.code === 'PREPARATION_PERMISSION_DENIED' && h.stage !== 'tests') fail('Preparation permission denials require a tests handoff.');
       if (h.code === 'PREPARATION_PLAN_CONFLICT' && h.stage !== 'tests') fail('Preparation plan conflicts require a tests handoff.');
       if (h.code === 'PRE_EXISTING_REGRESSION' && !['plan', 'tests'].includes(h.stage)) fail('Baseline blocker is only valid for planning/test preparation.');
     }
@@ -245,6 +246,12 @@ function decideCore(state, handoff, { relatedFailures = null, previousReview = n
     return escalation(escalate);
   }
   if (h.status === 'blocked') {
+    if (h.code === 'PREPARATION_PERMISSION_DENIED') {
+      return { ...ask(`${h.reason} Retry preparation after permission or the environment changes, or stop?`, {
+        retry: outcome('phase', 'Permission or environment updated; resume test preparation with normal execution permission checks.', { phase: fields.phase }),
+        stop: outcome('stop', 'Developer declined permission recovery.'),
+      }), kind: 'permission' };
+    }
     if (h.code === 'PREPARATION_PLAN_CONFLICT' && fields.test_writing_version === '1' && mode === 'tdd') {
       const used = Number(fields.replans_used);
       if (!Number.isSafeInteger(used) || used < 0) fail('State loop counters are invalid.');

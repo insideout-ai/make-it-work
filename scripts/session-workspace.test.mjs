@@ -381,3 +381,76 @@ test('a detached source checkout does not block creating an approved named workt
   assert.equal(git(plan.plan.repos[0].root, 'branch', '--show-current'), plan.plan.repos[0].branch);
   assert.equal(git(source, 'status', '--porcelain'), original);
 });
+
+
+test('latest-remote refresh pins the fetched SHA and requires renewed approval without moving source work', async t => {
+  const f = await fixture(t, 1), source = path.join(f.source, 'api');
+  const base = git(source, 'rev-parse', 'main');
+  const remote = path.join(f.root, 'remote.git'), publisher = path.join(f.root, 'publisher');
+  git(f.root, 'clone', '--bare', source, remote);
+  git(f.root, 'clone', remote, publisher);
+  git(publisher, 'config', 'user.name', 'Test');
+  git(publisher, 'config', 'user.email', 'test@example.invalid');
+  await writeFile(path.join(publisher, 'remote.txt'), 'latest remote work');
+  git(publisher, 'add', '.'); git(publisher, 'commit', '-qm', 'Remote advance');
+  git(publisher, 'push', 'origin', 'main');
+  const latest = git(publisher, 'rev-parse', 'HEAD');
+  git(source, 'remote', 'add', 'origin', remote);
+  git(source, 'update-ref', 'refs/remotes/origin/main', base);
+  const before = git(source, 'status', '--porcelain');
+  const indexBefore = git(source, 'diff', '--cached');
+  const { session, plan } = await preview(f, source, {});
+  assert.equal(plan.plan.repos[0].start_point.sha, base);
+  assert.equal(plan.plan.repos[0].has_origin, true);
+  await approveScope(session.artifact_root, 'DEMO', plan.hash, user);
+
+  // Simulate the explicitly selected fetch-and-refresh route, without pull or switching.
+  git(source, 'fetch', '--no-tags', 'origin', '+refs/heads/main:refs/remotes/origin/main');
+  const fetched = git(source, 'rev-parse', '--verify', 'refs/remotes/origin/main^{commit}');
+  assert.equal(fetched, latest);
+  const revised = await prepareScope(session.artifact_root, { ticket: 'DEMO', report: plan.plan.report.path,
+    repos: [{ id: 'api', base: 'main', target_branch: plan.plan.repos[0].branch, start_ref: fetched, reason: 'code.txt:1' }] });
+  assert.equal(revised.plan.repos[0].root, plan.plan.repos[0].root);
+  assert.deepEqual(revised.plan.repos[0].start_point, { sha: latest, ahead: 1, behind: 0 });
+  assert.notEqual(revised.hash, plan.hash);
+  await assert.rejects(approveScope(session.artifact_root, 'DEMO', plan.hash, user), /exact pending/);
+  await assert.rejects(runScope(session.artifact_root, 'DEMO', revised.hash), /Explicit approval/);
+  await assert.rejects(lstat(revised.plan.repos[0].root), { code: 'ENOENT' });
+  await approveScope(session.artifact_root, 'DEMO', revised.hash, user);
+
+  // Later tracking-ref movement must not change the approved worktree's start.
+  git(source, 'update-ref', 'refs/remotes/origin/main', base);
+  await runScope(session.artifact_root, 'DEMO', revised.hash);
+  assert.equal(git(revised.plan.repos[0].root, 'rev-parse', 'HEAD'), latest);
+  assert.equal(git(source, 'rev-parse', 'main'), base);
+  assert.equal(git(source, 'branch', '--show-current'), 'main');
+  assert.equal(git(source, 'rev-parse', 'HEAD'), base);
+  assert.equal(git(source, 'status', '--porcelain'), before);
+  assert.equal(git(source, 'diff', '--cached'), indexBefore);
+});
+
+test('fetch availability checks configured origins in every selected repo, not saved tracking refs', async t => {
+  const f = await fixture(t), api = path.join(f.source, 'api'), web = path.join(f.source, 'web');
+  const head = git(api, 'rev-parse', 'HEAD');
+  const remoteHead = git(api, 'commit-tree', 'HEAD^{tree}', '-p', head, '-m', 'Remote advance');
+  git(api, 'update-ref', 'refs/remotes/origin/main', remoteHead);
+  const before = git(api, 'status', '--porcelain');
+  const { session, plan } = await preview(f);
+  assert.deepEqual(plan.plan.repos.map(repo => repo.has_origin), [false, false]);
+  assert.equal(plan.plan.repos[0].remote_base.behind, 1, 'saved refs do not prove a configured remote');
+  assert.doesNotMatch(await readFile(plan.dashboard, 'utf8'), /Choose Use latest remote/);
+  const input = { ticket: 'DEMO', report: plan.plan.report.path,
+    repos: plan.plan.repos.map(repo => ({ id: repo.id, base: repo.base, target_branch: repo.branch, reason: repo.reason })) };
+  // Unreachable URLs confirm preparing availability never fetches.
+  git(api, 'remote', 'add', 'origin', path.join(f.root, 'missing-api.git'));
+  const mixed = await prepareScope(session.artifact_root, input);
+  assert.deepEqual(mixed.plan.repos.map(repo => repo.has_origin), [true, false]);
+  assert.doesNotMatch(await readFile(mixed.dashboard, 'utf8'), /Choose Use latest remote/);
+  git(web, 'remote', 'add', 'origin', path.join(f.root, 'missing-web.git'));
+  const available = await prepareScope(session.artifact_root, input);
+  assert.deepEqual(available.plan.repos.map(repo => repo.has_origin), [true, true]);
+  assert.match(await readFile(available.dashboard, 'utf8'), /Choose Use latest remote main/);
+  assert.equal(git(api, 'status', '--porcelain'), before);
+  assert.equal(git(api, 'rev-parse', 'HEAD'), head);
+  for (const repo of available.plan.repos) await assert.rejects(lstat(repo.root), { code: 'ENOENT' });
+});

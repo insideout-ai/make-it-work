@@ -110,7 +110,9 @@ if (process.argv[1] && artifactResolve(process.argv[1]) === fileURLToPath(import
     const input = await jsonInput(options.input);
     if (!input || typeof input.command !== 'string' || !input.command.trim() || input.scenario !== undefined && (typeof input.scenario !== 'string' || !input.scenario.trim())) fail('Command authorization requires an exact command and optional scenario name.');
     assertScopedCommand(scope, input.command, input.scenario);
-    console.log(JSON.stringify({ authorized: true, testing_scope: scope.mode, command: input.command }));
+    console.log(JSON.stringify({
+      authorized: true, testing_scope: scope.mode, command: input.command, execution_permission: 'not-checked',
+    }));
   } else {
     console.log(JSON.stringify({ ...testingScope(plan, { required: options.required === '1' }), testing_scope: scope }));
   }

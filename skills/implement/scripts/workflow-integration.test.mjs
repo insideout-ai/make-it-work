@@ -122,6 +122,12 @@ for (const grouped of [false, true]) for (const { autonomy, workspace, worktree 
     assert.equal(specResult.fields.status, 'Paused');
     await apply('resolve-input', { pending_id: specResult.pending[0].id, answer: 'approve', source: 'user', via: 'chat' });
   }
+  // Refinement is done: the one compaction pause comes before any planning work.
+  assert.equal(parseState(await readFile(statePath, 'utf8')).fields.compaction_checkpoint, 'due');
+  const compaction = await apply('compaction-checkpoint', { notes: 'Callers of the shared greeting stay in scope; see the accepted spec.' });
+  assert.equal(compaction.fields.status, 'Paused');
+  assert.match(compaction.next_action.compact_command, /^\/compact /);
+  await apply('resolve-input', { pending_id: compaction.pending[0].id, answer: 'continue', source: 'user', via: 'chat' });
   const planPath = artifactJoin(directory, 'DEMO-2-plan.md');
   let plan = (await readFile(planPath, 'utf8')).replace('## Codebase Gaps', '## Verification Policy\n\n| Repo | Mode | Decision | Reason |\n| --- | --- | --- | --- |\n| tiny-greeter-full | automated | configured | Actual test script |\n\n## Codebase Gaps');
   plan = plan.replace('| Acceptance criterion | Test scenario |\n| --- | --- |', '| Acceptance criterion | Requirement clause | Test scenario |\n| --- | --- | --- |')
@@ -162,13 +168,7 @@ for (const grouped of [false, true]) for (const { autonomy, workspace, worktree 
     await apply('resolve-input', { pending_id: planResult.pending[0].id, answer: 'approve', source: 'user', via: 'question' });
   }
   assert.equal(parseState(await readFile(statePath, 'utf8')).fields.phase, 'write-tests');
-  const compaction = await apply('compaction-checkpoint', { notes: 'The feature progression baseline is intentionally red; readiness records that result.' });
-  assert.equal(compaction.fields.status, 'Paused');
-  if (autonomy === 'guided') {
-    const waiting = await apply('resolve-input', { pending_id: compaction.pending[0].id, answer: 'compact', source: 'user', via: 'question' });
-    assert.match(waiting.next_action.compact_command, /^\/compact /);
-    await apply('resolve-input', { pending_id: waiting.pending[0].id, answer: 'continue', source: 'user', via: 'chat' });
-  } else await apply('resolve-input', { pending_id: compaction.pending[0].id, answer: 'continue', source: 'user', via: 'question' });
+  await assert.rejects(apply('compaction-checkpoint'), /start of planning/);
 
   const scenarios = plannedScenarios(plan), entries = [];
   for (const [index, cwd] of repos.entries()) {
