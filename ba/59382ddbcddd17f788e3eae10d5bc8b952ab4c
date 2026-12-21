@@ -1,0 +1,45 @@
+skills/implement/references/session-worktrees.md
+  s_d7605fd6c571a7::t_7585cfd01f617f 128-130,135-140,144-185,207-208,210-211,221
+  s_d7605fd6c571a7::t_5c2ea07090d057 141-143
+  s_d7605fd6c571a7::t_b26fd0a555d9b3 212-213,216-217,222-223
+skills/implement/scripts/workspace-view.test.mjs
+  s_d7605fd6c571a7::t_5c2ea07090d057 40-41
+  s_d7605fd6c571a7::t_7585cfd01f617f 20-21,30,39,75-79
+  s_d7605fd6c571a7::t_3c608f39201f3b 80
+scripts/session-workspace.test.mjs
+  s_d7605fd6c571a7::t_9c0150a1b1da6a 384-429
+CHANGELOG.md
+  s_d7605fd6c571a7::t_33516a5096f84d 9-18
+.claude-plugin/plugin.json
+  s_d7605fd6c571a7::t_33516a5096f84d 6
+skills/implement/SKILL.md
+  s_d7605fd6c571a7::t_7585cfd01f617f 92-95
+evals/implement/worktree-autopilot-default/graders/chat-preview-order.md
+  s_d7605fd6c571a7::t_9c0150a1b1da6a 22-26
+  s_d7605fd6c571a7::t_b26fd0a555d9b3 31-34
+evals/implement/README.md
+  s_d7605fd6c571a7::t_9c0150a1b1da6a 311-316
+evals/implement/worktree-branch-preview/graders/branch-preview.md
+  s_d7605fd6c571a7::t_9c0150a1b1da6a 20-23
+skills/implement/scripts/workspace-view.mjs
+  s_d7605fd6c571a7::t_7585cfd01f617f 7,16,27
+  s_d7605fd6c571a7::t_5c2ea07090d057 17-21
+evals/implement/worktree-workspace-preview/graders/workspace-placement.md
+  s_d7605fd6c571a7::t_9c0150a1b1da6a 22-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ba59382ddbcddd17f788e3eae10d5bc8b952ab4c",
+  "prompts": {},
+  "sessions": {
+    "s_d7605fd6c571a7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29766-b544-7620-a38b-697c1026d45d",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
