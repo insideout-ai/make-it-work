@@ -8,6 +8,11 @@ For a saved `kind: compaction` input, follow [compaction](../compaction.md): red
 
 ## Resume
 
+When resuming Final Sync, confirm the existing reviewed snapshot without editing
+repository files or repeating documentation/map maintenance. Retain and deduplicate
+deferred documentation disclosures in Context discoveries and the final package
+(or completion for older runs). Existing drift and validation blockers still apply.
+
 If `ticket_publication` names a journal, read it using the publication reference before any further tracker write. Retain consent and successful-operation IDs; reconcile interrupted writes rather than replaying them. Missing/`none` stays local without another consent offer unless the user explicitly asks to enable publication. Publication permission decisions are resume-transparent under the workflow-decision contract; use the checkpoint helper's `resume` result when identifying the last work row. Publication failures never bypass the workspace/resume checks below.
 
 Compare the current `branch`, `head`, `worktree_fingerprint`, `spec_hash`, and `plan_hash` against the state file.

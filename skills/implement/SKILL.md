@@ -36,6 +36,12 @@ execution or testing-related instructions. Its harness-owned verification
 contract replaces TDD scope/readiness/preparation requirements. Do not apply
 these new routes to historical runs or introduce migration/resume support.
 
+**Final assessment:** Follow [Lightweight assessment policy](../../docs/lightweight-assessment-policy.md).
+New Lightweight runs omit the additional post-change assessment by default.
+Accept explicit `--assess-change` or chat requests without an extra routine prompt;
+preserve the actual initial risk and every verification requirement. Saved runs
+without the new policy and Planned/TDD retain their existing assessment behavior.
+
 **TDD testing scope:** Before any testing-related work, read and follow [the shared testing-scope contract](../../docs/testing-scope.md). It overrides unconditional regression planning, baselines, suite runs and completion gates below. Propagate the saved choice to workers. New TDD plans/runs require this contract; do not resume artifacts from an older plugin version. For standalone review/strategy work without a TDD plan, retain the skill’s ordinary scope; a TDD caller supplies its saved testing scope.
 
 
@@ -89,6 +95,11 @@ creation still requires the existing exact preview approval in every mode.
 Resume keeps saved roots. For an explicit post-creation branch rename, follow
 [pre-review branch renaming](references/branch-renaming.md); never rename Git
 alone or suggest renaming before push. Code Review permanently locks the name.
+For fresh worktrees with a configured `origin` in every selected repo, offer
+**Use latest remote <base> (Recommended)** in the
+initial creation question per [session worktrees](references/session-worktrees.md#use-latest-remote-base).
+That choice fetches and refreshes the preview; creation still needs exact approval.
+Label the return option **Change checkout choice**.
 Show the full creation preview in chat;
 keep the confirmation dialog short and plain text, without Markdown tables or
 links. Apply the existing [autonomy-change](references/autonomy-changes.md),

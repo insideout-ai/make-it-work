@@ -47,6 +47,7 @@ import { assessContextMaintenance, checkContextMaintenance } from './context-mai
 import { reviewRequirements } from './review-checks.mjs';
 import { assessRepoImpact, checkRepoImpact, checkImpactUpdate, checkCommandReplan, impactEnabled, impactDefinition, impactSummary, validateImpactPolicy, validateImpactGate, planImpact } from './repo-impact.mjs';
 import { manualWaiver } from './manual-waiver.mjs';
+import { assessmentPolicy, newAssessmentPolicy, captureInitialRisk } from '../../../scripts/lib/change-assessment-policy.mjs';
 import { inheritedTestEntries, readTestRecovery, fileImage } from './planning-tests.mjs';
 import { updatePlan } from '../../execute/scripts/plan-status.mjs';
 export { snapshot } from '../../../scripts/lib/repo-state.mjs';
@@ -141,7 +142,7 @@ function approvalMode(f, input, mode) {
 export function transition(state, input, handoff = null, routeOptions = {}) {
   const before = state.fields;
   const f = { ...before };
-  if (['Paused', 'Stopped'].includes(f.status) && !['scope-update', 'await-input', 'input-answered', 'autonomy', 'mode', 'resume', 'accept-workspace', 'stop', 'pause', 'waive-manual-verification'].includes(input.event)) fail('Resume the saved run before transitioning it.');
+  if (['Paused', 'Stopped'].includes(f.status) && !['scope-update', 'await-input', 'input-answered', 'autonomy', 'mode', 'resume', 'accept-workspace', 'stop', 'pause', 'waive-manual-verification', 'request-change-assessment'].includes(input.event)) fail('Resume the saved run before transitioning it.');
   let reason = input.reason || input.event;
   let action;
   if (input.event === 'handoff') {
@@ -280,6 +281,13 @@ export function transition(state, input, handoff = null, routeOptions = {}) {
   } else if (input.event === 'complete') {
     if (f.phase !== 'final-approval' || f.review !== 'clean') fail('Completion requires final approval and clean review.');
     f.phase = 'complete'; f.status = 'Complete';
+  } else if (input.event === 'request-change-assessment') {
+    if (f.status === 'Complete') fail('Completed packages are historical; request a separate assessment.');
+    if (input.source !== 'user' || !['chat', 'question', 'flag'].includes(input.via)) fail('Full assessment requires an explicit user request.');
+    const policy = assessmentPolicy(f);
+    if (!policy) fail('This saved run retains its existing assessment policy.');
+    f.change_assessment_policy = JSON.stringify({ ...policy, full_requested: true });
+    reason = `Decision: Full post-change assessment requested; source: user; via: ${input.via}`;
   } else if (input.event === 'execution-mode') {
     if (f.phase !== 'execute' || f.status !== 'In Progress') fail('Execution mode requires active Execute.');
     if (!['inline', 'subagent-driven'].includes(input.mode)) fail('Invalid execution mode.');
@@ -409,10 +417,11 @@ export function transition(state, input, handoff = null, routeOptions = {}) {
   if (f.branch_rename_version === '1' && (before.phase === 'review' || f.phase === 'review')) f.code_review_started = 'true';
   if (f.test_writing_version === '1' && f.phase !== before.phase && ['plan', 'fix-plan', 'write-tests'].includes(f.phase)) Object.assign(f, { test_preparation: 'none', test_preparation_report: 'none' });
   if (f.phase === 'fix-plan' && before.phase !== 'fix-plan') Object.assign(f, { fix_plan_round_steps: 'none', fix_plan_dispatch: 'none' });
-  if (f.phase !== before.phase || f.status !== before.status || f.status !== 'In Progress') {
+  if (f.phase !== before.phase || f.status !== before.status || f.status !== 'In Progress' && input.event !== 'request-change-assessment') {
     f.current_activity = 'none';
     if (Object.hasOwn(f, 'current_activity_updated_at')) f.current_activity_updated_at = 'none';
   }
+  if (['context-check', 'close-the-gaps', 'spec-approval'].includes(before.phase) && ['lightweight', 'plan'].includes(f.phase)) captureInitialRisk(f);
   return { fields: f, reason, action, ...(autonomyNote ? { autonomyNote } : {}) };
 }
 async function refresh(statePath) {
@@ -908,7 +917,7 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
     const reason = resolution ? `Input ${resolution.record.id} resolved: ${resolution.response.label}; source: ${input.source}; via: ${input.via}`
       : request ? `${replaced ? `Input ${replaced.id} superseded. ` : ''}Awaiting ${request.waiting_for === 'pm' ? 'Product Manager' : 'user'} input: ${request.question} [pending-input: ${request.id}]`
       : next.reason;
-    const transparent = input.event === 'autonomy' ? ` [decision-id: ${input.id}; resume: transparent]` : '';
+    const transparent = ['autonomy', 'request-change-assessment'].includes(input.event) ? ` [decision-id: ${input.id}; resume: transparent]` : '';
     const outcome = `${reason}${next.autonomyNote ? ` ${next.autonomyNote}` : ''}`;
     const row = `| ${state.audit.length + 1} | ${time} | ${state.fields.phase} | ${f.phase} | ${String(outcome).replaceAll('|', '&#124;').replaceAll('\n', ' ')} ${marker}${transparent} |\n`;
     updated = updated.trimEnd() + '\n' + row;
@@ -929,6 +938,7 @@ export async function workflowDefaults() {
 }
 export async function initializeWorkflow(root, input, revalidation = null) {
   root = await realpath(root);
+  const assessment = newAssessmentPolicy(input.assess_change);
   await ensureArtifactIgnored(artifactJoin(root, 'make-it-work'));
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(input.ticket ?? '')) fail('Unsafe ticket.');
   if (!['guided', 'autonomous', 'autopilot'].includes(input.autonomy)) fail('Choose autonomy first.');
@@ -948,6 +958,7 @@ export async function initializeWorkflow(root, input, revalidation = null) {
   if (input.refinement_worker !== undefined && typeof input.refinement_worker !== 'boolean') fail('refinement_worker must be boolean.');
   if (input.refinement_worker && (input.autonomy !== 'autopilot' || workspace || input.offline_pending || ![undefined, 'here'].includes(input.refinement_destination))) fail('Refinement worker requires a new local single-repository Autopilot run.');
   const fields = await workflowDefaults();
+  fields.change_assessment_policy = assessment;
   if (execution) Object.assign(fields, { epic_execution: JSON.stringify(execution), testing_scope: execution.testing.mode,
     testing_scope_source: execution.testing.source, testing_scope_via: execution.testing.via });
   const epicLaunch = input.epic_launch ? epicLaunchMetadata(input.epic_launch)

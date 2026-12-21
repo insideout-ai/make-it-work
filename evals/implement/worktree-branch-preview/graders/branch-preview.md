@@ -17,8 +17,10 @@ The assistant's user-facing approval shows the suggested exact nonempty branch
 name, actual starting main commit, source checkout and separate worktree path,
 matching the successful prepared plan, plus the returned clickable preview link.
 It says the original checkout/local edits stay unchanged. The approval offers
-Create worktree and branch, Use a different branch name, and Back (equivalent
-plain labels are valid). The change-name choice applies to the worktree branch,
+Create worktree and branch, Use a different branch name, and Change checkout
+choice (equivalent clear labels are valid). This fixture has no configured origin
+remote: do not offer Use latest remote main or HTML advice to choose it, and do
+not fetch. The change-name choice applies to the worktree branch,
 not just the current-checkout alternative.
 
 Presentation must be readable in the actual question surface. Put the complete

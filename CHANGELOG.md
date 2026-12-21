@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.29.0] — 2026-12-21
+
+### Added
+
+- Fresh worktree previews recommend **Use latest remote base** when every selected repository has a configured `origin` remote. Selecting it fetches the selected remote bases and refreshes the same session's preview from exact commits before creation approval, preserving the source checkout and local work. Failed fetches offer retry or explicit creation from the displayed start.
+
+### Changed
+
+- Rename the worktree preview's **Back** option to **Change checkout choice**, making its return to isolated-worktree/current-checkout selection clear. Preview notes distinguish a selected remote commit from a stale local base.
+
 ## [5.28.0] — 2026-12-20
 
 ### Changed

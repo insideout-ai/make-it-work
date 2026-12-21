@@ -11,6 +11,7 @@ import { generateDashboard, parseState } from './render-status.mjs';
 import { validateArtifacts } from './handoff.mjs';
 import { transition } from './workflow.mjs';
 import { lastWorkRow } from './workflow-decisions.mjs';
+import { newAssessmentPolicy } from '../../../scripts/lib/change-assessment-policy.mjs';
 
 const cli = path.resolve('skills/implement/scripts/final-package.mjs');
 function git(repo, ...args) { return execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).trim(); }
@@ -61,6 +62,29 @@ async function verifiedAcceptance(root, state, dir) {
     acceptance: [{ criterion: 'AC1 works', scenario: 'Happy path', status: 'automated', step: 1, note: 'Happy path passed' }],
   }));
 }
+
+test('deferred documentation disclosure is bound into the existing package without rewriting reviewed files', async t => {
+  const root = await realpath(await mkdtemp(artifactJoin(os.tmpdir(), 'documentation-disclosure-')));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await initRepo(root);
+  const { state, draft, dir } = await artifacts(root);
+  const gap = 'src/existing.txt is implemented; docs still describe the prior wording. Deferred documentation work, not corrected.';
+  await writeFile(state, (await readFile(state, 'utf8')).replace('## Context discoveries\n\nNone', `## Context discoveries\n\n- ${gap}`));
+  const prose = `Implements the accepted change.\n\n## Known documentation gaps\n\n${gap}\n`;
+  const commit = path.join(dir, 'commit.txt'), title = path.join(dir, 'title.txt'), description = path.join(dir, 'description.txt');
+  await Promise.all([writeFile(commit, 'Document implemented behavior'), writeFile(title, 'Implemented behavior'), writeFile(description, prose)]);
+  const source = path.join(root, 'src/existing.txt'), review = path.join(dir, 'DEMO-review.md');
+  const before = await Promise.all([readFile(source, 'utf8'), readFile(review, 'utf8')]);
+  const prepared = run('draft', root, state, '--commit-file', commit, '--title-file', title, '--description-file', description);
+  assert.equal(prepared.file, draft);
+  run('build', root, state, '--draft', draft, '--repo', root);
+  run('check', root, state);
+  const saved = JSON.parse(await readFile(path.join(dir, 'DEMO-final-package.json'), 'utf8'));
+  assert.equal(saved.draft.pr_description, prose);
+  assert.match(await readFile(path.join(dir, 'DEMO-final-package.md'), 'utf8'), /Known documentation gaps/);
+  assert.deepEqual(await Promise.all([readFile(source, 'utf8'), readFile(review, 'utf8')]), before);
+  assert.equal(parseState(await readFile(state, 'utf8')).fields.review_cycle, '1');
+});
 
 test('draft preparation treats shell-looking prose literally and binds the formatted bytes to approval', async t => {
   const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'literal-draft-')));
@@ -406,6 +430,43 @@ test('packages a Lightweight run from spec, implementation report and review onl
   assert.throws(() => run('build', root, state, '--draft', draft, '--repo', root), /clean review/);
   await writeFile(state, adaptiveState('DEMO', { mode: 'lightweight', risk: 'low', escalations: 0, implementationReport: 'none' }));
   assert.throws(() => run('build', root, state, '--draft', draft, '--repo', root), /implementation report/);
+});
+
+test('optional Lightweight package binds initial policy, deduplicates badges, and requires new approval after opt-in', async t => {
+  const { assessmentPaths, captureScope, assess, saveAssessment } = await import('../../../scripts/change-assessment.mjs');
+  const root = await mkdtemp(artifactJoin(os.tmpdir(), 'optional-assessment-package-'));
+  t.after(() => rm(root, { recursive: true, force: true })); await initRepo(root);
+  const { state, draft, dir } = await artifacts(root);
+  await writeFile(artifactJoin(dir, 'DEMO-lightweight.md'), '# Lightweight\n\nActual check: not run.\n');
+  const policy = { ...JSON.parse(newAssessmentPolicy()), initial_risk: 'low', initial_rationale: 'Local display edit' };
+  await writeFile(state, adaptiveState('DEMO', { mode: 'lightweight', risk: 'low', escalations: 0 }) + '\n');
+  await writeFile(state, (await readFile(state, 'utf8')).replace('final_package_version: 1', `final_package_version: 1\nchange_assessment_version: 1\nchange_assessment_policy: ${JSON.stringify(policy)}`));
+  await writeFile(artifactJoin(root, 'src/existing.txt'), 'after\n');
+  const built = run('build', root, state, '--draft', draft, '--repo', root);
+  const pkg = JSON.parse(await readFile(built.json, 'utf8'));
+  assert.equal(pkg.change_assessment.status, 'not-requested'); assert.equal(pkg.change_assessment.risk, null);
+  assert.equal(pkg.change_assessment_policy.initial_risk, 'low');
+  assert.match(await readFile(built.package, 'utf8'), /Code complexity: Not assessed · Production risk: Low \(initial\)/);
+  run('approve', root, state, '--hash', built.sha256);
+  assert.equal(run('check', root, state, '--require-approval').approved, true);
+  await generateDashboard(state); const once = await readFile(state, 'utf8'); await generateDashboard(state);
+  assert.equal(await readFile(state, 'utf8'), once);
+  assert.equal(run('check', root, state, '--require-approval').approved, true);
+  assert.equal(parseState(once).audit.filter(row => row.note?.id.startsWith('change-assessment-policy:')).length, 1);
+  await assert.rejects(readFile((await assessmentPaths(root, 'DEMO')).json), /ENOENT/);
+  const requested = transition(parseState(once), { event: 'request-change-assessment', source: 'user', via: 'chat' }).fields;
+  await writeFile(state, once.replace(/^change_assessment_policy:.*$/m, `change_assessment_policy: ${requested.change_assessment_policy}`));
+  assert.throws(() => run('check', root, state, '--require-approval'), /stale/);
+  const snap = await captureScope({ label: 'DEMO', repos: [{ path: root, base: 'main' }] });
+  await saveAssessment(root, 'DEMO', assess(snap, { snapshot_id: snap.snapshot_id, rationale: 'Explicit assessment of resulting fixture', repos: snap.repos.map(repo => ({ path: repo.path, full_scope: true,
+    coverage: repo.paths.map(file => ({ file, status: 'assessed', evidence: 'Fixture diff inspected' })), dependencies: 'Fixture local caller inspected', verification: 'Fixture contract assertions only; no application tests',
+    complexity_dimensions: [{ dimension: 'local logic', rating: 'Low', evidence: 'Simple fixture' }], risk_dimensions: [{ dimension: 'impact', rating: 'High', evidence: 'Explicit high-risk fixture qualification' }],
+    measurements: 'missing', metrics: [], measurement_limitation: 'No analyzer in fixture' })) }));
+  const rebuilt = run('build', root, state, '--draft', draft, '--repo', root);
+  assert.equal(JSON.parse(await readFile(rebuilt.json, 'utf8')).change_assessment.risk, 'High');
+  assert.equal(run('check', root, state).approved, false);
+  const html = await readFile(state.replace(/-state\.md$/, '-status.html'), 'utf8');
+  assert.match(html, /class="pill assessment-high"[^>]*>Production risk: High/);
 });
 
 test('packages an escalated run on the TDD path with the Lightweight report as extra evidence', async (t) => {

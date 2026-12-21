@@ -11,6 +11,7 @@ import { snapshotDeliveryRepo } from './lib/delivery-scope.mjs';
 import { reportOpening } from './lib/report-opening.mjs';
 import { assertArtifactIgnored } from './lib/artifact-git.mjs';
 import { writeSet } from './lib/artifacts.mjs';
+import { skipsFinalAssessment, initialAssessmentPresentation } from './lib/change-assessment-policy.mjs';
 
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const fail = message => { throw new Error(message); };
@@ -49,8 +50,12 @@ export async function prepareAssessment(root, ticket, scope) {
   const files = await assessmentPaths(root, ticket);
   const { parseState } = await import('../skills/implement/scripts/render-status.mjs');
   const statePath = artifactOutputJoin(root, 'make-it-work', ticket, `${ticket}-state.md`);
-  const { fields } = parseState(await readFile(statePath, 'utf8'), statePath);
+  const { fields, audit } = parseState(await readFile(statePath, 'utf8'), statePath);
   if (fields.ticket !== ticket || fields.change_assessment_version !== '1') fail('Preparation requires an assessment-enabled Implement run.');
+  if (skipsFinalAssessment(fields)) {
+    const current = await readRunAssessment(root, ticket, fields, null, audit);
+    if (current?.status === 'not-requested') return current;
+  }
   await assertArtifactIgnored(path.join(root, 'make-it-work'));
   const { snapshot, diffs } = await captureScopeWithDiffs(scope, true);
   const current = await readAssessment(root, ticket, snapshot.repos);
@@ -84,7 +89,7 @@ export async function prepareAssessment(root, ticket, scope) {
 
 export function compactAssessment(report) {
   const result = {};
-  for (const key of ['complexity', 'risk', 'completeness', 'rationale', 'reason', 'stale', 'last_assessment', 'stale_history', 'reports', 'audit_warning']) {
+  for (const key of ['status', 'initial_risk', 'initial_rationale', 'complexity', 'risk', 'completeness', 'rationale', 'reason', 'stale', 'last_assessment', 'stale_history', 'reports', 'audit_warning']) {
     if (report[key] !== undefined) result[key] = report[key];
   }
   if (report.scope) result.snapshot_id = report.scope.snapshot_id;
@@ -181,6 +186,7 @@ export function assessmentMarkdown(report) {
   return `# Change assessment — ${report.scope.label}\n\n${opening}\n## Assessment details\n\n${repositories.join('\n\n')}\n\n## Evidence and exact revisions\n\nSnapshot: ${report.scope.snapshot_id}\n\nTimestamp: ${report.timestamp}; rubric: ${report.rubric_version}\n\n[JSON report](./${report.json_name})\n\n\`\`\`json\n${JSON.stringify(report, null, 2)}\n\`\`\`\n`;
 }
 export function assessmentSummary(report) {
+  if (report.status === 'not-requested') return `Code complexity: Not assessed · Production risk: ${report.initial_risk ? `${report.initial_risk} (initial)` : 'Not assessed'} · Post-change assessment not requested`;
   if (report.stale && report.last_assessment) return `Code complexity: ${report.last_assessment.complexity} (stale) · Production change risk: ${report.last_assessment.risk} (stale) · current assessment unavailable — ${report.reason}`;
   if (report.completeness === 'unavailable') return `Assessment unavailable — ${report.reason ?? report.rationale}. Code complexity: Unknown · Production change risk: Unknown · unavailable`;
   return `Code complexity: ${report.complexity ?? 'Unknown'} · Production change risk: ${report.risk ?? 'Unknown'} · ${report.completeness}`;
@@ -263,6 +269,23 @@ async function implementContentMatches(files, ticket, saved, current) {
     // Missing, unreadable and malformed state all retain exact matching.
     return false;
   }
+}
+// Presentation only: never create a canonical report or capture a Git snapshot
+// for an intentionally omitted assessment. Actual report/history always wins.
+export async function readRunAssessment(root, ticket, fields, snapshots = null, audit = []) {
+  if (fields.change_assessment_version !== '1') return null;
+  if (skipsFinalAssessment(fields)) {
+    const files = await assessmentPaths(root, ticket);
+    let found = audit.some(row => row.note?.id.startsWith('change-assessment:'));
+    for (const file of [files.json, files.md]) {
+      try { await access(file); found = true; }
+      catch (error) { if (error.code !== 'ENOENT') found = true; }
+    }
+    if (!found) return initialAssessmentPresentation(fields);
+  }
+  const report = await readAssessment(root, ticket, snapshots);
+  if (fields.change_assessment_policy !== undefined && report.reason === 'Not assessed yet' && audit.some(row => row.note?.id.startsWith('change-assessment:'))) return { ...report, reason: 'Recorded assessment evidence is missing.' };
+  return report;
 }
 export async function readAssessment(root, ticket, snapshots = null) {
   try {
