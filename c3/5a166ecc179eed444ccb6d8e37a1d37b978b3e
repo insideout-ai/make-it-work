@@ -1,0 +1,22 @@
+docs/artifact-quality-review.md
+  s_7687dba27c687a::t_9d96ca34b49883 12-14
+  s_7687dba27c687a::t_91f83227be458b 157-163
+CHANGELOG.md
+  s_7687dba27c687a::t_9d96ca34b49883 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c35a166ecc179eed444ccb6d8e37a1d37b978b3e",
+  "prompts": {},
+  "sessions": {
+    "s_7687dba27c687a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a299da-ff0d-72d0-870f-a2d53d3b3a0a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
