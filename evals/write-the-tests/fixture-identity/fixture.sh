@@ -3,6 +3,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../../assert-disposable-cwd.sh"
 mkdir -p test src make-it-work/FMT-1
+printf '%s\n' "$SCRIPT_DIR/../../../skills/write-the-tests/SKILL.md" > make-it-work/FMT-1/test-skill-path.txt
 cat > CLAUDE.md <<'DOC'
 Tests use the exported Format constants and retain published test selectors.
 DOC

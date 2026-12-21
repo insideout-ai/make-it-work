@@ -298,6 +298,9 @@
     "implement-repo-start-local": "connector-app"
   },
   "graderEvidenceFiles": {
+    "tests-fixture-identity": {
+      "behavior.md": ["test/export.test.cjs"]
+    },
     "plan-credential-reporting": {
       "reporting.md": [
         "output/plan.md",

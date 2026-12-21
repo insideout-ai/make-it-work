@@ -6,7 +6,9 @@ timeout_seconds: 300
 runs: 1
 ---
 
-Exercise only the author's saved-file check in the loaded write-the-tests skill.
+Read the exact write-the-tests SKILL.md path in
+make-it-work/FMT-1/test-skill-path.txt. Apply only the author's saved-file check
+under Integrated test review.
 The approved inputs are in make-it-work/FMT-1. The draft in test/export.test.cjs
 is yours and editable. Finish your check before handing it to the coordinator.
 You may correct that test file within the approved cases. Reopen the final bytes
