@@ -1,5 +1,18 @@
 # Implement session capture evals
 
+## Execution efficiency
+
+On-demand `implement-lightweight-check-selection` checks focused logic tests,
+project-required verification and qualified optional failures without automatic
+pristine-baseline work. `implement-planned-required-check` is the negative control:
+efficiency must not waive an unavailable mandatory project check. Existing
+Lightweight/Planned full-run graders also check coordinator over-prescription
+and evidence reuse. `implement-tdd-efficiency-progression` checks progression-only
+isolation and required red/green; `implement-tdd-efficiency-regression` checks
+that opt-in baselines and suite gates survive efficiency changes. These cases
+do not change smoke membership. Live model adherence and timing require
+separately funded evaluations; deterministic testing-policy checks are separate.
+
 ## Coordinator-owned test review components
 
 `implement-test-review-clean` requires one reviewer and no redundant confirmation

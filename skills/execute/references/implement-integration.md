@@ -6,6 +6,11 @@ Read this guide only at the loading point in [the skill entrypoint](../SKILL.md)
 
 ## When run by implement
 
+Follow [implementation checks and preparation](../../../docs/execution-efficiency.md)
+and forward it to step/fix workers. For TDD, preserve the accepted testing scope,
+command authorization, red/green cycle and required completion gates; evidence
+reuse never skips a required test observation. Planned uses its own route rules.
+
 **Absolute helper inputs:** resolve the saved plan once with `node "<base>/../../scripts/artifact-output.mjs" inputs --root <artifact-root> --plan <saved-plan-reference>`. Pass the returned absolute `plan` unchanged to verification, preparation and worker calls regardless of their cwd. This read-only resolution preserves saved naming; it does not approve a changed plan or repository. Retain the supplied absolute workflow state path.
 
 

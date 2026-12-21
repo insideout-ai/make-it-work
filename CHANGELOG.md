@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.29.2] — 2026-12-21
+
+### Fixed
+
+- Resolve the ticket-qualified Lightweight report path before dispatch and reuse the returned absolute and artifact-relative paths, including saved flat-layout runs and fixes.
+
+### Changed
+
+- Keep implementation checks appropriate to the selected Lightweight, Planned or TDD route. Reuse supported unchanged worker evidence without automatic parent reruns or pristine-baseline work; preserve required project checks, TDD red/green observations, testing-scope decisions and honest failure reporting.
+- Document reliable file-list arguments and command exit-status capture. Add focused check-selection and required-check evaluation cases, workflow diagrams, and sanitized maintainer review/statistics records.
+
 ## [5.29.1] — 2026-12-21
 
 ### Fixed
