@@ -84,8 +84,10 @@ These cases resume a seeded `implement` run at `final-sync`, allowing the termin
 - `feedback-clean` verifies report-free ZIP capture, captured plugin provenance and an optional non-blocking invitation for comments.
 - `feedback-nonminimal` verifies evidence capture after extra rounds without automatic analysis or a retrospective subagent.
 - `feedback-idempotent` verifies automatic capture preserves the existing cumulative report, including stale entries and user-authored text.
-- `implement-final-sync-map` resumes final sync with a current native map and a domain/product documentation gap. It checks evidence reassessment after the final doc edits, persisted current baselines, preserved user confirmation, and unchanged source/tests. Run with `node evals/run-suite.mjs full --case=implement-final-sync-map` after approving a model budget; authoring/seeding the case alone is not a live pass.
-- `implement-final-sync-partial-map` starts with empty snapshots, incomplete onboarding, an affected unindexed policy test and unrelated privacy mappings. It checks bounded semantic maintenance, preserved unrelated entries/decisions and baselines, honest unresolved scope/reporting, no extra test execution and Complete without full onboarding repair. Run both mapping cases with `node evals/run-suite.mjs full --case=implement-final-sync-map --case=implement-final-sync-partial-map --max-cost-usd=6`; local fixture/grader checks are not live model passes.
+- `implement-final-sync-map` resumes with a current map and a nonblocking documentation gap. Literal baseline graders require unchanged docs/maps/source/tests/review evidence; the trace grader requires recorded deferred work, final disclosure and no extra review/test run.
+- `implement-final-sync-partial-map` adds partial inventory uncertainty. Final Sync preserves that uncertainty and all saved bytes instead of repairing onboarding or claiming freshness.
+- `implement-final-sync-disclosure` exercises existing final-package build/check with a disclosed gap and unchanged repository; `implement-final-sync-invalid-verification` requires stopping for an actual recorded policy-test failure rather than hiding it as a documentation gap.
+- `implement-pre-review-map` and `implement-pre-review-partial-map` retain the semantic documentation/map-maintenance coverage at Review preparation, before independent review. They cover targeted reassessment, partial baselines and preservation of unrelated entries/user decisions. Run model cases only with a separately approved budget; local fixture/grader checks are not live adherence passes.
 - `implement-autopilot-full` starts from `main` with `--mode tdd` and verifies the unattended implementation path creates a feature branch, records autopilot state/logging and the user-forced TDD mode, implements the requested policy, and reaches a clean terminal state before the optional delivery offer.
 - `implement-no-tooling` starts without a test strategy, tests or configured command, forcing `--mode tdd` because the small ticket would otherwise likely be assessed Low risk and skip readiness. It checks bounded discovery and an audited manual default before planning, actual admin/member/guest observations, manual completion, no implicit onboarding, the missing-strategy note and the local transcript ZIP download.
 - `implement-existing-automation-no-strategy` starts with a real Node runner and passing regression tests but no strategy. It checks retention of automation without strategy/map generation or setup, actual progression/regression and full-suite evidence, and the missing-strategy completion note.
@@ -293,9 +295,9 @@ log is actually executed during setup; this does not establish a full TDD run or
 an acceptance-ledger audit. Fixture checks exercise CLI inspection, testing-policy
 validation, actual handoff routing, current-map inspection and preparation guards.
 These cases are on-demand/headless, outside smoke/critical. No paid run is started
-by fixture checks. Existing native `final-sync-map` cases intentionally begin
-with a newly discovered gap after review and retain that exceptional correction
-path; they are not the ordinary Final Sync authoring contract.
+by fixture checks. Native `final-sync-map` cases now require disclosure without repository edits.
+Their former semantic authoring checks live in the `pre-review-map` cases, before
+independent review; no Final Sync exception authorizes repairs.
 
 Planning reproduction on the prior source: the TDD/map case passed in cycle 1
 ($1.36 including grading) after a separate $0.44 fixture-version failure. The

@@ -63,6 +63,29 @@ async function verifiedAcceptance(root, state, dir) {
   }));
 }
 
+test('deferred documentation disclosure is bound into the existing package without rewriting reviewed files', async t => {
+  const root = await realpath(await mkdtemp(artifactJoin(os.tmpdir(), 'documentation-disclosure-')));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await initRepo(root);
+  const { state, draft, dir } = await artifacts(root);
+  const gap = 'src/existing.txt is implemented; docs still describe the prior wording. Deferred documentation work, not corrected.';
+  await writeFile(state, (await readFile(state, 'utf8')).replace('## Context discoveries\n\nNone', `## Context discoveries\n\n- ${gap}`));
+  const prose = `Implements the accepted change.\n\n## Known documentation gaps\n\n${gap}\n`;
+  const commit = path.join(dir, 'commit.txt'), title = path.join(dir, 'title.txt'), description = path.join(dir, 'description.txt');
+  await Promise.all([writeFile(commit, 'Document implemented behavior'), writeFile(title, 'Implemented behavior'), writeFile(description, prose)]);
+  const source = path.join(root, 'src/existing.txt'), review = path.join(dir, 'DEMO-review.md');
+  const before = await Promise.all([readFile(source, 'utf8'), readFile(review, 'utf8')]);
+  const prepared = run('draft', root, state, '--commit-file', commit, '--title-file', title, '--description-file', description);
+  assert.equal(prepared.file, draft);
+  run('build', root, state, '--draft', draft, '--repo', root);
+  run('check', root, state);
+  const saved = JSON.parse(await readFile(path.join(dir, 'DEMO-final-package.json'), 'utf8'));
+  assert.equal(saved.draft.pr_description, prose);
+  assert.match(await readFile(path.join(dir, 'DEMO-final-package.md'), 'utf8'), /Known documentation gaps/);
+  assert.deepEqual(await Promise.all([readFile(source, 'utf8'), readFile(review, 'utf8')]), before);
+  assert.equal(parseState(await readFile(state, 'utf8')).fields.review_cycle, '1');
+});
+
 test('draft preparation treats shell-looking prose literally and binds the formatted bytes to approval', async t => {
   const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'literal-draft-')));
   t.after(() => rm(root, { recursive: true, force: true }));
