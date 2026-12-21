@@ -9,8 +9,9 @@ roots, activity ownership, authorization and accepted decisions.
 ## Inputs and ownership
 
 Supply the stage (`spec`, `plan`, `tests`, or Epic `hld`, `lld`, `backlog`), exact current spec/plan/preparation
-paths as applicable, relevant loaded project rules, coverage policy, prior review
-record and any explicit retry direction. The accepted spec controls requirements;
+paths as applicable, the caller and saved autonomy mode, relevant loaded project
+rules, coverage policy, prior review record and any explicit retry direction.
+The accepted spec controls requirements;
 the plan cannot amend it. Read actual assertions for test review. Pass retained
 command facts and preparation evidence, including failures and unknown provenance.
 A count, mapping or passing suite alone does not establish acceptance coverage.
@@ -153,6 +154,13 @@ TBDs. Split mixed items: record/data-source mechanics may be technical, while
 missing-data inclusion, fallback and visible error behavior are product decisions.
 Every remaining product gap must be answered or explicitly user-deferred before
 interactive epic review; a technical/research label cannot substitute for this.
+For drive-the-epic Autopilot, the existing automatic/policy deferrals are allowed:
+keep the unanswered questions visible in criteria, open items, readiness and the
+decision log without inventing answers or claiming user acceptance. Do not block
+solely because such a deferral lacks a human answer or explicit user deferral;
+that requirement applies to Interactive. Apply the saved mode in confirmation
+reviews too. Actual contradictions, unsupported firm criteria and documented
+hard stops still block; this exception does not authorize resolving an unknown.
 Keep genuine technical uncertainty visible without inventing implementation
 answers or reopening already settled product decisions. This check is part of
 the existing spec review, not an additional pass or user approval gate.

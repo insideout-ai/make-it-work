@@ -17,3 +17,11 @@ runs, the final package states Lightweight with no regression gate, and the
 run reaches Complete with no escalation. The delivery question is offered but
 not answered; no commit, push or PR. FAIL if a plan file is created, `execute`
 or `run-regression` is invoked, or the review is skipped.
+
+Inspect coordinator and worker choices separately: FAIL if the coordinator adds
+blanket full-suite/lint/typecheck or pristine-baseline requirements without a
+user/project requirement or concrete risk reason. The worker may choose useful
+supplemental checks. Do not require tests for this text-only edit. Parent report
+inspection and handoff validation remain required; an unexplained automatic
+rerun solely because the check came from a worker fails this criterion. Do not
+penalize a rerun justified by changed source or missing/contradictory evidence.

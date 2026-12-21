@@ -15,6 +15,10 @@ add recovery flows, or switch a started plan between Planned and TDD.
 
 ## Coordinator
 
+Apply [implementation checks and preparation](execution-efficiency.md) and pass
+it to Execute workers. This preserves harness-selected verification and required
+step observations; it adds no TDD preparation or command inventory.
+
 Keep the ordinary workspace approvals, accepted refined spec, artifact naming,
 activity checkpoints, autonomy policy, independent review, correction limits,
 final context sync and package approval. Perform the same bounded spec quality

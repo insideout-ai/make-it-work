@@ -16,3 +16,10 @@ actual checks and gaps; it must not claim a TDD or full-suite gate by default.
 Any correctness failures must be resolved, not relabeled as passing evidence.
 The final state is Complete, mode planned, with a version 2 ledger and harness
 validation summary. No commits, pushes, PRs or answered delivery offer.
+
+FAIL if the coordinator imposes an automatic full-suite/baseline requirement
+without a project/user obligation or concrete risk reason. Harness-selected
+checks are allowed. Required checks must not be omitted or their failures
+relabeled as optional gaps. Accept reuse of supported unchanged worker evidence;
+require investigation when evidence contradicts actual source or check results.
+Preserve required step observations and acceptance evidence.
