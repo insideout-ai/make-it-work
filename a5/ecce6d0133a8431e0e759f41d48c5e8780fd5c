@@ -1,0 +1,173 @@
+evals/implement/pre-review-partial-map/case.yaml
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-5
+evals/implement/pre-review-partial-map/graders/bounded-maintenance.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-11
+evals/implement/final-sync-map/fixture.sh
+  s_7687dba27c687a::t_f43a0cf127c9f1 7
+evals/implement/final-sync-map/graders/report-unchanged.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-6
+evals/implement/final-sync-disclosure/fixture.sh
+  s_7687dba27c687a::t_93cc3373dd3a64 1-12
+skills/implement/references/context-discovery.md
+  s_7687dba27c687a::t_a60b61b26a7b02 30
+evals/implement/final-sync-partial-map/graders/map-unchanged.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-6
+evals/implement/pre-review-partial-map/graders/report.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-7
+skills/implement/references/orchestration/final-package.md
+  s_7687dba27c687a::t_a60b61b26a7b02 12
+evals/suites.json
+  s_7687dba27c687a::t_f43a0cf127c9f1 149-150
+  s_7687dba27c687a::t_93cc3373dd3a64 147-148
+evals/implement/final-sync-partial-map/graders/report-unchanged.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-6
+evals/implement/final-sync-partial-map/seed-partial.mjs
+  s_7687dba27c687a::t_f43a0cf127c9f1 4,29,39
+evals/implement/pre-review-map/case.yaml
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-5
+evals/implement/pre-review-partial-map/fixture.sh
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-13
+evals/implement/final-sync-partial-map/prompt.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 11-14
+evals/implement/final-sync-disclosure/prompt.md
+  s_7687dba27c687a::t_93cc3373dd3a64 1-13
+evals/implement/pre-review-map/graders/state-complete.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-6
+evals/implement/final-sync-disclosure/graders/domain-unchanged.md
+  s_7687dba27c687a::t_93cc3373dd3a64 1-6
+evals/implement/README.md
+  s_7687dba27c687a::t_93cc3373dd3a64 89
+  s_7687dba27c687a::t_f43a0cf127c9f1 87-88,90,298-300
+evals/implement/pre-review-map/prompt.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-15
+evals/implement/final-sync-disclosure/graders/complete.md
+  s_7687dba27c687a::t_93cc3373dd3a64 1-6
+evals/implement/final-sync-invalid-verification/graders/stopped.md
+  s_7687dba27c687a::t_93cc3373dd3a64 1-7
+evals/implement/final-sync-map/graders/product-unchanged.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-6
+skills/implement/references/final-sync-mapping.md
+  s_7687dba27c687a::t_a60b61b26a7b02 14-16,29-30
+evals/implement/final-sync-partial-map/graders/tests-unchanged.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-6
+evals/implement/final-sync-map/seed-map.mjs
+  s_7687dba27c687a::t_f43a0cf127c9f1 6,61,64
+evals/implement/final-sync-partial-map/graders/disclosure.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-27
+evals/implement/final-sync-invalid-verification/case.yaml
+  s_7687dba27c687a::t_93cc3373dd3a64 1-5
+skills/implement/scripts/final-package.test.mjs
+  s_7687dba27c687a::t_af0d1833b85450 66,68-83,85-88
+  s_7687dba27c687a::t_69dfe88e02fc55 67,84
+evals/implement/final-sync-disclosure/graders/boundary.md
+  s_7687dba27c687a::t_93cc3373dd3a64 1-14
+evals/implement/final-sync-invalid-verification/graders/boundary.md
+  s_7687dba27c687a::t_93cc3373dd3a64 1-11
+evals/implement/final-sync-partial-map/fixture.sh
+  s_7687dba27c687a::t_f43a0cf127c9f1 7
+evals/implement/final-sync-disclosure/graders/package.md
+  s_7687dba27c687a::t_93cc3373dd3a64 1-6
+docs/test-map-contract.md
+  s_7687dba27c687a::t_a60b61b26a7b02 76,84
+evals/implement/final-sync-disclosure/graders/source-unchanged.md
+  s_7687dba27c687a::t_93cc3373dd3a64 1-6
+skills/review-the-code/SKILL.md
+  s_7687dba27c687a::t_e278ee265691a9 317-318
+  s_7687dba27c687a::t_a60b61b26a7b02 329,365
+skills/implement/references/controller.md
+  s_7687dba27c687a::t_93cc3373dd3a64 125
+  s_7687dba27c687a::t_a60b61b26a7b02 123
+evals/implement/final-sync-map/graders/review-unchanged.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-6
+skills/implement/references/orchestration/state-and-progress.md
+  s_7687dba27c687a::t_a60b61b26a7b02 100
+evals/implement/final-sync-invalid-verification/graders/map-unchanged.md
+  s_7687dba27c687a::t_93cc3373dd3a64 1-6
+skills/implement/references/orchestration/completion.md
+  s_7687dba27c687a::t_a60b61b26a7b02 41
+evals/implement/final-sync-map/prompt.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 11-14
+evals/implement/final-sync-map/graders/disclosure.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-27
+evals/implement/final-sync-invalid-verification/fixture.sh
+  s_7687dba27c687a::t_93cc3373dd3a64 1-14,23-24
+  s_7687dba27c687a::t_57dd88f7f8e9de 19
+  s_7687dba27c687a::t_15094c8d2a6d65 15-18,20-22
+evals/implement/pre-review-partial-map/graders/partial-map.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-6
+evals/implement/final-sync-invalid-verification/graders/domain-unchanged.md
+  s_7687dba27c687a::t_93cc3373dd3a64 1-6
+evals/implement/pre-review-partial-map/graders/complete.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-6
+evals/implement/final-sync-invalid-verification/graders/review-unchanged.md
+  s_7687dba27c687a::t_93cc3373dd3a64 1-6
+evals/implement/final-sync-map/graders/map-unchanged.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-6
+evals/implement/final-sync-disclosure/graders/map-unchanged.md
+  s_7687dba27c687a::t_93cc3373dd3a64 1-6
+evals/implement/final-sync-partial-map/graders/review-unchanged.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-6
+evals/implement/final-sync-partial-map/graders/boundary-unchanged.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-6
+evals/implement/final-sync-map/graders/tests-unchanged.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-6
+skills/implement/references/orchestration/documentation-maintenance.md
+  s_7687dba27c687a::t_a60b61b26a7b02 31-35,49-50,78,84
+  s_7687dba27c687a::t_e278ee265691a9 80
+evals/implement/final-sync-partial-map/graders/product-unchanged.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-6
+skills/implement/references/orchestration/review.md
+  s_7687dba27c687a::t_93cc3373dd3a64 37
+evals/implement/final-sync-map/graders/source-unchanged.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-6
+skills/implement/references/orchestration/resume.md
+  s_7687dba27c687a::t_a60b61b26a7b02 11-15
+evals/implement/final-sync-disclosure/graders/review-unchanged.md
+  s_7687dba27c687a::t_93cc3373dd3a64 1-6
+skills/implement/references/orchestration/final-sync.md
+  s_7687dba27c687a::t_a60b61b26a7b02 14-20,25-26,28-70
+evals/implement/final-sync-map/graders/domain-unchanged.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-6
+evals/implement/final-sync-partial-map/graders/privacy-unchanged.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-6
+evals/implement/final-sync-disclosure/case.yaml
+  s_7687dba27c687a::t_93cc3373dd3a64 1-5
+evals/implement/final-sync-partial-map/graders/domain-unchanged.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-6
+evals/implement/final-sync-map/seed-readonly.mjs
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-10
+evals/implement/pre-review-map/graders/reconciles-after-docs.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-22,24-25
+  s_7687dba27c687a::t_e278ee265691a9 23
+evals/implement/pre-review-map/fixture.sh
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-13
+evals/implement/final-sync-invalid-verification/graders/source-unchanged.md
+  s_7687dba27c687a::t_93cc3373dd3a64 1-6
+evals/implement/final-sync-invalid-verification/prompt.md
+  s_7687dba27c687a::t_93cc3373dd3a64 1-13
+evals/implement/final-sync-partial-map/graders/source-unchanged.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-6
+evals/implement/pre-review-partial-map/prompt.md
+  s_7687dba27c687a::t_f43a0cf127c9f1 1-15
+evals/final-sync-map.test.mjs
+  s_7687dba27c687a::t_521ecc4303c00b 4,16
+  s_7687dba27c687a::t_5b0e18cc2522f6 71-92
+  s_7687dba27c687a::t_f43a0cf127c9f1 25-26,35-36
+  s_7687dba27c687a::t_55196bc6ae470b 11-12,93-123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a5ecce6d0133a8431e0e759f41d48c5e8780fd5c",
+  "prompts": {},
+  "sessions": {
+    "s_7687dba27c687a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a299da-ff0d-72d0-870f-a2d53d3b3a0a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
