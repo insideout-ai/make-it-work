@@ -4,7 +4,7 @@ import { renderScopePreview, renderWorkspacePanel } from './workspace-view.mjs';
 
 const repo = (extra = {}) => ({ id: 'api', role: 'product', reason: 'Policy', root: '/work/api', source_root: '/source/api',
   branch: 'feature', base: 'main', base_sha: 'base-commit', baseline: { branch: 'main', head: 'base-commit' },
-  action: 'worktree', start_point: { sha: 'base-commit', ahead: 0, behind: 0 },
+  action: 'worktree', has_origin: true, start_point: { sha: 'base-commit', ahead: 0, behind: 0 },
   remote_base: { ref: 'origin/main', sha: 'remote-commit', ahead: 0, behind: 6 }, ...extra });
 const journal = (repos = [repo()], extra = {}) => ({ hash: 'approved-hash', status: 'awaiting-approval',
   plan: { ticket: 'DEMO', artifact_root: '/artifacts', repos }, progress: {}, history: [], ...extra });
@@ -77,4 +77,17 @@ test('other alternate starts do not imply they match the remote base', () => {
   const html = renderScopePreview(journal([repo({ start_point: { sha: 'custom-commit', ahead: 2, behind: 1 } })]));
   assert.match(html, /does not establish how this start compares/);
   assert.doesNotMatch(html, /This start matches/);
+});
+
+test('fetch advice requires configured origins for all selected worktrees, including legacy metadata', () => {
+  const legacy = repo(); delete legacy.has_origin;
+  for (const repos of [[repo({ has_origin: false })], [legacy],
+    [repo(), repo({ id: 'web', has_origin: false })],
+    [repo({ action: 'create' })]]) {
+    const html = renderScopePreview(journal(repos));
+    assert.match(html, /6 commits behind origin\/main/);
+    assert.doesNotMatch(html, /Choose Use latest remote/);
+  }
+  const html = renderScopePreview(journal([repo(), repo({ id: 'web' })]));
+  assert.match(html, /Choose Use latest remote/);
 });

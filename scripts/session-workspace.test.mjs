@@ -401,6 +401,7 @@ test('latest-remote refresh pins the fetched SHA and requires renewed approval w
   const indexBefore = git(source, 'diff', '--cached');
   const { session, plan } = await preview(f, source, {});
   assert.equal(plan.plan.repos[0].start_point.sha, base);
+  assert.equal(plan.plan.repos[0].has_origin, true);
   await approveScope(session.artifact_root, 'DEMO', plan.hash, user);
 
   // Simulate the explicitly selected fetch-and-refresh route, without pull or switching.
@@ -426,4 +427,30 @@ test('latest-remote refresh pins the fetched SHA and requires renewed approval w
   assert.equal(git(source, 'rev-parse', 'HEAD'), base);
   assert.equal(git(source, 'status', '--porcelain'), before);
   assert.equal(git(source, 'diff', '--cached'), indexBefore);
+});
+
+test('fetch availability checks configured origins in every selected repo, not saved tracking refs', async t => {
+  const f = await fixture(t), api = path.join(f.source, 'api'), web = path.join(f.source, 'web');
+  const head = git(api, 'rev-parse', 'HEAD');
+  const remoteHead = git(api, 'commit-tree', 'HEAD^{tree}', '-p', head, '-m', 'Remote advance');
+  git(api, 'update-ref', 'refs/remotes/origin/main', remoteHead);
+  const before = git(api, 'status', '--porcelain');
+  const { session, plan } = await preview(f);
+  assert.deepEqual(plan.plan.repos.map(repo => repo.has_origin), [false, false]);
+  assert.equal(plan.plan.repos[0].remote_base.behind, 1, 'saved refs do not prove a configured remote');
+  assert.doesNotMatch(await readFile(plan.dashboard, 'utf8'), /Choose Use latest remote/);
+  const input = { ticket: 'DEMO', report: plan.plan.report.path,
+    repos: plan.plan.repos.map(repo => ({ id: repo.id, base: repo.base, target_branch: repo.branch, reason: repo.reason })) };
+  // Unreachable URLs confirm preparing availability never fetches.
+  git(api, 'remote', 'add', 'origin', path.join(f.root, 'missing-api.git'));
+  const mixed = await prepareScope(session.artifact_root, input);
+  assert.deepEqual(mixed.plan.repos.map(repo => repo.has_origin), [true, false]);
+  assert.doesNotMatch(await readFile(mixed.dashboard, 'utf8'), /Choose Use latest remote/);
+  git(web, 'remote', 'add', 'origin', path.join(f.root, 'missing-web.git'));
+  const available = await prepareScope(session.artifact_root, input);
+  assert.deepEqual(available.plan.repos.map(repo => repo.has_origin), [true, true]);
+  assert.match(await readFile(available.dashboard, 'utf8'), /Choose Use latest remote main/);
+  assert.equal(git(api, 'status', '--porcelain'), before);
+  assert.equal(git(api, 'rev-parse', 'HEAD'), head);
+  for (const repo of available.plan.repos) await assert.rejects(lstat(repo.root), { code: 'ENOENT' });
 });

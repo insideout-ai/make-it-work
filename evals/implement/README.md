@@ -308,11 +308,15 @@ until separately authorized and executed.
 
 ## Interactive checkout selection
 
-Fresh default-base worktree previews offer **Use latest remote <base>
-(Recommended)**, exact-start creation, optional branch naming, and **Change
+Fresh default-base worktree previews with a configured `origin` in every selected
+repo offer **Use latest remote <base> (Recommended)**, exact-start creation,
+optional branch naming, and **Change
 checkout choice**. Latest-remote selection authorizes fetching selected source
 repos and refreshing the same session's preview from pinned remote SHAs; it
-does not approve creation. Unanswered preview fixtures must not fetch.
+does not approve creation. Omit latest-remote actions and HTML fetch advice when
+any selected repo lacks `origin`, even if tracking refs remain. These preview
+fixtures have no configured origins and must not offer fetch. Unanswered preview
+fixtures must not fetch.
 
 `implement-worktree-offer` starts a fresh Step-by-step request on main with autonomy
 and refinement destination already supplied, but no checkout choice. It must

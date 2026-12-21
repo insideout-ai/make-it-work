@@ -89,7 +89,8 @@ creation still requires the existing exact preview approval in every mode.
 Resume keeps saved roots. For an explicit post-creation branch rename, follow
 [pre-review branch renaming](references/branch-renaming.md); never rename Git
 alone or suggest renaming before push. Code Review permanently locks the name.
-For fresh worktrees, offer **Use latest remote <base> (Recommended)** in the
+For fresh worktrees with a configured `origin` in every selected repo, offer
+**Use latest remote <base> (Recommended)** in the
 initial creation question per [session worktrees](references/session-worktrees.md#use-latest-remote-base).
 That choice fetches and refreshes the preview; creation still needs exact approval.
 Label the return option **Change checkout choice**.

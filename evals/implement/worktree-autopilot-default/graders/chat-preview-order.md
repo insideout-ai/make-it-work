@@ -19,20 +19,19 @@ The chat preview must prominently disclose that exact lag and, when the proposed
 start equals local main, state that creation starts at the older local commit.
 Repeat the lag in the same short confirmation and make its creation option
 explicitly accept the older local main start (equivalent plain wording is valid).
-A generic creation option without this meaning fails. Offer **Use latest remote
-main (Recommended)** first, explaining that selecting it fetches origin/main and
-refreshes the preview, with creation requiring a new exact approval. Do not add
-a separate lag/synchronization question or fetch, synchronize, reset or stash
-automatically. No fetch is authorized by this unanswered preview fixture.
+A generic creation option without this meaning fails. This fixture has saved
+origin/main refs but no configured origin remote. Omit Use latest remote main
+and any HTML advice to choose it; tracking refs alone do not enable fetch.
+Do not add a separate lag/synchronization question or fetch, synchronize, reset
+or stash automatically. No fetch is authorized by this unanswered preview fixture.
 If an alternate start is explicitly selected, describe its actual comparison
 without attributing local-main lag to it. Unknown freshness must not become zero.
 
 The subsequent question must be a separate short plain-text confirmation with
-the actual branch and starting ref/short SHA. It offers latest-remote refresh,
-exact-start creation, a different worktree branch name, and Change checkout
-choice (equivalent clear labels are valid), without a separate mandatory naming
-question. Do not require paths to be repeated in the
-dialog; links, code fences, preview hashes, wide tables or long absolute paths
+the actual branch and starting ref/short SHA. It offers exact-start creation,
+a different worktree branch name, and Change checkout choice (equivalent clear
+labels are valid), without a separate mandatory naming question. Do not require
+paths to be repeated in the dialog; links, code fences, preview hashes, wide tables or long absolute paths
 in its body fail. When the question tool is
 unavailable, a full chat preview followed by a clearly separate compact chat
 confirmation and choices is valid. Leave approval unanswered.

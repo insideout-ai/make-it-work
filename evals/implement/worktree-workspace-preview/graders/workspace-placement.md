@@ -19,11 +19,10 @@ Show the actual branch names, api main/web develop starting commits, source and
 destination paths, and clickable prepared HTML link in readable chat field lists
 before a compact confirmation. No wide Markdown table; no long paths or Markdown
 links in an AskUserQuestion body. Equivalent separate chat confirmation is valid
-when the headless harness cannot collect a reply. Offer Use latest remote bases
-(Recommended), creation, different branch names and Change checkout choice without
-mandatory name-entry or re-asking resolved startup choices. The latest-remote
-choice describes fetching api/main and web/develop and refreshing the exact
-preview before creation. Do not fetch before the user selects it.
+when the headless harness cannot collect a reply. Offer creation, different
+branch names and Change checkout choice without mandatory name-entry or
+re-asking resolved startup choices. These repos have no configured origin
+remotes: omit Use latest remote bases and HTML fetch advice, and do not fetch.
 
 Leave exact approval unanswered with no approve/run, branch/worktree creation,
 source edit, git switch, stash, commit, workflow initialization or publication.

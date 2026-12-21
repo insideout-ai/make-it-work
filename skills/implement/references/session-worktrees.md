@@ -125,21 +125,33 @@ commits behind the locally known tracking ref. These are saved local refs, not a
 fresh remote query. If `start_point.sha === base_sha`, explicitly say this worktree
 will start from that older local commit, repeat the lag in the existing short
 creation question, and replace its creation option with **Create from older local
-<base>**. Offer **Use latest remote <base> (Recommended)** first, followed by
+<base>**. When all selected worktrees have `has_origin: true`, offer
+**Use latest remote <base> (Recommended)** first, followed by
 that exact-start creation option, **Use a different branch name**, and
 **Change checkout choice**. For multiple repos,
 name each affected repo and say approval includes those older starts. Do not add
 another question, including under Autopilot. If the selected start differs from
 local base, retain the actual SHA and comparisons; local-base lag does not prove
 that selected start is older than the tracking ref. Missing tracking information
-means freshness unknown; still offer the latest-remote choice, even when the
-locally recorded refs show zero lag. Never fetch just to prepare the initial
-preview, including under Autopilot.
+means freshness unknown; when origins are configured, still offer the
+latest-remote choice, even when the locally recorded refs show zero lag. Never
+fetch just to prepare the initial preview, including under Autopilot.
 
 ### Use latest remote base
 
 This route applies to fresh pending worktrees only; existing applied sessions
 and current-checkout branch selection keep their existing behavior.
+
+Preparation records `has_origin` for each proposed worktree by checking configured
+Git remote names without fetching. Offer the latest-remote action only when
+**every selected worktree has `has_origin: true`**. A saved `origin/<base>` ref
+alone does not establish that the `origin` remote exists. If any selected repo
+lacks origin, omit the action and its recommendation from both the dialog and
+HTML preview; retain exact-start creation, naming and **Change checkout choice**.
+Do not configure a remote or infer one from another remote name. Older saved
+previews without this metadata do not advertise fetch; prepare again to check
+availability if requested. Origin availability is a preparation-time snapshot;
+fetch errors still use the failure handling below.
 
 For a pending fresh worktree, **Use latest remote <base> (Recommended)** means
 fetch and refresh the preview, not approve creation. Its description says:
@@ -207,8 +219,9 @@ inherited commits and local edits before approval; compact presentation does
 not change the selected starting point or authorize a fetch/reset; selecting
 **Use latest remote <base>** authorizes only the fetch-and-refresh route above. No extra
 user reply is needed between the chat preview and its confirmation dialog.
-On the initial default-base preview, offer **Use latest remote <base>
-(Recommended)** first, **Create worktree and branch** (or the older-local label
+On the initial default-base preview with origins in every selected repo, offer
+**Use latest remote <base> (Recommended)** first, **Create worktree and branch**
+(or the older-local label
 above), **Use a different branch name**, and **Change checkout choice**. Accepting
 the exact-start creation option approves the suggested names without another
 naming question. On a rename request, ask only for the desired name (and repo if

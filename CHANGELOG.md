@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- Fresh worktree previews recommend **Use latest remote base**. Selecting it fetches the selected remote bases and refreshes the same session's preview from exact commits before creation approval, preserving the source checkout and local work. Failed fetches offer retry or explicit creation from the displayed start.
+- Fresh worktree previews recommend **Use latest remote base** when every selected repository has a configured `origin` remote. Selecting it fetches the selected remote bases and refreshes the same session's preview from exact commits before creation approval, preserving the source checkout and local work. Failed fetches offer retry or explicit creation from the displayed start.
 
 ### Changed
 

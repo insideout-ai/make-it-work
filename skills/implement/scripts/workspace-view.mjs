@@ -1,6 +1,6 @@
 const escape = (value) => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 
-function repositoryNotes(repo, historical = false) {
+function repositoryNotes(repo, historical = false, latestRemoteAvailable = false) {
   // Old selections have no comparison metadata. Never invent a current check.
   if (!repo?.start_point || !Object.hasOwn(repo, 'remote_base')) return '—';
   const remote = repo.remote_base;
@@ -14,7 +14,7 @@ function repositoryNotes(repo, historical = false) {
   const start = atBase
     ? `${historical ? 'The approved start was' : 'The proposed start is'} the older local ${base} commit <code>${escape(repo.start_point.sha)}</code>.`
     : `${historical ? 'The approved' : 'The proposed'} starting commit <code>${escape(repo.start_point.sha)}</code> differs from local ${base}: ${escape(repo.start_point.ahead)} ahead, ${escape(repo.start_point.behind)} behind that base. ${repo.start_point.sha === remote.sha ? `This start matches the locally known ${ref} commit.` : `Local-base lag alone does not establish how this start compares with ${ref}.`}`;
-  const choice = repo.action === 'worktree' && repo.start_point.sha !== remote.sha
+  const choice = latestRemoteAvailable && repo.action === 'worktree' && repo.start_point.sha !== remote.sha
     ? `Choose Use latest remote ${base} in chat to fetch and refresh the preview${atBase ? `, or explicitly approve the older local ${base} starting point` : ', or approve the exact starting point shown'}.`
     : repo.action === 'worktree' ? 'Approve the exact starting point shown in chat, or choose Change checkout choice to return to checkout selection.'
       : 'Approve the exact starting point shown in chat, or return to repository selection to revise it.';
@@ -28,7 +28,10 @@ function startPoint(repo) {
 }
 
 export function renderScopePreview(journal) {
-  const rows = journal.plan.repos.map((repo) => `<tr><td>${escape(repo.id)}</td><td>${escape(repo.role)}</td><td>${escape(repo.reason)}</td><td>${escape(repo.baseline.branch)}</td><td>${escape(repo.base)}</td><td>${escape(repo.action)} → ${escape(repo.branch)}<br>${startPoint(repo)}</td><td>${escape(journal.progress[repo.id]?.status ?? 'Pending')}</td><td class="repository-notes">${repositoryNotes(repo, journal.progress[repo.id]?.status === 'applied')}</td></tr>`).join('');
+  // Tracking refs can survive removal of a remote. Only advertise a fetch when
+  // every selected worktree recorded a configured origin during preparation.
+  const latestRemoteAvailable = journal.plan.repos.every(repo => repo.action === 'worktree' && repo.has_origin === true);
+  const rows = journal.plan.repos.map((repo) => `<tr><td>${escape(repo.id)}</td><td>${escape(repo.role)}</td><td>${escape(repo.reason)}</td><td>${escape(repo.baseline.branch)}</td><td>${escape(repo.base)}</td><td>${escape(repo.action)} → ${escape(repo.branch)}<br>${startPoint(repo)}</td><td>${escape(journal.progress[repo.id]?.status ?? 'Pending')}</td><td class="repository-notes">${repositoryNotes(repo, journal.progress[repo.id]?.status === 'applied', latestRemoteAvailable)}</td></tr>`).join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="15"><title>${escape(journal.plan.ticket)} — Repository selection</title><style>body{font:16px system-ui;margin:40px auto;max-width:1200px;padding:0 24px;color:#243147;background:#f6f8fb}table{border-collapse:collapse;width:100%;background:white}th,td{text-align:left;padding:14px;border-bottom:1px solid #dde3eb}code{overflow-wrap:anywhere}.scroll{overflow:auto}
   th, td { vertical-align: top; }
   .repository-notes { min-width: 220px; max-width: 34rem; overflow-wrap: anywhere; }
