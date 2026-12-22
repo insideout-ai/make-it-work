@@ -91,6 +91,11 @@ List any manual scenarios separately as `N manual scenarios (preparation exempt;
 
 On handback, accept the native author report through delegate-report.mjs. Validate `preparation.mjs check --plan <plan> --file <returned-json> --required 1`, then save the returned report paths through controller event `preparation-saved` (`preparation`: returned root-relative JSON path). This also accepts a validated blocked/partial report so the HTML links its evidence before the blocked handoff stops the run. Saving candidate preparation does not complete quality review. After corrections, check/save the refreshed preparation and reconcile current fingerprints with the completed review. Emit `tests`/`TESTS_PREPARED` with `report` and `preparation` artifacts only after the coordinator-owned review is CLEAN, its record is complete and current preparation validates; otherwise use the existing incomplete-review or blocked route and preserve the observed reason. The handoff routes to Execute only after validation. Baseline failures retain existing triage; a user-approved call-out must remain recorded as failed/unverified coverage, never a passing regression.
 
+Before the first review and after a correction, verify the actual command evidence
+using the [handoff evidence check](../../../write-the-tests/references/implement-integration.md#check-command-evidence).
+The preparation helper checks freshness. Inspect the author's retained output
+before treating the recorded command's result as established.
+
 ### Recover a preparation plan conflict in the same run
 
 For a new TDD Write Tests run, a concrete coverage/declaration/sequence mistake consistent with the accepted spec uses a blocked `tests` handoff with `code: "PREPARATION_PLAN_CONFLICT"` and a precise `reason`. Preserve/save the partial preparation report first. Do not use this code for unknown requirements, unavailable tooling or an unrelated regression. Generic blockers still stop; requirements return to refinement and baseline failures retain their existing triage.
