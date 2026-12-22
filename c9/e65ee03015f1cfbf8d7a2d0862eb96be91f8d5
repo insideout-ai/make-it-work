@@ -1,0 +1,26 @@
+skills/implement/references/orchestration/review.md
+  s_a64b423e92b763::t_52e52b40e649b7 13-19
+skills/implement/references/orchestration/documentation-maintenance.md
+  s_a64b423e92b763::t_afca3a144c3a57 17-22,28
+  s_a64b423e92b763::t_22f09ca6e9de8b 29
+skills/implement/scripts/startup-loading.test.mjs
+  s_a64b423e92b763::t_52e52b40e649b7 138-141
+CHANGELOG.md
+  s_a64b423e92b763::t_f78e5b00ce4fed 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c9e65ee03015f1cfbf8d7a2d0862eb96be91f8d5",
+  "prompts": {},
+  "sessions": {
+    "s_a64b423e92b763": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29c94-722b-76d2-aa9d-d430375add4b",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
