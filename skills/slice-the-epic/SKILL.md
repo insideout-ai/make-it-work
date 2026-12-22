@@ -34,12 +34,20 @@ Use a dedicated Bash call with literal absolute helper and input paths for
 `preview`, `check`, `render` and `write`. Do not combine these calls with shell
 variable assignments, aliases, wrappers or other commands: the presentation hook
 must correlate the exact helper invocation with its result to continue the run.
-Present its heading, approach labels, fits, tradeoffs and all example titles in
-assistant chat, then announce the automatic choice. Explanatory prose is allowed.
-With skill hooks active, send this as a standalone assistant response and END
-the response before another tool. The Stop hook verifies chat, saves a local
-session-bound confirmation, and continues generation automatically; no user
-acknowledgment is needed. The PreToolUse hook verifies delivery before standalone
+Present its heading, numbered approach options, fits, tradeoffs and all example
+titles in assistant chat, keeping each example as its own nested bullet, then
+announce the automatic choice. Explanatory prose is allowed.
+When the runtime explicitly activates the skill's Stop hook, send this as a
+standalone assistant response and END the response before another tool. The Stop
+hook verifies chat, saves a local session-bound confirmation, and continues
+generation automatically; no user acknowledgment is needed.
+For an inline invocation that only loads this guide, hook declarations in the
+text do not activate hooks. Send the same preview as assistant chat and continue
+backlog generation in this invocation; do not finish with only a preview or wait
+for a continuation that the caller has not installed. If a presentation hook
+explicitly requests a standalone response before the next helper call, follow
+that request and let the hook continue the run. Never manufacture a confirmation
+receipt or remove the Autopilot marker. The PreToolUse hook verifies delivery before standalone
 Autopilot `check`, `render` or `write` calls. Keep input paths absolute. An
 explicitly user-selected approach retains its existing route. Parent-owned
 re-slicing continues through the Epic controller.
