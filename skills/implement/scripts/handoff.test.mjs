@@ -436,3 +436,10 @@ test('typed preparation conflicts replan only marked TDD runs within the existin
   assert.equal(decideNext(preparing, blocked).action, 'stop');
   assert.throws(() => validateHandoff({ ...blocked, stage: 'plan' }), /tests handoff/);
 });
+
+test('permission-denial blocker is restricted to test preparation', () => {
+  const denied = { ...base, stage: 'tests', status: 'blocked', code: 'PREPARATION_PERMISSION_DENIED', reason: 'Permission denied before launch' };
+  assert.equal(validateHandoff(denied).code, 'PREPARATION_PERMISSION_DENIED');
+  for (const stage of ['plan', 'execute', 'review']) assert.throws(() => validateHandoff({ ...denied, stage, ...(stage === 'review' ? { review_cycle: 1 } : {}) }), /tests handoff/);
+  assert.equal(decideNext(state('write-tests'), { ...denied, code: undefined }).action, 'stop');
+});

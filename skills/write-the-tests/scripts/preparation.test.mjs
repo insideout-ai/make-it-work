@@ -3,9 +3,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, realpath, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { digest } from '../../../scripts/lib/artifacts.mjs';
-import { checkProjectReceipt, projectPreflight } from './project-check.mjs';
+import { checkProjectReceipt, configureProjectPreflight } from './project-check.mjs';
 import { planHash } from '../../../scripts/lib/plan.mjs';
 import { checkPreparation, recordPreparation, validatePreparation } from './preparation.mjs';
 import { executionControl } from '../../execute/scripts/step-control.mjs';
@@ -193,34 +194,51 @@ test('missing planned export retains failed linker evidence and unexecuted asser
   assert.equal((await checkPreparation(f.file)).entries[0].result, 'not-run', 'later passing execution does not rewrite preparation history');
 });
 
+test('permission-denied preparation cannot be ready or start execution and retains completed evidence', async t => {
+  const f = await fixture(t);
+  const first = await recordPreparation(f.file, f.input);
+  const denied = { ...f.entry, result: 'not-run', execution_permission: 'denied',
+    reason: 'Execution tool denied permission before launch', evidence: 'Command never started; permission denied before launch' };
+  assert.throws(() => validatePreparation({ ...f.input, entries: [denied] }, f.plan), /permission.*blocked/i);
+  assert.throws(() => validatePreparation({ ...f.input, status: 'blocked', entries: [{ ...denied, result: 'pass' }] }, f.plan), /not-run/);
+  assert.throws(() => validatePreparation({ ...f.input, status: 'blocked', entries: [{ ...denied, evidence: '' }] }, f.plan), /evidence/);
+  assert.throws(() => validatePreparation({ ...f.input, entries: [{ ...f.entry, execution_permission: 'unknown' }] }, f.plan), /execution permission/i);
+  const saved = await recordPreparation(f.file, { ...f.input, status: 'blocked', entries: [denied] });
+  assert.deepEqual(JSON.parse(await readFile(saved.file, 'utf8')).entries, [denied]);
+  assert.match(await readFile(saved.report, 'utf8'), /Command never started; permission denied before launch/);
+  await assert.rejects(checkPreparation(f.file), /blocked/);
+  await assert.rejects(executionControl(f.file, { action: 'start', id: 'denied', steps: [1] }), /blocked/);
+  assert.match(await readFile(first.report, 'utf8'), /expected-red/);
+});
+
 test('optional project check binds the plan and exact prepared files before record', async t => {
   const f = await fixture(t);
   await recordPreparation(f.file, { ...f.input, project_preflight_base: 'a'.repeat(40) });
   assert.equal((await checkPreparation(f.file)).project_preflight_base, undefined);
-  const previous = process.env.MIW_TEST_PREFLIGHT;
-  const previousBase = process.env.MIW_TEST_BASE;
   const base = 'a'.repeat(40);
-  process.env.MIW_TEST_BASE = base;
+  const cwd = await realpath(f.root);
+  const location = path.join(cwd, 'project.json');
+  const scope = { files: [{ cwd, file: f.entry.file }] };
+  const previous = { MIW_TEST_PREFLIGHT: process.env.MIW_TEST_PREFLIGHT, MIW_TEST_BASE: process.env.MIW_TEST_BASE };
   t.after(() => {
-    if (previousBase === undefined) delete process.env.MIW_TEST_BASE;
-    else process.env.MIW_TEST_BASE = previousBase;
-    if (previous === undefined) delete process.env.MIW_TEST_PREFLIGHT;
-    else process.env.MIW_TEST_PREFLIGHT = previous;
+    for (const [name, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
   });
-  const location = path.join(await realpath(f.root), 'project.json');
+  delete process.env.MIW_TEST_BASE;
+  await assert.rejects(configureProjectPreflight(f.file, scope), /MIW_TEST_BASE/);
+  process.env.MIW_TEST_BASE = base;
+  await assert.rejects(recordPreparation(f.file, f.input), /Configure the project test preflight/);
+  await configureProjectPreflight(f.file, scope);
   delete process.env.MIW_TEST_PREFLIGHT;
-  assert.equal(projectPreflight('not-applicable'), undefined);
   await assert.rejects(recordPreparation(f.file, f.input), /MIW_TEST_PREFLIGHT/);
   process.env.MIW_TEST_PREFLIGHT = 'relative.json';
   await assert.rejects(recordPreparation(f.file, f.input), /MIW_TEST_PREFLIGHT/);
   process.env.MIW_TEST_PREFLIGHT = location;
-  delete process.env.MIW_TEST_BASE;
-  await assert.rejects(recordPreparation(f.file, f.input), /MIW_TEST_BASE/);
-  process.env.MIW_TEST_BASE = base;
   await assert.rejects(checkPreparation(f.file), /lacks a project test preflight/);
-  const file = path.join(f.root, f.entry.file);
-  const savedFile = { cwd: await realpath(f.root),
-    file: f.entry.file, sha256: digest(await readFile(file)) };
+  const file = path.join(cwd, f.entry.file);
+  const savedFile = { ...scope.files[0], sha256: digest(await readFile(file)) };
   const receipt = { version: 1, base, findings: [], status: 'pass', plan_sha256: digest(f.plan), files: [savedFile] };
   await assert.rejects(recordPreparation(f.file, f.input), /missing or unreadable/);
   await writeFile(location, '{');
@@ -238,8 +256,11 @@ test('optional project check binds the plan and exact prepared files before reco
   await recordPreparation(f.file, f.input);
   assert.equal((await checkPreparation(f.file)).project_preflight_base, base);
   process.env.MIW_TEST_BASE = 'c'.repeat(40);
+  await assert.rejects(checkPreparation(f.file), /differs from the saved project test preflight base/);
+  await configureProjectPreflight(f.file, scope);
   await assert.rejects(checkPreparation(f.file), /lacks a project test preflight/);
   process.env.MIW_TEST_BASE = base;
+  await configureProjectPreflight(f.file, scope);
   await writeFile(file, '// edited after review');
   await assert.rejects(recordPreparation(f.file, f.input), /mismatch/);
   await assert.rejects(checkPreparation(f.file), /files changed/);
@@ -255,4 +276,77 @@ test('project receipt requires each prepared file once and accepts any order', a
   await assert.rejects(checkProjectReceipt(config, f.plan, files), /file mismatch/);
   await save([...files].reverse());
   await checkProjectReceipt(config, f.plan, files);
+});
+
+test('an opted-in Implement run requires fresh receipts after resume and scope approval after a replan', async t => {
+  const f = await fixture(t);
+  const root = await realpath(f.root);
+  const directory = path.join(root, 'make-it-work', 'DEMO');
+  const artifacts = path.join(directory, 'artifacts');
+  await mkdir(artifacts, { recursive: true });
+  await mkdir(path.join(directory, 'reports'));
+  await writeFile(path.join(directory, 'miw-run.json'), JSON.stringify({ workflow: 'implement', artifact_layout_version: 1, artifact_naming_version: 1 }));
+  const planPath = path.join(artifacts, 'miw-DEMO-plan.md');
+  const nextPlanPath = path.join(artifacts, 'miw-DEMO-plan-v2.md');
+  const scope = { mode: 'progression-and-regression', source: 'user', via: 'chat', reason: 'Approved regression checks', commands: [] };
+  const plan = f.plan.replace('# Plan\n', '# Plan\n\n**Testing scope contract:** 1\n') +
+    '\n## Testing Scope\n\n```json\n' + JSON.stringify(scope) + '\n```\n';
+  const input = { ...f.input, plan_hash: planHash(plan) };
+  await writeFile(planPath, plan);
+  await writeFile(nextPlanPath, plan);
+  const base = 'a'.repeat(40);
+  const location = path.join(root, 'receipt.json');
+  const files = [{ cwd: root, file: f.entry.file }];
+  await writeFile(location, JSON.stringify({ version: 1, status: 'pass', findings: [], base, plan_sha256: digest(plan),
+    files: [{ ...files[0], sha256: digest(await readFile(path.join(root, f.entry.file))) }] }));
+  t.after(() => {
+    delete process.env.MIW_TEST_BASE;
+    delete process.env.MIW_TEST_PREFLIGHT;
+  });
+  process.env.MIW_TEST_BASE = base;
+  process.env.MIW_TEST_PREFLIGHT = location;
+  const cli = fileURLToPath(new URL('./preparation.mjs', import.meta.url));
+  const scopePath = path.join(root, 'scope.json');
+  await writeFile(scopePath, JSON.stringify({ files }));
+  execFileSync(process.execPath, [cli, 'configure-preflight', '--plan', planPath, '--input', scopePath]);
+  await recordPreparation(planPath, input);
+
+  delete process.env.MIW_TEST_BASE;
+  delete process.env.MIW_TEST_PREFLIGHT;
+  const resumed = execFileSync(process.execPath, [cli, 'check', '--plan', planPath], { encoding: 'utf8' });
+  assert.equal(JSON.parse(resumed).project_preflight_base, base);
+  await assert.rejects(recordPreparation(planPath, input), /MIW_TEST_PREFLIGHT/);
+  await assert.rejects(recordPreparation(nextPlanPath, input), /Reconfigure the project test preflight/);
+  assert.equal((await recordPreparation(nextPlanPath, { ...input, status: 'blocked', entries: [] })).status, 'blocked');
+});
+
+test('a receipt and a preparation report cannot both omit an approved fixture', async t => {
+  const f = await fixture(t);
+  const cwd = await realpath(f.root);
+  const fixturePath = 'test/fixture.json';
+  const plan = f.plan.replace(', node --test, progression', ', \`test/fixture.json\`, node --test, progression');
+  const input = { ...f.input, plan_hash: planHash(plan) };
+  const base = 'a'.repeat(40);
+  const location = path.join(cwd, 'receipt.json');
+  const files = [f.entry.file, fixturePath].map(file => ({ cwd, file }));
+  await writeFile(f.file, plan);
+  t.after(() => {
+    delete process.env.MIW_TEST_BASE;
+    delete process.env.MIW_TEST_PREFLIGHT;
+  });
+  process.env.MIW_TEST_BASE = base;
+  process.env.MIW_TEST_PREFLIGHT = location;
+  await configureProjectPreflight(f.file, { files });
+  await writeFile(path.join(cwd, fixturePath), '{}');
+
+  const snapshots = await Promise.all(files.map(async entry => ({ ...entry, sha256: digest(await readFile(path.join(cwd, entry.file))) })));
+  const receipt = { version: 1, status: 'pass', findings: [], base, plan_sha256: digest(plan) };
+  await writeFile(location, JSON.stringify({ ...receipt, files: snapshots.slice(0, 1) }));
+  await assert.rejects(recordPreparation(f.file, input), /missing an approved file.*fixture.json/);
+
+  await writeFile(location, JSON.stringify({ ...receipt, files: snapshots }));
+  await recordPreparation(f.file, { ...input, entries: [{ ...f.entry, additional_files: [fixturePath] }] });
+  assert.equal((await checkPreparation(f.file)).files.length, 2);
+  await writeFile(path.join(cwd, fixturePath), '{"changed":true}');
+  await assert.rejects(checkPreparation(f.file), /files changed/);
 });

@@ -22,6 +22,12 @@ hooks:
           timeout: 60
 ---
 
+**Implement test-map mode policy:** For a caller with `test_map_policy_version: 1`,
+follow [the test-map mode policy](../../docs/implement-test-map-policy.md) before
+any mapping instructions below. Only TDD enables mapping; Lightweight/Planned
+skip all map work without a replacement coverage task. Forward the policy to
+all workers and reviewers. Existing runs and standalone defaults are unchanged.
+
 **Fresh implementation routes:** Low risk defaults to Lightweight; Medium/High
 risk defaults to Planned. TDD is an explicit choice (`--mode tdd` or chat), never
 the risk-based default. Accept `--mode lightweight|planned|tdd`. For Planned,
@@ -29,6 +35,12 @@ read [Planned execution](../../docs/planned-execution.md) before planning,
 execution or testing-related instructions. Its harness-owned verification
 contract replaces TDD scope/readiness/preparation requirements. Do not apply
 these new routes to historical runs or introduce migration/resume support.
+
+**Final assessment:** Follow [Lightweight assessment policy](../../docs/lightweight-assessment-policy.md).
+New Lightweight runs omit the additional post-change assessment by default.
+Accept explicit `--assess-change` or chat requests without an extra routine prompt;
+preserve the actual initial risk and every verification requirement. Saved runs
+without the new policy and Planned/TDD retain their existing assessment behavior.
 
 **TDD testing scope:** Before any testing-related work, read and follow [the shared testing-scope contract](../../docs/testing-scope.md). It overrides unconditional regression planning, baselines, suite runs and completion gates below. Propagate the saved choice to workers. New TDD plans/runs require this contract; do not resume artifacts from an older plugin version. For standalone review/strategy work without a TDD plan, retain the skill’s ordinary scope; a TDD caller supplies its saved testing scope.
 
@@ -83,6 +95,11 @@ creation still requires the existing exact preview approval in every mode.
 Resume keeps saved roots. For an explicit post-creation branch rename, follow
 [pre-review branch renaming](references/branch-renaming.md); never rename Git
 alone or suggest renaming before push. Code Review permanently locks the name.
+For fresh worktrees with a configured `origin` in every selected repo, offer
+**Use latest remote <base> (Recommended)** in the
+initial creation question per [session worktrees](references/session-worktrees.md#use-latest-remote-base).
+That choice fetches and refreshes the preview; creation still needs exact approval.
+Label the return option **Change checkout choice**.
 Show the full creation preview in chat;
 keep the confirmation dialog short and plain text, without Markdown tables or
 links. Apply the existing [autonomy-change](references/autonomy-changes.md),
@@ -105,11 +122,12 @@ The state file is authoritative. Keep existing run markers unchanged. Read
 lacks the controller contract or its documented migration needs the old defaults;
 do not load the legacy template on an ordinary new run.
 
-For new runs at the first accepted TDD plan, follow [compaction](references/compaction.md) before authorizing or dispatching Write Tests. Step-by-step and Interactive offer a saved manual compaction checkpoint; Autopilot continues without asking.
+For new runs, when refinement ends and the controller result carries a `compaction` next action, follow [compaction](references/compaction.md) before reading the planning guide or doing any planning work. Step-by-step and Interactive pause once there and show the compaction command, including Interactive with Autopilot queued; a run that started as Autopilot continues without pausing. A saved run with `compaction_version: 1` keeps [its offer before Write Tests](references/compaction-legacy.md).
 
 ## Execute the saved phase
 
-Read the complete guide for the current phase when it begins. Load another guide
+Read the complete guide for the current phase when it begins; for Plan, that is
+after a due compaction pause has been settled. Load another guide
 only when taking its documented route. The guides retain the existing phase
 procedures; this relocation does not change inline/delegated execution placement. For an explicitly enabled `refinement_worker_version: 1` initial local Autopilot run, follow [the refinement worker route](references/refinement-worker.md) instead of reading the full close-the-gaps skill in the parent. New TDD runs dispatch write-the-tests in a fresh worker; other stage placements remain unchanged.
 

@@ -1,6 +1,6 @@
 # Fresh test-writing worker
 
-For a configured project preflight, give the test author the approved checker, exact plan, base commit, authorized paths and a fresh run-specific receipt location before the first test. Preserve MIW_TEST_BASE and MIW_TEST_PREFLIGHT through recording and preparation checks. Follow the authoring guide before the build. Missing coverage or project findings stay with the existing author while edits are permitted.
+When the host opts in, the coordinator saves the approved preflight scope for the current plan before dispatch by following [the configuration procedure](authoring.md#optional-project-check-before-the-first-build). Supply the test author with the approved checker, exact plan, base commit, saved file list and a fresh run-specific receipt location. The author sets MIW_TEST_PREFLIGHT when recording ready preparation. On resume, reuse the saved scope for the same plan. On replan, configure the approved scope again before dispatch. Report missing coverage and checker findings to the author while edits are permitted.
 
 **Output layout:** Follow [Implement output layout](../../../docs/artifact-observability.md#implement-output-layout) for an Implement-owned run. The parent supplies saved layout and exact output paths: documents go to the returned `artifacts` directory, stage/worker evidence to `reports`, and generated previews to `previews`. Preserve folder components in returned references. Filename examples below describe logical roles; resolve manual writes in the supplied category directory. Missing layout version retains flat outputs. Standalone behavior is unchanged.
 
@@ -15,6 +15,8 @@ The coordinator narrates/checkpoints dispatch with the accepted plan's scenario 
 The coordinator validates numbered candidate preparation evidence and accepts the native author report through `delegate-report.mjs`. It completes the review below before emitting a version-1 `tests` handoff with outcome `TESTS_PREPARED`, artifacts `report` and `preparation`, and empty data. Candidate status `ready` is not overall stage acceptance. A partial/failed preparation uses a blocked handoff. Retain baseline triage: `PRE_EXISTING_REGRESSION` may be returned by this stage. Requirements conflicts retain the existing explicit refinement route.
 
 On replan/amend/resume, pass only current approved inputs and relevant prior evidence. Reuse valid tests; update evidence for the current plan revision, preserving previous numbered reports as history. For a manual-only plan the coordinator can record exempt scenario rows and emit a not-applicable preparation result without dispatching an authoring worker. Mixed plans dispatch for automated rows and retain manual rows as exempt.
+
+When a worker reports a pre-launch permission denial, retain its blocked report and follow [permission-denial recovery](../../../docs/testing-scope.md#permission-denial-during-test-preparation): apply a blocked `tests` handoff with `code: "PREPARATION_PERMISSION_DENIED"` so the controller saves a `kind: "permission"` wait before any retry. A refusal alone does not establish a plan defect.
 
 ## Integrated quality review ownership
 

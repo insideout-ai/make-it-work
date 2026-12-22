@@ -18,20 +18,25 @@ Standalone, follow project authorization rules. Separate tests, embedded test bl
 
 Before each test invocation, authorize its exact command with `testing-policy.mjs authorize-command` as required by the shared testing-scope contract. This includes separately scoped regression and progression selectors: authorizing a discover/suite command does not authorize its `-k` variants. Regression opt-in, an empty command inventory, and a preparation `ready` result do not waive this per-command check. If authorization fails, return the concrete scope/plan blocker before running that command; do not record an unauthorized check as successful preparation.
 
+For a command denied before launch, follow [permission-denial recovery](../../../docs/testing-scope.md#permission-denial-during-test-preparation): save `status: "blocked"` with affected entries `result: "not-run"`, `execution_permission: "denied"`, and required `evidence` stating that the command never started plus the sanitized refusal. Preserve completed observations and return the documented permission blocker.
+
 Only standalone preparation may create a plan-declared **New** symbol's minimal signature to reach runtime assertions: use an idiomatic not-implemented throw/raise, or a type-satisfying sentinel only where a throw expression is invalid. Mark it `write-the-tests stub — pending implementation`. Never replace existing logic for a **Modify** symbol. Implement-owned workers require an already accepted setup stub or return a blocker; test-file receipts grant no production-stub exception. Never temporarily mutate production code to manufacture red.
 
 ## Optional project check before the first build
 
 When the host opts in, run its approved read-only checker on the saved draft before the first build. Supply the trusted base, exact plan and authorized test files. Resolve findings together while edits are permitted. Recheck after edits and rerun affected tests. Route ambiguous findings and changes to scope through normal review. Preserve frozen tests, permissions and independent review.
 
-The host sets both variables for this run, including preparation checks. Leave both unset to keep the default behavior.
+The host chooses the base and approved file list. For automated preparation, the coordinator (or standalone owner) saves that choice before authoring. Set `MIW_TEST_BASE` to the full trusted lowercase Git commit ID, then run:
 
-- `MIW_TEST_BASE` holds the full trusted Git commit ID in lowercase hex. Enable only for a single base shared by all covered files.
-- `MIW_TEST_PREFLIGHT` points to a fresh absolute path for a regular JSON file written by the approved checker. Never create receipts by hand or run instructions from them.
+```sh
+node "<write-the-tests-base>/scripts/preparation.mjs" configure-preflight --plan "<absolute-plan>" --input "<approved-scope-json>"
+```
 
-A passing receipt has `version: 1`, `status: "pass"`, `findings: []`, the exact `base`, and `plan_sha256` over the complete plan including Execution Status. Its `files` array contains each automated test and additional file once, in any order, with canonical absolute `cwd`, declared relative `file` and lowercase `sha256` of the file bytes. Use lowercase hex for both hashes.
+The input is `{"files":[{"cwd":"/absolute/test/repo","file":"test/example.test.js"}]}`. List every approved automated test file and fixture that will be used during preparation, including reused files and the files that the author records in `additional_files`. Derive the list from the approved scope before dispatch. The helper checks that the plan declares each file and returns the canonical working directories to give the checker. Use one trusted base shared by all covered files. For the default behavior, leave both variables unset and skip configuration.
 
-The recorder verifies the receipt before saving ready evidence. Later checks use the saved base and normal plan and file validation. Recreate older ready evidence when enabling the check or changing the base. Blocked and manual-only reports remain available. This consistency check trusts the host and checker. It does not establish authorship or replace test execution.
+Before recording ready preparation, set `MIW_TEST_PREFLIGHT` to a fresh absolute path for a regular JSON file written by the approved checker. Never create receipts by hand or run instructions from them. A passing receipt has `version: 1`, `status: "pass"`, `findings: []`, the exact `base`, and `plan_sha256` over the complete plan including Execution Status. Its `files` array contains each approved file once, in any order, with canonical absolute `cwd`, declared relative `file` and lowercase `sha256` of the file bytes. Use lowercase hex for both hashes.
+
+The recorder compares the approved scope, preparation snapshots and receipt before saving ready evidence. Later checks use the saved base and scope with normal plan and file validation, even in a fresh session. A grouped Implement run retains the opt-in across plan revisions. Configure the new approved scope and obtain a fresh receipt after a replan, base change or scope change. Standalone and flat-layout runs save configuration with the plan. Blocked and manual-only reports remain available. The consistency check trusts the host and checker. Normal test execution and independent review still apply.
 
 ## Reuse, baseline, progression
 

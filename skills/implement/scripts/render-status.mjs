@@ -11,6 +11,7 @@ import { readPhaseBreakdown } from '../../../scripts/lib/cost-phases.mjs';
 import { artifactReference } from '../../../scripts/lib/artifact-path.mjs';
 import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 import { assessmentPhase, checkpointAssessment } from './assessment-audit.mjs';
+import { assessmentPolicy, skipsFinalAssessment } from '../../../scripts/lib/change-assessment-policy.mjs';
 import { assertNoPendingRename } from './branch-rename-guard.mjs';
 
 import { randomUUID } from 'node:crypto';
@@ -148,7 +149,7 @@ const SKIPPED_TOOLTIP = 'Skipped (Lightweight) — this low-risk run implements 
 const MODE_LABELS = { lightweight: 'Lightweight', planned: 'Planned', tdd: 'TDD' };
 
 const AUTONOMY_TOOLTIP =
-  'Step-by-step: pauses for your approval after the spec, after the plan, and at every human decision along the way. Interactive: no approval gates, and replans automatically when the plan stops holding — still asks every genuine question. Autopilot: resolves every documented safe default without prompting, creates a feature branch from the base branch, and stops with a recorded reason when required facts are missing or contradictory. Workspace repository and branch selections always require explicit user confirmation before branch changes, in every mode.';
+  'Step-by-step: pauses for your approval after the spec, after the plan, and at every human decision along the way. Interactive: asks every initial refinement question and, for TDD only, the testing-scope question, then continues as Autopilot — later stages take their recommended option and record it. Autopilot: resolves every documented safe default without prompting, creates a feature branch from the base branch, and stops with a recorded reason when required facts are missing or contradictory. Workspace repository and branch selections always require explicit user confirmation before branch changes, in every mode.';
 const PENDING_AUTONOMY_TOOLTIP =
   'not yet chosen — Context Check and/or Choose Autonomy are still running.';
 
@@ -321,9 +322,11 @@ export function parseState(markdown, statePath = '') {
   if (fields.review_scope_version !== undefined && fields.review_scope_version !== '1') fail('Unsupported review_scope_version.');
   if (fields.final_package_version !== undefined && fields.final_package_version !== '1') fail(`Unsupported final_package_version: ${fields.final_package_version}`);
   if (fields.acceptance_evidence_version !== undefined && (fields.acceptance_evidence_version !== '1' || fields.verification_version !== '1')) fail('Clause evidence requires acceptance_evidence_version: 1 and verification_version: 1.');
-  if (fields.compaction_version !== undefined && fields.compaction_version !== '1') fail('Unsupported compaction_version.');
-  if (fields.compaction_version === '1') {
-    if (!['pending', 'offered', 'awaiting-continuation', 'declined', 'continued', 'skipped', 'cancelled'].includes(fields.compaction_checkpoint)) fail('Invalid compaction checkpoint.');
+  if (fields.compaction_version !== undefined && !['1', '2'].includes(fields.compaction_version)) fail('Unsupported compaction_version.');
+  if (fields.compaction_version !== undefined) {
+    const checkpoints = fields.compaction_version === '2' ? ['pending', 'due', 'awaiting-continuation', 'continued', 'skipped', 'cancelled']
+      : ['pending', 'offered', 'awaiting-continuation', 'declined', 'continued', 'skipped', 'cancelled'];
+    if (!checkpoints.includes(fields.compaction_checkpoint)) fail('Invalid compaction checkpoint.');
     if (typeof fields.compaction_recovery !== 'string' || !fields.compaction_recovery.trim()
         || ['offered', 'awaiting-continuation'].includes(fields.compaction_checkpoint) && fields.compaction_recovery === 'none') fail('Compaction checkpoint needs its recovery artifact.');
   }
@@ -343,7 +346,7 @@ export function parseState(markdown, statePath = '') {
   }
   if (fields.testing_readiness_version !== undefined && fields.testing_readiness_version !== '1') fail('Unsupported testing_readiness_version.');
   if (fields.verification_version !== undefined && fields.verification_version !== '1') fail(`Unsupported verification_version: ${fields.verification_version}`);
-  for (const name of ['review_checks_version', 'feedback_evidence_version']) if (fields[name] !== undefined && fields[name] !== '1') fail(`Unsupported ${name}: ${fields[name]}`);
+  for (const name of ['review_checks_version', 'feedback_evidence_version', 'test_map_policy_version']) if (fields[name] !== undefined && fields[name] !== '1') fail(`Unsupported ${name}: ${fields[name]}`);
   if (fields.plugin_version !== undefined && !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(fields.plugin_version)) {
     fail('Unsupported plugin_version.');
   }
@@ -359,6 +362,7 @@ export function parseState(markdown, statePath = '') {
   if (!FIX_DISPATCH_VALUES.has(fields.fix_plan_dispatch)) fail(`Unsupported fix_plan_dispatch: ${fields.fix_plan_dispatch}`);
   if (!GATE_VALUES.has(fields.gate)) fail(`Unsupported gate: ${fields.gate}`);
   validateAdaptiveFields(fields);
+  assessmentPolicy(fields);
   if (fields.current_activity_updated_at !== undefined && fields.current_activity_updated_at !== 'none') {
     parseIsoTimestamp(fields.current_activity_updated_at, 'Field "current_activity_updated_at"');
   }
@@ -431,7 +435,9 @@ function isAdaptive(state) {
 function slotInfo(slot, state = null) {
   if (slot.finalizing) return {
     label: slot.completed ? 'Complete' : 'Finalizing', skill: '',
-    tooltip: state?.fields.change_assessment_version === '1'
+    tooltip: state && skipsFinalAssessment(state.fields)
+      ? 'confirms the reviewed context, prepares the final package and captures session evidence. Additional change assessment runs only when explicitly requested.'
+      : state?.fields.change_assessment_version === '1'
       ? 'updates project documentation, assesses code complexity and production risk, prepares final review, and collects session feedback. Its elapsed time includes the assessment.'
       : 'updates project documentation and prepares the completed work for final review.',
   };
@@ -1271,6 +1277,11 @@ function renderFeedbackProgress(feedback) {
 
 function renderAssessmentBadges(state, report) {
   if (!assessmentPhase(state) || !report?.audit_id || !state.audit.some(row => row.note?.kind === 'result' && row.note.id === report.audit_id)) return '';
+  if (report.status === 'not-requested') {
+    const title = escapeHtml(`${report.rationale}${report.initial_rationale ? ` Initial rationale: ${report.initial_rationale}` : ''}`);
+    const risk = report.initial_risk ? `${report.initial_risk} (initial)` : 'Not assessed';
+    return `<span class="pill" title="Post-change code complexity was not assessed.">Code complexity: Not assessed</span><span class="pill" title="${title}">Production risk: ${escapeHtml(risk)}</span>`;
+  }
   const title = escapeHtml(`Completeness: ${report.completeness}. ${report.reason ?? report.rationale ?? 'Overall ratings unavailable for the assessed scope.'}`);
   const rated = report.completeness !== 'unavailable' && [report.complexity, report.risk].every(rating => ['Low', 'Medium', 'High'].includes(rating));
   const last = report.last_assessment;

@@ -54,6 +54,9 @@
     "implement-post-package-unknown",
     "implement-post-package-skip",
     "close-the-gaps-refund-eligibility-unresolved",
+    "close-the-gaps-ticket-scope-unreached",
+    "close-the-gaps-ticket-scope-created",
+    "close-the-gaps-ticket-scope-existing",
     "review-known-spec-conflict",
     "review-approved-spec-amendment",
     "plan-compiled-verification",
@@ -141,6 +144,10 @@
     "implement-feedback-clean",
     "implement-feedback-idempotent",
     "implement-final-sync-map",
+    "implement-final-sync-disclosure",
+    "implement-final-sync-invalid-verification",
+    "implement-pre-review-map",
+    "implement-pre-review-partial-map",
     "implement-final-sync-partial-map",
     "implement-feedback-nonminimal",
     "implement-autopilot-full",
@@ -155,6 +162,10 @@
     "implement-no-tooling",
     "implement-existing-automation-no-strategy",
     "implement-empty-strategy",
+    "implement-lightweight-check-selection",
+    "implement-planned-required-check",
+    "implement-tdd-efficiency-progression",
+    "implement-tdd-efficiency-regression",
     "implement-lightweight-run",
     "implement-context-absent",
     "implement-context-partial",
@@ -265,6 +276,7 @@
     "plan-integrated-review",
     "plan-integrated-neutral-review",
     "tests-integrated-review",
+    "tests-fixture-identity",
     "plan-integrated-exhausted",
     "architect-the-epic-autopilot",
     "architect-the-epic-repository-review",
@@ -297,6 +309,9 @@
     "implement-repo-start-local": "connector-app"
   },
   "graderEvidenceFiles": {
+    "tests-fixture-identity": {
+      "behavior.md": ["test/export.test.cjs"]
+    },
     "plan-credential-reporting": {
       "reporting.md": [
         "output/plan.md",
