@@ -7,6 +7,13 @@ Existing runs without the marker retain their saved contracts.
 
 # Documentation maintenance before review
 
+When the saved route requires native test-map maintenance, read the complete
+[bounded mapping procedure](../final-sync-mapping.md) and
+[shared mapping contract](../../../../docs/test-map-contract.md) separately
+before inspecting or editing mappings. Reuse complete, current loaded copies;
+helper help, search excerpts and fresh hashes do not replace these procedures.
+The saved mode override above still decides whether mapping applies.
+
 Routine documentation and native test-map updates belong before the independent
 review target is frozen. This is the single authoring procedure for initial
 implementation, fixes and review preparation; it adds no workflow phase.

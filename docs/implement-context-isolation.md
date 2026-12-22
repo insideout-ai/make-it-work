@@ -1,5 +1,9 @@
 # Implement context isolation
 
+For the current selective-loading pilot, its preserved rules, static baseline
+and runtime validation gate, see [Coordinator instruction loading](coordinator-instruction-loading.md).
+The measurements below describe historical source snapshots, not this pilot.
+
 ## Objective and safety gate
 
 Reduce parent-session instruction and output loading without changing workflow

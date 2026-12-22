@@ -1,3 +1,5 @@
+Read [compaction controller procedures](controller-compaction.md) before the saved legacy offer or continuation.
+
 # Compaction before test preparation (runs saved with `compaction_version: 1`)
 
 Read this only for a saved run whose state has `compaction_version: 1`. New runs

@@ -1,3 +1,5 @@
+Read [refinement controller procedures](controller-refinement.md) before shaping/refinement, follow-up registration or endpoint handling.
+
 # Product refinement and grouped follow-up
 
 Apply only when the parent state has `refinement_version: 1`. Legacy runs retain

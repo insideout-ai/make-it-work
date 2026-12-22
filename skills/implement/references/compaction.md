@@ -1,5 +1,7 @@
 # Compaction pause before planning
 
+Read [compaction controller procedures](controller-compaction.md) before acting on a due checkpoint or saved compaction wait.
+
 New runs (`compaction_version: 2`) pause once, when refinement has finished and
 before planning starts. That is the point where the session is heaviest with
 material planning does not need, and where the person who answered the refinement

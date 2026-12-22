@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.30.1] — 2026-12-22
+
+### Changed
+
+- Load Implement and Drive the Epic procedures when their stage or operation applies. Keep inline execution, existing questions, approvals and outputs. Split shared planning/execution guidance from the selected Planned or TDD route. Smaller startup instructions do not establish lower context use across complete workflows.
+
+### Fixed
+
+- Load the full testing-scope contract when resuming TDD into Review and pass it to each fresh reviewer. Make the existing full mapping-contract reads explicit before applicable test-map maintenance.
+
 ## [5.30.0] — 2026-12-22
 
 ### Added

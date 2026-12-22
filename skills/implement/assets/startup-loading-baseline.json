@@ -1,0 +1,191 @@
+{
+  "version": 1,
+  "source_commit": "b5608131c20b9e932fc9c090e60bf2d7aee30edc",
+  "measurement": "Unicode characters in the direct mandatory entry/startup bundle; excludes conditional and transitive reads, tokens and runtime usage.",
+  "baseline_files": [
+    {
+      "path": "skills/implement/SKILL.md",
+      "characters": 14368,
+      "sha256": "d6bffbe076113effe54ab29b4a824215e7086c0007c6821d0027ed233062a4d7"
+    },
+    {
+      "path": "skills/implement/references/controller.md",
+      "characters": 49312,
+      "sha256": "50e0f7c9d91271b1d2bbf47eefa78285a5d9dbd6d416b9915a2410f74640b395"
+    },
+    {
+      "path": "skills/implement/references/orchestration/startup.md",
+      "characters": 14319,
+      "sha256": "96e73dd8e5525ea6602e23263e5766b5b144d676d47ea2692c095a4b2b071240"
+    },
+    {
+      "path": "skills/implement/references/orchestration/stage-contract.md",
+      "characters": 8590,
+      "sha256": "34ba8e5dd9585d21b8bf65f41541ec476ab2aac405005a0c088d416abfd9f464"
+    },
+    {
+      "path": "skills/implement/references/orchestration/rules.md",
+      "characters": 3163,
+      "sha256": "5d7bb2ecbab4a98f81efdf30c624bca0a520425288041a8aaa312a750859512e"
+    }
+  ],
+  "pilot_startup_files": [
+    "skills/implement/SKILL.md",
+    "skills/implement/references/controller.md",
+    "skills/implement/references/orchestration/startup.md",
+    "skills/implement/references/orchestration/rules.md"
+  ],
+  "relocations": [
+    {
+      "source": "skills/implement/references/controller.md",
+      "start": "## Delivery-aligned review",
+      "end_before": "## Execution settings and unavailable supplemental checks",
+      "destination": "skills/implement/references/controller-review.md",
+      "characters": 7841,
+      "sha256": "aeb3729663fd6b9fd7e652e795fd7115e7ee7523752d4690949483f628b3fb6c",
+      "destination_eof_suffix": "\n"
+    },
+    {
+      "source": "skills/implement/references/controller.md",
+      "start": "- `sync-complete`:",
+      "end_before": "- `autonomy`:",
+      "destination": "skills/implement/references/controller-stage-events.md",
+      "characters": 5149,
+      "sha256": "cf6726c05ab92f5d073b724245a7488ae989bf55c2a791bb328fa22ea7d09682",
+      "destination_end_before": null
+    },
+    {
+      "source": "skills/implement/references/controller.md",
+      "start": "## Execution settings and unavailable supplemental checks",
+      "end_before": "## Safe initialization and helper paths",
+      "destination": "skills/implement/references/controller-execution.md",
+      "characters": 1952,
+      "sha256": "0dda6ecf6a32fa0f731c5cbc16e4c87c451682a97becb57efd5e9e77ee4ab3da",
+      "destination_end_before": null,
+      "destination_eof_suffix": "\n"
+    },
+    {
+      "source": "skills/implement/references/controller.md",
+      "start": "## Test preparation (new runs)",
+      "end_before": "## Compaction boundary (new runs)",
+      "destination": "skills/implement/references/controller-testing.md",
+      "characters": 946,
+      "sha256": "ef3526965546a6892d109680133e4d0ea95eea60deffd02773a299cf7141c7cc",
+      "destination_end_before": "## Test coverage visibility"
+    },
+    {
+      "source": "skills/implement/references/controller.md",
+      "start": "## Compaction boundary (new runs)",
+      "end_before": "## Test coverage visibility",
+      "destination": "skills/implement/references/controller-compaction.md",
+      "characters": 2257,
+      "sha256": "6b98b7ae3624242925fb2a156492ffaec84340910698fdeac7915f7a3e55be8c",
+      "destination_end_before": null,
+      "destination_eof_suffix": "\n"
+    },
+    {
+      "source": "skills/implement/references/controller.md",
+      "start": "## Test coverage visibility",
+      "end_before": "## Post-implement completion action",
+      "destination": "skills/implement/references/controller-testing.md",
+      "characters": 3804,
+      "sha256": "6999e814a4a6ae8428ad47ba576a6d9f8c4a3df13eaaaf3ea413e512342b29a2",
+      "destination_end_before": null,
+      "destination_eof_suffix": "\n"
+    },
+    {
+      "source": "skills/implement/references/controller.md",
+      "start": "## Post-implement completion action",
+      "end_before": null,
+      "destination": "skills/implement/references/controller-completion.md",
+      "characters": 458,
+      "sha256": "fa265fd24a545b9a0888ff8fe3daa3d9a223af91b365aa86e1fb5024c34c5a3a",
+      "destination_end_before": null
+    },
+    {
+      "source": "skills/implement/references/workspace.md",
+      "start": "## Assess, preview, confirm, apply",
+      "end_before": null,
+      "destination": "skills/implement/references/workspace-operations.md",
+      "characters": 12429,
+      "sha256": "ff14b1aefababc74b9f297abd45d6cae742925c6862b13260e3f8a8957bdd7f0"
+    },
+    {
+      "source": "skills/implement/references/session-worktrees.md",
+      "start": "## Prepare an isolated fresh run",
+      "end_before": null,
+      "destination": "skills/implement/references/session-worktree-creation.md",
+      "characters": 14203,
+      "sha256": "8c872de56c64d4f0ad6d4109529098b916b3da02bf49f1c5920f6d7d3b9865f1"
+    }
+  ],
+  "preservation_sources": [
+    {
+      "path": "skills/implement/references/workspace.md",
+      "sha256": "454827854434816028bf78b9103718868ddaf1b6c49a2c187d9493134bf3e7d5"
+    },
+    {
+      "path": "skills/implement/references/session-worktrees.md",
+      "sha256": "c61d87467e2a0d050dde1426975eac6ae031b41275a9882db94b7b908832cc33"
+    }
+  ],
+  "phase_extractions": [
+    {
+      "source": "skills/implement/references/orchestration/planning.md",
+      "carrier": "skills/implement/references/orchestration/planning-tdd.md",
+      "source_basis": "Startup pilot immediately before mode-specific extraction",
+      "source_sha256": "cdfea1a4f1ac7a94b09d0ee05664e4d7cca3f34610a7cff76db7be54e1392a1e",
+      "sections": [
+        {
+          "start": "Pass the exact workflow state path",
+          "destination": "skills/implement/references/orchestration/planning-common.md",
+          "placeholder": "Read [shared progress and evidence](planning-common.md) before discovery, drafting or validation.\n\n",
+          "sha256": "2e71015245c51581c2798c5c345e2ff45d113a4fc7bef7b7d1426abdfefc8164",
+          "characters": 3700,
+          "destination_end_before": "Follow `plan-the-work` inline"
+        },
+        {
+          "start": "Follow `plan-the-work` inline",
+          "destination": "skills/implement/references/orchestration/planning-common.md",
+          "placeholder": "Read [shared inline dispatch and publication](planning-common.md) when authoring or returning a plan.\n\n",
+          "sha256": "96f95cd76491e1bb7ab1c0a25a86ffaa0e49a8df29ebfd4f26fc0bc8c355edfc",
+          "characters": 985,
+          "destination_end_before": "### Requirements conflict"
+        },
+        {
+          "start": "### Requirements conflict",
+          "destination": "skills/implement/references/orchestration/planning-common.md",
+          "placeholder": "Read [shared requirements-conflict and approval procedures](planning-common.md) before handling a conflict or Plan approval.\n\n",
+          "sha256": "cdb020a400fe9f3b630f88b41624d8ad04042a082874c20cdd4ad0aeb846f01f",
+          "characters": 5336,
+          "destination_end_before": null,
+          "destination_eof_suffix": "\n\n"
+        }
+      ]
+    },
+    {
+      "source": "skills/implement/references/orchestration/execution.md",
+      "carrier": "skills/implement/references/orchestration/execution-tdd.md",
+      "source_basis": "Startup pilot immediately before mode-specific extraction",
+      "source_sha256": "b8411454bd9fff52a97fbc02d2c0cda130d00138bb274b892e659e0f13f330fe",
+      "sections": [
+        {
+          "start": "Pass [compilation evidence and branch provenance]",
+          "destination": "skills/implement/references/orchestration/execution-common.md",
+          "placeholder": "Read [shared compilation evidence and documentation ownership](execution-common.md) before passing inputs to Execute or its workers.\n\n",
+          "sha256": "922a482a47bab1c0ed3eaca78d20ae05278771e792956b3bd2aed38ef636917f",
+          "characters": 682,
+          "destination_end_before": "Planned edits to impact-evidence files"
+        },
+        {
+          "start": "Planned edits to impact-evidence files",
+          "destination": "skills/implement/references/orchestration/execution-common.md",
+          "placeholder": "Read [shared impact-evidence freshness](execution-common.md) after durable step checkpoints and before dependent work.\n",
+          "sha256": "4b5d83924cac765347a8126b2375701ccb8e48f1deefdec90506c132d74882fe",
+          "characters": 384,
+          "destination_end_before": null
+        }
+      ]
+    }
+  ]
+}

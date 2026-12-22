@@ -38,3 +38,22 @@ test('payload inventory separates instructions, shell output and real handbacks 
   assert.equal(payloads.unit, 'characters');
   assert.equal(payloads.largest.length, 3);
 });
+
+test('explicit plugin docs are instructions without relabeling application docs or shell output', () => {
+  const events = [];
+  const read = (id, name, input, content) => {
+    events.push({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input }] } },
+      { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content }] } });
+  };
+  read('guide', 'Read', { file_path: '/plugin/docs/planned-execution.md' }, 'planned');
+  read('application', 'Read', { file_path: '/app/docs/requirements.md' }, 'requirements');
+  read('similar-prefix', 'Read', { file_path: '/plugin-copy/docs/notes.md' }, 'notes');
+  read('shell', 'Bash', { command: 'cat /plugin/docs/testing-scope.md' }, 'scope');
+  const withoutRoots = contextMetrics(events).payloads;
+  const withRoots = contextMetrics(events, { instructionRoots: ['/plugin/'] }).payloads;
+  assert.equal(withoutRoots.totals['instruction-read'], 0);
+  assert.equal(withRoots.totals['instruction-read'], 'planned'.length);
+  assert.equal(withRoots.totals['file-read'], 'requirementsnotes'.length);
+  assert.equal(withRoots.totals['shell-result'], 'scope'.length);
+  assert.equal(withRoots.largest.find(row => row.source === '/app/docs/requirements.md').category, 'file-read');
+});

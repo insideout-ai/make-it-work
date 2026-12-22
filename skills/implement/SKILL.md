@@ -63,6 +63,35 @@ approval or completion gates. Implementation changes remain local and uncommitte
 references. Resolve sibling skills from `<base>/..`; do not substitute a cached
 or similarly named plugin. Missing required resources are concrete blockers.
 
+## Load required instructions
+
+Read each required guide separately, preferably with the Read tool, rather than
+combining several guides with shell/discovery output. For a large guide, read
+adjacent, non-overlapping ranges until its complete required text is available.
+If a result is truncated or persisted to another file, read the missing content
+there instead of repeating the original full read or command.
+
+Reuse complete, still-current instructions already loaded in this conversation.
+Read again when required by an explicit loading gate, saved-resume/compaction
+contract or changed source. Required repository skill-loading gates and full
+artifact/report readbacks take precedence; this is not permission to skip them.
+Follow each reference's loading trigger before opening its linked procedures.
+
+Policy links describe conditional loading points, not an instruction to preload
+future procedures during startup. Apply their summaries above throughout the run;
+read their full procedures at these boundaries:
+
+| Reference | Load its full procedure when |
+| --- | --- |
+| Implement test-map policy | Before actual mapping work under the saved TDD/legacy policy |
+| Lightweight assessment policy | At startup for an explicit assessment request; otherwise before assessment work |
+| Shared testing-scope contract | Before any TDD testing-related work, including Resume and Review preparation for saved TDD or supported legacy TDD runs; forward the contract and saved command inventory to fresh reviewers |
+| Planned execution | After Planned is selected, before planning, execution or testing-related work |
+| Controller stage-event, execution, testing, compaction and completion procedures | Before the named operation, as routed by the common controller guide |
+
+This changes loading time only; preserve explicit startup flags, saved policies,
+repository requirements and every approval/verification boundary.
+
 ## Start and resume
 
 Only for an explicit `--epic-launch` input or saved `epic_launch` metadata, read
@@ -78,8 +107,7 @@ ask for another slash command or archive/overwrite the previous run.
 
 Before any startup action, read and follow the complete
 [startup/resume contract](references/orchestration/startup.md),
-[controller contract](references/controller.md),
-[stage integration contract](references/orchestration/stage-contract.md), and
+[controller contract](references/controller.md), and
 [standing rules](references/orchestration/rules.md).
 These preserve usage/flags, early context precheck, workspace/branch consent,
 autonomy selection, publication consent, existing-run detection, resume hashes,
@@ -125,6 +153,14 @@ do not load the legacy template on an ordinary new run.
 For new runs, when refinement ends and the controller result carries a `compaction` next action, follow [compaction](references/compaction.md) before reading the planning guide or doing any planning work. Step-by-step and Interactive pause once there and show the compaction command, including Interactive with Autopilot queued; a run that started as Autopilot continues without pausing. A saved run with `compaction_version: 1` keeps [its offer before Write Tests](references/compaction-legacy.md).
 
 ## Execute the saved phase
+
+Before the first stage (after Context check), read the complete
+[stage integration contract](references/orchestration/stage-contract.md).
+On Resume, read it before re-entering a stage. Startup and Context check keep
+their own required repository guidance, approval and checkpoint rules; deferring
+stage integration does not waive those rules or change inline/delegated placement.
+Also read it before consuming a native delegate handback in any saved phase;
+its repeated-report rules apply even when the run is terminal.
 
 Read the complete guide for the current phase when it begins; for Plan, that is
 after a due compaction pause has been settled. Load another guide

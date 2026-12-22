@@ -292,7 +292,8 @@
     "implement-pre-review-docs-tdd",
     "implement-pre-review-docs-tdd-fix",
     "plan-credential-reporting",
-    "execute-credential-reporting"
+    "execute-credential-reporting",
+    "implement-planned-instruction-loading"
   ],
   "workingDirectories": {
     "implement-sources-compatible": "app",

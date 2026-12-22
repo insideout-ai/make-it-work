@@ -4,8 +4,16 @@ const count = value => Number.isFinite(value) && value >= 0 ? value : null;
 const inputKeys = ['input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens'];
 
 // Returned text only; never tokenizes characters or counts serialized requests.
-export function contextPayloads(events) {
+export function contextPayloads(events, { instructionRoots = [] } = {}) {
   const calls = new Map(), seen = new Set(), rows = [];
+  // Explicit plugin roots distinguish workflow docs from application documents.
+  // Keep the historical skill-path classification when no roots are supplied.
+  const roots = instructionRoots.map(root => root.replaceAll('\\', '/').replace(/\/$/, ''));
+  const isInstruction = source => {
+    const file = (source ?? '').replaceAll('\\', '/');
+    return /(?:^|\/)skills\/.*\.md$/.test(file) ||
+      /\.md$/.test(file) && roots.some(root => file.startsWith(`${root}/docs/`));
+  };
   const text = value => typeof value === 'string' ? value : Array.isArray(value)
     ? value.filter(block => block.type === 'text').map(block => block.text ?? '').join('\n') : '';
   for (const [index, event] of events.entries()) {
@@ -32,7 +40,7 @@ export function contextPayloads(events) {
         rows.push({ category: 'stage-handback', line: index + 1, characters: body.length });
       } else if (['Read', 'Bash'].includes(call.name)) {
         const source = input.file_path ?? null;
-        rows.push({ category: call.name === 'Bash' ? 'shell-result' : /(?:^|\/)skills\/.*\.md$/.test(source ?? '') ? 'instruction-read' : 'file-read',
+        rows.push({ category: call.name === 'Bash' ? 'shell-result' : isInstruction(source) ? 'instruction-read' : 'file-read',
           line: index + 1, characters: body.length, ...(source ? { source } : {}) });
       }
     }
@@ -41,11 +49,12 @@ export function contextPayloads(events) {
     .map(category => [category, rows.filter(row => row.category === category).reduce((sum, row) => sum + row.characters, 0)])),
     largest: rows.sort((a, b) => b.characters - a.characters).slice(0, 20),
     limitations: ['Observed returned text only; persisted external results may not have been loaded.',
-      'Instruction classification uses skill Markdown paths; shell commands can also emit instructions.',
+      'Instruction classification uses skill Markdown paths and docs under explicitly supplied plugin roots; other documents remain file reads.',
+      'Shell output remains shell-result even when it contains instructions; inspect those commands and results separately.',
       'Characters are not tokens, context occupancy, cost or achievable savings.'] };
 }
 
-export function contextMetrics(transcript) {
+export function contextMetrics(transcript, options) {
   const events = typeof transcript === 'string'
     ? transcript.split('\n').filter(line => line.trim()).map(line => JSON.parse(line)) : transcript;
   const requests = new Map();
@@ -65,7 +74,7 @@ export function contextMetrics(transcript) {
   const result = events.findLast(event => event.type === 'result' && parent(event));
   return {
     version: 1,
-    payloads: contextPayloads(events),
+    payloads: contextPayloads(events, options),
     parentRequestUsageRecords: requests.size,
     peakObservedParentInputTokensIncludingCache: requests.size ? Math.max(...[...requests.values()].map(value => value.inputTokens)) : null,
     parentInputTokensAcrossObservedRequests: requests.size ? [...requests.values()].reduce((sum, value) => sum + value.inputTokens, 0) : null,
