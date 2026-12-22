@@ -378,6 +378,60 @@ test('optimistic concurrency and resume reject changed workspace including renam
   await assert.rejects(apply('resume'), /Workspace changed/);
   assert.equal(parseState(await readFile(statePath, 'utf8')).audit.length, 1);
 });
+
+function fixRound(steps, overrides = {}, recommendation = null, input = {}) {
+  const before = fields('fix-plan', { mode: 'tdd', test_writing_version: '1', execution_mode: 'subagent-driven',
+    fix_plan_round_steps: 'none', fix_plan_dispatch: 'none', ...overrides });
+  const plan = { version: 1, ticket: 'DEMO', plan_version: 1, stage: 'plan', status: 'done', outcome: 'FIX_PLAN_READY',
+    artifacts: { plan: 'make-it-work/DEMO/DEMO-plan.md' },
+    data: { mode: 'amend', steps_added: steps, recommend_replan: recommendation, context_updated: [] } };
+  return transition(before, { event: 'handoff', ...input }, plan);
+}
+
+test('a single added step has no parallel choice and still requires preparation', () => {
+  for (const autonomy of ['autonomous', 'guided', 'autopilot']) {
+    const { fields: f } = fixRound(1, { autonomy });
+    assert.equal(f.fix_plan_dispatch, 'sequential');
+    assert.equal(f.fix_plan_round_steps, '1');
+    assert.equal(f.fix_cycle, '1');
+    assert.equal(f.phase, 'write-tests');
+    assert.equal(f.execution_mode, 'subagent-driven');
+  }
+});
+
+test('inline rounds are sequential and multi-step subagent dispatch remains explicit', () => {
+  assert.equal(fixRound(2, { execution_mode: 'inline' }).fields.fix_plan_dispatch, 'sequential');
+  assert.equal(fixRound(2).fields.fix_plan_dispatch, 'none');
+  assert.equal(fixRound(2, { fix_plan_dispatch: 'parallel' }).fields.fix_plan_dispatch, 'parallel');
+  assert.equal(fixRound(2, { execution_mode: 'none' }).fields.fix_plan_dispatch, 'none');
+});
+
+test('empty, pending and replanned amendments do not start dispatch', () => {
+  const empty = fixRound(0, { execution_mode: 'inline' }).fields;
+  assert.equal(empty.fix_cycle, '0');
+  assert.equal(empty.fix_plan_dispatch, 'none');
+  assert.equal(empty.phase, 'review');
+  const pending = fixRound(1, { autonomy: 'guided' }, 'Revisit coverage');
+  assert.equal(pending.pending.action, 'ask');
+  assert.equal(pending.fields.fix_plan_dispatch, 'none');
+  const replan = fixRound(1, {}, 'Revisit coverage').fields;
+  assert.equal(replan.phase, 'plan');
+  assert.equal(replan.fix_plan_dispatch, 'none');
+  assert.throws(() => fixRound(1, { fix_cycle: '3' }), /limit/);
+});
+
+test('a recommended replan records dispatch only if the user continues the fix', () => {
+  const guided = { autonomy: 'guided' };
+  const answer = { source: 'user', via: 'question' };
+  const stopped = fixRound(1, guided, 'Revisit coverage', { ...answer, choice: 'stop' }).fields;
+  assert.equal(stopped.status, 'Stopped');
+  assert.equal(stopped.fix_plan_dispatch, 'none');
+
+  const continued = fixRound(1, guided, 'Revisit coverage', { ...answer, choice: 'continue' }).fields;
+  assert.equal(continued.phase, 'write-tests');
+  assert.equal(continued.fix_plan_dispatch, 'sequential');
+});
+
 test('replans reset counters and enforce limits; zero-step fixes do not consume a round', () => {
   const replan = review('REPLAN_REQUIRED', [{ id: '#1', route: 'replan', region: 'src/run:run', introduced_by_fix_of: null }]);
   const next = transition(fields('review', { fix_cycle: '2', review_cycle: '1' }), { event: 'handoff' }, replan);

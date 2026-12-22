@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.29.5] — 2026-12-22
+
+### Fixed
+
+- Save sequential execution when continuing a fix round with one new step or with inline execution. Leave the execution order unset when the user stops.
+
+## [5.29.4] — 2026-12-22
+
+### Fixed
+
+- Show the expected current artifact path or filename when an Implement handoff names a historical report, wrong output category or wrong plan version. Show required flags immediately for invalid positional CLI arguments.
+
 ## [5.29.3] — 2026-12-22
 
 ### Fixed
