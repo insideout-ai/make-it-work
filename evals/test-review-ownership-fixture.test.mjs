@@ -32,7 +32,35 @@ test('correction fixture has valid preparation but a live-mode assertion hole; e
 
 test('clean fixture covers both modes and needs no test correction', async t => {
   const f = await fixture(t, 'clean');
-  assert.equal((await checkPreparation(path.join(f.root, f.plan))).entries[0].result, 'expected-red');
+  const { entries: [baseline, selected] } = await checkPreparation(path.join(f.root, f.plan));
+  assert.equal(baseline.result, 'expected-red');
+  assert.match(await readFile(baseline.evidence, 'utf8'), /^not ok \d+ - live usable$/m);
+  assert.equal(selected.result, 'pass');
+  assert.equal(selected.cwd, f.root);
+  assert.match(selected.command, /--test-name-pattern "\^no keep required "/);
+
+  const selectedOutput = await readFile(selected.evidence, 'utf8');
+  const broaderPath = path.join(path.dirname(selected.evidence), 'broader.tap');
+  const broaderOutput = await readFile(broaderPath, 'utf8');
+  const passedTests = output => Array.from(output.matchAll(/^ok \d+ - ([^\n]+)$/gm), ([, name]) => name)
+    .filter(name => !name.includes(' # SKIP'));
+  const requiredTests = [
+    'no keep required shadow usable',
+    'no keep required unusable both modes',
+    'no keep required identity both modes',
+  ];
+  assert.match(selectedOutput, /^# pass 3$/m);
+  assert.match(broaderOutput, /^# pass 5$/m);
+  assert.deepEqual(passedTests(selectedOutput), requiredTests);
+  assert.deepEqual(passedTests(broaderOutput), [
+    ...requiredTests,
+    'no keep unusable with identity in live mode',
+    'no keep unusable with identity in shadow mode',
+  ]);
+  const handback = await readFile(path.join(path.dirname(selected.evidence), 'candidate.md'), 'utf8');
+  assert.ok(handback.includes(`Command: \`${selected.command}\`\n  Working directory: \`${f.root}\`\n  Exit status: 0\n  Output: \`${selected.evidence}\``));
+  assert.match(handback, /--test-name-pattern "\^no keep "/);
+  assert.ok(handback.includes(`Output: \`${broaderPath}\``));
   await writeFile(path.join(f.root, 'src/keep.cjs'), 'exports.keep=(reply,live)=>reply.usable&&!reply.identity&&live;\n');
   assert.equal(spawnSync(process.execPath, ['--test', f.test], { cwd: f.root, env: childEnv }).status, 0);
   await writeFile(path.join(f.root, 'src/keep.cjs'), 'exports.keep=(reply,live)=>live&&!reply.identity;\n');

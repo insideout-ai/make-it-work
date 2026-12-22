@@ -91,15 +91,10 @@ List any manual scenarios separately as `N manual scenarios (preparation exempt;
 
 On handback, accept the native author report through delegate-report.mjs. Validate `preparation.mjs check --plan <plan> --file <returned-json> --required 1`, then save the returned report paths through controller event `preparation-saved` (`preparation`: returned root-relative JSON path). This also accepts a validated blocked/partial report so the HTML links its evidence before the blocked handoff stops the run. Saving candidate preparation does not complete quality review. After corrections, check/save the refreshed preparation and reconcile current fingerprints with the completed review. Emit `tests`/`TESTS_PREPARED` with `report` and `preparation` artifacts only after the coordinator-owned review is CLEAN, its record is complete and current preparation validates; otherwise use the existing incomplete-review or blocked route and preserve the observed reason. The handoff routes to Execute only after validation. Baseline failures retain existing triage; a user-approved call-out must remain recorded as failed/unverified coverage, never a passing regression.
 
-**Checking a test author's handback.** Compare the saved preparation with the
-author's evidence before dispatching independent review. Do not repeat a build
-or test command solely to acknowledge a current handback. Check the working
-directory, exact invocation (including selector), outcome and limitations.
-A broader filter with more passing cases cannot confirm the original selection.
-If evidence is stale, missing or inconsistent, retain the gap and use the
-existing recovery route. Preserve separately required independent checks,
-authorized reruns after edits, Execute verification and the completion gate.
-Preparation alone never proves the implementation passes.
+Before the first review and after a correction, verify the actual command evidence
+using the [handoff evidence check](../../../write-the-tests/references/implement-integration.md#check-command-evidence).
+The preparation helper checks freshness. Inspect the author's retained output
+before treating the recorded command's result as established.
 
 ### Recover a preparation plan conflict in the same run
 
