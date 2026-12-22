@@ -437,6 +437,39 @@ test('typed preparation conflicts replan only marked TDD runs within the existin
   assert.throws(() => validateHandoff({ ...blocked, stage: 'plan' }), /tests handoff/);
 });
 
+test('a fix report error identifies the active report but still rejects history and stale outcomes', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'handoff-fix-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const dir = path.join(root, 'make-it-work/DEMO-1');
+  await mkdir(path.join(dir, 'reports'), { recursive: true });
+  const legacy = execute('PASSED');
+  legacy.artifacts.report = 'make-it-work/DEMO-1/DEMO-1-execute-fix1.md';
+  await assert.rejects(validateArtifacts(legacy, root), /Expected logical name: DEMO-1-execute\.md/);
+  await writeFile(path.join(dir, 'miw-run.json'), JSON.stringify({
+    workflow: 'implement', artifact_layout_version: 1, artifact_naming_version: 1,
+  }));
+  await assert.rejects(validateArtifacts(plan(), root), /artifacts\/miw-DEMO-1-plan\.md/);
+  await assert.rejects(validateArtifacts({ ...plan('replan'), plan_version: 2 }, root), /artifacts\/miw-DEMO-1-plan-v2\.md/);
+  const bad = execute('PASSED');
+  bad.artifacts.report = 'make-it-work/DEMO-1/reports/miw-DEMO-1-execute-fix1.md';
+  const expected = 'make-it-work/DEMO-1/reports/miw-DEMO-1-execute.md';
+  await writeFile(path.join(root, bad.artifacts.report), 'Execute outcome: PASSED\n');
+  await assert.rejects(validateArtifacts(bad, root), e => e.message.includes('Expected report: ' + expected));
+  const current = execute('PASSED');
+  current.artifacts.report = expected;
+  await assert.rejects(validateArtifacts(current, root), /ENOENT/);
+  await writeFile(path.join(root, expected), 'Execute outcome: GUARDRAIL\n');
+  await assert.rejects(validateArtifacts(current, root), /disagrees/);
+  await writeFile(path.join(root, expected), 'Execute outcome: PASSED\n');
+  assert.equal((await validateArtifacts(current, root)).outcome, 'PASSED');
+  await assert.rejects(validateArtifacts(bad, root), /canonical output category/);
+});
+
+test('a positional validation attempt returns the required flags in its first error', () => {
+  assert.throws(() => execFileSync(process.execPath,
+    ['skills/implement/scripts/handoff.mjs', 'validate', 'old.json'], { stdio: 'pipe' }), /--handoff PATH --root PROJECT_ROOT/);
+});
+
 test('permission-denial blocker is restricted to test preparation', () => {
   const denied = { ...base, stage: 'tests', status: 'blocked', code: 'PREPARATION_PERMISSION_DENIED', reason: 'Permission denied before launch' };
   assert.equal(validateHandoff(denied).code, 'PREPARATION_PERMISSION_DENIED');
