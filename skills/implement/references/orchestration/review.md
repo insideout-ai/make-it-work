@@ -10,6 +10,13 @@ inventory, and require its full read before testing-related work. A parent's
 earlier read does not load a fresh reviewer's context. Its existing policy check
 and command authorization still apply before any reviewer-run test; reuse
 completed evidence rather than rerunning tests merely to populate review evidence.
+For a live TDD check that is actually required, the coordinator or reviewer runs
+both existing policy operations, in order, before launching it:
+`node "<plugin-root>/skills/implement/scripts/testing-policy.mjs" check --plan <plan>`
+and then
+`node "<plugin-root>/skills/implement/scripts/testing-policy.mjs" authorize-command --plan <plan> --input <command-json>`.
+Forward both invocations with the contract and command inventory. Successful
+command authorization does not replace the separate plan-policy check.
 Planned retains its separate harness-owned contract below.
 
 **New-run mode override:** Follow [the Implement test-map policy](../../../../docs/implement-test-map-policy.md)

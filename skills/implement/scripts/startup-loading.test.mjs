@@ -135,6 +135,10 @@ test('saved TDD review reloads its testing contract and forwards it to each fres
   assert.match(boundary, /before Review preparation, even when resuming after Execute/);
   assert.match(boundary, /Give each fresh\nreviewer that contract's absolute path, the saved scope and exact command\ninventory/);
   assert.match(boundary, /require its full read before testing-related work/);
+  const policyCheck = boundary.indexOf('testing-policy.mjs" check --plan <plan>');
+  const commandAuthorization = boundary.indexOf('testing-policy.mjs" authorize-command --plan <plan>');
+  assert.ok(policyCheck > 0 && commandAuthorization > policyCheck);
+  assert.match(boundary, /command authorization does not replace the separate plan-policy check/);
   assert.match(boundary, /Planned retains its separate harness-owned contract/);
 });
 
