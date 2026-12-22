@@ -7,6 +7,7 @@
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { localRoot } from '../lib/local-files.mjs';
 
 const SKILLS = ['visual-code-flow', 'investigate-next', 'flow-kit'];
 const LOCAL = ['catalog.yaml', 'config.local.json', 'flow-hops.local.json', 'flow-actors.local.json', 'local'];
@@ -22,6 +23,9 @@ if (existsSync(out)) rmSync(out, { recursive: true });
 mkdirSync(join(out, 'skills'), { recursive: true });
 for (const name of SKILLS) {
   cpSync(join(skills, name), join(out, 'skills', name), { recursive: true, filter: (source) => !SKIP.has(basename(source)) });
+  // The organisation's files are kept in the workspace's local folder; --with-local lays them into the copy.
+  const local = join(localRoot(workspace), name);
+  if (with_local && existsSync(local)) cpSync(local, join(out, 'skills', name), { recursive: true, filter: (source) => !SKIP.has(basename(source)) });
 }
 writeFileSync(join(out, 'init.mjs'), `#!/usr/bin/env node
 // Setup: copies the skills into your workspace, installs their packages, and helps with logins.

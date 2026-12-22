@@ -25,6 +25,8 @@ async function* userMessages() {
 const waiting = new Map();
 let ask_count = 0;
 const allowed_for_run = new Set();
+// Tools whose every use is shown to the person, even after "allow for this run" on another tool.
+const ASK_EVERY_TIME = new Set(['Bash']);
 
 /** Sends one question or permission prompt to the page and waits for the person's answer. */
 function ask(kind, tool, input, signal) {
@@ -46,7 +48,8 @@ async function canUseTool(tool, input, options) {
   }
   if (allowed_for_run.has(tool)) return { behavior: 'allow', updatedInput: input };
   const reply = await ask('permission', tool, input, options?.signal);
-  if (reply?.decision === 'allow_run') allowed_for_run.add(tool);
+  // A shell command is approved one at a time: "for this run" would cover every later command, whatever it does.
+  if (reply?.decision === 'allow_run' && !ASK_EVERY_TIME.has(tool)) allowed_for_run.add(tool);
   if (reply?.decision === 'allow' || reply?.decision === 'allow_run') return { behavior: 'allow', updatedInput: input };
   return { behavior: 'deny', message: reply?.message || 'The person at the flow page denied this action.' };
 }
@@ -62,7 +65,7 @@ async function run({ prompt, cwd }) {
   pushUser(prompt);
   const command = /^\/([\w:-]+)/.exec(prompt)?.[1] ?? null;
   try {
-    for await (const message of sdk.query({ prompt: userMessages(), options: { cwd, canUseTool } })) {
+    for await (const message of sdk.query({ prompt: userMessages(), options: { cwd, canUseTool, settingSources: ['user', 'project', 'local'] } })) {
       if (message.type === 'system' && message.subtype === 'init') {
         const known = !command || (message.slash_commands || []).includes(command);
         out({ type: 'init', session_id: message.session_id, command, command_known: known });

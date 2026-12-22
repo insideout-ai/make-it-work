@@ -12,6 +12,10 @@ It comes as three folders that travel together:
 
 This file is the quick start. [`SKILL.md`](SKILL.md) is the full procedure Claude follows.
 
+## Where your organisation's files live
+
+Environments, known causes, playbooks, notes and the service map are kept in `<workspace>/.claude/make-it-work-local/`, laid out like the skills themselves (`investigate-next/config.local.json`, `flow-kit/lib/flow-hops.local.json`, …). They are outside the skill folders, so a skills or plugin update never replaces them. Files an older install left inside the skill folders are still read; `check-local.mjs` names them so you can move them.
+
 ## What you need
 
 - [Claude Code](https://code.claude.com/docs/en/overview), installed and signed in.
@@ -41,14 +45,14 @@ Clone this repository anywhere, then run the setup script:
 node skills/flow-kit/bin/init.mjs --workspace /path/to/your/workspace
 ```
 
-It asks nothing. It copies the three folders to `<workspace>/.claude/skills`, installs their packages, writes a template `config.local.json` when you have none, starts the AWS SSO login for a profile whose session has run out (your browser opens to approve it), says which database logins are missing, and prints what works.
+It asks nothing. It copies the three folders to `<workspace>/.claude/skills`, installs their packages, writes a template `config.local.json` when you have none, names the AWS SSO login to run for a profile whose session has run out (your browser opens to approve it), says which database logins are missing, and prints what works.
 
 | Option | What it does |
 | --- | --- |
 | `--workspace <path>` | The workspace to install into. Default: the current folder. |
 | `--update` | Replace skills that are already installed. Your local files are kept. |
 | `--overlay <folder>` | Copy in your organisation's local files from a private folder (see "Sharing the setup with your team"). |
-| `--skip-login` | Skip the AWS SSO login step. |
+| `--skip-login` | Skip the AWS SSO login check. |
 | `--mysql` | Ask for your MySQL user and password and store them in the Keychain. Run this one in your own terminal, not through Claude: the password goes from your keyboard straight into the Keychain. |
 
 ## Set it up once: `--init`
@@ -130,7 +134,7 @@ A folder per run, `docs/flows/<TICKET>/` in your workspace:
 | `notes.md` | The flows, where each ends, what was decided in the chat, open questions. |
 | `chat.jsonl` | The chat, with secrets masked. |
 
-Every run starts by checking that your sources answer. If an AWS SSO login has run out, Claude starts `aws sso login` for you and your browser opens to approve it. Anything else that is missing is named in one line, and the run carries on without it.
+Every run starts by checking that your sources answer. If an AWS SSO login has run out, Claude asks you to run `aws sso login --profile <profile>` yourself and waits; it never starts a login on its own. Anything else that is missing is named in one line, and the run carries on without it.
 
 The page is served on `127.0.0.1` only, and its URL carries a session key: use the full URL Claude prints. Ask in the page's chat for another fix, a different split of the flows, or more detail; Claude answers and redraws. The chat works while the Claude Code session that started the page is running; after you close it, `--resume` brings it back.
 

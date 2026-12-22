@@ -4,7 +4,7 @@
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createInterface } from 'node:readline';
-import { dirname, join, relative } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { maskChat } from './chat.mjs';
 import { mask } from './mask.mjs';
@@ -14,7 +14,11 @@ export const IMPLEMENT_COMMAND = '/make-it-work:implement';
 const RUNNER = fileURLToPath(new URL('../bin/implement-runner.mjs', import.meta.url));
 const MAX_EVENTS = 2000;
 
-/** The folder that holds .claude/skills, walking up from the flow folder: where the run works. */
+/**
+ * Where the run works: the folder that holds .claude/skills, walking up from the flow folder (the standalone
+ * install). Under a plugin install the workspace has no such folder, so a flow folder at
+ * <workspace>/docs/flows/<name> names its workspace by its own place.
+ */
 export function workspaceOf(dir) {
   let at = dir;
   for (let depth = 0; depth < 8; depth += 1) {
@@ -23,8 +27,48 @@ export function workspaceOf(dir) {
     if (up === at) break;
     at = up;
   }
+  const flows = dirname(dir);
+  const docs = dirname(flows);
+  if (basename(flows) === 'flows' && basename(docs) === 'docs' && dirname(docs) !== docs) return dirname(docs);
   return null;
 }
+
+const CAUSE_WORDS = { customer: 'the request itself', setup: 'definitions or configuration', external: 'an outside party' };
+
+/**
+ * What the page may offer. A run is started for a ticket, so:
+ *   a ticket on the page                → Implement;
+ *   no ticket, diagnosed as our bug     → "Open a ticket" first, Implement once the ticket is on the page;
+ *   no ticket, anything else            → neither: there is nothing to implement.
+ */
+export function implementGate(spec) {
+  // A page drawn inside an implement run is that run's own picture: it never starts another.
+  if (spec?.drawn_by === 'implement') return { implement: false, open_ticket: false, reason: 'Drawn inside an implement run: the run that drew it is the implementation.' };
+  if (spec?.ticket?.key) return { implement: true, open_ticket: false, reason: null };
+  const cause = spec?.diagnosis?.cause;
+  if (cause === 'bug') return { implement: false, open_ticket: true, reason: 'This bug has no ticket yet. Open one, and the fix can be implemented from here.' };
+  if (cause) return { implement: false, open_ticket: false, reason: `Not a bug in our code: the cause is ${CAUSE_WORDS[cause] || cause}. Nothing to implement.` };
+  return { implement: false, open_ticket: false, reason: 'No ticket and no diagnosis yet.' };
+}
+
+/**
+ * The talk about opening the ticket, for the page to show beside the button: every request the button sent
+ * and Claude's replies to them. `state` says whose turn it is:
+ *   none     → nothing asked yet: the button is offered;
+ *   asked    → the last word is the person's: Claude is working on it, nothing more can be sent;
+ *   question → the last word is Claude's (it needs something, or could not open it): an answer box is offered.
+ */
+export function ticketTalk(chat) {
+  const requests = new Set(chat.filter((entry) => entry.kind === 'open_ticket').map((entry) => entry.id));
+  const thread = chat
+    .filter((entry) => entry.kind === 'open_ticket' || (entry.role === 'claude' && requests.has(entry.reply_to)))
+    .map(({ id, role, text, at }) => ({ id, role, text, at }));
+  const last = thread.at(-1);
+  return { state: !last ? 'none' : last.role === 'claude' ? 'question' : 'asked', thread };
+}
+
+/** A tracker project key the person may type next to "Open a ticket". */
+export const PROJECT_KEY = /^[A-Z][A-Z0-9_]{1,19}$/;
 
 /** What the run is started for: the ticket key, or the folder itself when the page began from a request id. */
 export function targetOf(spec, dir, workspace) {

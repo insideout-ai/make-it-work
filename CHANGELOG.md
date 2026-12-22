@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Add the visual-code-flow skill bundle. `visual-code-flow` draws the process behind a ticket, a request id or a pasted alert as a local page with flows, fixes to compare and a chat. `investigate-next` says what happened to one request, with cited evidence from logs, Mongo and MySQL through read-only helpers. `flow-kit` holds the page, its local server and the shared helpers.
 - Keep everything about one organisation out of the repository: environments, known causes, playbooks and the service map live in local files that git ignores (`config.local.json`, `catalog.yaml`, `references/local/`, `flow-*.local.json`). `/visual-code-flow --init` writes their first version from the workspace, and `check-local.mjs` reports what is still missing.
+- The flow page offers Implement only for a page that has a ticket. A page that began from an id or an alert and was diagnosed as a bug gets an **Open a ticket** button instead: the Claude session behind the page opens it in the organisation's issue tracker (Jira by default) and Implement appears once the ticket is on the page. A request that is not a bug offers neither.
+- The skills never start an AWS SSO login themselves: they name the command and ask the person to run it. "Allow for this run" no longer covers shell commands in a run started from the page, and the page's Implement section works under a plugin install.
+- The organisation's local files of the visual-code-flow skills (environments, known causes, playbooks, notes, the service map) are kept in `<workspace>/.claude/make-it-work-local/`, outside the skill folders, so a skills or plugin update never replaces them. Files an older install left inside the skill folders are still read, and `check-local.mjs` names them.
+- `/visual-code-flow <TICKET> --spec <path> [--out <dir>] --no-serve` draws the page once from an accepted spec and ends: no server, chat, login or question, plus a short `handoff.md`. A page drawn this way never offers Implement.
 
 ## [5.30.0] — 2026-12-22
 

@@ -992,7 +992,7 @@ const PROCESS = /*__PROCESS__*/null;
       wrap.append(el('h1', '', process_data.title));
       const chips = el('div', 'chips');
       if (process_data.ticket) chips.append(el('span', 'chip', `${process_data.ticket.key} · ${process_data.ticket.type}`));
-      else if (process_data.subject) chips.append(el('span', 'chip', `${process_data.subject.kind.replace('_', ' ')} ${process_data.subject.id}`));
+      if (process_data.subject) chips.append(el('span', 'chip', `${process_data.subject.kind.replace('_', ' ')} ${process_data.subject.id}`));
       if (process_data.env) chips.append(el('span', 'chip', `env: ${process_data.env}`));
       if (process_data.date) chips.append(el('span', 'chip', process_data.date));
       wrap.append(chips);
@@ -1510,8 +1510,13 @@ const PROCESS = /*__PROCESS__*/null;
     try {
       const res = await fetch('/chat');
       if (!res.ok) return false;
-      page.chat = await res.json();
-      return Array.isArray(page.chat);
+      const all = await res.json();
+      if (!Array.isArray(all)) return false;
+      // The talk about opening a ticket is shown beside its button while it lasts, and nowhere once the
+      // ticket exists: the chat stays for questions about the flows.
+      const about_ticket = new Set(all.filter((entry) => entry.kind === 'open_ticket').map((entry) => entry.id));
+      page.chat = all.filter((entry) => entry.kind !== 'open_ticket' && !(entry.role === 'claude' && about_ticket.has(entry.reply_to)));
+      return true;
     } catch {
       return false;
     }
@@ -1560,7 +1565,7 @@ const PROCESS = /*__PROCESS__*/null;
 
   /** With nobody listening, the page says how to reconnect: one command in any Claude Code session, same page. */
   function reconnectHint() {
-    const target = process_data.ticket?.key || '<the id you started from>';
+    const target = (!process_data.subject && process_data.ticket?.key) || '<the id you started from>';
     const command = `/visual-code-flow ${target} --resume`;
     const box = el('div', 'reconnect');
     box.append(el('span', '', 'Claude is not connected. To talk to it again, run in Claude Code:'), el('code', '', command));
@@ -1632,13 +1637,13 @@ const PROCESS = /*__PROCESS__*/null;
       const what = JSON.parse(event.data).what;
       if (what === 'flow') { await reloadProcess(); refreshImplement(); }
       else if (what === 'implement') refreshImplement();
-      else if (await loadChat()) renderChat();
+      else if (await loadChat()) { renderChat(); refreshImplement(); }
     });
     // The server is gone (or restarting): nobody is listening until a status says otherwise.
     events.onerror = () => { page.claude = 'not connected'; renderChat(); };
     events.addEventListener('status', (event) => {
       const claude = JSON.parse(event.data).claude;
-      if (claude !== page.claude) { page.claude = claude; renderChat(); }
+      if (claude !== page.claude) { page.claude = claude; renderChat(); if (impl.ui && impl.data) renderImplement(); }
     });
   }
 
@@ -1695,6 +1700,32 @@ const PROCESS = /*__PROCESS__*/null;
       ui.confirm.value = '';
       ui.go.disabled = true;
     };
+    // With no ticket yet, a diagnosed bug gets one first: the Claude session watching this page opens it.
+    ui.ticket = el('form', 'impl-start');
+    ui.project = el('input');
+    ui.project.type = 'text';
+    ui.project.autocomplete = 'off';
+    ui.project.placeholder = 'Project key (optional)';
+    ui.open = el('button', 'btn primary', 'Open a ticket');
+    ui.open.type = 'submit';
+    // Whatever Claude asks about the ticket is shown and answered here, beside the button: no other window.
+    ui.answer = el('input');
+    ui.answer.type = 'text';
+    ui.answer.autocomplete = 'off';
+    ui.answer.maxLength = 500;
+    ui.answer.placeholder = 'Your answer';
+    ui.answer.style.flex = '1';
+    ui.ticket.append(ui.project, ui.answer, ui.open);
+    ui.ticket_talk = el('div', 'impl-log');
+    ui.ticket.onsubmit = async (event) => {
+      event.preventDefault();
+      ui.open.disabled = true;
+      const [flow, variant] = (ui.variant.value || '').split('\n');
+      const reply = await implPost('/implement/ticket', { project: ui.project.value.trim(), answer: ui.answer.value.trim(), flow, variant });
+      if (!reply.error) ui.answer.value = '';
+      ui.error.textContent = reply.error || '';
+      if (reply.error) ui.open.disabled = false; else refreshImplement();
+    };
     ui.log = el('div', 'impl-log');
     ui.asks = el('div', 'asks');
     ui.say = el('form', 'impl-say');
@@ -1721,8 +1752,7 @@ const PROCESS = /*__PROCESS__*/null;
     ui.frame.setAttribute('sandbox', 'allow-scripts');
     ui.frame.title = 'Implementation progress';
     ui.frame.hidden = true;
-    impl_box.replaceChildren(head, ui.note, ui.start, ui.log, ui.asks, ui.say, ui.error, ui.frame_title, ui.frame);
-    impl_box.hidden = false;
+    impl_box.replaceChildren(head, ui.note, ui.ticket_talk, ui.ticket, ui.start, ui.log, ui.asks, ui.say, ui.error, ui.frame_title, ui.frame);
     impl.ui = ui;
   }
 
@@ -1787,7 +1817,9 @@ const PROCESS = /*__PROCESS__*/null;
     form.append(el('pre', '', detail.length > 1500 ? `${detail.slice(0, 1500)}\n…` : detail));
     const row = el('div', 'row');
     const error = el('div', 'err');
-    for (const [decision, text, cls] of [['allow', 'Allow once', 'btn primary'], ['allow_run', `Allow ${event.tool} for this run`, 'btn'], ['deny', 'Deny', 'btn']]) {
+    const choices = [['allow', 'Allow once', 'btn primary'], ['allow_run', `Allow ${event.tool} for this run`, 'btn'], ['deny', 'Deny', 'btn']];
+    // Every shell command is shown on its own: one approval never covers the ones that follow.
+    for (const [decision, text, cls] of choices.filter(([decision]) => decision !== 'allow_run' || event.tool !== 'Bash')) {
       const button = el('button', cls, text);
       button.type = 'button';
       button.onclick = async () => { error.textContent = (await implPost('/implement/answer', { id: event.ask, decision })).error || ''; };
@@ -1821,9 +1853,45 @@ const PROCESS = /*__PROCESS__*/null;
     const going = !['idle', 'ended'].includes(data.status);
     ui.status.className = `status ${going ? 'on' : 'off'}`;
     ui.status.textContent = { idle: '○ Not started', ended: '○ Run ended', starting: '● Starting', running: '● Running', waiting: '● Waiting for your answer', 'your turn': '● Waiting for your message' }[data.status] || data.status;
-    ui.start.hidden = going;
+    // The section is for a ticket: shown when the page has one, or when a diagnosed bug can get one here.
+    const gate = data.gate || { implement: true, open_ticket: false, reason: null };
+    const earlier = data.events.length > 0;
+    impl_box.hidden = !(going || earlier || gate.implement || gate.open_ticket);
+    if (impl_box.hidden) return;
+    ui.start.hidden = going || !gate.implement;
+    ui.ticket.hidden = going || !gate.open_ticket;
     ui.say.hidden = !going;
-    ui.note.textContent = going ? '' : [
+    const talk = data.ticket || { state: 'none', thread: [] };
+    ui.ticket_talk.hidden = ui.ticket.hidden || !talk.thread.length;
+    if (!ui.ticket.hidden) {
+      const connected = page.claude === 'connected';
+      const question = talk.state === 'question';
+      ui.open.disabled = !connected || talk.state === 'asked';
+      ui.project.hidden = talk.state !== 'none';
+      ui.answer.hidden = !question;
+      ui.answer.disabled = !connected;
+      ui.open.textContent = talk.state === 'asked' ? 'Claude is on it…' : question ? 'Send answer' : 'Open a ticket';
+      const shown = talk.thread.map((one) => `${one.id}`).join();
+      if (ui.ticket_talk.dataset.shown !== shown) {
+        ui.ticket_talk.dataset.shown = shown;
+        ui.ticket_talk.replaceChildren(...talk.thread.map((one) => {
+          const row = el('div', `msg ${one.role === 'claude' ? 'claude' : 'user'}`);
+          row.append(el('div', 'meta', one.role === 'claude' ? 'Claude' : 'You'), el('div', 'text', one.text));
+          return row;
+        }));
+        ui.ticket_talk.scrollTop = ui.ticket_talk.scrollHeight;
+        if (question) ui.answer.focus();
+      }
+    }
+    const opened_here = process_data.subject && process_data.ticket ? `Ticket ${process_data.ticket.key} was opened from this page. ` : '';
+    ui.note.textContent = going ? '' : !gate.implement ? [
+      gate.reason,
+      gate.open_ticket && talk.state === 'asked' ? 'Claude is opening it; anything it needs from you will be asked right here.' : '',
+      gate.open_ticket && talk.state === 'question' ? 'Claude needs an answer before it can open the ticket.' : '',
+      gate.open_ticket && page.claude !== 'connected' ? 'Claude is not connected, so the ticket cannot be opened from here yet.' : '',
+      gate.open_ticket ? 'The ticket is opened in your issue tracker by the Claude session behind this page, from what the page shows.' : '',
+    ].filter(Boolean).join(' ') : [
+      opened_here.trim(),
       data.variants.length ? '' : 'This page has no proposed fix yet; the run would start from the ticket alone.',
       data.existing ? `make-it-work already holds work for ${data.target}: the run will ask whether to continue it.` : '',
       'Code changes stay local and uncommitted. The run uses the permission mode of your Claude Code settings; whatever that mode would ask you is asked here.',

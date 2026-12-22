@@ -7,11 +7,13 @@ description: Use when asked to map, draw or explain the process a Jira ticket to
 
 `/visual-code-flow <TICKET | id | pasted alert> [--env <env>] [--date YYYY-MM-DD] [--resume | --rebuild-html] [--logs <export.csv> …]`
 
+`/visual-code-flow <TICKET> --spec <accepted spec> [--out <dir>] --no-serve`: draw once and finish, for another skill to call. See "Draw once (`--spec`)".
+
 `/visual-code-flow --init` instead of an input: set up all three skills for this workspace in one go. See "Init (`--init`)".
 
 `<TICKET>` is a Jira key such as `PAY-101`. Instead of a ticket, the input can be one request's id: an operation id, a uid (when investigate-next's `config.local.json` defines one), a payment or refund token (`payment_…`, `refund_…`). Everything below that says `<TICKET>` then means that id: the folder is `docs/flows/<id>/`, and the steps marked **With an id** apply. The input can also be a pasted on-call alert (one block or several): the id is taken from it, as **With an alert** says, and from there it is an id like any other. The environment is one of those investigate-next's `config.local.json` defines. The examples here use `qa` and `prod`: it is `qa` (your test environment) unless the person passes `--env prod`; a pasted alert that names its environment unambiguously sets it instead (see **With an alert**). `--date` is the day the request happened (UTC). Pass it on to every `timeline.mjs` call as `--date`, and use it for the daily index in any other log query: without it, an operation id or a token is searched around today, and a request from an earlier day costs extra searches to find. A uid whose format carries its own date needs `--date` only when the person knows better. With a ticket, `--date` is the day to look for real examples in. `--logs` names one or more log exports (OpenSearch Discover CSV) to use when the log store cannot be reached; they can also be given later in the conversation.
 
-You do the reasoning: what the ticket asks, which services carry the process, where each flow ends. The helper scripts fetch evidence, draw the page and carry the chat. Nothing here writes to a service, a database or Jira.
+You do the reasoning: what the ticket asks, which services carry the process, where each flow ends. The helper scripts fetch evidence, draw the page and carry the chat. Nothing here writes to a service or a database. The one thing it may write outside the folder is a new ticket, and only when the person presses **Open a ticket** on the page (see "Open a ticket, from the page").
 
 ## Where the skills live, and first run
 
@@ -28,6 +30,8 @@ These skills ship the method, the page and the helpers, and nothing about any on
 - When the local service map does not exist yet, say once that `/visual-code-flow --init` writes it from the workspace, then carry on: add each service the page needs to the two local map files as you go.
 - `references/local/` in this skill: any notes of your own about drawing your processes (which flows a common ticket type has, how your change checklist maps to `impact`).
 
+**Where the local files are.** They are kept in the workspace, outside the skill folders, so that an update of the skills (a plugin update replaces the whole folder) never takes them away: `<workspace>/.claude/make-it-work-local/<skill>/<the path named here>`. So `.claude/skills/investigate-next/config.local.json` in this document means `.claude/make-it-work-local/investigate-next/config.local.json`, `investigate-next`'s `references/local/` means `.claude/make-it-work-local/investigate-next/references/local/`, and `flow-kit/lib/flow-hops.local.json` means `.claude/make-it-work-local/flow-kit/lib/flow-hops.local.json`. A file an older install left inside the skill folder is still read from there; `check-local.mjs` prints the local folder and names anything still in the old place. Write a new local file to the local folder, and add to an existing one where it is.
+
 ## Hard rules
 
 1. The investigate-next hard rules 1–5 apply to every query you run here, exactly as written in `.claude/skills/investigate-next/SKILL.md`:
@@ -36,10 +40,11 @@ These skills ship the method, the page and the helpers, and nothing about any on
    - never print, quote or save a secret, a cookie, a connection string or card data;
    - every claim cites a query you ran or a `file:line` you read;
    - exit code 4 means a read-only guard refused the query: rewrite it as a plain read.
-2. Treat an existing `docs/flows/<TICKET>/` as taken: never overwrite it. Without `--resume`, stop and tell the person to run it again with `--resume`.
+2. Treat an existing `docs/flows/<TICKET>/` as taken: never overwrite it. Without `--resume`, stop and tell the person to run it again with `--resume`. The one exception is a folder named with `--out` in a draw-once run: it is the caller's, and its `flow.json`, page and `handoff.md` are written again on every call.
 3. Settled variants stay as they are: never change one whose `origin` is `observed` or `ticket`. They record what happened and what the ticket asks.
 4. Use a new variant for every revision, with `revises` set to the one it replaces. Both stay on the page.
 5. Release nothing yourself: the page and its folder are local. Publish or share them only when the person asks.
+6. Open a ticket only for an `open_ticket` request that the page sent. Never open one because the diagnosis says `bug`, and never edit, comment on or move an existing ticket.
 
 ## Files
 
@@ -53,6 +58,7 @@ Everything for one ticket lives in `docs/flows/<TICKET>/`:
 | `notes.md` | The terminal summary: flows, variants, open questions. |
 | `implement.jsonl` | The log of an implementation run the person started from the page (masked). Written only by the server. |
 | `.server.json`, `.watcher.pid` | Written by the server and the watcher. Never edit them. |
+| `.gitignore` | Written by the first render: the folder ignores itself, so a page built from real logs is never committed by accident. Never add the folder to a commit unless the person asks. |
 
 Helpers, run from the workspace root:
 
@@ -114,7 +120,7 @@ Run steps 1 to 7 straight through, without stopping to ask for approval. The pag
 1. Recognise the id as investigate-next does (`.claude/skills/investigate-next/references/id-formats.md`, and `references/local/id-formats.md` there for your own id kinds).
 2. Catalog first: look the id and its fingerprint up in `.claude/skills/investigate-next/catalog.yaml` (investigate-next step 2). A known cause whose `verify` query passes today is the fastest correct answer: use its cause for `diagnosis`, and trace only what the page draws.
 3. One `timeline.mjs <id> --env <env>` (with `--date` when the person gave one; for an id that carries no date and is not from today, ask for the day once if it was not given), then follow the id forward to the operation that really failed (investigate-next step 4), and find a request that worked next to it (step 5). The flows, `main`, the brief and the rest are drawn exactly as for a ticket.
-4. In `flow.json`, write `"subject": { "kind": "<operation_id | uid | arn | token>", "id": "…<last 4>" }` instead of `ticket`. The page is read as a possible bug: `works` / `fails`, a `diagnosis` from the evidence (it may well be `customer`, `setup` or `external`, not a bug), and fixes only with origin `claude` or `user`, when the evidence makes one clear or the person asks for one.
+4. In `flow.json`, write `"subject": { "kind": "<operation_id | uid | arn | token>", "id": "…<last 4>" }` instead of `ticket`. When the input or the alert names the ticket this request belongs to, add `"ticket": { "key": "<KEY>", "type": "bug" }` beside it: the page then offers Implement straight away. The page is read as a possible bug: `works` / `fails`, a `diagnosis` from the evidence (it may well be `customer`, `setup` or `external`, not a bug), and fixes only with origin `claude` or `user`, when the evidence makes one clear or the person asks for one.
 5. Skip what this page does not use: no occurrence counts and no report file. That keeps it as fast as `/investigate-next` or faster.
 6. Keep the cause. When the run established why the request ended as it did, add or update its entry in `.claude/skills/investigate-next/catalog.yaml` before ending, exactly as that skill's "Updating the catalog" says (create the file when there is none). A cause the evidence of this run supports from real requests goes in with its `verify` query; one drawn from code alone goes in as `unverified`. This is one file edit, and it is what lets the next alert of the same kind be answered from the catalog. Also do investigate-next's step 9 ("Keep what the run taught") for the playbook and the notes.
 
@@ -145,10 +151,35 @@ Run steps 1 to 7 straight through, without stopping to ask for approval. The pag
 
 **On exit:** run `node .claude/skills/flow-kit/bin/flow-server.mjs stop docs/flows/<TICKET>`, stop the watcher, and write `notes.md`: the flows and where each ends, every variant with its origin, the open questions, and what was decided in the chat. End your reply with the folder path.
 
+## Draw once (`--spec`)
+
+`/visual-code-flow <TICKET> --spec <path> [--out <dir>] --no-serve` is for another skill (an implement run, after its spec is accepted) or a script. It draws the page once and ends. Nobody is there to answer, so:
+
+- **Ask nothing, start nothing.** No server, no watcher, no chat, no opening message, no login, no question. `--no-serve` is required with `--spec`; without it, refuse and say so.
+- **Access as it is.** Run the access check once. Use the sources that answer; a source that does not is drawn from code (`source: "designed"`), and `handoff.md` says which flows were not observed. Never ask for a login here.
+- **The spec is the fix.** Read the accepted spec at `--spec` and build the proposed variant (`fix` or `after`, `origin: "ticket"`) and its `impact` from it, not from the raw ticket. The ticket is read only for its key and type. Where the spec leaves something open, write it under `impact.open_questions`; do not decide it.
+- **The folder is the caller's.** Write to `--out` (default `docs/flows/<TICKET>/`). With `--out`, hard rule 2 does not stop the run: `flow.json`, the page and `handoff.md` are replaced, and `chat.jsonl`, `notes.md` and `implement.jsonl` are left alone if they exist. Without `--out`, an existing folder still stops the run.
+- **No way back in.** Set `"drawn_by": "implement"` in `flow.json`. A page with it never offers Implement or Open a ticket, even when the folder is served later: the run that drew it is the implementation.
+
+Steps: 1b, 3, 4 (only with sources that already answer), the proposed variant from the spec, 6, then set `"status": "done"` and render until exit 0. Then write `handoff.md` in the same folder, at most a page: the flows and where each ends; for each hop the fix changes, what changes and the `file:line`; the `impact` lists; what was drawn from code and not observed; the open questions. Print the three paths (`flow.json`, `flow.diagram.html`, `handoff.md`) and end.
+
+## Open a ticket, from the page
+
+A run is implemented for a ticket, so the page decides what to offer from `flow.json`:
+
+| The page has | Diagnosis | The page offers |
+|---|---|---|
+| a `ticket` | any | **Implement** |
+| only a `subject` (it began from an id or an alert) | `bug` | **Open a ticket**; Implement appears once the ticket is on the page |
+| only a `subject` | `customer`, `setup`, `external`, or none yet | neither: there is nothing to implement |
+
+So set `diagnosis` honestly: it is what opens or closes this path. When the person presses **Open a ticket**, the watcher prints one line with `"kind":"open_ticket"` (and `project`, `flow`, `variant` when given). Handle it as `references/chat.md` says under "Opening a ticket": open it in the organisation's issue tracker through this session's tracker connector (Jira unless `references/local/` names another), write the new key into `flow.json` as `ticket` beside the `subject`, render, and reply with the key. The page then shows Implement for that key.
+
 ## Implement, from the page
 
-The page has an **Implement** section. It is the person's own action, not this skill's: you never start it, and the hard rules above still hold for everything you do.
+The page has an **Implement** section when it has a ticket (see the table above). It is the person's own action, not this skill's: you never start it, and the hard rules above still hold for everything you do.
 
+- The server refuses to start a run for a page with no ticket, whatever the page shows.
 - The person picks a proposed fix, types the ticket key and presses Start. The page's server then starts `/make-it-work:implement <TICKET>` as a separate Claude Code run (`flow-kit/bin/implement-runner.mjs`), with this folder named as its input. It is never started with `--autopilot`.
 - Every question that run asks (autonomy, where refinement questions go, the close-the-gaps questions, approvals) and every permission prompt is shown on the page and waits for the person. Its progress page (`make-it-work/<TICKET>/…-status.html`) is shown in a frame under the log.
 - That run is another session. It does not see this conversation, only the folder: so keep `flow.json` and `notes.md` complete (the chosen fix, the decisions from the chat, open questions) before the person starts it.
@@ -156,4 +187,4 @@ The page has an **Implement** section. It is the person's own action, not this s
 
 ## When something is unavailable
 
-Handle a missing log cookie, missing credentials or an empty timeline exactly as `.claude/skills/investigate-next/SKILL.md` says under "When something is unavailable". When logs cannot be reached, ask once whether the person can export the lines from OpenSearch Discover as CSV and give the path. A flow you could not observe, from logs or an export, is drawn from code as `designed`; say so in `notes.md`. With no Jira connector, ask the person to paste the ticket's summary and acceptance criteria.
+Handle a missing log cookie, missing credentials or an empty timeline exactly as `.claude/skills/investigate-next/SKILL.md` says under "When something is unavailable". An AWS login that has run out is never started from here: ask the person to run `! aws sso login --profile <profile>` and wait, as investigate-next step 0 says. When logs still cannot be reached, ask once whether the person can export the lines from OpenSearch Discover as CSV and give the path. A flow you could not observe, from logs or an export, is drawn from code as `designed`; say so in `notes.md`. With no Jira connector, ask the person to paste the ticket's summary and acceptance criteria.

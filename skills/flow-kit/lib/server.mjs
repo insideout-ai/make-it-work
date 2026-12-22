@@ -6,7 +6,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { join } from 'node:path';
 import { TEMPLATES } from './flow.mjs';
 import { appendChat, readChat, CHAT_FILE } from './chat.mjs';
-import { createImplement, existingRun, proposedVariants, statusPage, targetOf, workspaceOf, IMPLEMENT_FILE } from './implement.mjs';
+import { createImplement, existingRun, implementGate, proposedVariants, statusPage, targetOf, ticketTalk, workspaceOf, IMPLEMENT_FILE, PROJECT_KEY } from './implement.mjs';
 
 export const FLOW_FILE = 'flow.json';
 export const WATCHER_PID_FILE = '.watcher.pid';
@@ -179,8 +179,11 @@ export function startServer({ dir, port = 0, key = randomBytes(16).toString('hex
         if (!implement) return send(res, 404, { error: 'no workspace found above this folder' });
         const spec = readSpec();
         const target = targetOf(spec, dir, workspace);
+        const gate = implementGate(spec);
+        // What was said about opening the ticket, and whose turn it is.
+        const talk = gate.open_ticket ? ticketTalk(readChat(dir)) : { state: 'none', thread: [] };
         if (route === 'GET /implement') {
-          return send(res, 200, { ...implement.state(), target, variants: proposedVariants(spec), existing: existingRun(workspace, target), progress: statusPage(workspace, target)?.at ?? null });
+          return send(res, 200, { ...implement.state(), target, gate, ticket: talk, ticket_asked: talk.state === 'asked', variants: proposedVariants(spec), existing: existingRun(workspace, target), progress: statusPage(workspace, target)?.at ?? null });
         }
         if (route === 'GET /implement/progress') {
           const found = statusPage(workspace, target);
@@ -190,7 +193,29 @@ export function startServer({ dir, port = 0, key = randomBytes(16).toString('hex
         const body = await ownJson(req, res);
         if (!body) return undefined;
         let result;
+        if (route === 'POST /implement/ticket') {
+          // The click is the person's own request. The ticket is opened by the Claude session that watches this
+          // page, through whatever tracker connector it has: this server never talks to a tracker.
+          if (!gate.open_ticket) return send(res, 409, { error: gate.implement ? 'This page already has a ticket.' : gate.reason });
+          if (claudeStatus(dir) !== 'connected') return send(res, 409, { error: 'Claude is not connected, so nobody can open the ticket.' });
+          if (talk.state === 'asked') return send(res, 409, { error: 'A ticket was already asked for. Claude is working on it.' });
+          if (talk.state === 'question') {
+            // Claude asked something about the ticket (which project, a field the tracker requires): the answer
+            // is given here, beside its question, and goes back the same way.
+            const answer = typeof body.answer === 'string' ? body.answer.trim() : '';
+            if (!answer || answer.length > 500) return send(res, 400, { error: 'Type your answer (up to 500 characters).' });
+            const saved = appendChat(dir, { role: 'user', kind: 'open_ticket', text: `About the ticket: ${answer}`, answer, reply_to: talk.thread.at(-1).id });
+            return send(res, 200, { ok: true, id: saved.id });
+          }
+          const project = typeof body.project === 'string' ? body.project.trim().toUpperCase() : '';
+          if (project && !PROJECT_KEY.test(project)) return send(res, 400, { error: 'A project key looks like PAY or CLCT.' });
+          const chosen = proposedVariants(spec).find((one) => one.flow === body.flow && one.id === body.variant);
+          const text = `Open a ticket for this bug${project ? ` in project ${project}` : ''}.${chosen ? ` Proposed fix to describe: ${chosen.label}.` : ''}`;
+          const saved = appendChat(dir, { role: 'user', kind: 'open_ticket', text, ...(project ? { project } : {}), flow: chosen?.flow ?? null, variant: chosen?.id ?? null });
+          return send(res, 200, { ok: true, id: saved.id });
+        }
         if (route === 'POST /implement/start') {
+          if (!gate.implement) return send(res, 409, { error: gate.reason });
           // Typing the ticket key is the person's own go-ahead; a click alone never starts a run.
           if (body.confirm !== target) return send(res, 400, { error: `type ${target} to start` });
           const chosen = proposedVariants(spec).find((one) => one.flow === body.flow && one.id === body.variant);

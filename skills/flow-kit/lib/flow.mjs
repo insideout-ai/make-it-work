@@ -2,6 +2,7 @@
 // The spec is written by hand (or by the model) from evidence already gathered; this module only
 // checks it and drops it into the template. It never reaches a log, a database or the network.
 import { readFileSync } from 'node:fs';
+import { localPath } from './local-files.mjs';
 import { fileURLToPath } from 'node:url';
 
 // diagram: one drawn path per request, the message stepping along it; click a block or an arrow for its detail.
@@ -21,13 +22,15 @@ export const CURRENT_SCHEMA = 2;
 export const PROCESS_SCHEMA = 3;
 export const isLegacy = (spec) => spec?.schema !== CURRENT_SCHEMA && spec?.schema !== PROCESS_SCHEMA;
 // The services a page may draw, by id, each with the one label it is drawn under. The shipped list is a
-// generic example; an organisation keeps its real service map next to it, in flow-hops.local.json and
-// flow-actors.local.json (never committed), and those entries win.
+// generic example; an organisation keeps its real service map in flow-hops.local.json and
+// flow-actors.local.json (never committed; see local-files.mjs for where), and those entries win.
 const HOPS_FILE = '.claude/skills/flow-kit/lib/flow-hops.json';
 const HOPS_LOCAL_FILE = 'flow-hops.local.json';
 const readJson = (name, { optional = false } = {}) => {
   try {
-    return JSON.parse(readFileSync(new URL(`./${name}`, import.meta.url), 'utf8'));
+    // A local file is the organisation's own: it lives in the workspace, not beside this code.
+    const path = optional ? localPath('flow-kit', `lib/${name}`) : new URL(`./${name}`, import.meta.url);
+    return JSON.parse(readFileSync(path, 'utf8'));
   } catch (error) {
     if (optional && error.code === 'ENOENT') return null;
     throw new Error(`${name}: ${error.message}`);
@@ -352,7 +355,7 @@ function validateCurrent(spec, raw_variants, hop_ids, problems, { in_process = f
   }
 
   for (const hop of spec.hops || []) {
-    if (!(hop?.id in HOPS)) problems.push(`hop "${hop?.id}": not in ${HOPS_FILE}; use the id listed there, or add this service to ${HOPS_LOCAL_FILE} next to it first (and its actor to flow-actors.local.json)`);
+    if (!(hop?.id in HOPS)) problems.push(`hop "${hop?.id}": not in ${HOPS_FILE}; use the id listed there, or add this service to ${HOPS_LOCAL_FILE} first (and its actor to flow-actors.local.json)`);
     else if (hop.label !== HOPS[hop.id]) problems.push(`hop "${hop.id}": label must be "${HOPS[hop.id]}" (${HOPS_FILE}); what is specific to this case goes in role`);
   }
 

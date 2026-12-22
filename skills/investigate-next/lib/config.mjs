@@ -1,11 +1,11 @@
 // The organisation's own settings: environments, id formats, log noise, blocked tables.
-// They live in config.local.json, next to this skill, which is never committed. Nothing about
+// They live in config.local.json, in the workspace's local folder (see flow-kit/lib/local-files.mjs), which is never committed. Nothing about
 // a real environment is written in this repository: without that file no environment exists.
+import { localPath } from '../../flow-kit/lib/local-files.mjs';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 // INVESTIGATE_CONFIG names another file: a config kept outside the skill folder, or a test's.
-const CONFIG_PATH = process.env.INVESTIGATE_CONFIG || fileURLToPath(new URL('../config.local.json', import.meta.url));
+const CONFIG_PATH = process.env.INVESTIGATE_CONFIG || localPath('investigate-next', 'config.local.json');
 let cached;
 
 /** The parsed config.local.json, or {} when there is none. Read once per process. */
