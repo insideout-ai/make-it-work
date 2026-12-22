@@ -27,7 +27,8 @@ import { snapshotDeliveryRepo } from '../../../scripts/lib/delivery-scope.mjs';
 import { checkContextMaintenance } from './context-maintenance.mjs';
 import { compareReviewScope, reviewDisclosure, uiVerification } from '../../../scripts/lib/review-evidence.mjs';
 
-import { readAssessment, assessmentSummary } from '../../../scripts/change-assessment.mjs';
+import { readRunAssessment, assessmentSummary } from '../../../scripts/change-assessment.mjs';
+import { assessmentPolicy } from '../../../scripts/lib/change-assessment-policy.mjs';
 import { prepareFinalDraft } from './final-draft.mjs';
 import { collectCommandFacts, requireCommandFacts } from '../../../scripts/lib/command-facts.mjs';
 
@@ -275,7 +276,7 @@ async function assemble(root, state, repoInputs, baseInputs, draftArtifact, draf
   if (f.review_scope_version === '1' && reviewScope.some((repo) => repo.status !== 'covered')) fail('Final package contains changes outside independent review coverage. Rerun review on the full delivery diff.');
   const testingSummary = await collectTestingSummary(root, f, { final: true });
   if (testingSummary !== null && JSON.stringify(parseTestingSummary(f.testing_summary)) !== JSON.stringify(testingSummary)) fail('Testing summary changed; complete final sync again before packaging.');
-  const changeAssessment = f.change_assessment_version === '1' ? await readAssessment(root, f.ticket, repos) : null;
+  const changeAssessment = await readRunAssessment(root, f.ticket, f, repos, state.audit);
   let testCoverage = null;
   if (!plannedRun(f) && f.plan && f.plan !== 'none') {
     try {
@@ -293,6 +294,7 @@ async function assemble(root, state, repoInputs, baseInputs, draftArtifact, draf
     ...(testCoverage ? { test_coverage: testCoverage } : {}),
     ...(commandFacts ? { command_facts: commandFacts } : {}),
     ...(changeAssessment ? { change_assessment: changeAssessment } : {}),
+    ...(f.change_assessment_policy !== undefined ? { change_assessment_policy: assessmentPolicy(f) } : {}),
     ...(testingSummary !== null ? { testing_summary: testingSummary } : {}),
     ...(repoImpact ? { repo_impact: impactSummary(repoImpact, evidence.verification ? JSON.parse(await readFile(artifactResolve(root, evidence.verification.path), 'utf8')).gate : repoImpact.verification) } : {}),
     version: 1, ...(assuranceVersion === 1 ? { assurance_version: 1 } : {}), ...(f.review_context_version === '2' ? { test_map_maintenance: maintenance } : {}), ticket: f.ticket, draft_path: draftArtifact.path, draft_sha256: draftArtifact.sha256,

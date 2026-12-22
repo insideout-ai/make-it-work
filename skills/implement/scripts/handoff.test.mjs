@@ -469,3 +469,10 @@ test('a positional validation attempt returns the required flags in its first er
   assert.throws(() => execFileSync(process.execPath,
     ['skills/implement/scripts/handoff.mjs', 'validate', 'old.json'], { stdio: 'pipe' }), /--handoff PATH --root PROJECT_ROOT/);
 });
+
+test('permission-denial blocker is restricted to test preparation', () => {
+  const denied = { ...base, stage: 'tests', status: 'blocked', code: 'PREPARATION_PERMISSION_DENIED', reason: 'Permission denied before launch' };
+  assert.equal(validateHandoff(denied).code, 'PREPARATION_PERMISSION_DENIED');
+  for (const stage of ['plan', 'execute', 'review']) assert.throws(() => validateHandoff({ ...denied, stage, ...(stage === 'review' ? { review_cycle: 1 } : {}) }), /tests handoff/);
+  assert.equal(decideNext(state('write-tests'), { ...denied, code: undefined }).action, 'stop');
+});

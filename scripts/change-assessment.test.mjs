@@ -1,13 +1,14 @@
 import { artifactJoin, artifactOutputJoin } from './lib/artifact-path.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, rm, readdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { ensureArtifactIgnored } from './lib/artifact-git.mjs';
-import { assess, captureScope, saveAssessment, readAssessment, unavailable, assessmentSummary, assessmentMarkdown, prepareAssessment, compactAssessment } from './change-assessment.mjs';
+import { assess, captureScope, saveAssessment, readAssessment, readRunAssessment, unavailable, assessmentSummary, assessmentMarkdown, prepareAssessment, compactAssessment, assessmentPaths } from './change-assessment.mjs';
+import { newAssessmentPolicy } from './lib/change-assessment-policy.mjs';
 
 async function fixture(t) {
   const root = await mkdtemp(artifactJoin(os.tmpdir(), 'assessment-'));
@@ -49,6 +50,45 @@ async function implementState(root, enabled = true) {
   return state;
 }
 
+async function optionalLightweight(root, requested = false) {
+  const state = await implementState(root);
+  await writeFile(state, (await readFile(state, 'utf8')).replace('change_assessment_version: 1', `change_assessment_version: 1\nmode: lightweight\nchange_assessment_policy: ${JSON.stringify({ ...JSON.parse(newAssessmentPolicy(requested)), initial_risk: 'medium', initial_rationale: 'Explicitly retained scope risk' })}`));
+  return (await import('../skills/implement/scripts/render-status.mjs')).parseState(await readFile(state, 'utf8'), state);
+}
+test('optional Lightweight omission captures no scope and writes no assessment artifacts', async t => {
+  const f = await fixture(t), state = await optionalLightweight(f.root);
+  const dir = path.dirname((await assessmentPaths(f.root, 'DEMO')).json), before = await readdir(dir);
+  const report = await readRunAssessment(f.root, 'DEMO', state.fields);
+  assert.equal(report.status, 'not-requested'); assert.equal(report.initial_risk, 'Medium');
+  assert.equal(compactAssessment(report).status, 'not-requested');
+  assert.equal(report.risk, null); assert.equal(report.complexity, null);
+  assert.match(assessmentSummary(report), /Medium \(initial\)/);
+  // Even an unusable scope is untouched on this path.
+  const prepared = await prepareAssessment(f.root, 'DEMO', { get repos() { throw new Error('Scope capture attempted'); } });
+  assert.equal(prepared.status, 'not-requested');
+  assert.deepEqual(await readdir(dir), before);
+  assert.equal((await readRunAssessment(f.root, 'DEMO', { ...state.fields, mode: 'planned' })).completeness, 'unavailable');
+});
+test('real, stale, failed, damaged and deleted assessment history always overrides omission', async t => {
+  const f = await fixture(t), state = await optionalLightweight(f.root);
+  const saved = await saveAssessment(f.root, 'DEMO', assess(f.snapshot, evidence(f.snapshot)));
+  assert.equal((await readRunAssessment(f.root, 'DEMO', state.fields)).completeness, 'partial');
+  await writeFile(path.join(f.repo, 'code.py'), 'def run():\n    return 99\n');
+  assert.equal((await readRunAssessment(f.root, 'DEMO', state.fields)).stale, true);
+  await saveAssessment(f.root, 'DEMO', unavailable(await captureScope(f.scope), 'Analyzer failed'));
+  assert.equal((await readRunAssessment(f.root, 'DEMO', state.fields)).reason, 'Analyzer failed');
+  await writeFile(path.join(f.root, saved.reports.json), '{bad');
+  assert.equal((await readRunAssessment(f.root, 'DEMO', state.fields)).completeness, 'unavailable');
+  await rm(path.join(f.root, saved.reports.json)); await rm(path.join(f.root, saved.reports.markdown));
+  const history = [{ note: { id: 'change-assessment:previous' } }];
+  const missing = await readRunAssessment(f.root, 'DEMO', state.fields, null, history);
+  assert.equal(missing.completeness, 'unavailable');
+  assert.equal(missing.reason, 'Recorded assessment evidence is missing.');
+  const legacy = { ...state.fields }; delete legacy.change_assessment_policy;
+  assert.deepEqual(await readRunAssessment(f.root, 'DEMO', legacy, null, history), await readAssessment(f.root, 'DEMO'));
+  const requested = { ...state.fields, change_assessment_policy: newAssessmentPolicy(true) };
+  assert.equal((await readRunAssessment(f.root, 'DEMO', requested)).completeness, 'unavailable');
+});
 test('Implement assessment survives a HEAD-only commit without rewriting evidence; CLI and supplied snapshots agree', async t => {
   const { scope, root, repo, git } = await fixture(t);
   await writeFile(path.join(repo, 'a-new.py'), 'def first():\n    return 1\n');

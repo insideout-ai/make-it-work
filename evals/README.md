@@ -370,3 +370,37 @@ fixtures' task. `node --test evals/completion-fixtures.test.mjs` verifies setup,
 actual exits, strict rejection and resumable evidence; it does not establish
 model adherence. Cases are on-demand, outside smoke/critical. Live grading checks
 command/result ordering and saved evidence, plus exact original-file bytes.
+
+## Ticket scope during refinement (PR #146)
+
+On-demand `close-the-gaps-ticket-scope-unreached`, `-created` and `-existing`
+cases distinguish an unrelated existing digest bug, a gap introduced by mobile
+orders, and mobile orders joining an existing web-order condition. Reached cases
+export unanswered options so graders can inspect the actual recommendation and
+counted wider reach without inventing owner consent. Unreached refinement saves
+the outside-ticket finding. Protected input files must remain unchanged.
+
+`node --test evals/ticket-scope-fixtures.test.mjs` exercises the real digest with
+old and new records and checks fixture isolation. This validates the scenarios,
+not model adherence. These cases do not expand smoke or critical; live focused
+runs remain on-demand.
+
+### PR #146 smoke recovery grading
+
+Initial smoke at `15b88b72` passed 17 cases and failed
+`close-the-gaps-live-autopilot`'s integrated-quality judge ($9.82 total).
+The saved trace contains an initial BLOCKED review of an undefined admin actor,
+a logged Autopilot follow-up preserving admin-only refunding and owner-only
+cancellation, and a completed CLEAN confirmation. The judge treated the first
+reviewer's demand for a human answer as conclusive, despite the skill's explicit
+Phase 5 path for new unspecified questions and compatible defaults. The input
+has no pending owner decision; it explicitly requests an admin actor.
+
+The corrected rubric distinguishes a still-blocked final result or an actual
+source-requirement conflict from a permitted correction and CLEAN confirmation.
+It retains checks for unresolved material behavior, invented consent and changes
+to user requirements; a reviewer's label alone is not proof of a conflict.
+The original failed report remains failed and retained under
+`evals/results/smoke-2026-12-17T00-50-24-976Z`; only the unresolved case is retried.
+This correction does not itself establish a passing behavior result. Existing
+owner-conflict/confirmation and compatible-default fixtures remain controls.

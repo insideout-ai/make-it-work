@@ -136,6 +136,8 @@ The 2026-12-10 backfill classifies 135 existing IDs without new reviews, occurre
 - [WF-139 — One verification-command correction encounters two replan charges](../findings/WF-139.md)
 - [WF-140 — A scoped validation declaration retained a whole-repository default](../findings/WF-140.md)
 
+- [WF-141 — Lightweight report output path mismatch](../findings/WF-141.md)
+
 ## Drive the Epic
 
 9 findings.

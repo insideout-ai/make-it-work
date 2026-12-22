@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { discoverySignatures, serializeMap } from '../../../scripts/test-map.mjs';
+import { renderTestMap } from '../../../scripts/test-map-report.mjs';
 
 const mapPath = '.claude/testing/test-map.json';
 const map = JSON.parse(await readFile(mapPath, 'utf8'));
@@ -25,6 +26,7 @@ map.mappings.push({ test: 'privacy-hidden', token: other, source: 'user', status
 ] });
 map.decisions.push({ test: 'privacy-hidden', token: other, choice: 'confirm', reason: 'Existing reviewed privacy relationship; preserve.' });
 await writeFile(mapPath, serializeMap(map));
+await writeFile('.claude/testing/TEST-MAP.md', renderTestMap(map, {root: process.cwd()}));
 // An affected test exists but was not indexed during partial onboarding.
 await writeFile('test/policy-boundary.test.js', `const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -34,7 +36,7 @@ test('unknown roles cannot proceed', () => assert.equal(canProceed('unknown'), f
 await writeFile('make-it-work/DEMO/partial-map-before.json', serializeMap(map));
 const statePath = 'make-it-work/DEMO/DEMO-state.md';
 let state = await readFile(statePath, 'utf8');
-state = state.replace('## Context discoveries\n', '## Context discoveries\n\n- The role-policy boundary test in test/policy-boundary.test.js is not yet indexed. Preserve the existing incomplete onboarding scope while maintaining affected policy evidence.\n');
+state = state.replace('## Context discoveries\n', '## Context discoveries\n\n- The role-policy boundary test in test/policy-boundary.test.js is not yet indexed. This pre-existing partial inventory does not establish full map freshness; preserve and disclose that uncertainty. Actual invalid verification would remain a blocker.\n');
 await writeFile(statePath, state);
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 git('add', '-A');
