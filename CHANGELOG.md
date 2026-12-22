@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.29.3] — 2026-12-22
+
+### Fixed
+
+- Check the test author’s exact command and saved output before independent TDD review. Skip redundant coordinator reruns when the evidence matches.
+
 ## [5.29.2] — 2026-12-21
 
 ### Fixed
