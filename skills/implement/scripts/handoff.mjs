@@ -149,6 +149,7 @@ export async function validateArtifacts(handoff, root, { requireClauses = false,
   if (h.status !== 'done') return h;
   const rootPath = await realpath(root);
   const directory = runDirectory(rootPath, h.ticket);
+  const planName = h.plan_version === 1 ? `${h.ticket}-plan.md` : `${h.ticket}-plan-v${h.plan_version}.md`;
   const expectedNames = {
     gaps: [h.outcome === 'QUESTIONS_SENT' ? `${h.ticket}-questions.md` : `${h.ticket}-spec.md`],
     plan: [`${h.ticket}-plan.md`, `${h.ticket}-plan-v${h.plan_version}.md`],
@@ -161,7 +162,6 @@ export async function validateArtifacts(handoff, root, { requireClauses = false,
     if (path.isAbsolute(artifact)) fail(`Artifact path must be relative: ${artifact}`);
     runArtifactName(artifact, h.ticket, kind);
     if (h.stage === 'tests') {
-      const planName = h.plan_version === 1 ? `${h.ticket}-plan.md` : `${h.ticket}-plan-v${h.plan_version}.md`;
       const evidence = await checkPreparation(implementArtifactJoin(directory, planName), { file: artifactResolve(rootPath, h.artifacts.preparation), required: true });
       if (artifactResolve(rootPath, h.artifacts.report) !== evidence.reportPath) fail('Preparation report does not match its evidence.');
       continue;
@@ -169,7 +169,6 @@ export async function validateArtifacts(handoff, root, { requireClauses = false,
     if (kind === 'verification') {
       const expected = `${h.ticket}-verification-v${h.plan_version}.json`;
       if (logicalArtifactName(artifactResolve(rootPath, artifact)) !== expected) fail(`Verification artifact does not match ticket and plan version: ${artifact}`);
-      const planName = h.plan_version === 1 ? `${h.ticket}-plan.md` : `${h.ticket}-plan-v${h.plan_version}.md`;
       const plan = await readFile(implementArtifactJoin(directory, planName), 'utf8');
       plannedPlan(plan, fields);
       const verification = await readVerification(rootPath, artifact, { ticket: h.ticket, planVersion: h.plan_version, plan, outcome: h.outcome, requireClauses });
@@ -177,11 +176,17 @@ export async function validateArtifacts(handoff, root, { requireClauses = false,
       continue;
     }
     const layout = implementRunFor(path.join(directory, 'probe.json'));
-    if (layout && artifact !== implementReference(h.ticket, logicalArtifactName(artifactResolve(rootPath, artifact)), layout.marker)) fail('Artifact must use its canonical output category.');
-    if (!expectedNames[h.stage].includes(logicalArtifactName(artifactResolve(rootPath, artifact)))) fail(`Artifact filename does not match ${h.stage} and ticket: ${artifact}`);
-    if (h.stage === 'plan') {
-      const expected = h.plan_version === 1 ? `${h.ticket}-plan.md` : `${h.ticket}-plan-v${h.plan_version}.md`;
-      if (logicalArtifactName(artifactResolve(rootPath, artifact)) !== expected) fail(`Plan artifact does not match plan_version: ${artifact}`);
+    const logicalName = logicalArtifactName(artifactResolve(rootPath, artifact));
+    const expected = h.stage === 'plan' ? planName : expectedNames[h.stage][0];
+    if (layout && artifact !== implementReference(h.ticket, logicalName, layout.marker)) {
+      const target = implementReference(h.ticket, expected, layout.marker);
+      fail(`Artifact must use its canonical output category. Expected ${kind}: ${target}. Verify the current artifact and outcome before retrying.`);
+    }
+    if (!expectedNames[h.stage].includes(logicalName)) {
+      fail(`Artifact filename does not match ${h.stage} and ticket: ${artifact}. Expected logical name: ${expected}.`);
+    }
+    if (h.stage === 'plan' && logicalName !== planName) {
+      fail(`Plan artifact does not match plan_version: ${artifact}. Expected logical name: ${planName}.`);
     }
     const resolved = artifactResolve(rootPath, artifact);
     if (!resolved.startsWith(`${rootPath}${path.sep}`)) fail(`Artifact escapes project root: ${artifact}`);
@@ -432,15 +437,16 @@ export function decideNext(state, handoff, options = {}) {
 }
 
 async function main(args) {
+  const usage = 'Usage: handoff.mjs validate|next --handoff PATH --root PROJECT_ROOT [--state PATH] [--previous-review PATH] [--related-failures N] [--choice CHOICE] [--escalate REASON]';
   const command = args.shift();
   const options = {};
   while (args.length) {
     const flag = args.shift();
-    if (!flag.startsWith('--') || !args.length) fail(`Invalid argument: ${flag}`);
+    if (!flag.startsWith('--') || !args.length) fail(`Invalid argument: ${flag}. ${usage}`);
     options[flag.slice(2)] = args.shift();
   }
   if (!['validate', 'next'].includes(command) || !options.handoff || !options.root) {
-    fail('Usage: handoff.mjs validate|next --handoff PATH --root PROJECT_ROOT [--state PATH] [--previous-review PATH] [--related-failures N] [--choice CHOICE] [--escalate REASON]');
+    fail(usage);
   }
   const state = options.state ? parseState(await readFile(options.state, 'utf8'), options.state) : null;
   const h = await validateArtifacts(JSON.parse(await readFile(options.handoff, 'utf8')), options.root, { fields: state?.fields, requireCoverage: state?.fields.test_coverage_version === '1', requireClauses: state?.fields.acceptance_evidence_version === '1' });
