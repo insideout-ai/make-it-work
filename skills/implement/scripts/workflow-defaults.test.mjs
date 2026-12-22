@@ -16,7 +16,7 @@ test('machine defaults preserve every annotated pre-refactor state value and eac
   const current = await workflowDefaults();
   const { compaction_version, compaction_checkpoint, compaction_recovery, ...unchanged } = current;
   assert.deepEqual(unchanged, legacy);
-  assert.deepEqual({ compaction_version, compaction_checkpoint, compaction_recovery }, { compaction_version: '1', compaction_checkpoint: 'pending', compaction_recovery: 'none' });
+  assert.deepEqual({ compaction_version, compaction_checkpoint, compaction_recovery }, { compaction_version: '2', compaction_checkpoint: 'pending', compaction_recovery: 'none' });
   current.status = 'Complete';
   assert.equal((await workflowDefaults()).status, 'In Progress');
 });

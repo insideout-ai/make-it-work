@@ -513,6 +513,33 @@ test('Lightweight phase support retains Autopilot wait restrictions and rejects 
   await f.seed({ phase: 'lightweight', mode: 'lightweight', mode_source: 'assessed', risk: 'low', risk_rationale: 'Bounded local change.' });
   const before = await readFile(f.statePath, 'utf8');
   await assert.rejects(f.apply('await-input', { pending: question() }), /Autopilot cannot open an interactive wait/);
+  await assert.rejects(f.apply('await-input', { pending: question({ kind: 'permission' }) }), /Autopilot cannot open an interactive wait/);
   assert.equal(await readFile(f.statePath, 'utf8'), before);
   assert.throws(() => createPendingInput(question(), 'unknown-phase', '2026-01-01T00:00:00Z'), /kind or phase/);
 });
+
+for (const autonomy of ['guided', 'autonomous', 'autopilot']) {
+  for (const answer of ['retry', 'stop']) test(`permission denial pauses and resolves without advancing preparation (${autonomy}, ${answer})`, async t => {
+    const f = await fixture(t, autonomy);
+    await f.seed({ phase: 'write-tests' });
+    const handoff = 'make-it-work/DEMO/DEMO-handoffs/tests-1.json';
+    await mkdir(path.dirname(artifactJoin(f.root, handoff)), { recursive: true });
+    await writeFile(artifactJoin(f.root, handoff), JSON.stringify({ version: 1, ticket: 'DEMO', plan_version: 1,
+      stage: 'tests', status: 'blocked', code: 'PREPARATION_PERMISSION_DENIED',
+      reason: 'node --test was denied before launch; retained preparation report: tests-1.json' }));
+    const waiting = await f.apply('handoff', { handoff });
+    assert.equal(waiting.fields.status, 'Paused');
+    assert.equal(waiting.fields.phase, 'write-tests');
+    assert.equal(waiting.pending[0].kind, 'permission');
+    assert.deepEqual(waiting.pending[0].choices.map(c => c.id), ['retry', 'stop']);
+    assert.match(await f.html(), /Implementation is waiting for your input/);
+    await assert.rejects(f.apply('resolve-input', { pending_id: waiting.pending[0].id, answer: 'retry' }), /explicit answer/);
+    await assert.rejects(f.apply('resolve-input', { pending_id: waiting.pending[0].id, answer: 'retry', source: 'autopilot', via: 'policy' }), /explicit answer/);
+    const resolved = await f.apply('resolve-input', { pending_id: waiting.pending[0].id, answer, source: 'user', via: 'chat' });
+    assert.equal(resolved.fields.status, answer === 'retry' ? 'In Progress' : 'Stopped');
+    assert.equal(resolved.fields.phase, 'write-tests');
+    assert.equal(resolved.fields.plan_version, waiting.fields.plan_version);
+    assert.equal(resolved.fields.replans_used, waiting.fields.replans_used);
+    assert.deepEqual(resolved.pending, []);
+  });
+}

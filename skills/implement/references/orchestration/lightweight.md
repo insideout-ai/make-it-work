@@ -1,8 +1,35 @@
+**New-run mode override:** Follow [the Implement test-map policy](../../../../docs/implement-test-map-policy.md)
+when `test_map_policy_version: 1` is present. Only TDD performs mapping.
+Lightweight/Planned skip the map requirements below (including maintenance
+records and review assessments), retain ordinary documentation/testing/review,
+and add no replacement coverage task. Forward the resolved policy to workers.
+Existing runs without the marker retain their saved contracts.
+
 ### Lightweight implementation
+
+Follow [implementation checks and preparation](../../../../docs/execution-efficiency.md)
+and pass it to initial and fix workers. Preserve worker choice of supplemental
+checks; do not add blanket checks in the dispatch prompt. Keep focused logic
+tests, required project/user checks, evidence inspection and handoff validation.
 
 Phase `lightweight`, legal only with `mode: lightweight`. There is no plan, testing readiness, test-first step, or regression gate; the plan fields keep their defaults (`plan: none`, `plan_hash: none`, `plan_version: 1`, `execution: not-started`, `gate: none`, `execute_report: none`, `testing_readiness: none`). The independent review is the verification.
 
 **Route before dispatch, including Resume:** when `fix_cycle > 0`, use **Lightweight fix** below before any corrective edit or agent launch. Recover its saved diagnosis checkpoint first; do not restart initial implementation or patch source in the parent session. Both initial implementation and fixes require a fresh implementation subagent.
+
+**Resolve the report before dispatch:** for a new report, use the saved run's
+[output layout](../../../../docs/artifact-observability.md#implement-output-layout)
+and resolve the ticket-qualified logical filename in its returned reports directory:
+
+```sh
+node "<base>/../../scripts/artifact-output.mjs" resolve --root "<artifact-root>" --directory "<run-relative-to-artifact-root>/<returned-reports-directory>" --name "<TICKET>-lightweight.md"
+```
+
+Pass the returned absolute `file` to the worker unchanged. Retain its returned
+`relative` value for `implementation_report` and the implement handoff's
+`artifacts.report`; both are relative to the artifact root, not the product
+worktree. For a saved flat-layout run without `artifact_layout_version`, resolve
+in the saved run directory instead. On Resume or a fix, reuse an existing saved
+report path in its existing location and naming convention.
 
 Before initial or fix dispatch, narrate the implementation work and checkpoint that exact sentence with category `coding`:
 
@@ -16,7 +43,7 @@ Dispatch one fresh subagent (Agent tool, `general-purpose`). Its prompt must:
 
 - give the absolute spec path and tell it, in effect, "implement this spec" — the way a developer handing it to Claude Code would: its own approach, following each affected repo's `CLAUDE.md` and rules, running whatever checks it chooses, or none;
 - forbid committing, pushing, opening a PR, asking the user anything, and editing `make-it-work/` other than its report, optional command-capture input files and helper-owned capture outputs when the parent supplies the context in [compilation evidence](../compilation-evidence.md). Never hand-author capture records or edit workflow state. A missing or contradictory requirement stops it with the reason in its report;
-- have it write `make-it-work/<TICKET>/<TICKET>-lightweight.md` with `## Summary`, `## Changed paths` (grouped per repo root), `## Checks` (each check it ran and its actual result, or `none`), `## Discoveries` (facts about the existing system and remaining documentation obligations for review preparation), `## Risk signal` (`none`, or why the change is riskier than Low — e.g. it touched a shared contract, security, or data, or the spec implied more than it seemed), and `## Blocked` only when it could not finish;
+- have it write to the exact absolute report path supplied above, with `## Summary`, `## Changed paths` (grouped per repo root), `## Checks` (each check it ran and its actual result, or `none`), `## Discoveries` (facts about the existing system and remaining documentation obligations for review preparation), `## Risk signal` (`none`, or why the change is riskier than Low — e.g. it touched a shared contract, security, or data, or the spec implied more than it seemed), and `## Blocked` only when it could not finish;
 - ask it to return the report path.
 
 Include [documentation maintenance before review](documentation-maintenance.md) in initial and fix dispatches: the worker completes affected documentation within its assigned ownership before returning.

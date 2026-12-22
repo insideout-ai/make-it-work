@@ -13,11 +13,12 @@ import { planHash, parseSteps } from '../../../scripts/lib/plan.mjs';
 import { parseState } from './render-status.mjs';
 import { planTestingScope, assertStateTestingScope } from '../../../scripts/lib/testing-scope.mjs';
 import { validateCoverage } from '../../../scripts/lib/test-coverage.mjs';
+import { assertStableTestEvidence, dedicatedTestPath } from './test-evidence.mjs';
 import { checkRepoImpact } from './repo-impact.mjs';
 import { checkTestingReadiness } from './testing-readiness.mjs';
 import { assertRunState } from './artifact-layout.mjs';
 
-export const dedicatedTestPath = (file) => /(?:^|\/)(?:__tests__|tests?|specs?)\/|(?:^|\/)(?:test(?:_[^/]+)?|[^/]+[._](?:test|spec)|[^/]*Test[^/]*)\.[^/]+$/.test(file);
+export { dedicatedTestPath };
 export async function dedicatedTestFile(repo, file, productRoots) {
   if (dedicatedTestPath(file)) return true;
   for (const root of productRoots) {
@@ -113,6 +114,10 @@ export async function authorizePlanningTests(statePath, input) {
     const targetRoot = await realpath(input.repo);
     const selected = JSON.parse(state.fields.workspace_contract).repos.find(r => r.root === targetRoot);
     if (!selected || impact.repos.find(r => r.repo === selected.id)?.classification !== 'change') fail('Test writes require reassessing this repository as change.');
+    // Also covers embedded tests, mapped files and plans saved before this check.
+    if (f.test_writing_version === '1' && typeof input.file === 'string') {
+      assertStableTestEvidence(impact, [{ repo: selected.id, path: input.file }]);
+    }
   }
   await checkTestingReadiness(root, state);
   let scopedPlan;

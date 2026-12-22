@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { testMapContext, checkTestMapWrites } from './test-map-policy.mjs';
 import { plannedRun } from '../../../scripts/lib/planned.mjs';
 import { implementArtifactJoin } from '../../../scripts/lib/implement-layout.mjs';
 
@@ -21,7 +22,7 @@ import { reviewBaselineEvidence } from './review-baseline.mjs';
 import { inspectScopeReconciliation, reconcileScopeDecisions, reconciliationSummary } from './review-reconciliation.mjs';
 
 async function verificationContext(root, f) {
-  const context = { ...(f.repo_impact_version === '1' ? { repository_impact: { path: f.repo_impact, sha256: f.repo_impact_hash, definition_hash: f.repo_impact_definition_hash } } : {}), mode: f.mode ?? 'legacy', retained_decisions: f.retained_verification ? JSON.parse(f.retained_verification) : null, policy: null, policy_source: null };
+  const context = { ...(f.repo_impact_version === '1' ? { repository_impact: { path: f.repo_impact, sha256: f.repo_impact_hash, definition_hash: f.repo_impact_definition_hash } } : {}), ...testMapContext(f), mode: f.mode ?? 'legacy', retained_decisions: f.retained_verification ? JSON.parse(f.retained_verification) : null, policy: null, policy_source: null };
   // Lightweight can retain an explicitly accepted verification limitation even
   // without a plan. These decisions are context, never acceptance evidence.
   const source = f.testing_readiness && f.testing_readiness !== 'none' ? f.testing_readiness : f.mode !== 'lightweight' && f.plan !== 'none' ? f.plan : null;
@@ -294,6 +295,7 @@ export async function validateReviewScopeInput(root, input, evidence) {
 
 export async function checkReviewScope(root, statePath, { requireCurrent = true } = {}) {
   const state = await readState(root, statePath), f = state.fields;
+  await checkTestMapWrites(f);
   const evidence = JSON.parse(await readFile(await within(root, runArtifact(f.ticket, `${f.ticket}-review-evidence.json`, f)), 'utf8'));
   const report = await readFile(await within(root, runArtifact(f.ticket, `${f.ticket}-review.md`, f)));
   if (evidence.version !== 1 || evidence.ticket !== f.ticket || evidence.report_sha256 !== digest(report) || !evidence.delivery_target) fail('Clean review needs delivery-bound scope evidence; rerun the independent review.');

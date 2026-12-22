@@ -16,6 +16,8 @@ import { collectUsage, bindUsage, captureUsage } from '../../../scripts/usage.mj
 import { startupHook } from './startup-presentation.mjs';
 import { readHookEvents } from './hook-feedback.mjs';
 
+// Runs saved with compaction_version: 1 keep the offer before Write Tests.
+// The planning-start pause of new runs is covered by compaction-planning.test.mjs.
 async function fixture(t, autonomy = 'autonomous', phase = 'write-tests') {
   const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'miw compact ')));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -27,7 +29,7 @@ async function fixture(t, autonomy = 'autonomous', phase = 'write-tests') {
   const spec = artifactJoin(dir, 'DEMO-spec.md'), plan = artifactJoin(dir, 'DEMO-plan.md');
   await writeFile(spec, '# Accepted requirement\n'); await writeFile(plan, regressionPlan('# Accepted plan\n'));
   let state = regressionState(await readFile(statePath, 'utf8'));
-  const fields = { phase, mode: 'tdd', mode_source: 'assessed', risk: 'medium', risk_rationale: 'Fixture risk assessment', spec: path.relative(root, spec), plan: path.relative(root, plan),
+  const fields = { compaction_version: '1', phase, mode: 'tdd', mode_source: 'assessed', risk: 'medium', risk_rationale: 'Fixture risk assessment', spec: path.relative(root, spec), plan: path.relative(root, plan),
     spec_hash: digest(await readFile(spec)), plan_hash: planHash(await readFile(plan, 'utf8')) };
   for (const [k, v] of Object.entries(fields)) state = state.replace(new RegExp(`^${k}:.*$`, 'm'), `${k}: ${v}`);
   // Readiness itself is covered by its integration suite; this fixture isolates the boundary.
