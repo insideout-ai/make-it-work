@@ -18,7 +18,10 @@
     "assessment-sensitive",
     "write-the-tests-standalone",
     "architect-the-epic-autopilot",
-    "design-the-details-frontend-autopilot"
+    "design-the-details-frontend-autopilot",
+    "flow-kit-render-skeleton",
+    "investigate-next-no-config",
+    "visual-code-flow-existing-folder"
   ],
   "fixturePlugins": {
     "plan-integrated-neutral-review": ["fixture-plugins/feature-dev"]

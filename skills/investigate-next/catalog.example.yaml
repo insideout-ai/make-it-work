@@ -1,0 +1,57 @@
+# Known causes: the shape of catalog.yaml. Every entry below is invented.
+#
+# Your own catalog is catalog.yaml, next to this file. It is ignored by git, starts empty
+# and grows with every investigation: copy this file to start it, and delete the entries.
+#
+# fingerprint: <service> | <Class/method> | <normalized error> | <stable discriminators>
+# status:      open | accepted-noise | resolved | unverified
+# A hit only counts when the entry's `verify` check passes today. Entries whose
+# last_verified is older than 14 days get an abbreviated re-check before they are cited.
+# No card data, no credentials, no access keys in this file.
+
+- fingerprint: "payment-service | GatewayService/selectGateway | no-gateway-found | card_present | merchant=0012345"
+  env: qa
+  classification: merchant-setup-gap
+  root_cause: "The test merchant (Tsur Trading) has no gateway configured for card-present payments, so every such payment fails before reaching a gateway."
+  remediation: "Add the gateway configuration for the merchant, or use a merchant that has one. No code change."
+  verify:
+    tool: sql-query
+    sql: "SELECT COUNT(*) AS n FROM merchant_gateways WHERE merchant_id = '0012345' AND category = 'card_present'"
+    expect: "n = 0"
+  status: open
+  first_seen: 2026-01-12
+  last_seen: 2026-01-14
+  last_verified: 2026-01-14
+  seen: [2026-01-12, 2026-01-14]
+
+- fingerprint: "gateway-connector | HttpClient/send | gateway-timeout | ETIMEDOUT"
+  env: qa
+  classification: external-provider
+  root_cause: "The gateway's sandbox stops answering for a few minutes at a time. Our request is unchanged from when it worked."
+  remediation: "None on our side. Retry after the window; raise it with the provider when it lasts longer than an hour."
+  verify:
+    tool: os-query
+    index: "qa-logs-<date>"
+    dsl: '{"query":{"bool":{"must":[{"match_phrase":{"label":"gateway-connector"}},{"query_string":{"query":"\"ETIMEDOUT\"","lenient":true}}]}}}'
+    expect: ">0 hits within 15 minutes of the failure"
+  status: accepted-noise
+  first_seen: 2026-01-05
+  last_seen: 2026-01-20
+  last_verified: 2026-01-20
+  seen: [2026-01-05, 2026-01-09, 2026-01-20]
+
+- fingerprint: "file-service | FileService/processFile | footer-validation | SETTLEMENT | 120/4500→240/9000"
+  env: prod
+  classification: product-bug
+  root_cause: "A settlement file that is delivered twice is appended to the first copy instead of replacing it, so the footer totals are checked against doubled records."
+  remediation: "Fixed by replacing the stored copy on a repeated delivery. A recurrence after the fix is a regression."
+  verify:
+    tool: mongo-query
+    collection: files
+    filter: '{"type":"SETTLEMENT","status":"ERROR"}'
+    expect: "0 documents since the fix was deployed"
+  status: resolved
+  first_seen: 2026-02-02
+  last_seen: 2026-02-03
+  last_verified: 2026-02-10
+  seen: [2026-02-02, 2026-02-03]

@@ -63,6 +63,13 @@ jobs:
       - name: Test implement workflow helpers
         run: node --test skills/write-the-tests/scripts/*.test.mjs skills/implement/scripts/*.test.mjs skills/execute/scripts/*.test.mjs scripts/*.test.mjs scripts/lib/*.test.mjs
 
+      - name: Test the visual-code-flow skills
+        run: |
+          npm ci --prefix skills/flow-kit
+          npm ci --prefix skills/investigate-next
+          npm test --prefix skills/flow-kit
+          npm test --prefix skills/investigate-next
+
       - name: Validate plugin manifest
         run: claude plugin validate .claude-plugin/plugin.json --strict
 

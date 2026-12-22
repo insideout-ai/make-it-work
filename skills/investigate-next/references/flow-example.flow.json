@@ -1,0 +1,536 @@
+{
+  "schema": 2,
+  "title": "Example: alert raised for a callback the gateway sent twice",
+  "env": "qa",
+  "date": "2026-01-01",
+  "source": "observed",
+  "answer": "Nothing was lost. The gateway repeated a result callback for a payment that was already closed. We refused the repeat and the balance was credited once, as it should be; the alert fired anyway, because the refusal notice does not tell a repeated callback from a result that could not be applied.",
+  "state_now": "The payment is closed and the merchant balance was credited once. The next morning's settlement report matches the single capture. Nothing further happens.",
+  "scope": "Every repeated result callback for a payment that is already final, any gateway, any merchant. Alerts of this kind per day over 7 days: 4 / 11 / 6 / 4 / 3 / 9 / 5.",
+  "fix": "Code change in gateway-connector: when the refusal says the payment is already final and the stored result equals the callback, log it as information instead of raising the alert.",
+  "fix_status": {
+    "state": "proposed"
+  },
+  "workaround": "Ignore alerts that carry both \"already final\" and delivery attempt 2 or higher.",
+  "not_verified": [
+    "Why the gateway repeated a callback it had been answered for."
+  ],
+  "verdict": "product-bug · trigger high, mechanism high",
+  "hops": [
+    {
+      "id": "gateway",
+      "label": "Gateway",
+      "role": "Sends the result callback"
+    },
+    {
+      "id": "connector",
+      "label": "gateway-connector",
+      "role": "Records the callback, and later handles the refusal notice"
+    },
+    {
+      "id": "clearing",
+      "label": "clearing record",
+      "role": "Where the callback result is stored",
+      "side_of": "connector"
+    },
+    {
+      "id": "payments",
+      "label": "payment-service",
+      "role": "Applies the result to the payment"
+    },
+    {
+      "id": "wallet",
+      "label": "wallet-service",
+      "role": "Credits the merchant balance for a first, successful result only"
+    },
+    {
+      "id": "file_service",
+      "label": "file-service",
+      "role": "Next morning: matches the gateway's settlement report and reconciles"
+    }
+  ],
+  "transfers": [
+    {
+      "from": "gateway",
+      "to": "connector",
+      "kind": "http",
+      "label": "POST /callbacks/payment-result",
+      "evidence": [
+        {
+          "kind": "log",
+          "ref": "09:12:04.118 gateway-connector callback received"
+        }
+      ]
+    },
+    {
+      "from": "connector",
+      "to": "clearing",
+      "kind": "async",
+      "label": "save the result",
+      "evidence": [
+        {
+          "kind": "log",
+          "ref": "09:12:04.131 gateway-connector result stored"
+        }
+      ]
+    },
+    {
+      "from": "connector",
+      "to": "payments",
+      "kind": "http",
+      "label": "POST /internal/payments/{id}/result",
+      "evidence": [
+        {
+          "kind": "log",
+          "ref": "09:12:04.140 payment-service request received"
+        }
+      ]
+    },
+    {
+      "from": "payments",
+      "to": "wallet",
+      "kind": "http",
+      "label": "credit the balance",
+      "evidence": [
+        {
+          "kind": "log",
+          "ref": "09:12:04.167 wallet-service credit requested"
+        }
+      ]
+    },
+    {
+      "from": "payments",
+      "to": "connector",
+      "kind": "event",
+      "label": "RESULT_REFUSED",
+      "evidence": [
+        {
+          "kind": "log",
+          "ref": "09:14:31.290 payment-service refusal notice published"
+        }
+      ]
+    },
+    {
+      "from": "connector",
+      "to": "gateway",
+      "kind": "http",
+      "label": "answer to the callback",
+      "evidence": [
+        {
+          "kind": "log",
+          "ref": "09:12:04.201 gateway-connector callback answered"
+        }
+      ]
+    },
+    {
+      "from": "gateway",
+      "to": "file_service",
+      "kind": "file",
+      "label": "settlement report, next morning",
+      "note": "Not sent by payment-service: the gateway delivers the day's captures as a file the next morning.",
+      "evidence": [
+        {
+          "kind": "log",
+          "ref": "2026-01-02 06:05:12.440 file-service report received"
+        }
+      ]
+    },
+    {
+      "from": "file_service",
+      "to": "file_service",
+      "kind": "file",
+      "label": "reconciliation run",
+      "evidence": [
+        {
+          "kind": "log",
+          "ref": "2026-01-02 06:20:40.012 file-service reconciliation finished"
+        }
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "id": "works",
+      "label": "First callback for the payment",
+      "sub": "callback …0001 · 09:12:04 UTC",
+      "result": {
+        "status": "ok",
+        "text": "Payment closed, balance credited, no alert"
+      },
+      "steps": [
+        {
+          "hop": "gateway",
+          "status": "ok",
+          "title": "Sends the result once",
+          "fields": [
+            {
+              "name": "result",
+              "value": "captured"
+            },
+            {
+              "name": "delivery attempt",
+              "value": "1"
+            }
+          ],
+          "explain": "The gateway reports that the capture went through.",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "09:12:04.118 gateway-connector callback received",
+              "text": "attempt 1, result captured"
+            }
+          ]
+        },
+        {
+          "hop": "connector",
+          "status": "ok",
+          "title": "Records and forwards it",
+          "fields": [
+            {
+              "name": "stored result",
+              "value": "captured"
+            }
+          ],
+          "explain": "The result is stored, then passed on to be applied.",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "09:12:04.131 gateway-connector result stored"
+            }
+          ]
+        },
+        {
+          "hop": "clearing",
+          "status": "ok",
+          "title": "Result stored",
+          "explain": "One record per payment holds the last result received.",
+          "evidence": [
+            {
+              "kind": "query",
+              "ref": "clearing record by payment → result captured, attempt 1"
+            }
+          ]
+        },
+        {
+          "hop": "payments",
+          "status": "ok",
+          "title": "Closes the payment",
+          "explain": "The payment was waiting for its result, so the result is applied.",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "09:12:04.160 payment-service payment closed"
+            }
+          ]
+        },
+        {
+          "hop": "wallet",
+          "status": "ok",
+          "title": "Credits the merchant",
+          "explain": "The balance is credited with the captured amount.",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "09:12:04.185 wallet-service balance credited"
+            }
+          ]
+        },
+        {
+          "hop": "file_service",
+          "status": "ok",
+          "title": "Report matches",
+          "fields": [
+            {
+              "name": "captures in report",
+              "value": "1"
+            },
+            {
+              "name": "matched",
+              "value": "1"
+            }
+          ],
+          "explain": "The settlement report lists the capture once, and it is matched.",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "2026-01-02 06:20:40.012 file-service reconciliation finished",
+              "text": "matched 1 of 1"
+            }
+          ]
+        }
+      ],
+      "transfers": {
+        "payments>connector": {
+          "sent": false,
+          "note": "No refusal notice: the result was applied."
+        },
+        "connector>gateway": {
+          "lines": [
+            {
+              "depth": 0,
+              "text": "status: 200",
+              "mark": "read",
+              "tag": "accepted"
+            }
+          ]
+        }
+      },
+      "effects": [
+        {
+          "kind": "alert",
+          "ok": true,
+          "text": "None",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "no alert line for the payment between 09:12 and 09:20"
+            }
+          ]
+        },
+        {
+          "kind": "answer",
+          "ok": true,
+          "text": "The gateway was answered 200",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "09:12:04.201 gateway-connector callback answered"
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "ok": true,
+          "text": "Payment closed, balance credited once, report matched the next morning",
+          "evidence": [
+            {
+              "kind": "query",
+              "ref": "payment by id → status closed, paid 40.00"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fails",
+      "label": "The same callback, sent again",
+      "sub": "callback …0002 · 09:14:31 UTC",
+      "result": {
+        "status": "fail",
+        "text": "No second credit (correct), alert raised (wrong)"
+      },
+      "steps": [
+        {
+          "hop": "gateway",
+          "status": "differs",
+          "title": "Sends the result a second time",
+          "fields": [
+            {
+              "name": "result",
+              "value": "captured"
+            },
+            {
+              "name": "delivery attempt",
+              "value": "2"
+            }
+          ],
+          "explain": "The same result arrives again, two minutes after the first.",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "09:14:31.207 gateway-connector callback received",
+              "text": "attempt 2, result captured"
+            }
+          ]
+        },
+        {
+          "hop": "connector",
+          "status": "fail",
+          "title": "Raises an alert for the refusal",
+          "fields": [
+            {
+              "name": "stored result",
+              "value": "captured"
+            },
+            {
+              "name": "refusal reason",
+              "value": "already final"
+            }
+          ],
+          "explain": "The refusal notice is treated as a result that could not be applied. It does not check that the stored result already says the same.",
+          "evidence": [
+            {
+              "kind": "code",
+              "ref": "gateway-connector/src/handlers/result-refused.ts:18-31",
+              "text": "every refusal notice raises the alert"
+            },
+            {
+              "kind": "log",
+              "ref": "09:14:31.296 gateway-connector alert raised"
+            }
+          ]
+        },
+        {
+          "hop": "clearing",
+          "status": "ok",
+          "title": "Stored result unchanged",
+          "explain": "The record already holds the same result.",
+          "evidence": [
+            {
+              "kind": "query",
+              "ref": "clearing record by payment → result captured, attempt 2"
+            }
+          ]
+        },
+        {
+          "hop": "payments",
+          "status": "rejected",
+          "title": "Refuses: the payment is already final",
+          "explain": "A closed payment takes no further result. This is the intended behaviour.",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "09:14:31.262 payment-service result refused: already final"
+            }
+          ]
+        },
+        {
+          "hop": "wallet",
+          "status": "rejected",
+          "title": "No second credit",
+          "explain": "The credit is asked for with the same reference, so it is refused as a duplicate.",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "09:14:31.281 wallet-service duplicate reference, nothing credited"
+            }
+          ]
+        },
+        {
+          "hop": "file_service",
+          "status": "ok",
+          "title": "Report matches",
+          "fields": [
+            {
+              "name": "captures in report",
+              "value": "1"
+            },
+            {
+              "name": "matched",
+              "value": "1"
+            }
+          ],
+          "explain": "The report lists one capture, and one capture exists.",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "2026-01-02 06:20:40.012 file-service reconciliation finished",
+              "text": "matched 1 of 1"
+            }
+          ]
+        }
+      ],
+      "transfers": {
+        "gateway>connector": {
+          "differs": true,
+          "lines": [
+            {
+              "depth": 0,
+              "text": "delivery attempt: 2",
+              "mark": "read",
+              "tag": "1 in the one that worked"
+            }
+          ]
+        },
+        "connector>gateway": {
+          "lines": [
+            {
+              "depth": 0,
+              "text": "status: 409",
+              "mark": "read",
+              "tag": "200 in the one that worked"
+            }
+          ]
+        },
+        "file_service>file_service": {
+          "sent": false,
+          "note": "Nothing new to reconcile for the repeat."
+        }
+      },
+      "effects": [
+        {
+          "kind": "alert",
+          "ok": false,
+          "text": "Raised: result could not be applied, already final",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "09:14:31.296 gateway-connector alert raised"
+            }
+          ]
+        },
+        {
+          "kind": "answer",
+          "ok": null,
+          "text": "The gateway was answered 409",
+          "evidence": [
+            {
+              "kind": "log",
+              "ref": "09:14:31.301 gateway-connector callback answered"
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "ok": true,
+          "text": "Payment still closed, balance credited once",
+          "evidence": [
+            {
+              "kind": "query",
+              "ref": "payment by id → status closed, paid 40.00"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fix",
+      "label": "The same repeated callback, with the fix",
+      "proposed": true,
+      "result": {
+        "status": "proposed",
+        "text": "No second credit, no alert"
+      },
+      "changes": [
+        {
+          "hop": "connector",
+          "title": "Logs the repeat as information",
+          "explain": "When the refusal says \"already final\" and the stored result equals the callback, nothing is wrong: no alert.",
+          "evidence": [
+            {
+              "kind": "code",
+              "ref": "gateway-connector/src/handlers/result-refused.ts:18-31"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "kind": "alert",
+          "ok": true,
+          "text": "None"
+        },
+        {
+          "kind": "answer",
+          "ok": null,
+          "text": "The gateway is answered 409, unchanged"
+        },
+        {
+          "kind": "record",
+          "ok": true,
+          "text": "Payment still closed, balance credited once"
+        }
+      ]
+    }
+  ]
+}

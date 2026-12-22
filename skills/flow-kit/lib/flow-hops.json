@@ -1,0 +1,22 @@
+{
+  "merchant": "Merchant",
+  "caller": "Caller",
+  "terminal": "Terminal",
+  "customer": "Customer",
+  "issuer": "Issuer",
+  "network": "Card network",
+  "gateway": "Gateway",
+  "api_gateway": "api-gateway",
+  "payments": "payment-service",
+  "vault": "card-vault",
+  "connector": "gateway-connector",
+  "network_bridge": "network-bridge",
+  "file_service": "file-service",
+  "wallet": "wallet-service",
+  "notifications": "notification-service",
+  "fraud": "fraud-check",
+  "scheduler": "scheduler",
+  "queue": "queue",
+  "log_store": "log store",
+  "clearing": "clearing record"
+}

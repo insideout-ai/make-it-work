@@ -1,3 +1,4 @@
 /make-it-work/
 evals/results/
 evals/*/results/
+node_modules/

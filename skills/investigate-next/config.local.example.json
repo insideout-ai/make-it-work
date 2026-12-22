@@ -1,0 +1,40 @@
+{
+  "envs": {
+    "qa": {
+      "os": {
+        "host": "logs.qa.example.internal",
+        "auth": "sigv4",
+        "awsProfile": "my-qa-profile",
+        "region": "us-east-1",
+        "indexPrefix": "qa-logs-",
+        "allowSelfSigned": false
+      },
+      "mysql": { "host": "mysql.qa.example.internal", "port": 3306, "database": "app", "user": "<your QA MySQL user>" },
+      "mongo": {
+        "db": "app",
+        "fallback": {
+          "awsProfile": "my-qa-profile",
+          "region": "us-east-1",
+          "secretId": "<Secrets Manager secret id>",
+          "passwordKey": "<key of the password inside that secret>",
+          "srv": "<cluster host>",
+          "user": "<app user>"
+        }
+      }
+    },
+    "prod": {
+      "os": { "host": "logs.prod.example.internal", "auth": "cookie", "indexPrefix": "prod-logs-" },
+      "mysql": { "database": "app" },
+      "mongo": { "db": "app" }
+    }
+  },
+  "ids": {
+    "uid": { "digits": 20, "clock": true, "parts": { "terminal": [12, 16], "seq": [16, 20] } },
+    "file": "^[A-Z0-9_]+\\.\\d{8}\\.\\d{6}$"
+  },
+  "timeline": {
+    "noise": ["^Codec/(pack|unpack) - start"],
+    "gatewayResponseMarker": "gateway response"
+  },
+  "sql": { "blockedTables": ["api_keys"] }
+}
