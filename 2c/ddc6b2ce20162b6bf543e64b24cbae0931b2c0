@@ -1,0 +1,21 @@
+CHANGELOG.md
+  s_a64b423e92b763::t_e691234f182021 18
+skills/slice-the-epic/SKILL.md
+  s_a64b423e92b763::t_e691234f182021 37-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2cddc6b2ce20162b6bf543e64b24cbae0931b2c0",
+  "prompts": {},
+  "sessions": {
+    "s_a64b423e92b763": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29c94-722b-76d2-aa9d-d430375add4b",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
