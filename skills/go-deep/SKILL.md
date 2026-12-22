@@ -90,7 +90,7 @@ This file is a run artifact: never add it to CLAUDE.md's Rules Files section, an
 
 Only the Phase 0 workflow choice and Phase 2 entries carry a `(Recommended)` label in this skill; Phase 0's repair-selection and staleness-window entries don't — do not invent a `(Recommended)` label or a `Use your best judgment` option on those two.
 
-At the end of an autopilot run, print a short human-readable summary of every auto-resolved decision and the log file's path, plus the files written (name the decision log among them when it was written) and any blocked paths (see Write blocked), so someone can audit the run afterward.
+At the end of an autopilot run, print a short human-readable summary of every auto-resolved decision and the log file's path, plus the files written (name the decision log among them when it was written) and any blocked paths (see Write blocked), so someone can audit the run afterward. State which phases completed, or the actual phase where the run stopped; saved files and a decision table do not replace that completion status.
 
 ## Domain Skill Naming
 

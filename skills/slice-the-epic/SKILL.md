@@ -30,6 +30,10 @@ the completion response do not substitute for this earlier message.
 
 For an automatic choice, prepare the approach options and run
 `node "<base>/../../scripts/slices.mjs" preview --input <absolute-approaches.json>`.
+Use a dedicated Bash call with literal absolute helper and input paths for
+`preview`, `check`, `render` and `write`. Do not combine these calls with shell
+variable assignments, aliases, wrappers or other commands: the presentation hook
+must correlate the exact helper invocation with its result to continue the run.
 Present its heading, approach labels, fits, tradeoffs and all example titles in
 assistant chat, then announce the automatic choice. Explanatory prose is allowed.
 With skill hooks active, send this as a standalone assistant response and END

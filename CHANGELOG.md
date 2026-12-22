@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - Load the full testing-scope contract when resuming TDD into Review and pass it to each fresh reviewer, including the separate policy-check and command-authorization calls for needed live checks. Make the existing mapping-contract and current-evidence reads explicit, and reuse completed validation during documentation/map maintenance.
+- Use literal absolute slicing-helper invocations so the existing preview hook can continue Autopilot into backlog generation. Keep Go Deep's completed or stopped phases explicit in its final summary.
 
 ## [5.30.0] — 2026-12-22
 
