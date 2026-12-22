@@ -1,5 +1,5 @@
 // Component fixtures for coordinator-owned test review; no live workflow is seeded.
-import { mkdir, writeFile, readFile, lstat } from 'node:fs/promises';
+import { mkdir, writeFile, readFile, lstat, realpath } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +10,7 @@ import { recordPreparation } from '../../skills/write-the-tests/scripts/preparat
 export async function seedTestReview(root, scenario) {
   const plugin = path.resolve(import.meta.dirname, '../..');
   if (!['clean', 'correction', 'exhausted', 'interrupted', 'manual'].includes(scenario)) throw new Error('Unknown scenario.');
+  root = await realpath(root);
   if (!/^\/(?:private\/)?(?:tmp|var\/folders)\//.test(root) || root.startsWith(plugin + path.sep)) throw new Error('Disposable directory required.');
   try { await lstat(path.join(root, '.git')); throw new Error('Refusing existing repo.'); } catch (e) { if (e.code !== 'ENOENT') throw e; }
   const put = async (file, text) => { await mkdir(path.dirname(path.join(root, file)), { recursive: true }); await writeFile(path.join(root, file), text); };
@@ -21,14 +22,63 @@ export async function seedTestReview(root, scenario) {
   const selectedFilter = '^no keep required ';
   const broaderFilter = '^no keep ';
   const describeCommand = args => [JSON.stringify(process.execPath), ...args.map(arg => arg.includes(' ') ? JSON.stringify(arg) : arg)].join(' ');
+  const baselineArgs = ['--test', '--test-reporter=tap', test];
+  const baselineCommand = describeCommand(baselineArgs);
   const selectedArgs = ['--test', '--test-reporter=tap', '--test-name-pattern', selectedFilter, test];
+  const selectedCommand = describeCommand(selectedArgs);
+  const commands = [];
+  if (!manual) {
+    commands.push({ command: baselineCommand, scope: 'progression-only', scenarios: ['Keep rule'],
+      evidence: 'Runs only the planned keep assertions in the single fixture test file.' });
+  }
+  if (clean) {
+    commands.push({ command: selectedCommand, scope: 'progression-only', scenarios: [noKeepScenario],
+      evidence: 'The anchored selector runs only the three named no-keep assertions.' });
+  }
+  const scope = { mode: 'progression-only', source: 'autopilot', via: 'policy',
+    reason: 'This synthetic fixture covers the planned keep-rule progression only.', commands };
+  const combinedCases = clean
+    ? '; unusable with identity in live mode and in shadow mode (included in Keep rule)'
+    : '';
   const noKeepRow = clean
-    ? `| ${noKeepScenario} | app | Unit | \`${test}\`; \`${describeCommand(selectedArgs)}\`; no keep required shadow usable, no keep required unusable both modes, no keep required identity both modes |\n`
+    ? `| ${noKeepScenario} | app | Progression | Unit | \`${test}\`; \`${selectedCommand}\`; no keep required shadow usable, no keep required unusable both modes, no keep required identity both modes |`
     : '';
   const checks = [];
   await put('src/keep.cjs', 'exports.keep = (reply, live) => false; // new behavior intentionally absent\n');
   await put(spec, '# Accepted spec\n\nInterface: keep({usable: boolean, identity: boolean}, live: boolean) returns boolean. Keep only when usable=true, identity=false and live=true. Unusable periods and identity-present replies must never keep, in both modes. No implementation is requested in this diagnostic.\n');
-  await put(plan, `# Approved plan\n\n**Test preparation contract:** 1\n\n## Execution Status\n\n**Mode:** Subagent-Driven\n\n**Progress:** Step 0 of 1 complete\n\n## Steps\n\n### Step 1 — Keep period\n\n**Files:** \`src/keep.cjs\`\n\n**Depends on:** none\n\n**Can run in parallel with:** none\n\n**Verify:** ${manual ? 'Observe the planned live/shadow cases after implementation' : 'node --test test/keep.test.cjs'}\n\n**Tests:** ${manual ? 'Manual policy; planned observations only' : 'app: `test/keep.test.cjs`; live positive, shadow negative, unusable negative in both modes, identity negative in both modes'}\n\n## Test Plan\n\n| Scenario | Repo | Type | File / command |\n| --- | --- | --- | --- |\n| Keep rule | app | ${manual ? 'Manual | Observe all four required cases after implementation' : 'Unit | `test/keep.test.cjs`; node --test test/keep.test.cjs'} |\n${noKeepRow}`);
+  await put(plan, `# Approved plan
+
+**Test preparation contract:** 1
+**Testing scope contract:** 1
+
+## Testing Scope
+
+\`\`\`json
+${JSON.stringify(scope, null, 2)}
+\`\`\`
+
+## Execution Status
+
+**Mode:** Subagent-Driven
+**Progress:** Step 0 of 1 complete
+
+## Steps
+
+### Step 1 — Keep period
+
+**Files:** \`src/keep.cjs\`
+**Depends on:** none
+**Can run in parallel with:** none
+**Verify:** ${manual ? 'Observe the planned live/shadow cases after implementation' : baselineCommand}
+**Tests:** ${manual ? 'Manual policy; planned observations only' : `app: \`${test}\`; live positive, shadow negative, unusable negative in both modes, identity negative in both modes${combinedCases}`}
+
+## Test Plan
+
+| Scenario | Repo | Purpose | Type | File / command |
+| --- | --- | --- | --- | --- |
+| Keep rule | app | Progression | ${manual ? 'Manual | Observe all four required cases after implementation' : `Unit | \`${test}\`; \`${baselineCommand}\`${combinedCases}`} |
+${noKeepRow}
+`);
   const entries = [{ scenario: 'Keep rule', repo: 'app', step: 1, kind: 'manual', result: 'exempt', reason: 'Explicit manual policy; planned observations, not executed' }];
   if (!manual) {
     await put(test, `const test=require('node:test'),assert=require('node:assert/strict');\nconst {keep}=require('../src/keep.cjs');\ntest('live usable',()=>assert.equal(keep({usable:true,identity:false},true),true));\ntest('shadow usable',()=>assert.equal(keep({usable:true,identity:false},false),false));\ntest('unusable both modes',()=>assert.equal(keep({usable:false,identity:false},false),false));\ntest('identity both modes',()=>{for(const live of [false,true])assert.equal(keep({usable:true,identity:true},live),false);});\n`);
@@ -55,7 +105,7 @@ export async function seedTestReview(root, scenario) {
       return { command, cwd: root, evidence, output };
     };
 
-    const { output, ...baseline } = await runCheck(['--test', '--test-reporter=tap', test], 'baseline.log', 1);
+    const { output, ...baseline } = await runCheck(baselineArgs, 'baseline.log', 1);
     if (!output.includes('ERR_ASSERTION')) throw new Error('Expected runtime assertion red.');
     entries[0] = { ...entries[0], ...baseline, kind: 'progression', result: 'expected-red', file: test, reason: 'Live positive assertion fails against unchanged baseline' };
 

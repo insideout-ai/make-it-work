@@ -32,7 +32,12 @@ test('correction fixture has valid preparation but a live-mode assertion hole; e
 
 test('clean fixture covers both modes and needs no test correction', async t => {
   const f = await fixture(t, 'clean');
-  const { entries: [baseline, selected] } = await checkPreparation(path.join(f.root, f.plan));
+  const preparationCli = path.resolve(import.meta.dirname, '../skills/write-the-tests/scripts/preparation.mjs');
+  const output = execFileSync(process.execPath, [preparationCli, 'check', '--plan', f.plan, '--file', f.saved.file, '--required', '1'], {
+    cwd: f.root,
+    encoding: 'utf8',
+  });
+  const { entries: [baseline, selected] } = JSON.parse(output);
   assert.equal(baseline.result, 'expected-red');
   assert.match(await readFile(baseline.evidence, 'utf8'), /^not ok \d+ - live usable$/m);
   assert.equal(selected.result, 'pass');
@@ -51,6 +56,9 @@ test('clean fixture covers both modes and needs no test correction', async t => 
   ];
   assert.match(selectedOutput, /^# pass 3$/m);
   assert.match(broaderOutput, /^# pass 5$/m);
+  const plan = await readFile(path.join(f.root, f.plan), 'utf8');
+  const keepRow = plan.split('\n').find(line => line.startsWith('| Keep rule |'));
+  assert.match(keepRow, /unusable with identity in live mode and in shadow mode/);
   assert.deepEqual(passedTests(selectedOutput), requiredTests);
   assert.deepEqual(passedTests(broaderOutput), [
     ...requiredTests,
