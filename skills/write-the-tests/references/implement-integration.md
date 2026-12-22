@@ -26,13 +26,15 @@ Standalone calls retain their entrypoint procedure. Keep existing authorization,
 workspace, questions/stops, activity and spec-conflict ownership.
 
 1. The author reopens/checks its tests, records/checks candidate preparation and
-   returns actual paths, changed files, checks and limitations. It never launches
+   returns actual paths, changed files, checks and limitations using the
+   [handoff evidence below](#check-command-evidence). It never launches
    a reviewer or writes a quality-review record. Save valid blocked/partial
    preparation before its existing recovery route; do not demand review of an
    unfinished candidate merely to return a blocker.
 2. Before review, the coordinator reads prior records, validates current
-   preparation, reserves the existing review-record path and fingerprints all
-   current review inputs as below. Narrate/checkpoint the concrete review task.
+   preparation and compares the saved entries with the author's command evidence.
+   Reserve the existing review-record path and fingerprint current review inputs.
+   Narrate/checkpoint the concrete review task.
    Dispatch a fresh neutral general-purpose reviewer directly from the coordinator,
    as a sibling of the author, with no inherited author conversation. Supply the
    shared procedure and Tests checklist, exact spec/plan/test/preparation paths,
@@ -47,8 +49,9 @@ workspace, questions/stops, activity and spec-conflict ownership.
    continuation, or a fresh correction author if continuation is unavailable.
    Pass current inputs, findings, authorized paths and prior evidence. The author
    refreshes affected preparation after edits; accept its native correction report
-   and check/save the refreshed preparation before confirmation. New paths/setup,
-   coverage conflicts and requirements changes retain their existing routes.
+   and check/save the refreshed preparation and compare its command evidence
+   before confirmation. New paths/setup, coverage conflicts and requirements
+   changes retain their existing routes.
 4. After an authorized correction round, recompute changed-input fingerprints
    and obtain one fresh confirmation review
    through the coordinator. Keep the first pass's hashes/findings and correction
@@ -75,6 +78,32 @@ remain coordinator-owned: review planned observations without an authoring worke
 retain exempt/unverified evidence, and use the same review allowance/fallback.
 No new state marker, review schema or runtime gate is introduced. For refinement,
 the parent still invokes review after mode selection and before spec acceptance/publication.
+
+### Check command evidence
+
+In the existing author report, record each distinct invocation used as evidence
+with its exact command and selector, working directory, observed exit status,
+and a reference to the retained output from that invocation. Point each
+preparation entry's existing `evidence` field to that output or a retrievable
+check reference. Reuse a reference across scenarios when that run covers all
+of them. Record a permission denial before launch as such, without an exit code.
+
+Before dispatching the initial review or confirmation, use the existing
+preparation freshness check. Compare each automated entry's command (including
+the selector), working directory, result and limitations with the corresponding
+author record and read its referenced output. Accept older reports if their
+retained evidence provides the same information. An exit status and passing
+count alone do not establish test names. Use names when the runner lists them
+and preserve any limits on what ran. A broader run cannot confirm a narrower
+command's result, even when both pass.
+
+If evidence is missing, stale or inconsistent, or it cannot establish the
+specific tests required by the plan, preserve the gap and use the existing
+blocked or incomplete-review route. Retain qualified outcomes such as expected
+red and prerequisite-blocked assertions under their existing rules. When
+evidence matches, continue to independent review without repeating builds or
+tests just to receive it. Keep authorized refreshes after edits, Execute
+verification and the completion gate.
 
 ### Review input fingerprints
 
