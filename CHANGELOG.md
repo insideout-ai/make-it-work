@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.30.0] — 2026-12-22
+
+### Added
+
+- Let projects opt in to a checker for draft tests. Test-driven preparation saves the approved base and file scope and verifies that the checker receipt matches the plan and every approved test or fixture. The requirement survives a restart. Lightweight runs can use the checker during authoring.
+
 ## [5.29.5] — 2026-12-22
 
 ### Fixed

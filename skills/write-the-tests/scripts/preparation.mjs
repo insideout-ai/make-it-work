@@ -3,6 +3,7 @@ import { implementReportDirectory } from '../../../scripts/lib/implement-layout.
 // Durable test-preparation evidence. It never executes commands or edits a plan.
 import { planTestingScope, assertScopedCommand, regressionOmission } from '../../../scripts/lib/testing-scope.mjs';
 import path from 'node:path';
+import { assertProjectScope, checkProjectReceipt, configureProjectPreflight, preparationLock, projectPreflight } from './project-check.mjs';
 import { scenarios as plannedScenarios, coverageSummary, coverageMarkdown, validateCoverage } from '../../../scripts/lib/test-coverage.mjs';
 export { plannedScenarios };
 import { artifactJoin } from '../../../scripts/lib/artifact-path.mjs';
@@ -118,7 +119,12 @@ export async function checkPreparation(planPath, { file, required = false, check
   if (!latest || file && path.resolve(file) !== latest) fail('Current test preparation missing. Run write-the-tests before execute.');
   const data = validatePreparation(JSON.parse(await readFile(latest, 'utf8')), plan);
   if (data.status === 'blocked') fail('Test preparation is blocked. Resolve it with write-the-tests before execute.');
+  const preflight = await projectPreflight(planPath, plan, data.status);
+  if (preflight && data.project_preflight_base !== preflight.base) {
+    fail('Current preparation lacks a project test preflight for this base. Run write-the-tests.');
+  }
   if (!Array.isArray(data.files) || data.files.length !== new Set(data.entries.filter(entry => entry.kind !== 'manual').flatMap(entry => [entry.file, ...(entry.additional_files ?? [])].map(file => path.resolve(entry.cwd, file)))).size) fail('Missing prepared-file snapshots.');
+  if (preflight) assertProjectScope(preflight.files, data.files);
   if (checkFiles) {
     const current = await images(data.entries);
     if (JSON.stringify(current) !== JSON.stringify(data.files)) fail('Prepared test files changed. Run write-the-tests to refresh evidence.');
@@ -129,12 +135,21 @@ export async function checkPreparation(planPath, { file, required = false, check
 export async function recordPreparation(planPath, input) {
   const plan = await readFile(planPath, 'utf8');
   const data = validatePreparation(input, plan);
-  return withLock(planPath + '.tests', async () => {
+  return withLock(preparationLock(planPath), async () => {
     const previous = await latestPreparation(planPath);
     const number = previous ? Number(path.basename(previous).slice(stem(planPath).length, -5)) + 1 : 1;
     const base = stem(planPath) + number;
     const file = path.join(implementReportDirectory(planPath), base + '.json'), report = base + '.md';
     const saved = { ...data, files: await images(data.entries), report };
+    // Only a successful check can set the binding, even when re-recording an older report.
+    delete saved.project_preflight_base;
+    const preflight = await projectPreflight(planPath, plan, data.status);
+    if (preflight) {
+      assertProjectScope(preflight.files, saved.files);
+      await checkProjectReceipt(preflight, plan, saved.files);
+      saved.project_preflight_base = preflight.base;
+      if (await readFile(planPath, 'utf8') !== plan) fail('Plan changed during project test preflight.');
+    }
     const lines = data.entries.map(entry => `- ${entry.scenario} (${entry.repo ?? 'manual'}, step ${entry.step}): ${entry.result} — ${entry.reason}${entry.decision ? `\n  Decision: ${entry.decision}` : ''}${entry.command ? `\n  Command: ${entry.command}\n  Run from: ${entry.cwd}\n  Test: ${entry.file}\n  Evidence: ${entry.evidence}` : ''}`);
     await atomicWrite(path.join(implementReportDirectory(planPath), report), `# Test Preparation\n\n${preparationOpening(data)}\n${planTestingScope(plan)?.mode === 'progression-only' ? regressionOmission + '\n' : ''}\n## Preparation details\n\nPlan: ${path.basename(planPath)}\n\nPlan revision: ${data.plan_hash}\n\nPreparation outcome: ${data.status}\n\nEarlier numbered preparation reports are historical.\n\n${coverageMarkdown(coverageSummary(plan, data))}\n${lines.join('\n\n')}\n`);
     await atomicWrite(file, JSON.stringify(saved, null, 2) + '\n');
@@ -143,8 +158,9 @@ export async function recordPreparation(planPath, input) {
 }
 cli(import.meta.url, async argv => {
   const o = args(argv, ['--plan', '--input', '--file', '--required', '--check-files']);
-  if (!o.plan) fail('Usage: preparation.mjs check|record --plan PLAN [--input JSON] [--required 1]');
+  if (!o.plan) fail('Usage: preparation.mjs configure-preflight|check|record --plan PLAN [--input JSON] [--required 1]');
   planTestingScope(await readFile(path.resolve(o.plan), 'utf8'), { required: true });
+  if (o.command === 'configure-preflight') return configureProjectPreflight(path.resolve(o.plan), await jsonInput(o.input));
   if (o.command === 'record') return recordPreparation(path.resolve(o.plan), await jsonInput(o.input));
   if (o.command === 'check') return checkPreparation(path.resolve(o.plan), { file: o.file, required: o.required === '1', checkFiles: o['check-files'] !== '0' });
   fail('Unknown preparation command.');
