@@ -378,13 +378,13 @@ test('optimistic concurrency and resume reject changed workspace including renam
   assert.equal(parseState(await readFile(statePath, 'utf8')).audit.length, 1);
 });
 
-function fixRound(steps, overrides = {}, recommendation = null) {
+function fixRound(steps, overrides = {}, recommendation = null, input = {}) {
   const before = fields('fix-plan', { mode: 'tdd', test_writing_version: '1', execution_mode: 'subagent-driven',
     fix_plan_round_steps: 'none', fix_plan_dispatch: 'none', ...overrides });
   const plan = { version: 1, ticket: 'DEMO', plan_version: 1, stage: 'plan', status: 'done', outcome: 'FIX_PLAN_READY',
     artifacts: { plan: 'make-it-work/DEMO/DEMO-plan.md' },
     data: { mode: 'amend', steps_added: steps, recommend_replan: recommendation, context_updated: [] } };
-  return transition(before, { event: 'handoff' }, plan);
+  return transition(before, { event: 'handoff', ...input }, plan);
 }
 
 test('a single added step has no parallel choice and still requires preparation', () => {
@@ -417,6 +417,18 @@ test('empty, pending and replanned amendments do not start dispatch', () => {
   assert.equal(replan.phase, 'plan');
   assert.equal(replan.fix_plan_dispatch, 'none');
   assert.throws(() => fixRound(1, { fix_cycle: '3' }), /limit/);
+});
+
+test('a recommended replan records dispatch only if the user continues the fix', () => {
+  const guided = { autonomy: 'guided' };
+  const answer = { source: 'user', via: 'question' };
+  const stopped = fixRound(1, guided, 'Revisit coverage', { ...answer, choice: 'stop' }).fields;
+  assert.equal(stopped.status, 'Stopped');
+  assert.equal(stopped.fix_plan_dispatch, 'none');
+
+  const continued = fixRound(1, guided, 'Revisit coverage', { ...answer, choice: 'continue' }).fields;
+  assert.equal(continued.phase, 'write-tests');
+  assert.equal(continued.fix_plan_dispatch, 'sequential');
 });
 
 test('replans reset counters and enforce limits; zero-step fixes do not consume a round', () => {

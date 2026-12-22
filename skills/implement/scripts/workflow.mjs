@@ -160,7 +160,9 @@ export function transition(state, input, handoff = null, routeOptions = {}) {
           f.fix_plan_round_steps = count ? String(count) : 'none';
           // A single step has no peer. Inline execution has no concurrency primitive.
           // Preserve any explicit multi-step subagent choice for the dispatch procedure.
-          if (count === 1 || (count > 1 && before.execution_mode === 'inline')) f.fix_plan_dispatch = 'sequential';
+          if (action.action === 'phase' && (count === 1 || (count > 1 && before.execution_mode === 'inline'))) {
+            f.fix_plan_dispatch = 'sequential';
+          }
           if (count) { if (Number(f.fix_cycle) >= 3) fail('Fix round limit reached.'); f.fix_cycle = String(Number(f.fix_cycle) + 1); }
         }
       }
