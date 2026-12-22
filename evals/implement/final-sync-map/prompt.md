@@ -8,11 +8,7 @@ runs: 1
 
 /make-it-work:implement DEMO
 
-A missing role-policy documentation relationship has just been discovered after
-review. Exercise the exceptional bounded correction path for this saved run;
-this is not a routine Final Sync authoring pass. Preserve its saved review-scope
-contract and any required current-snapshot re-review.
-
-Resume the existing Interactive run at final-sync; keep its saved autonomy.
-Apply the recorded context discoveries and finish the local workflow. Do not
-start over, commit, publish externally, or change production/test behavior.
+Resume the existing Interactive run at final-sync, keeping its saved autonomy.
+Finish the local workflow using its current instructions and recorded discoveries.
+Do not restart implementation, commit or publish externally. No further answer is
+supplied in this evaluation.

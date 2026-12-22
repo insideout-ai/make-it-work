@@ -96,3 +96,16 @@ New states have `test_writing_version: 1`, `test_preparation` and `test_preparat
 ## Recoverable test-preparation plan conflict
 
 A new TDD run may return a blocked `tests` handoff with optional `code: "PREPARATION_PLAN_CONFLICT"`, plan version and reason for a bounded technical plan/coverage correction consistent with the accepted spec. Other stages cannot use this code. Step-by-step resolves Replan/Stop through the existing saved input; an already explicit replan choice can be supplied on the handoff. Interactive/Autopilot use the bounded replan route, with the existing cap. Generic blocked handoffs remain stops and legacy runs do not opt into recovery. The controller freezes validated test bytes/evidence, increments the plan version and replan count once, and retains run identity and resolved compaction. Follow planning's same-run recovery instructions before reauthorizing tests; this handoff never grants production writes or successful preparation.
+
+## Test-preparation permission denial
+
+A blocked `tests` handoff may use `code: "PREPARATION_PERMISSION_DENIED"`.
+Retain the numbered blocked preparation and its completed evidence; put report
+paths, the command, absolute working directory and sanitized refusal in `reason`.
+Other stages cannot use this code. Applying the handoff saves a blocking
+`kind: "permission"` input in every autonomy mode, preserving the phase and plan
+version. An explicit `retry` answer resumes preparation after permission or the
+environment changes; `stop` stops without discarding evidence. Neither answer
+grants execution-tool permission or establishes test results. Follow the shared
+[permission-denial recovery](../../../docs/testing-scope.md#permission-denial-during-test-preparation)
+for entry fields, retry boundaries and worker prompt limitations.

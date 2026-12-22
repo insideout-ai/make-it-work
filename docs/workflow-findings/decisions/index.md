@@ -225,3 +225,28 @@ WF-096, WF-039, WF-075, WF-077 and WF-135 selected and investigated in that orde
 ## [D094 — Remaining 63 investigations, 2026-12-10](D094.md)
 
 Explicit Proceed authorized the remaining backlog. All 63 examined: 49 bounded investigations complete, 14 evidence-limited/pending; Fix unselected. 58 existing deterministic checks passed. WF-133 live evaluation failed authentication preflight before a model run; no cost. No source fix, implementation plan, recurrence or new recommendation round. Per-item limits and preserved decisions in D094.
+
+
+## [D095 — Lightweight path correction and bounded preparation investigation, 2026-12-21](D095.md)
+
+Explicitly selected Fix WF-141 and Investigate WF-125 implemented within the approved plan. Report path guidance corrected; 26 existing checks and three final disposable layout cases pass, initial fixture setup failures retained. Preparation's 64.688-second interval decomposed; one caller retry confirmed. Bounded investigation complete; further WF-125 Fix unselected. No scheduling/runtime change, new session, ranking, paid evaluation, release or measured speedup.
+
+
+## [D096 — Reviewer-supplied assessment evidence investigated, 2026-12-21](D096.md)
+
+Explicit Investigate complete. Existing assessment input/writer can accept reviewer-supplied evidence after exact-snapshot checks; parent remains finalization writer, canonical publication after Final Sync. Existing review report is insufficient by itself. 34 assessment tests, four selected package cases and four disposable transfer/guard scenarios pass; initial path-alias fixture failure retained. Candidate change Medium risk; actual evidence quality, integration and latency untested. No implementation, paid evaluation, new occurrence, ranking or statistics change selected/performed.
+
+
+## [D097 — Compact review example: one paired evaluation, stop, 2026-12-21](D097.md)
+
+Explicit $12 maximum approval, live first pair only: baseline 4/4 graders pass; candidate 3/4, reconciliation/order failure. Preparation 44.13s → 42.30s, combined 96.12s → 96.97s; no qualifying benefit, no further pairs. $1.63419672 reported execution/grading usage. Candidate not adopted; source snapshots unchanged. Synthetic evaluation adds no customer occurrence, reranking or statistics entry. D095/WF-141 and D096 preserved.
+
+
+## [D098 — Optional final Lightweight assessment implemented locally, 2026-12-21](D098.md)
+
+Explicitly selected after the badge/opt-in plan and 80-check preliminary baseline. New marked Lightweight default omits additional assessment; actual initial risk and neutral unassessed complexity remain honest. Explicit requests, package binding and all real report warnings preserved. 237 distinct affected checks and two strict validations pass; native adherence/time savings unmeasured, unreleased. No new session/occurrence/ranking/statistics record. D095–D097 preserved.
+
+
+## [D099](D099.md)
+
+2026-12-21: explicit implementation of the narrowed Final Sync guidance/disclosure plan. Read-only repository content; deferred nonblocking documentation gaps flow through existing state/PR draft/package/completion. No controller redesign. 48 distinct affected checks plus three strict validations pass across suites/reruns; initial harness failures corrected, no live adherence/savings claim. Local/unreleased; WF-012 structural Defer retained.

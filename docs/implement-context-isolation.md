@@ -88,7 +88,15 @@ New Implement runs save a once-per-run manual compaction boundary before initial
 Write Tests. Step-by-step and Interactive offer Compact first / Continue after accepted
 plan publication; Autopilot records a skip and continues. The recovery record and
 saved pending input preserve continuation, not proof that `/compact` was executed.
-Existing unmarked runs retain their behavior. See the
+Existing unmarked runs retain their behavior. That boundary is now the
+[legacy contract](../skills/implement/references/compaction-legacy.md) for runs
+saved with `compaction_version: 1`.
+
+A reviewed two-day run showed the boundary came too late: about 70% of the
+parent's replayed tokens were spent before the plan was accepted, and the offer
+waited 75 minutes because the user had left. New runs (`compaction_version: 2`)
+therefore pause once when refinement ends, before planning starts, for Planned
+and TDD alike, and show the command at once without an offer. See the
 [checkpoint contract](../skills/implement/references/compaction.md).
 
 Startup instructions now have shared routing, a fresh-start guide and a Resume

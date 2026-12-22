@@ -2,7 +2,10 @@
 for planning and fix planning instead of the TDD procedures below. Preserve the common
 controller, activity, workspace, approval and handoff contracts. Planned goes
 from plan approval directly to Execute, including fixes/replans; no readiness,
-testing-scope question, Write Tests or preparation compaction applies.
+testing-scope question or Write Tests applies. The compaction pause before
+planning is shared with TDD and is settled before this guide is read.
+
+**Compaction pause first:** If the controller's latest result carries `next_action.type: compaction`, stop reading here and settle [the pause](../compaction.md) before any planning work; return to this guide after the user continues.
 
 > **Testing scope:** Follow [the shared contract](../../../../docs/testing-scope.md) before the instructions below. Pass the saved choice and exact command inventory to workers. Regression selection, baselines and suite requirements apply only after explicit opt-in; progression-only completion uses its validated checks and discloses omitted regression.
 
@@ -72,7 +75,7 @@ On Approve, publish the accepted plan snapshot as an attachment or authorized fa
 
 ### Write Tests (new runs)
 
-Before any test-edit authorization or worker dispatch, follow [the compaction checkpoint](../compaction.md). For a new marked run at its first accepted TDD plan, finish applicable plan publication, then apply `compaction-checkpoint`; present/wait on its saved inputs in Step-by-step/Interactive. Autopilot applies the same event and continues without asking. A resolved or skipped checkpoint is not repeated on replans or fix rounds.
+New runs settle [the compaction pause](../compaction.md) before planning starts, so nothing is offered here. Only for a saved run with `compaction_version: 1`: before any test-edit authorization or worker dispatch, follow [its offer before Write Tests](../compaction-legacy.md) at the first accepted TDD plan, after applicable plan publication. A resolved or skipped checkpoint is not repeated on replans or fix rounds.
 
 Runs with `test_writing_version: 1` enter `write-tests` after Plan approval (Step-by-step) or a completed plan (Interactive/Autopilot). Reused plans, replans and nonempty fix amendments follow the same route. Do not dispatch Execute until current preparation is accepted. Older saved runs retain existing routing and previously prepared tests; never backfill the marker merely on Resume.
 

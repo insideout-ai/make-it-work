@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from '../../../scripts/lib/artifact-io.mjs';
-import { assessmentPaths, readAssessment } from '../../../scripts/change-assessment.mjs';
+import { assessmentPaths, readAssessment, readRunAssessment, assessmentSummary } from '../../../scripts/change-assessment.mjs';
+import { skipsFinalAssessment } from '../../../scripts/lib/change-assessment-policy.mjs';
 import path from 'node:path';
 import { assertRunState } from './artifact-layout.mjs';
 
@@ -12,6 +13,15 @@ export async function checkpointAssessment(statePath, state) {
   if (!assessmentPhase(state)) return null;
   const directory = path.dirname(statePath), root = path.dirname(path.dirname(directory));
   assertRunState(root, statePath, state.fields.ticket);
+  if (skipsFinalAssessment(state.fields)) {
+    const report = await readRunAssessment(root, state.fields.ticket, state.fields, null, state.audit);
+    if (report.status === 'not-requested') {
+      const id = `change-assessment-policy:${createHash('sha256').update(JSON.stringify(report)).digest('hex')}`;
+      const { checkpointAuditNote } = await import('./dashboard-checkpoint.mjs');
+      await checkpointAuditNote(statePath, { kind: 'result', id, text: assessmentSummary(report), reference: path.basename(statePath) }, { refresh: false });
+      return { ...report, audit_id: id };
+    }
+  }
   const { json } = await assessmentPaths(root, state.fields.ticket);
   let raw, readFailure;
   try { raw = await readFile(json, 'utf8'); }

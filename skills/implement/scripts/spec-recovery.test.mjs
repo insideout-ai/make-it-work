@@ -73,8 +73,8 @@ async function fixture(t, autonomy, { acceptReplan = true } = {}) {
   await apply('testing-scope', { mode: 'progression-only', source: 'user', via: 'chat', reason: 'Isolated reminder fixture' });
   execFileSync(process.execPath, ['test/reminder.test.js'], { cwd: root, stdio: 'pipe' });
   await readiness(); await apply('handoff', { handoff: await planHandoff(1) }); await approveIfPending();
-  await apply('compaction-checkpoint');
-  if ((await state()).fields.status === 'Paused') await answer('continue', 'compaction');
+  // A reused spec enters planning without refinement in this run, so no pause is owed.
+  assert.equal((await state()).fields.compaction_checkpoint, 'skipped');
   await authorize(); await authorize({ file: 'mixed.py', kind: 'embedded', start_line: 4, end_line: 5 });
   const receiptPath = planningReceiptPath(statePath, (await state()).fields), receiptBytes = await readFile(receiptPath, 'utf8');
   await writeFile(path.join(root, 'test/reminder.test.js'), testBytes(24));

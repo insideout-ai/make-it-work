@@ -1,3 +1,10 @@
+**New-run mode override:** Follow [the Implement test-map policy](../../../docs/implement-test-map-policy.md)
+when `test_map_policy_version: 1` is present. Only TDD performs mapping.
+Lightweight/Planned skip the map requirements below (including maintenance
+records and review assessments), retain ordinary documentation/testing/review,
+and add no replacement coverage task. Forward the resolved policy to workers.
+Existing runs without the marker retain their saved contracts.
+
 # Ticket-scoped context discovery
 
 This contract applies only to implement-owned runs, in every autonomy mode, independently for each approved repository. Complete go-deep context retains existing behavior. Absent or partial go-deep context uses available guidance plus bounded investigation; it never launches go-deep or full onboarding/repair.
@@ -20,6 +27,6 @@ The reviewer independently loads available guidance and traces callers and affec
 
 ## Documentation maintenance and reporting
 
-Refinement, planning, implementation and [review preparation](orchestration/documentation-maintenance.md) maintain affected existing documentation using its established format before the independent review target is frozen. Final Sync confirms the reviewed result; only a genuinely new late correction invokes maintenance and existing re-review safeguards. Keep correct go-deep docs current where present, but do not create missing onboarding tables, orientation files or skill trees merely to complete the pipeline. Without an established destination, retain discoveries in run artifacts and recommend separate go-deep work when useful. A reasoned no-documentation-change outcome is valid; Final Sync still runs and records confirmation of existing evidence.
+Refinement, planning, implementation and [review preparation](orchestration/documentation-maintenance.md) maintain affected existing documentation using its established format before the independent review target is frozen. Final Sync confirms the reviewed result and discloses later nonblocking documentation gaps without editing repository files. Actual defects or invalid verification retain existing stop/correction safeguards. Keep correct go-deep docs current where present, but do not create missing onboarding tables, orientation files or skill trees merely to complete the pipeline. Without an established destination, retain discoveries in run artifacts and recommend separate go-deep work when useful. A reasoned no-documentation-change outcome is valid; Final Sync still runs and records confirmation of existing evidence.
 
 Test-strategy/test-map creation and maintenance keep their existing contracts even without go-deep product vocabulary; no invented tokens or false completeness. Unrelated partial onboarding stays deferred. Record material limitations in stage reports, Context discoveries, the final package's existing limitation/validation text and completion summary. Missing optional structure alone does not imply unsafe code, and passing tests does not establish undocumented business rules. Do not waive genuine validation/review stops.

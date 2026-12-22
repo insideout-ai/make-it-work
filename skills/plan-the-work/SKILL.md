@@ -4,6 +4,12 @@ description: "Turns a spec or refined ticket into a concrete, execution-ready im
 disable-model-invocation: true
 ---
 
+**Implement test-map mode policy:** For a caller with `test_map_policy_version: 1`,
+follow [the test-map mode policy](../../docs/implement-test-map-policy.md) before
+any mapping instructions below. Only TDD enables mapping; Lightweight/Planned
+skip all map work without a replacement coverage task. Forward the policy to
+all workers and reviewers. Existing runs and standalone defaults are unchanged.
+
 **Implement-owned Planned route:** Before loading TDD procedures below, inspect the
 caller-supplied workflow state. For `mode: planned`, read and follow
 [Planned execution](../../docs/planned-execution.md) for this stage instead of the
@@ -323,6 +329,8 @@ For each proposed new or extended regression test, record in Regression Impact's
 Leave unrelated or low-value historical gaps outside the feature, with a brief reason where relevant; do not enumerate the codebase's testing debt. Document substantial test setup or refactoring explicitly in the proposed scope and use existing scope/readiness decisions. Routine selection needs no additional user confirmation. This policy does not weaken feature acceptance coverage, configured verification policies, required suites or failure triage. Select supported scoped commands, reuse command observations where adequate, and retain full-suite checks already required by the project.
 
 Define concrete progression and explicitly authorized regression scenarios, expected assertions, test layer, repo-relative test paths, supported selectors/commands, working directories and prerequisites. Inspect existing assertions to identify reusable coverage. Every new method, branch and enumerated error/status/fallback needs named coverage that reaches the layer owning that behavior. Stubbing, mocking or bypassing that layer covers its callers rather than the new behavior; name which layer each test exercises and stub only below it. Use selected configured layers and preserve manual-policy decisions; a required layer needing setup returns to implement's testing readiness before completing the plan.
+
+**Rules that hold on every path.** Follow [universal requirement tracing](../../docs/universal-requirements.md). Put the trace and known output-producing instances in Codebase Gaps. For this TDD route, plan at least one scenario per named outcome that enters at the flow's outermost entry in a configured layer, stubs only below the flow, and asserts on the output itself with a marker value. If no configured layer can enter there, say so in Pre-flight and name the closest entry used; per-site tests alone do not establish the clause. Preserve the saved testing scope.
 
 Declare every automated scenario's exact test paths in backticks in an appropriate step's **Tests:** field, including regression files reused unchanged. A verification-only step that runs automated coverage lists those files as "reuse unchanged"; it is not Tests-exempt merely because it writes no tests. Put test files in editable **Files:** and Affected Code only when an edit is planned. In newly authored or deliberately revised drafts, start each automated Test Plan **File / command** cell with backticked repo-relative test paths separated by commas, then a semicolon and the command/selector, originating step and expected observations. Example: `test/save.test.js`; `node --test test/save.test.js`; Step 2; reuse unchanged. Use paths, not class names or globs, in the leading list; commands may retain supported selectors. All files for a scenario must be declared by its originating step. Record intended progression/regression roles and expected outcomes, never an observed red/pass claim. Preserve clause-level AC traceability. For manual/no-framework verification specify actions and expected observations. Record product repo UC/domain tokens in Domains/UCs Touched.
 
