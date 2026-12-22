@@ -1,0 +1,23 @@
+CHANGELOG.md
+  s_a64b423e92b763::t_f8af029b8b3874 18
+skills/go-deep/SKILL.md
+  s_a64b423e92b763::t_f8af029b8b3874 93
+skills/slice-the-epic/SKILL.md
+  s_a64b423e92b763::t_f8af029b8b3874 33-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "777f3f35c805068310c14b5dd353a9df7ce2cd8d",
+  "prompts": {},
+  "sessions": {
+    "s_a64b423e92b763": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29c94-722b-76d2-aa9d-d430375add4b",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
