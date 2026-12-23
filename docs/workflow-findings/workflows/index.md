@@ -8,7 +8,7 @@ The 2026-12-10 backfill classifies 135 existing IDs without new reviews, occurre
 
 ## Implement
 
-124 findings.
+130 findings.
 
 - [WF-001 — Repository access failed after commit and push](../findings/WF-001.md)
 - [WF-002 — Delegate-test attribution was omitted from proposed publication text](../findings/WF-002.md)
@@ -137,6 +137,8 @@ The 2026-12-10 backfill classifies 135 existing IDs without new reviews, occurre
 - [WF-140 — A scoped validation declaration retained a whole-repository default](../findings/WF-140.md)
 
 - [WF-141 — Lightweight report output path mismatch](../findings/WF-141.md)
+- [WF-142 — Approved remote start still used the stale local comparison base](../findings/WF-142.md)
+- [WF-143 — Package summary disagreed with its test-failure disclosure](../findings/WF-143.md)
 
 ## Drive the Epic
 
@@ -153,6 +155,10 @@ The 2026-12-10 backfill classifies 135 existing IDs without new reviews, occurre
 - [WF-137 — Conflicting hard dependencies survive into the prepared backlog](../findings/WF-137.md)
 - [WF-138 — Prepared documentation slice conflicts with same-commit maintenance](../findings/WF-138.md)
 
+- [WF-145 — Lightweight date repair dropped readable formats](../findings/WF-145.md)
+- [WF-146 — Repair plan required two corrections to reconcile existing assertions](../findings/WF-146.md)
+- [WF-147 — Planned execution left clause evidence unrecorded](../findings/WF-147.md)
+
 ## Shared
 
 3 findings.
@@ -164,9 +170,10 @@ The 2026-12-10 backfill classifies 135 existing IDs without new reviews, occurre
 
 ## Other workflows
 
-1 findings.
+2 findings.
 
 - [WF-106 — Large test-map writing restriction led to an unusable package-level option](../findings/WF-106.md)
+- [WF-144 — Statistics treated unparsed archive members as missing](../findings/WF-144.md)
 
 ## Unknown
 

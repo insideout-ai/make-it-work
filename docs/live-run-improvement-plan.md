@@ -11,7 +11,7 @@ maintainer decisions in the existing findings ledger.
 
 - Source archive: `miw-session-debug-20261222T115039159Z-5fd32d7d7bfd.zip`,
   supplied locally by the maintainer. Raw transcripts remain local.
-- Maintainer's session analysis: `R053`.
+- Maintainer's session analysis: [R053](workflow-findings/reviews/R053.md).
 - The archive records Implement 5.30.1 and Claude Code 2.1.352.
 - Workflow initialization through saved Complete took **32m 40.054s**;
   initial invocation through saved Complete took **34m 07.690s**.
@@ -32,10 +32,10 @@ maintainer decisions in the existing findings ledger.
 
 | Priority | Work item | Related finding | Status |
 | --- | --- | --- | --- |
-| 1 | Consistent comparison base across the workflow | WF-142 | Implemented for explicitly selected remote starts |
-| 2 | Compatibility checks during corrective work | WF-145 | Existing diagnosis guidance clarified |
-| 3 | Acceptance evidence linked to actual observations | WF-147 | Scenario mismatch confirmed and recording guidance clarified |
-| 4 | Complete requirements and coherent assertions in repair plans | WF-146 | Folded into item 2 |
+| 1 | Consistent comparison base across the workflow | [WF-142](workflow-findings/findings/WF-142.md) | Implemented for explicitly selected remote starts |
+| 2 | Compatibility checks during corrective work | [WF-145](workflow-findings/findings/WF-145.md) | Existing diagnosis guidance clarified |
+| 3 | Acceptance evidence linked to actual observations | [WF-147](workflow-findings/findings/WF-147.md) | Scenario mismatch confirmed and recording guidance clarified |
+| 4 | Complete requirements and coherent assertions in repair plans | [WF-146](workflow-findings/findings/WF-146.md) | Folded into item 2 |
 | 5 | Explicit treatment of newly introduced validation failures | R053 review qualifications | Closed for workflow policy |
 
 ## 1. Use a consistent comparison base
