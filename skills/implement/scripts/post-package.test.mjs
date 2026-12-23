@@ -17,20 +17,27 @@ import { packageGuard, revalidationGuard, deliveryGuard } from './fixtures/post-
 import { preparePostPackage, assessPostPackage, answerPostPackage, buildException, checkException, inspectPostPackage, EXCEPTION_DISCLOSURE } from './post-package.mjs';
 const git=(root,...args)=>execFileSync('git',['-C',root,...args],{encoding:'utf8',stdio:'pipe'}).trim();
 const run=(script,...args)=>JSON.parse(execFileSync(process.execPath,[path.resolve(`skills/implement/scripts/${script}.mjs`),...args],{encoding:'utf8',stdio:'pipe'}));
-async function fixture(t,autonomy='autonomous',grouped=false) {
+async function fixture(t,autonomy='autonomous',grouped=false,pinned=false) {
  const temp=await realpath(await mkdtemp(path.join(os.tmpdir(),'post-package-')));t.after(()=>rm(temp,{recursive:true,force:true}));
  const repo=path.join(temp,'project space','source'),bare=path.join(temp,'remote.git');await mkdir(repo,{recursive:true});git(temp,'init','--bare',bare);
  git(repo,'init','-b','main');git(repo,'config','user.name','Test');git(repo,'config','user.email','test@example.invalid');
  await mkdir(path.join(repo,'src'));await writeFile(path.join(repo,'src/code.js'),'export const value=1;\n');await writeFile(path.join(repo,'.gitignore'),'make-it-work/\n');
  await mkdir(path.join(repo,'.claude/rules'),{recursive:true});await mkdir(path.join(repo,'.claude/skills/domain-demo'),{recursive:true});
  await writeFile(path.join(repo,'CLAUDE.md'),'# Skill Loading Gate\n');await writeFile(path.join(repo,'.claude/rules/architecture.md'),'# Architecture\n');await writeFile(path.join(repo,'.claude/rules/product.md'),'# Product\n');await writeFile(path.join(repo,'.claude/skills/domain-demo/SKILL.md'),'---\nname: domain-demo\n---\n');
- git(repo,'add','.');git(repo,'commit','-qm','Baseline');git(repo,'remote','add','origin',bare);git(repo,'push','origin','main');git(repo,'switch','-c','DEMO');
+ git(repo,'add','.');git(repo,'commit','-qm','Baseline');
+ const localBase=git(repo,'rev-parse','HEAD');
+ if(pinned){await writeFile(path.join(repo,'upstream.txt'),'already upstream\n');git(repo,'add','upstream.txt');git(repo,'commit','-qm','Upstream work');}
+ git(repo,'remote','add','origin',bare);git(repo,'push','origin','main');git(repo,'switch','-c','DEMO');
+ if(pinned)git(repo,'update-ref','refs/heads/main',localBase);
  await writeFile(path.join(repo,'src/code.js'),'export const value=2;\n');await writeFile(path.join(repo,'original-test.js'),'// originally reviewed untracked test\n');
  const dir=path.join(repo,'make-it-work/DEMO');await mkdir(dir,{recursive:true});
  if(grouped){await writeFile(path.join(dir,'miw-run.json'),JSON.stringify({artifact_naming_version:1,artifact_layout_version:1,workflow:'implement'}));for(const category of ['artifacts','reports','previews'])await mkdir(path.join(dir,category));}
  const state=implementArtifactJoin(dir,'DEMO-state.md');
  const fields={ticket:'DEMO',handoff_version:'1',controller_version:'1',final_package_version:'1',review_scope_version:'1',status:'In Progress',phase:'review',autonomy,
  start_time:'2026-01-01T10:00:00Z',execution_mode:'inline',inline_pause_mode:'run-straight-through',spec:'make-it-work/DEMO/DEMO-spec.md',spec_hash:'spec',plan:'make-it-work/DEMO/DEMO-plan.md',plan_version:'1',plan_hash:'plan',execution:'passed',review:'not-started',review_cycle:'1',fix_cycle:'0',fix_plan_round_steps:'none',fix_plan_dispatch:'none',replans_used:'0',gate:'full-suite',pause_reason:'none',branch:'DEMO',base:'main',head:git(repo,'rev-parse','HEAD'),worktree_fingerprint:'fingerprint',execute_report:'make-it-work/DEMO/DEMO-execute.md',context_updated:'none',current_activity:'none',real_rows_from:'1',workspace_snapshot:JSON.stringify([{root:repo,branch:'DEMO'}])};
+ if(pinned)Object.assign(fields,{workspace_version:'1',workspace_contract:JSON.stringify({repos:[
+   {id:'source',root:repo,branch:'DEMO',base:'main',comparison_base_sha:fields.head},
+ ]})});
  if(grouped){Object.assign(fields,{artifact_naming_version:'1',artifact_layout_version:'1'});for(const key of ['spec','plan','execute_report'])fields[key]=implementReference('DEMO',path.basename(fields[key]),fields);}
  const markdown=()=>`# Workflow state — DEMO\n\n\`\`\`\n${Object.entries(fields).map(([k,v])=>`${k}: ${v}`).join('\n')}\n\`\`\`\n\n## Known regressions\n\nNone\n\n## Decided findings\n\nNone\n\n## Context discoveries\n\nNone\n\n## Audit log\n\n| # | Time | From | To | Outcome / reason |\n| --- | --- | --- | --- | --- |\n| 1 | 2026-01-01T10:00:00Z | execute | review | Ready |\n`;
  await writeFile(state,markdown());for(const name of ['spec','plan','execute'])await writeFile(implementArtifactJoin(dir,`DEMO-${name}.md`),`# ${name}\n`);
@@ -51,6 +58,19 @@ async function fixture(t,autonomy='autonomous',grouped=false) {
  const build=async p=>{const draft=artifactOutputJoin(root,'make-it-work/DEMO/delivery-draft.json');await writeFile(draft,JSON.stringify({commit_message:'DEMO: Add coverage',pr_title:'DEMO: Add coverage',pr_description:'Current candidate. Prior test results are historical.'}));return buildException(p.journal,draft);};
  return {temp,repo,bare,state,dir,root,originalFiles,prepare,edit,assessment,answer,build};
 }
+
+test('post-package recovery retains the approved remote comparison and checks current upstream', async t => {
+  const f = await fixture(t, 'autonomous', false, true);
+  await f.edit();
+  const p = await f.prepare();
+  const upstream = git(f.repo, 'rev-parse', 'origin/main');
+  assert.equal(p.preview.candidate.comparison_base_sha, upstream);
+  assert.notEqual(p.preview.local_base_sha, upstream);
+  assert.deepEqual(p.preview.delta.paths, ['original-test.js']);
+
+  git(f.repo, 'push', 'origin', `${p.preview.local_base_sha}:refs/heads/main`, '--force');
+  await assert.rejects(f.prepare(), /requires unchanged HEAD and base/);
+});
 
 test('skip binds exact untracked delta, requires fresh package approval in Autopilot, preserves original and resumes idempotently',async t=>{
  const f=await fixture(t,'autopilot');await f.edit();let p=await f.prepare();

@@ -25,7 +25,7 @@ function evidence(snapshot, { complexity = 'Low', risk = 'Low', measurements = '
   return { snapshot_id: snapshot.snapshot_id, rationale: 'code.py:run decides; local return update; no new coupling.', repos: snapshot.repos.map(s => ({ path: s.path, assessed: true, full_scope: true,
     coverage: (s.paths ?? []).map(file => ({ file, status: 'assessed', evidence: `${file}:run inspected` })), dependencies: 'Caller CLI only; inspected entry.py:main', verification: 'python test.py passed',
     complexity_dimensions: [{ dimension: 'state', rating: complexity, evidence: 'code.py:run resulting function' }], risk_dimensions: [{ dimension: 'impact', rating: risk, evidence: 'code.py:run impact checked' }],
-    measurements, measurement_limitation: 'Analyzer unavailable; qualitative judgment only', metrics: measurements === 'complete' ? [{ file: 'code.py', symbol: 'run', kind: 'cyclomatic', value, before: value, command: 'radon cc', evidence: 'analyzer.txt:1', inheritance: 'All inherited; return value edit adds no complexity' }] : [] })) };
+    measurements, measurement_limitation: measurements === 'missing' ? 'Analyzer unavailable; qualitative judgment only' : '', metrics: measurements === 'complete' ? [{ file: 'code.py', symbol: 'run', kind: 'cyclomatic', value, before: value, command: 'radon cc', evidence: 'analyzer.txt:1', inheritance: 'All inherited; return value edit adds no complexity' }] : [] })) };
 }
 
 async function implementState(root, enabled = true) {
@@ -221,12 +221,27 @@ test('missing analyzer measurements cannot contain hand-filled metric values', a
   const { snapshot } = await fixture(t);
   const input = evidence(snapshot, { measurements: 'complete' });
   input.repos[0].measurements = 'missing';
+  input.repos[0].measurement_limitation = 'Analyzer unavailable; qualitative judgment only';
   input.repos[0].metrics[0].command = 'manual count (analyzer not found)';
   assert.throws(() => assess(snapshot, input), /Missing measurements must leave metrics empty/);
   input.repos[0].metrics = [];
   const result = assess(snapshot, input);
   assert.equal(result.completeness, 'partial');
   assert.equal(result.complexity, 'Low');
+});
+test('an applicable measurement gap prevents a complete assessment and preserves supported ratings', async t => {
+  const { snapshot } = await fixture(t);
+  const input = evidence(snapshot, { risk: 'High', measurements: 'complete' });
+  const record = input.repos[0];
+  record.measurement_limitation = 'Cognitive complexity was unavailable. The cyclomatic analyzer reported 1.';
+  assert.throws(() => assess(snapshot, input), /Complete measurements cannot include a measurement limitation/);
+  record.measurements = 'missing';
+  record.metrics = [];
+  const result = assess(snapshot, input);
+  assert.equal(result.completeness, 'partial');
+  assert.equal(result.complexity, 'Low');
+  assert.equal(result.risk, 'High');
+  assert.match(assessmentMarkdown(result), /Cognitive complexity was unavailable/);
 });
 for (const [value, expected] of [[1,'Low'],[10,'Low'],[11,'Medium'],[20,'Medium'],[21,'High']]) {
   test(`resulting cyclomatic complexity ${value} sets ${expected} minimum risk, including inherited complexity`, async t => {

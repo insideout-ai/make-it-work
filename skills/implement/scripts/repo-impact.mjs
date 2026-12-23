@@ -118,7 +118,7 @@ export async function inspectRepoImpact(fields) {
   if (!impactEnabled(fields)) return null;
   const rows = [];
   for (const repo of selected(fields)) {
-    const s = await snapshotDeliveryRepo(repo.root, repo.base);
+    const s = await snapshotDeliveryRepo(repo.root, repo.base, { comparison_base_sha: repo.comparison_base_sha });
     if (s.branch !== repo.branch) fail(`Impact branch changed: ${repo.id}.`);
     rows.push({ repo: repo.id, root: repo.root, base: s.base_sha, branch: s.branch, paths: s.paths, diff_sha256: s.diff_sha256 });
   }

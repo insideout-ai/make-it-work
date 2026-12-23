@@ -1,3 +1,11 @@
+> In a refreshed [latest-remote preview](#use-latest-remote-base), show the
+> approved `comparison_base_sha` as the commit used for review, packaging and
+> assessment. If it is missing for a refreshed repository, recheck its tracking
+> ref before presenting the preview as the latest-remote selection. The plain
+> `base` remains the PR destination. The comparison stays pinned after ref
+> movement, and delivery checks current upstream separately. Saved selections
+> without a comparison commit keep their original comparison rules.
+
 ## Prepare an isolated fresh run
 
 ```sh

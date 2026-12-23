@@ -9,7 +9,7 @@ import { allocateSession, listSessions } from './session-workspace.mjs';
 import { resolveWorkspace } from './workspace.mjs';
 import { resolveRepository, resolveRepoIdentity } from './repo-identity.mjs';
 import { writeAssessmentReport } from './repo-assessment.mjs';
-import { prepareScope, approveScope, runScope, readScope } from '../skills/implement/scripts/workspace-scope.mjs';
+import { prepareScope, approveScope, approvedScope, runScope, readScope } from '../skills/implement/scripts/workspace-scope.mjs';
 import { applyWorkflow } from '../skills/implement/scripts/workflow.mjs';
 import { initializeFlatWorkflow as initializeWorkflow } from './test-support/flat-implement.mjs';
 import { digest } from './lib/artifacts.mjs';
@@ -412,6 +412,8 @@ test('latest-remote refresh pins the fetched SHA and requires renewed approval w
     repos: [{ id: 'api', base: 'main', target_branch: plan.plan.repos[0].branch, start_ref: fetched, reason: 'code.txt:1' }] });
   assert.equal(revised.plan.repos[0].root, plan.plan.repos[0].root);
   assert.deepEqual(revised.plan.repos[0].start_point, { sha: latest, ahead: 1, behind: 0 });
+  assert.equal(revised.plan.repos[0].comparison_base_sha, latest);
+  assert.match(await readFile(revised.dashboard, 'utf8'), /Review and package comparison commit/);
   assert.notEqual(revised.hash, plan.hash);
   await assert.rejects(approveScope(session.artifact_root, 'DEMO', plan.hash, user), /exact pending/);
   await assert.rejects(runScope(session.artifact_root, 'DEMO', revised.hash), /Explicit approval/);
@@ -422,6 +424,9 @@ test('latest-remote refresh pins the fetched SHA and requires renewed approval w
   git(source, 'update-ref', 'refs/remotes/origin/main', base);
   await runScope(session.artifact_root, 'DEMO', revised.hash);
   assert.equal(git(revised.plan.repos[0].root, 'rev-parse', 'HEAD'), latest);
+  const contract = await approvedScope(session.artifact_root, 'DEMO', [revised.plan.repos[0].root]);
+  assert.equal(contract.repos[0].comparison_base_sha, latest);
+  assert.equal(contract.repos[0].base, 'main');
   assert.equal(git(source, 'rev-parse', 'main'), base);
   assert.equal(git(source, 'branch', '--show-current'), 'main');
   assert.equal(git(source, 'rev-parse', 'HEAD'), base);
