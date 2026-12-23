@@ -1,0 +1,28 @@
+scripts/change-assessment.test.mjs
+  s_71dcca9351b93f::t_c6cbbe717f5ac8 28,224,232-244
+  s_71dcca9351b93f::t_8f1a36efd5b0e9 245
+skills/assess-change/SKILL.md
+  s_71dcca9351b93f::t_c6cbbe717f5ac8 30-33,37-39
+  s_71dcca9351b93f::t_f894892e81fe89 34-36
+scripts/change-assessment.mjs
+  s_71dcca9351b93f::t_c6cbbe717f5ac8 156-157
+  s_71dcca9351b93f::t_05b68f9d1b6a02 155
+docs/change-assessment.md
+  s_71dcca9351b93f::t_c6cbbe717f5ac8 37-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2a5858d755407f5371afd74554464d2be297bcdf",
+  "prompts": {},
+  "sessions": {
+    "s_71dcca9351b93f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a1d4-c7b1-7222-a105-acf13fbe77fb",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
