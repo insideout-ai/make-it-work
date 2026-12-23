@@ -1,0 +1,41 @@
+skills/implement/scripts/render-status.mjs
+  s_71dcca9351b93f::t_32d5f86c4cc4b2 1240
+skills/implement/references/orchestration/startup.md
+  s_71dcca9351b93f::t_d1039e510ef3ce 10
+skills/implement/scripts/final-package.test.mjs
+  s_71dcca9351b93f::t_2c4e32bbc344db 14,426-442,445-453
+skills/implement/scripts/ticket-publication.mjs
+  s_71dcca9351b93f::t_18761ed827d5fc 15-18,70,75-76,81,85-93,97-122,161,184,193,218,223,254-268,335-338,363
+  s_71dcca9351b93f::t_32d5f86c4cc4b2 94-96,207-208,210,417-420,481-489
+skills/implement/references/ticket-publication.md
+  s_71dcca9351b93f::t_46c7130026e349 76-81
+  s_71dcca9351b93f::t_4d7aeee49f84e5 13,21,23,31-32,61,69-75,82-102,196
+  s_71dcca9351b93f::t_d1039e510ef3ce 17,27,211
+CHANGELOG.md
+  s_71dcca9351b93f::t_c3320603b1cf85 11-14
+skills/implement/references/orchestration/startup-fresh.md
+  s_71dcca9351b93f::t_d1039e510ef3ce 221
+skills/implement/scripts/ticket-publication.test.mjs
+  s_71dcca9351b93f::t_f624e511adc18b 10,20-93
+  s_71dcca9351b93f::t_feb2f2136881e1 94
+skills/implement/references/orchestration/completion.md
+  s_71dcca9351b93f::t_d1039e510ef3ce 47
+skills/implement/scripts/final-package.mjs
+  s_71dcca9351b93f::t_18761ed827d5fc 334-342,368
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "202d21ab9bed95e764680757351afcf69438872c",
+  "prompts": {},
+  "sessions": {
+    "s_71dcca9351b93f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a1d4-c7b1-7222-a105-acf13fbe77fb",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
