@@ -31,6 +31,8 @@ Once the spec has passed the normal acceptance route, publish it through the pub
 
 ### Risk assessment
 
+Read [stage-event payloads](../controller-stage-events.md) before mode selection or escalation.
+
 Runs with `adaptive_version: 1` (every new run) choose a run mode here. Older runs never assess risk and keep the TDD workflow; every mode, Lightweight, and escalation rule in this skill applies only to adaptive runs.
 
 After close-the-gaps saves the spec, judge the ticket's risk yourself — judgment, no rubric — from the accepted spec and what refinement already learned about the code: scope, dependencies, architectural impact, security, and uncertainty. Do not start a new investigation. **Low** → `mode: lightweight`; **Medium** or **High** → `mode: planned`. TDD is selected only by an explicit user request. Write `risk`, `mode`, `mode_source: assessed`, and a one-line `risk_rationale` naming the factors that drove the level.
@@ -77,6 +79,8 @@ and TDD alike. Inherited Epic automatic testing defaults apply only to TDD;
 preserve actual user instructions.
 
 ### Resolve TDD testing scope
+
+Read [TDD controller procedures](../controller-testing.md) before scope resolution or readiness.
 
 After TDD selection, before readiness/planning or test commands, follow
 [testing scope](../../../../docs/testing-scope.md). Record the user's choice with

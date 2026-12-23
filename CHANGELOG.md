@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.30.1] — 2026-12-22
+
+### Changed
+
+- Load Implement and Drive the Epic procedures when their stage or operation applies. Keep inline execution, existing questions, approvals and outputs. Split shared planning/execution guidance from the selected Planned or TDD route. Smaller startup instructions do not establish lower context use across complete workflows.
+
+### Fixed
+
+- Load the full testing-scope contract when resuming TDD into Review and pass it to each fresh reviewer, including the separate policy-check and command-authorization calls for needed live checks. Make the existing mapping-contract and current-evidence reads explicit, and reuse completed validation during documentation/map maintenance.
+- Use literal absolute slicing-helper invocations so the existing preview hook can continue Autopilot into backlog generation; inline callers without active skill hooks continue directly after the visible preview. Keep Go Deep's completed or stopped phases explicit in its final summary.
+
 ## [5.30.0] — 2026-12-22
 
 ### Added
