@@ -1,0 +1,21 @@
+skills/implement/scripts/workspace-scope.test.mjs
+  s_71dcca9351b93f::t_c949091ceb9f58 182,184-186
+skills/implement/references/session-worktree-creation.md
+  s_71dcca9351b93f::t_c949091ceb9f58 1-8,154-155,158
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ed48b2b45e5d43f7878216b35b9ebc25c90fba88",
+  "prompts": {},
+  "sessions": {
+    "s_71dcca9351b93f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a1d4-c7b1-7222-a105-acf13fbe77fb",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
