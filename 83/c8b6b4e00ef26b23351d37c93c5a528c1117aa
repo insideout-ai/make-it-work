@@ -1,0 +1,87 @@
+docs/workflow-findings/reviews/R052.md
+  s_014f2b3ca3f0d4::t_4384097a4d6353 1-87
+docs/workflow-findings/findings/WF-057.md
+  s_c5f6daa8ff8f74::t_a9da9d4abe3b94 31-34
+  s_014f2b3ca3f0d4::t_d31cebdbaa2d60 27-30
+docs/workflow-findings/reviews/R053.md
+  s_c5f6daa8ff8f74::t_a9da9d4abe3b94 1-65
+docs/workflow-findings/findings/WF-142.md
+  s_014f2b3ca3f0d4::t_4384097a4d6353 1-11
+  s_c5f6daa8ff8f74::t_a9da9d4abe3b94 12-15
+  s_71dcca9351b93f::t_e47d5ee4f7119e 16-19
+docs/workflow-findings/findings/WF-146.md
+  s_71dcca9351b93f::t_e47d5ee4f7119e 11-14
+  s_c5f6daa8ff8f74::t_a9da9d4abe3b94 1-10
+docs/workflow-findings/reviews/index.md
+  s_c5f6daa8ff8f74::t_a9da9d4abe3b94 275-278
+  s_014f2b3ca3f0d4::t_d31cebdbaa2d60 271-274
+docs/workflow-findings/findings/WF-071.md
+  s_014f2b3ca3f0d4::t_d31cebdbaa2d60 51-54
+docs/workflow-findings/findings/WF-145.md
+  s_c5f6daa8ff8f74::t_a9da9d4abe3b94 1-10
+  s_71dcca9351b93f::t_e47d5ee4f7119e 11-14
+docs/workflow-statistics/summary.md
+  s_c5f6daa8ff8f74::t_4254522287e98b 28
+docs/workflow-findings/findings/WF-147.md
+  s_71dcca9351b93f::t_e47d5ee4f7119e 11-14
+  s_c5f6daa8ff8f74::t_a9da9d4abe3b94 1-10
+docs/workflow-findings/findings/WF-125.md
+  s_014f2b3ca3f0d4::t_d31cebdbaa2d60 47-52
+docs/workflow-findings/workflows/index.md
+  s_014f2b3ca3f0d4::t_d31cebdbaa2d60 140-141,173,176
+  s_c5f6daa8ff8f74::t_a9da9d4abe3b94 11,158-160
+  s_c5f6daa8ff8f74::t_ce2def8ba5e2db 161
+docs/workflow-findings/findings/WF-055.md
+  s_014f2b3ca3f0d4::t_d31cebdbaa2d60 53-56
+  s_c5f6daa8ff8f74::t_a9da9d4abe3b94 57-60
+docs/workflow-findings/findings/WF-144.md
+  s_c5f6daa8ff8f74::t_a9da9d4abe3b94 11-14
+  s_014f2b3ca3f0d4::t_4384097a4d6353 1-10
+docs/workflow-findings/findings/WF-143.md
+  s_014f2b3ca3f0d4::t_ebcb439aca4a49 6
+  s_014f2b3ca3f0d4::t_4384097a4d6353 1-5,7-11
+  s_c5f6daa8ff8f74::t_a9da9d4abe3b94 12-15
+docs/workflow-findings.md
+  s_014f2b3ca3f0d4::t_ebcb439aca4a49 345
+  s_014f2b3ca3f0d4::t_d31cebdbaa2d60 17,281,383,739,753,1235,1255,1264-1266
+  s_c5f6daa8ff8f74::t_a9da9d4abe3b94 13-16,108,258,260,1149,1256-1258,1260-1263
+  s_71dcca9351b93f::t_e47d5ee4f7119e 1259,1267-1269
+  s_71dcca9351b93f::t_9af770dbd19956 754,1270
+docs/workflow-statistics/data.json
+  s_014f2b3ca3f0d4::t_5ece974856ba2d 13151-15562,20981-20989
+  s_c5f6daa8ff8f74::t_4254522287e98b 15563-20926,20990-21006
+docs/live-run-improvement-plan.md
+  s_71dcca9351b93f::t_e47d5ee4f7119e 14,35-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "83c8b6b4e00ef26b23351d37c93c5a528c1117aa",
+  "prompts": {},
+  "sessions": {
+    "s_014f2b3ca3f0d4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce9-3450-7d91-bf4f-6bffb083667b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_71dcca9351b93f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a1d4-c7b1-7222-a105-acf13fbe77fb",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_c5f6daa8ff8f74": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29dc0-6e27-77d1-b747-4999b265bd62",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
