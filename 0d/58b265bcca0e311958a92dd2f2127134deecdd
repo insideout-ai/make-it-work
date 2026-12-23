@@ -1,0 +1,33 @@
+docs/workflow-findings/findings/WF-142.md
+  s_71dcca9351b93f::t_f2f1e28b3f64d5 5-7
+docs/workflow-findings/findings/WF-145.md
+  s_71dcca9351b93f::t_f2f1e28b3f64d5 5-7
+docs/workflow-findings/findings/WF-146.md
+  s_71dcca9351b93f::t_f2f1e28b3f64d5 5-7
+docs/workflow-findings/workflows/index.md
+  s_71dcca9351b93f::t_f2f1e28b3f64d5 142-144
+docs/workflow-findings.md
+  s_71dcca9351b93f::t_f2f1e28b3f64d5 1257-1267,1271-1281
+docs/workflow-findings/findings/WF-143.md
+  s_71dcca9351b93f::t_f2f1e28b3f64d5 5-7
+docs/workflow-findings/findings/WF-147.md
+  s_71dcca9351b93f::t_f2f1e28b3f64d5 5-7
+docs/workflow-findings/findings/WF-144.md
+  s_71dcca9351b93f::t_f2f1e28b3f64d5 5-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0d58b265bcca0e311958a92dd2f2127134deecdd",
+  "prompts": {},
+  "sessions": {
+    "s_71dcca9351b93f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a1d4-c7b1-7222-a105-acf13fbe77fb",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
