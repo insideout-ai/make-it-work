@@ -1,0 +1,23 @@
+skills/implement/scripts/workflow.test.mjs
+  s_a64b423e92b763::t_840d0bad0caa65 785,793-796,804-806,811-812
+skills/implement/references/orchestration/startup-fresh.md
+  s_a64b423e92b763::t_840d0bad0caa65 225-227
+skills/implement/references/autonomy-changes.md
+  s_a64b423e92b763::t_840d0bad0caa65 11-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "307522ccc2c89788ebc20ebf0dfa2d1986f01339",
+  "prompts": {},
+  "sessions": {
+    "s_a64b423e92b763": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29c94-722b-76d2-aa9d-d430375add4b",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
