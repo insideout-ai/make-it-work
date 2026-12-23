@@ -1254,19 +1254,31 @@ Minor historical authoring friction; 1 C09 session. Report mismatch caused about
 
 ## Recent findings — R052
 
-| ID | Impact and scope | Distinct sessions | Candidate and fix risk | Decision and verification |
-| --- | --- | --- | --- | --- |
-| [WF-142](workflow-findings/findings/WF-142.md) | Minor, local-base comparison enlarged review after the correct fetched remote start, including inherited assessment drivers in R053 | 2, R052–R053 | Examine comparison-base semantics. Medium–High fix risk. | Implemented for explicitly approved remote starts. Cross-stage and legacy regression checks passed. |
-| [WF-143](workflow-findings/findings/WF-143.md) | Minor, failed-test evidence and structured package summary disagree | 2, R052–R053 | Trace handoff and align validation wording. Medium fix risk. | Undecided. Remedy untested. |
-| [WF-144](workflow-findings/findings/WF-144.md) | Minor, statistics manifest comparison flags valid unparsed files | 4 through R053, earlier symptom first recorded R050 | Compare metadata for all captured members. Medium fix risk. | Undecided. Cause isolated in R052, remedy untested. |
+### WF-142 — Approved remote start still used the stale local comparison base
+
+Minor scoping friction in R052 and R053. The comparison included upstream work and inflated the final assessment scope. The explicitly approved remote start now serves as the comparison for fresh worktrees. Cross-stage and legacy regression checks passed. [Evidence and implementation](workflow-findings/findings/WF-142.md).
+
+### WF-143 — Package summary disagreed with its test-failure disclosure
+
+Minor assurance inconsistency in R052 and R053. The package summary disagreed with known test-failure evidence. Investigate the review handoff and validation wording. Medium remedy risk. [Evidence and candidate](workflow-findings/findings/WF-143.md).
+
+### WF-144 — Statistics treated unparsed archive members as missing
+
+Minor statistics defect in four captures through R053. R052 isolated the manifest comparison to the subset of members the statistics reader parses. Investigate comparing the metadata of every captured member. Medium remedy risk. [Evidence and candidate](workflow-findings/findings/WF-144.md).
 
 ## Recent findings — R053
 
-| ID | Impact and scope | Distinct sessions | Candidate and fix risk | Decision and verification |
-| --- | --- | --- | --- | --- |
-| [WF-145](workflow-findings/findings/WF-145.md) | Minor, first date repair dropped readable formats and triggered escalation | 1, first/last R053 | Characterize compatibility before re-review. Low–Medium guidance risk. | Diagnosis guidance updated. Live adherence unmeasured. |
-| [WF-146](workflow-findings/findings/WF-146.md) | Minor, inventory and assertion gaps needed a third plan check | 1, first/last R053 | Trace accepted scope and existing assertions in the current self-review. Low–Medium guidance risk. | Addressed with WF-145 in repair-plan self-review. Live adherence unmeasured. |
-| [WF-147](workflow-findings/findings/WF-147.md) | Minor, available observations went unrecorded in the formal acceptance ledger | 1, first/last R053 | Trace clause-level evidence recording. Medium remedy risk. | Scenario mismatch confirmed. Recording guidance and a regression control added. |
+### WF-145 — Lightweight date repair dropped readable formats
+
+Minor rework in R053. The first repair dropped accepted input formats and triggered escalation. The diagnosis guidance now covers representative compatible inputs and rejection cases. Live adherence remains unmeasured. [Evidence and implementation](workflow-findings/findings/WF-145.md).
+
+### WF-146 — Repair plan required two corrections to reconcile existing assertions
+
+Minor drafting friction in R053. Requirement inventory and assertion gaps required a third plan check. Addressed with WF-145 in the existing repair-plan self-review. Live adherence remains unmeasured. [Evidence and implementation](workflow-findings/findings/WF-146.md).
+
+### WF-147 — Planned execution left clause evidence unrecorded
+
+Minor evidence-recording gap in R053. Passing checks and planned observation names did not match. The guidance now explains exact observation matching, and a regression control covers the remaining pending status for a mismatched label. [Evidence and implementation](workflow-findings/findings/WF-147.md).
 
 ## Selected fix plans
 

@@ -139,6 +139,9 @@ The 2026-12-10 backfill classifies 135 existing IDs without new reviews, occurre
 - [WF-141 — Lightweight report output path mismatch](../findings/WF-141.md)
 - [WF-142 — Approved remote start still used the stale local comparison base](../findings/WF-142.md)
 - [WF-143 — Package summary disagreed with its test-failure disclosure](../findings/WF-143.md)
+- [WF-145 — Lightweight date repair dropped readable formats](../findings/WF-145.md)
+- [WF-146 — Repair plan required two corrections to reconcile existing assertions](../findings/WF-146.md)
+- [WF-147 — Planned execution left clause evidence unrecorded](../findings/WF-147.md)
 
 ## Drive the Epic
 
@@ -154,10 +157,6 @@ The 2026-12-10 backfill classifies 135 existing IDs without new reviews, occurre
 - [WF-136 — Local Epic revisions repeat unchanged repository confirmation](../findings/WF-136.md)
 - [WF-137 — Conflicting hard dependencies survive into the prepared backlog](../findings/WF-137.md)
 - [WF-138 — Prepared documentation slice conflicts with same-commit maintenance](../findings/WF-138.md)
-
-- [WF-145 — Lightweight date repair dropped readable formats](../findings/WF-145.md)
-- [WF-146 — Repair plan required two corrections to reconcile existing assertions](../findings/WF-146.md)
-- [WF-147 — Planned execution left clause evidence unrecorded](../findings/WF-147.md)
 
 ## Shared
 
