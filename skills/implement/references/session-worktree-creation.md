@@ -143,11 +143,17 @@ Starting at the remote commit deliberately excludes any local-only base commits;
 show local-base ahead/behind comparisons rather than silently merging them.
 
 After all fetches succeed, prepare and show the refreshed exact preview and
-returned hash/link, stating the fetched ref/SHA in chat. Ask for **Create worktree
-and branch**, **Use a different branch name**, or **Change checkout choice**.
+returned hash/link, stating the fetched ref/SHA in chat. When the preview records
+`comparison_base_sha`, show that commit as the comparison for review, packaging
+and assessment. If a refreshed repo has no comparison commit, recheck the
+tracking ref before presenting it as the latest-remote preview. The plain `base`
+branch remains the PR destination. Ask for **Create worktree and branch**,
+**Use a different branch name**, or **Change checkout choice**.
 Do not repeat the recommendation to fetch in this refreshed confirmation.
 Latest means the fetched snapshot, not a guarantee the remote will remain there.
-The selected commit stays pinned even if the remote-tracking ref later moves.
+The starting and comparison commits stay pinned even if the remote-tracking ref
+later moves. Delivery still checks the current remote base separately. Saved
+selections without a comparison commit retain their original comparison behavior.
 A changed start requires a new preview and approval; never reuse the earlier
 hash or treat the latest-remote selection as creation approval.
 

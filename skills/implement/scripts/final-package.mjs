@@ -90,7 +90,10 @@ export function packageMarkdown(pkg, { purpose = true } = {}) {
     '',
   ];
   for (const repo of pkg.repos) {
-    lines.push(`### ${repo.name}`, '', `Branch: \`${repo.branch}\` · Base: \`${repo.base}\` (${repo.base_sha.slice(0, 12)})`, '');
+    const base = repo.comparison_base_sha
+      ? `Base branch: \`${repo.base}\` · Comparison commit: \`${repo.comparison_base_sha.slice(0, 12)}\``
+      : `Base: \`${repo.base}\` (${repo.base_sha.slice(0, 12)})`;
+    lines.push(`### ${repo.name}`, '', `Branch: \`${repo.branch}\` · ${base}`, '');
     lines.push(`Diff: [${repo.diff_file}](${linkForReport(repo.diff_file)})`, '');
     lines.push(repo.paths.length ? repo.paths.map((p) => `- \`${p}\``).join('\n') : '- No changed paths', '');
   }
@@ -243,8 +246,10 @@ async function assemble(root, state, repoInputs, baseInputs, draftArtifact, draf
   const seen = new Set();
   for (let i = 0; i < repoInputs.length; i += 1) {
     const canonical = await realpath(repoInputs[i]);
-    const selected = contract?.repo_naming_version === 1 ? contract.repos.find(repo => repo.root === canonical) : null;
-    const snap = await snapshotDeliveryRepo(repoInputs[i], baseInputs[i] ?? f.base, selected ? { name: selected.id } : {});
+    const selected = contract?.repos.find(repo => repo.root === canonical);
+    const snap = await snapshotDeliveryRepo(repoInputs[i], baseInputs[i] ?? f.base, {
+      name: contract?.repo_naming_version === 1 ? selected?.id : undefined, comparison_base_sha: selected?.comparison_base_sha,
+    });
     if (seen.has(snap.name)) fail(`Duplicate repo name: ${snap.name}`);
     seen.add(snap.name);
     snap.diff_file = path.relative(runDirectory(root, f.ticket), implementArtifactJoin(runDirectory(root, f.ticket), textFileName(f.ticket, `${snap.name}.diff`))).split(path.sep).join('/');

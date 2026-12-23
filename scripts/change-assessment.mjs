@@ -3,7 +3,7 @@ import { artifactOutputJoin, artifactResolve } from './lib/artifact-path.mjs';
 // Semantic evidence is supplied by assess-change; snapshot/rating policy is deterministic.
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from './lib/artifact-io.mjs';
-import { access, rename } from 'node:fs/promises';
+import { access, realpath, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { implementRunFor } from './lib/implement-layout.mjs';
 import { fileURLToPath } from 'node:url';
@@ -34,10 +34,16 @@ async function captureScopeWithDiffs(scope, retainDiffs = false) {
     seen.add(root);
     text(item.base, 'Base');
     try {
-      const { diff, ...snapshot } = await snapshotDeliveryRepo(root, item.base);
+      const { diff, ...snapshot } = await snapshotDeliveryRepo(root, item.base, {
+        name: item.name, comparison_base_sha: item.comparison_base_sha,
+      });
       repos.push(snapshot);
       if (retainDiffs) diffs.set(snapshot.path, diff);
-    } catch (error) { repos.push({ path: root, base: item.base, error: error.message }); }
+    } catch (error) {
+      repos.push({ path: root, base: item.base, error: error.message,
+        ...(item.name !== undefined ? { name: item.name } : {}),
+        ...(item.comparison_base_sha !== undefined ? { comparison_base_sha: item.comparison_base_sha } : {}) });
+    }
   }
   repos.sort((a, b) => a.path.localeCompare(b.path));
   const snapshot = { label: scope.label, reference: scope.reference ?? null, repos };
@@ -57,6 +63,20 @@ export async function prepareAssessment(root, ticket, scope) {
     if (current?.status === 'not-requested') return current;
   }
   await assertArtifactIgnored(path.join(root, 'make-it-work'));
+  const workspace = fields.workspace_version === '1' ? JSON.parse(fields.workspace_contract) : null;
+  if (workspace?.repos.some(repo => repo.comparison_base_sha) && Array.isArray(scope.repos)) {
+    scope = { ...scope, repos: await Promise.all(scope.repos.map(async item => {
+      const { path: repoPath, base } = item;
+      const canonical = await realpath(artifactResolve(text(repoPath, 'Repository'))).catch(error => {
+        if (error.code !== 'ENOENT') throw error;
+        return null;
+      });
+      const selected = workspace.repos.find(repo => repo.root === canonical);
+      if (selected && base !== selected.base) fail('Assessment base branch differs from the approved destination.');
+      return { path: repoPath, base, comparison_base_sha: selected?.comparison_base_sha,
+        name: workspace.repo_naming_version === 1 ? selected?.id : undefined };
+    })) };
+  }
   const { snapshot, diffs } = await captureScopeWithDiffs(scope, true);
   const current = await readAssessment(root, ticket, snapshot.repos);
   const sameRequest = current.scope?.label === snapshot.label && hash(current.scope?.reference ?? null) === hash(snapshot.reference);
@@ -75,7 +95,9 @@ export async function prepareAssessment(root, ticket, scope) {
     outputs = { scope: `${name}-scope.json`, snapshot: `${name}-snapshot.json`, input: `${name}-evidence.json`,
       diffs: snapshot.repos.map((repo, i) => ({ path: repo.path, ...(repo.error ? { error: repo.error } : { file: `${name}-repo-${i + 1}.diff` }) })) };
     return {
-      [outputs.scope]: JSON.stringify({ label: snapshot.label, reference: snapshot.reference, repos: snapshot.repos.map(repo => ({ path: repo.path, base: repo.base })) }, null, 2) + '\n',
+      [outputs.scope]: JSON.stringify({ label: snapshot.label, reference: snapshot.reference, repos: snapshot.repos.map(repo => ({ path: repo.path, base: repo.base,
+        ...(repo.comparison_base_sha !== undefined ? { comparison_base_sha: repo.comparison_base_sha } : {}),
+        ...(repo.name && repo.name !== path.basename(repo.path) ? { name: repo.name } : {}) })) }, null, 2) + '\n',
       [outputs.snapshot]: JSON.stringify(snapshot, null, 2) + '\n',
       [outputs.input]: JSON.stringify(input, null, 2) + '\n',
       ...Object.fromEntries(outputs.diffs.filter(repo => repo.file).map(repo => [repo.file, diffs.get(repo.path)])),

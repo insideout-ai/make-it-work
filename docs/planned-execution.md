@@ -117,8 +117,13 @@ and unobserved requirements remain explicit gaps, never invented passes.
 
 The helper creates a version **2** verification ledger. Its acceptance rows use
 the plan's criterion/clause/Observation inventory (Observation is stored internally
-as `scenario` for shared presentation). Verified clauses need matching assertion
-evidence; unsupported clauses remain `unverified`, with null step and a reason.
+as `scenario` for shared presentation). Before sending step completion, use the
+exact planned Observation as the check's `subject` and include an assertion for
+each clause that check actually proves. Put the command or probe name in
+`command`, `note`, or assertion `source`. Use the
+[scenario matching rules](../skills/implement/references/verification.md#match-checks-to-acceptance-scenarios)
+to reconcile pending rows. Unsupported clauses remain `unverified`, with null
+step and a reason.
 After all steps, record `gate: {mode:"harness",result:"pass",note:"<actual checks
 and limitations>"}` only when the chosen checks passed. Include actual required
 repository-impact check records when applicable. This summary is not a TDD or

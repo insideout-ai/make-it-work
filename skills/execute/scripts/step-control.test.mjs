@@ -458,6 +458,8 @@ test('completion and resume only verify clauses with actual matching assertions'
   await writeFile(file, original);
   const first = evidence(1);
   first.checks[0].assertions = [{ clause: 'Include prepaid', expected: '125', observed: '125', source: 'test.js:12 total assertion' }];
+  first.checks.push({ ...first.checks[0], subject: 'Supplemental ordering probe',
+    assertions: [{ clause: 'Preserve order', expected: 'first then last', observed: 'first then last', source: 'test.js:17 ordering assertion' }] });
   await run({ action: 'complete', steps: [first] });
   let saved = JSON.parse(await readFile(options.ledgerPath, 'utf8'));
   assert.deepEqual(saved.acceptance.map(({ clause, status }) => ({ clause, status })), [

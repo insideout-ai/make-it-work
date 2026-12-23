@@ -56,7 +56,7 @@ async function historical(p) {
   if (evidence.report_sha256 !== pkg.evidence.review.sha256 || !evidence.delivery_target ||
       !items.some(item => item.path === evidence.delivery_target.path && item.sha256 === evidence.delivery_target.sha256)) fail('Original review target provenance is unavailable.');
   const frozen = JSON.parse((await localEvidence(p.root, pkg.ticket, { path: evidence.delivery_target.path, sha256: evidence.delivery_target.sha256 })).toString());
-  const keys = ['name','path','base','base_sha','merge_base','branch','head','paths','diff_sha256'];
+  const keys = ['name','path','base','base_sha','comparison_base_sha','merge_base','branch','head','paths','diff_sha256'];
   if (frozen.repos?.length !== 1 || keys.some(key => !same(frozen.repos[0][key], pkg.repos[0][key])) ||
       evidence.repos?.length !== 1 || evidence.repos[0].scope !== 'branch' || evidence.repos[0].root !== p.repo.root ||
       pkg.repos[0].paths.some(file => !evidence.repos[0].paths.some(row => row.path === file && /^[a-f0-9]{64}$/.test(row.diff_sha256)))) fail('Original review does not bind the full saved package.');
@@ -131,8 +131,9 @@ async function current(p, j) {
   await noOtherRun(p, j.root);
   await unstarted(p.root, p.f.ticket);
   const evidence = await checkoutEvidence(p), old = await historical(p), repo = old.pkg.repos[0];
-  if (evidence.snapshot.head !== repo.head || evidence.local_base_sha !== repo.base_sha || evidence.base_sha !== repo.base_sha) fail('Post-package recovery requires unchanged HEAD and base; use ordinary revalidation.');
-  const candidate = await snapshotDeliveryRepo(p.repo.root, repo.base, { name: repo.name });
+  if (evidence.snapshot.head !== repo.head || evidence.base_sha !== repo.base_sha ||
+      (!repo.comparison_base_sha && evidence.local_base_sha !== repo.base_sha)) fail('Post-package recovery requires unchanged HEAD and base; use ordinary revalidation.');
+  const candidate = await snapshotDeliveryRepo(p.repo.root, repo.base, { name: repo.name, comparison_base_sha: repo.comparison_base_sha });
   if (candidate.paths.some(file => SENSITIVE_PATH.test(file))) fail('Sensitive paths retain the existing manual-delivery restriction.');
   const oldTree = (await fullDeliveryScope(repo, old.diff)).scope.reviewed_tree;
   const tree = (await fullDeliveryScope(candidate, candidate.diff)).scope.reviewed_tree;

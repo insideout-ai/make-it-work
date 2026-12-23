@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.30.2] — 2026-12-23
+
+### Fixed
+
+- Use the approved remote starting commit for review, repository impact, assessment, and final packaging when creating a fresh worktree from that commit. Delivery checks freshness against the current PR destination.
+- Check representative supported and rejected inputs during corrective work, and reconcile affected assertions when planning an escalated repair.
+- Record passing Planned checks under the exact planned observation when they establish a clause, preserving partial probes and unobserved behavior in the evidence.
+
 ## [5.30.1] — 2026-12-22
 
 ### Changed

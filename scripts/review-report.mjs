@@ -7,7 +7,7 @@ import path from 'node:path';
 import { implementArtifactJoin } from './lib/implement-layout.mjs';
 import { args, atomicWrite, cli, fail, jsonInput, requireText, withLock, within } from './lib/artifacts.mjs';
 import { validateHandoff } from '../skills/implement/scripts/handoff.mjs';
-import { reviewCommandFacts, validateReviewScopeInput } from '../skills/implement/scripts/review-scope.mjs';
+import { reviewTargetForInput, validateReviewScopeInput } from '../skills/implement/scripts/review-scope.mjs';
 import { captureReviewEvidence, uiVerification, validationNotes } from './lib/review-evidence.mjs';
 import { reviewChecksText } from '../skills/implement/scripts/review-checks.mjs';
 import { reportOpening } from './lib/report-opening.mjs';
@@ -128,7 +128,8 @@ export async function validateLocations(input) {
   }
 }
 export async function writeReview(root, input) {
-  const commandFacts = await reviewCommandFacts(root, input);
+  const target = await reviewTargetForInput(root, input);
+  const commandFacts = target?.verification_context?.command_facts;
   if (commandFacts) input = { ...input, validation_notes: [...new Set([...validationNotes(input.validation_notes), ...commandFacts.notes])] };
   const rendered = renderReview(input);
   if (input.review_limitations?.length) {
@@ -145,7 +146,7 @@ export async function writeReview(root, input) {
   if (!(await lstat(directory)).isDirectory()) fail('Run directory must not be a symlink.');
   const report = implementArtifactJoin(directory, `${input.ticket}-review.md`);
   return withLock(report, async () => {
-    const evidence = await captureReviewEvidence(input, rendered.markdown);
+    const evidence = await captureReviewEvidence(input, rendered.markdown, target?.repos);
     if (commandFacts) evidence.command_facts = commandFacts;
     await validateReviewScopeInput(root, input, evidence);
     await atomicWrite(report, rendered.markdown);

@@ -37,6 +37,13 @@ taught you and why this correction is supported.
 
 New diagnosis records use version 2 and require `related_cases`; saved version 1 records retain their original recovery contract. Select cases from the actual violated invariant and nearby implementations, not an exhaustive input space. The fix report must reconcile each case with an actual check/result or a concrete verification gap. The parent and independent reviewer inspect that evidence; the presence of a list alone does not establish coverage. If a suggested correction checks only the reported instance despite evidence of related cases, broaden the diagnosis and tests before dispatch. Do not prescribe one exact replacement that prevents the executor from addressing the diagnosed scope.
 
+When a fix changes which inputs are accepted or which fallback is selected,
+use existing product examples and assertions to select representative previously
+working inputs and a meaningful rejection or fallback case. Check those alongside
+the reported failure and identify any intended behavior change and its source.
+For example, a date-parsing fix should exercise a previously readable date and
+an impossible date as well as the date that triggered the fix.
+
 Run these commands in order, using the artifact root and exact workflow state:
 
 ```sh
