@@ -1,0 +1,89 @@
+skills/implement/scripts/post-package.mjs
+  s_71dcca9351b93f::t_4a8f0480bb3d79 59
+  s_71dcca9351b93f::t_4df37e4816f32a 134-136
+skills/implement/scripts/workspace-scope.mjs
+  s_71dcca9351b93f::t_099ae550cfc726 126,149-150,159,176,179,293-294
+  s_71dcca9351b93f::t_4a8f0480bb3d79 183-184
+skills/implement/scripts/review-scope.test.mjs
+  s_71dcca9351b93f::t_d626991a9f846a 17,344-392
+  s_71dcca9351b93f::t_4a8f0480bb3d79 333,335,339
+  s_71dcca9351b93f::t_4dfeef566e5c48 393-394
+skills/implement/scripts/review-scope.mjs
+  s_71dcca9351b93f::t_4df37e4816f32a 55-57,240,250
+skills/execute/scripts/step-control.test.mjs
+  s_71dcca9351b93f::t_8f2c5447fc204e 461-462
+skills/execute/references/step-control.md
+  s_71dcca9351b93f::t_f7486fdbb72557 61
+.claude-plugin/plugin.json
+  s_71dcca9351b93f::t_60f3d89bfaeac4 6
+skills/plan-the-work/references/implement-integration.md
+  s_71dcca9351b93f::t_02bbf496586608 39
+scripts/change-assessment.mjs
+  s_71dcca9351b93f::t_b49bfb30207fac 67
+  s_71dcca9351b93f::t_a2e4bf4a478301 6,38,42-46,74-77,99-100
+  s_71dcca9351b93f::t_da7b68d6f259fe 37,39,66,68-73,78-79,98
+docs/live-run-improvement-plan.md
+  s_71dcca9351b93f::t_8a5febb350d5ee 71,73,75,120,151,154
+  s_a64b423e92b763::t_8042f10ea33e1c 1-2,7-13,15-34,40-70,72,74,76,79-119,121-150,152-153,155-251
+  s_71dcca9351b93f::t_8ee3b4ab29f30c 77-78,289-293
+  s_71dcca9351b93f::t_7607ba41b00e21 283-288
+  s_71dcca9351b93f::t_2c28dc40af404a 3-6,39,252-282
+  s_71dcca9351b93f::t_60f3d89bfaeac4 14,35-38
+skills/implement/references/lightweight-fix.md
+  s_71dcca9351b93f::t_02bbf496586608 40-46
+skills/implement/references/verification.md
+  s_71dcca9351b93f::t_02bbf496586608 128-136
+  s_71dcca9351b93f::t_93ed56e2df768e 126-127
+skills/implement/scripts/final-package.mjs
+  s_71dcca9351b93f::t_ac7477d595f694 93-96
+  s_71dcca9351b93f::t_4df37e4816f32a 249-252
+docs/planned-execution.md
+  s_71dcca9351b93f::t_f7486fdbb72557 120-123,125-126
+  s_71dcca9351b93f::t_93ed56e2df768e 124
+scripts/lib/review-evidence.mjs
+  s_71dcca9351b93f::t_4df37e4816f32a 34,53-56
+scripts/lib/delivery-scope.mjs
+  s_71dcca9351b93f::t_4df37e4816f32a 24
+  s_71dcca9351b93f::t_9ad718101f30d1 33-35
+  s_71dcca9351b93f::t_099ae550cfc726 36,38,58
+scripts/review-report.mjs
+  s_71dcca9351b93f::t_4df37e4816f32a 10,131-132,149
+skills/implement/scripts/workspace-view.mjs
+  s_71dcca9351b93f::t_b49bfb30207fac 27-28
+skills/implement/scripts/repo-impact.mjs
+  s_71dcca9351b93f::t_4df37e4816f32a 121
+scripts/session-workspace.test.mjs
+  s_71dcca9351b93f::t_8f2c5447fc204e 12,415-416,427-429
+skills/implement/references/session-worktree-creation.md
+  s_71dcca9351b93f::t_cf4bf985338688 148-151
+  s_71dcca9351b93f::t_8f2c5447fc204e 146-147,154-156
+skills/implement/scripts/post-package.test.mjs
+  s_71dcca9351b93f::t_499279c847bed4 20,27-31,38-40,62-73
+  s_71dcca9351b93f::t_bf5bf827c7dea7 74
+CHANGELOG.md
+  s_71dcca9351b93f::t_60f3d89bfaeac4 9-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9ca1fcb0b1c571bdb8c40a9493bce15bea107ed3",
+  "prompts": {},
+  "sessions": {
+    "s_71dcca9351b93f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a1d4-c7b1-7222-a105-acf13fbe77fb",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    },
+    "s_a64b423e92b763": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29c94-722b-76d2-aa9d-d430375add4b",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
