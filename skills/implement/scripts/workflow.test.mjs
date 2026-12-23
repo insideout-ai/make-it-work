@@ -782,7 +782,7 @@ test('actual controller accepts current preparation, renders its report, and ent
   assert.match(await readFile(f.result.dashboard, 'utf8'), /Superseded/);
 });
 
-test('a requested pause after Context check retains its completed boundary without running refinement', async t => {
+for (const via of ['question', 'chat']) test(`Interactive selected via ${via} retains its queue across a requested pause after Context check`, async t => {
   const { root, statePath, apply } = await fixture(t);
   const source = await readFile(artifactJoin(root, 'source.txt'), 'utf8');
   const ready = await apply('context-ready');
@@ -790,6 +790,10 @@ test('a requested pause after Context check retains its completed boundary witho
   const checked = parseState(await readFile(statePath, 'utf8'));
   assert.equal(checked.audit.at(-1).from, 'context-check');
   assert.equal(checked.audit.at(-1).to, 'close-the-gaps');
+  const queued = await apply('autonomy', { mode: 'autopilot', source: 'user', via });
+  assert.equal(queued.fields.autonomy, 'autonomous');
+  assert.equal(queued.fields.queued_autonomy, 'autopilot');
+  assert.match(parseState(await readFile(statePath, 'utf8')).audit.at(-1).outcome, new RegExp(`source: user; via: ${via}`));
   const paused = await apply('pause', { reason: 'User requested stopping after Context check, before refinement.' });
   assert.equal(paused.fields.status, 'Paused');
   assert.equal(paused.fields.phase, 'close-the-gaps');
@@ -797,11 +801,15 @@ test('a requested pause after Context check retains its completed boundary witho
   assert.equal(paused.fields.plan, 'none');
   assert.equal(paused.fields.execution, 'not-started');
   const state = parseState(await readFile(statePath, 'utf8'));
-  assert.equal(state.audit.length, checked.audit.length + 1);
+  assert.equal(state.audit.length, checked.audit.length + 2);
+  assert.equal(state.fields.autonomy, 'autonomous');
+  assert.equal(state.fields.queued_autonomy, 'autopilot');
   assert.equal(state.audit.at(-1).from, 'close-the-gaps');
   assert.equal(state.audit.at(-1).to, 'close-the-gaps');
   const resumed = await apply('resume', { blocker_resolved: true });
   assert.equal(resumed.fields.phase, 'close-the-gaps');
+  assert.equal(resumed.fields.autonomy, 'autonomous');
+  assert.equal(resumed.fields.queued_autonomy, 'autopilot');
   assert.equal(resumed.fields.spec, 'none');
   assert.equal(await readFile(artifactJoin(root, 'source.txt'), 'utf8'), source);
 });
