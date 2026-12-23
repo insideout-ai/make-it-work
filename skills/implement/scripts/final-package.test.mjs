@@ -11,6 +11,7 @@ import { generateDashboard, parseState } from './render-status.mjs';
 import { validateArtifacts } from './handoff.mjs';
 import { transition } from './workflow.mjs';
 import { lastWorkRow } from './workflow-decisions.mjs';
+import { publicationCommand } from './ticket-publication.mjs';
 import { newAssessmentPolicy } from '../../../scripts/lib/change-assessment-policy.mjs';
 
 const cli = path.resolve('skills/implement/scripts/final-package.mjs');
@@ -422,8 +423,34 @@ test('packages a Lightweight run from spec, implementation report and review onl
   assert.match(md, /Validation: Lightweight — no regression gate; verified by independent review\./);
   assert.match(md, /Mode: Lightweight \(assessed\) · Risk: low · Escalations: 0 \/ 1/);
   assert.doesNotMatch(md, /- plan:|- execute:/);
+  const inputPath = path.join(dir, 'jira-input.json');
+  const publish = async (action, input) => {
+    await writeFile(inputPath, JSON.stringify(input));
+    return publicationCommand({ action, '--root': root, '--state': state, '--input': inputPath });
+  };
+  await publish('init', { target: { tracker: 'jira', site: 'https://example.atlassian.net',
+    issue: 'DEMO', url: 'https://example.atlassian.net/browse/DEMO' },
+    original_description: null, mode: 'updates', allowed: ['complexity'],
+    decision: { source: 'user', text: 'Allow this run to update Jira Complexity.' } });
+  const input = {
+    capabilities: { complexity: true },
+    editable_fields: { customfield_10300: { name: 'Complexity', operations: ['set'],
+      schema: { custom: 'com.atlassian.jira.plugin.system.customfieldtypes:select' },
+      allowedValues: [{ id: '10001', value: 'Unknown' }] } },
+    issue_fields: { customfield_10300: null },
+  };
+  await assert.rejects(publish('prepare-complexity', input), /completed run/);
   run('approve', root, state, '--hash', built.sha256);
   assert.equal(run('check', root, state, '--require-approval').approved, true);
+  await writeFile(state, (await readFile(state, 'utf8')).replace('status: In Progress', 'status: Complete')
+    .replace('phase: final-approval', 'phase: complete'));
+  const prepared = await publish('prepare-complexity', input);
+  assert.equal(prepared.action, 'ready');
+  const { value, package_sha256 } = JSON.parse(prepared.operation.content);
+  assert.equal(value, 'Unknown');
+  assert.equal(package_sha256, built.sha256);
+  const started = await publish('begin', { ...input, operation_id: prepared.operation.id });
+  assert.equal(started.operation.status, 'in-flight');
   await writeFile(artifactJoin(dir, 'DEMO-lightweight.md'), '# Lightweight changed\n');
   assert.throws(() => run('check', root, state), /stale/);
   await writeFile(state, adaptiveState('DEMO', { mode: 'lightweight', risk: 'low', escalations: 0 }).replace('review: clean', 'review: fix-required'));

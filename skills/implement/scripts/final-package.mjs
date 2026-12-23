@@ -331,6 +331,15 @@ async function build(root, statePath, repos, bases, draftPath) {
   return { package: target.md, json: target.json, sha256: hash, ...(result.pkg.change_assessment ? { change_assessment: result.pkg.change_assessment } : {}) };
 }
 
+export function jiraComplexity(pkg) {
+  const assessment = pkg.change_assessment;
+  const ratings = ['Low', 'Medium', 'High'];
+  if (!assessment?.stale && ratings.includes(assessment?.complexity)) return assessment.complexity;
+  if (ratings.includes(assessment?.initial_risk) || (!assessment?.stale && ratings.includes(assessment?.risk)) ||
+      ['low', 'medium', 'high'].includes(pkg.adaptive?.risk)) return 'Unknown';
+  return null;
+}
+
 export async function checkFinalPackage(root, statePath, requireApproval = false) {
   const state = parseState(await readFile(statePath, 'utf8'), statePath);
   const target = names(root, state.fields.ticket);
@@ -356,7 +365,7 @@ export async function checkFinalPackage(root, statePath, requireApproval = false
     if (error.code !== 'ENOENT') throw error;
   }
   if (requireApproval && !approved) fail('Final package has no current approval.');
-  return { current: true, approved, sha256: hash, package: target.md, assurance_summary: summarizeAssurance(saved), verification_summary: summarizeAcceptance(saved.acceptance), review_scope: saved.review_scope ?? compareReviewScope(null, saved.repos), ui_verification: uiVerification(saved.ui_verification), validation_notes: saved.validation_notes ?? [], testing_summary: saved.testing_summary ?? [], testing_notes: testingSummaryNotes(saved.testing_summary ?? []), ...(saved.command_facts ? { command_facts: saved.command_facts } : {}) };
+  return { current: true, approved, sha256: hash, package: target.md, jira_complexity: jiraComplexity(saved), assurance_summary: summarizeAssurance(saved), verification_summary: summarizeAcceptance(saved.acceptance), review_scope: saved.review_scope ?? compareReviewScope(null, saved.repos), ui_verification: uiVerification(saved.ui_verification), validation_notes: saved.validation_notes ?? [], testing_summary: saved.testing_summary ?? [], testing_notes: testingSummaryNotes(saved.testing_summary ?? []), ...(saved.command_facts ? { command_facts: saved.command_facts } : {}) };
 }
 
 export async function approve(root, statePath, expectedHash) {
