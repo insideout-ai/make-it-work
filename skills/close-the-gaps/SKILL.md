@@ -200,7 +200,7 @@ Scan for all of the following gap types:
 7. **Missing edge cases** — scenarios not covered: what happens on error, empty state, concurrent actions, retry
 8. **Missing acceptance criteria** — things that must be true for the feature to be "done" but are not stated
 9. **Scope ambiguity** — unclear whether something is in or out of scope
-10. **Missing actor or trigger** — who initiates this? What event triggers it? Under what conditions?
+10. **Missing actor or trigger** — who initiates this? What event triggers it? Under what conditions? When a requirement depends on who or what starts a behavior (for example scheduled versus started by a person), trace every entry point in the code that reaches it — schedulers, queue consumers, API routes including admin and debug ones — before asking, and name each one the answer covers or excludes. A skill document or the ticket is not evidence of the full caller list.
 11. **Cross-surface consistency** — when a loaded domain/UC skill documents other components or flows related to this one, does the ticket's change need to extend to them, or should it explicitly exclude them? (e.g., a new control on one surface governed by a domain skill that also governs a sibling dialog/page/flow)
 12. **Cross-cutting concern interaction** — does this feature introduce new persisted state, a new notification, or any other side effect that needs to be considered by concerns that apply system-wide, regardless of domain — e.g., account or data deletion, session/logout handling, audit or compliance logging, data export/portability? These often live in a different area of the codebase than the one the ticket's own keywords would naturally point to.
 

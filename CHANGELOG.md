@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Close the Gaps now traces every code entry point that reaches a behavior before asking a question that depends on who or what starts it.
+
 ## [5.30.2] — 2026-12-23
 
 ### Added
