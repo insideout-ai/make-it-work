@@ -1,3 +1,5 @@
+Read [quality controller procedures](controller-quality.md) before a complete HLD, LLD or backlog candidate or review action.
+
 # Bounded Epic artifact quality review
 
 Apply only to `quality_review_version: 1`. Product refinement retains its existing

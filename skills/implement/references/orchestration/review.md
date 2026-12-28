@@ -1,3 +1,24 @@
+Read [review controller procedures](../controller-review.md) in full before
+any Review preparation, including documentation maintenance and scope inspection.
+Keep the saved version's behavior and the ordinary controller checkpoint protocol.
+
+For a saved TDD route, including a supported legacy TDD route, read the complete
+[testing-scope contract](../../../../docs/testing-scope.md)
+before Review preparation, even when resuming after Execute. Give each fresh
+reviewer that contract's absolute path, the saved scope and exact command
+inventory, and require its full read before testing-related work. A parent's
+earlier read does not load a fresh reviewer's context. Its existing policy check
+and command authorization still apply before any reviewer-run test; reuse
+completed evidence rather than rerunning tests merely to populate review evidence.
+For a live TDD check that is actually required, the coordinator or reviewer runs
+both existing policy operations, in order, before launching it:
+`node "<plugin-root>/skills/implement/scripts/testing-policy.mjs" check --plan <plan>`
+and then
+`node "<plugin-root>/skills/implement/scripts/testing-policy.mjs" authorize-command --plan <plan> --input <command-json>`.
+Forward both invocations with the contract and command inventory. Successful
+command authorization does not replace the separate plan-policy check.
+Planned retains its separate harness-owned contract below.
+
 **New-run mode override:** Follow [the Implement test-map policy](../../../../docs/implement-test-map-policy.md)
 when `test_map_policy_version: 1` is present. Only TDD performs mapping.
 Lightweight/Planned skip the map requirements below (including maintenance
@@ -38,7 +59,7 @@ New runs use `review_context_version: 2`. Their checkpoint also requires `test_m
 
 After context maintenance and before scope preparation, new runs with
 `review_reconciliation_version: 1` run `review-scope.mjs inspect --root ROOT
---state STATE`. Follow [scope reconciliation](../controller.md#scope-reconciliation-before-review)
+--state STATE`. Follow [scope reconciliation](../controller-review.md#scope-reconciliation-before-review)
 for advisory findings and one optional consultation with a clear Continue option
 in non-Autopilot modes. Autopilot proceeds within existing authorization and
 discloses assumptions. Unresolved advisory findings never block preparation. It covers pre-existing/mixed

@@ -1237,7 +1237,7 @@ function renderPublicationBadge(permission) {
   const label = { allowed: 'Allowed', off: 'Off', unknown: 'Unknown' }[status];
   let tooltip = 'No ticket writes are authorized for this run.';
   if (status === 'allowed') {
-    const names = { description: 'description replacement', attachment: 'attachments', comment: 'comments' };
+    const names = { description: 'description replacement', attachment: 'attachments', comment: 'comments', complexity: 'Complexity field' };
     tooltip = `Authorized for ${permission.target.issue} at ${permission.target.site}: ${permission.allowed.map((kind) => names[kind]).join(', ')}.`;
     if (permission.artifact_comments) tooltip += ' Artifact comments are allowed when uploads are unavailable.';
     tooltip += ' This shows permission, not whether an update succeeded.';

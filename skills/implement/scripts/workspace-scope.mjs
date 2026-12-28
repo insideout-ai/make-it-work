@@ -123,7 +123,7 @@ export async function prepareScope(root, input) {
           if (hasRef(repo.root, `refs/heads/${normalized.base}`)) {
             const local = git(repo.root, ['rev-parse', '--verify', `refs/heads/${normalized.base}^{commit}`]);
             const tracked = git(repo.root, ['rev-parse', '--verify', `refs/remotes/${normalized.rewritten_from}^{commit}`]);
-            if (local !== tracked) note += ` Local ${normalized.base} is at ${local}, not ${normalized.rewritten_from} at ${tracked}: comparisons and the default start use local ${normalized.base}. Synchronize it first, or pass start_ref to start from another commit.`;
+            if (local !== tracked) note += ` Local ${normalized.base} is at ${local}, and ${normalized.rewritten_from} is at ${tracked}. The default start uses local ${normalized.base}. For a fresh worktree, pass start_ref at the tracked commit to use it for both the start and comparison.`;
           }
           notes.push(note);
         }
@@ -146,6 +146,8 @@ export async function prepareScope(root, input) {
           requireText(selection.start_ref, 'Starting ref');
           start = git(repo.root, ['rev-parse', '--verify', '--end-of-options', `${selection.start_ref}^{commit}`]);
         }
+        const remote = remoteBase(repo.root, base, base_sha);
+        const comparison = selection.start_ref && remote?.sha === start ? { comparison_base_sha: start } : {};
         try { await lstat(destination); fail('Session destination already exists; choose a fresh session rather than overwriting it.'); }
         catch (error) { if (error.code !== 'ENOENT') throw error; }
         if (!['product', 'test', 'support'].includes(selection.role ?? 'product')) fail('Invalid repository role.');
@@ -154,7 +156,7 @@ export async function prepareScope(root, input) {
           role: selection.role ?? 'product', reason: requireText(selection.reason, 'Selection evidence'), base, ...base_ref, base_sha,
           branch: target, action: 'worktree', target_head: null, baseline,
           has_origin: git(repo.root, ['remote']).split('\n').includes('origin'),
-          start_point: { sha: start, ...distance(repo.root, base_sha, start) }, remote_base: remoteBase(repo.root, base, base_sha) });
+          start_point: { sha: start, ...distance(repo.root, base_sha, start) }, remote_base: remote, ...comparison });
         continue;
       }
       if (!target) {
@@ -171,13 +173,15 @@ export async function prepareScope(root, input) {
       const start = target_head ?? baseline.head;
       if (target === base && selection.proceed_on_base !== true) fail(`Explicit proceed_on_base is required for ${repo.id}.`);
       if (!['product', 'test', 'support'].includes(selection.role ?? 'product')) fail('Invalid repository role.');
+      const comparison = retained?.base === base && retained.comparison_base_sha ? { comparison_base_sha: retained.comparison_base_sha } : {};
       selected.push({ id: repo.id, root: checkoutRoot, ...(session ? { source_root: session.version === 4 ? session.source_root : repo.root, git_common_dir: git(checkoutRoot, ['rev-parse', '--path-format=absolute', '--git-common-dir']) } : {}), role: selection.role ?? 'product', reason: requireText(selection.reason, 'Selection evidence'),
         base, ...base_ref, base_sha, branch: target, action, target_head, baseline,
-        start_point: { sha: start, ...distance(repo.root, base_sha, start) }, remote_base: remoteBase(repo.root, base, base_sha) });
+        start_point: { sha: start, ...distance(repo.root, base_sha, start) }, remote_base: remoteBase(repo.root, base, base_sha), ...comparison });
     }
     for (const removed of (activeContract?.repos ?? (previous?.status === 'applied' ? previous.plan.repos : [])).filter((repo) => !seen.has(repo.id))) {
       const paths = ['--', '.', ':(exclude)make-it-work'];
-      if (git(removed.root, ['diff', '--name-only', baseRevision(removed.root, removed.base), ...paths]) || git(removed.root, ['ls-files', '--others', '--exclude-standard', ...paths])) fail(`Cannot remove changed repository ${removed.id}; reconcile its changes before revising scope.`);
+      const comparison = removed.comparison_base_sha ?? baseRevision(removed.root, removed.base);
+      if (git(removed.root, ['diff', '--name-only', comparison, ...paths]) || git(removed.root, ['ls-files', '--others', '--exclude-standard', ...paths])) fail(`Cannot remove changed repository ${removed.id}; reconcile its changes before revising scope.`);
     }
     selected.sort((a, b) => a.id.localeCompare(b.id));
     const plan = { ticket, artifact_root: root, layout: 'workspace', report, repos: selected,
@@ -286,8 +290,8 @@ export async function approvedScope(root, ticket, roots) {
   const contract = { version: 1, layout: 'workspace', artifact_root: await realpath(root), approval_hash: journal.hash,
     ...(journal.plan.checkout ? { checkout: journal.plan.checkout, source_root: journal.plan.source_root } : {}),
     ...(journal.plan.repo_naming_version === 1 ? { repo_naming_version: 1 } : {}),
-    repos: journal.plan.repos.map(({ id, root, role, base, branch, reason, source_root, git_common_dir }) => ({ id, root, role, base, branch, reason,
-      ...(source_root ? { source_root, git_common_dir } : {}) })) };
+    repos: journal.plan.repos.map(({ id, root, role, base, branch, reason, source_root, git_common_dir, comparison_base_sha }) => ({ id, root, role, base, branch, reason,
+      ...(source_root ? { source_root, git_common_dir } : {}), ...(comparison_base_sha ? { comparison_base_sha } : {}) })) };
   await checkSessionRepositories(contract);
   return contract;
 }

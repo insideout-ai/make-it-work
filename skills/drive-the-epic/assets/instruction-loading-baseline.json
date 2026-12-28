@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "source_commit": "b5608131c20b9e932fc9c090e60bf2d7aee30edc",
+  "measurement": "Unicode characters in the direct entry/controller bundle; not runtime tokens or full instruction loading.",
+  "baseline_files": [
+    {
+      "path": "skills/drive-the-epic/SKILL.md",
+      "characters": 42550,
+      "sha256": "984ca2c301472e4488d1506e54e16b8e7b09310d5411558b817e83e642cedc89"
+    },
+    {
+      "path": "skills/drive-the-epic/references/controller.md",
+      "characters": 50056,
+      "sha256": "6ce6ecda5f9cab3c9f524770eebf2759993ef5d8f6e961adef15479177bf3955"
+    }
+  ],
+  "relocations": [
+    {
+      "source": "skills/drive-the-epic/references/controller.md",
+      "start": "## Architecture stage extension",
+      "end_before": "## Refinement events (new Epic runs)",
+      "destination": "skills/drive-the-epic/references/controller-design.md",
+      "sha256": "b8ae58afecdaed2de69ef48ab7a7fd1b940ec1a60242fc5349b170c7e35cb0fd",
+      "characters": 8819,
+      "destination_end_before": "## Shared design publication and accepted folder"
+    },
+    {
+      "source": "skills/drive-the-epic/references/controller.md",
+      "start": "## Refinement events (new Epic runs)",
+      "end_before": "## Session evidence extension",
+      "destination": "skills/drive-the-epic/references/controller-refinement.md",
+      "sha256": "7d971a91386e26089036dcd5f7368f8ba43d6bf95a8e7a4910afd7719ef9e6bc",
+      "characters": 5549,
+      "destination_end_before": "## Refinement-only endpoint"
+    },
+    {
+      "source": "skills/drive-the-epic/references/controller.md",
+      "start": "## Session evidence extension",
+      "end_before": "## Activity checkpoints",
+      "destination": "skills/drive-the-epic/references/controller-finalization.md",
+      "sha256": "800bf06ffa0e72d3547ff2c8994253092b5756f03d0f8705fd6ce941e1711cf3",
+      "characters": 1904,
+      "destination_end_before": null,
+      "destination_eof_suffix": "\n"
+    },
+    {
+      "source": "skills/drive-the-epic/references/controller.md",
+      "start": "## Artifact quality checkpoints",
+      "end_before": "### Grouped run outputs",
+      "destination": "skills/drive-the-epic/references/controller-quality.md",
+      "sha256": "4c342857040aa620c5ed71f1e76733b3f455d847325281759d051ef74d17dfd6",
+      "characters": 1572,
+      "destination_end_before": null,
+      "destination_eof_suffix": "\n"
+    },
+    {
+      "source": "skills/drive-the-epic/references/controller.md",
+      "start": "## Shared design publication and accepted folder",
+      "end_before": "## Optional implementation observations",
+      "destination": "skills/drive-the-epic/references/controller-design.md",
+      "sha256": "6adcb22a0ddb56690b9e8d82f46b2e6832c36dbad542725383b7d4bb0a3cc9bc",
+      "characters": 1933,
+      "destination_end_before": null,
+      "destination_eof_suffix": "\n"
+    },
+    {
+      "source": "skills/drive-the-epic/references/controller.md",
+      "start": "## Optional implementation observations",
+      "end_before": "## Refinement-only endpoint",
+      "destination": "skills/drive-the-epic/references/controller-implementation.md",
+      "sha256": "764d85ea1ca93fc9e44f4755c38c706f968f80a7ae719fa61c2224e398c44a5b",
+      "characters": 1650,
+      "destination_end_before": null,
+      "destination_eof_suffix": "\n"
+    },
+    {
+      "source": "skills/drive-the-epic/references/controller.md",
+      "start": "## Refinement-only endpoint",
+      "end_before": null,
+      "destination": "skills/drive-the-epic/references/controller-refinement.md",
+      "sha256": "9c45d7181560acf88f06a4feb9378e5d3db5e0f4ad3c594e84f4968aff9c85e9",
+      "characters": 2726,
+      "destination_end_before": null
+    }
+  ],
+  "entry_relocations": [
+    {
+      "start": "### Architecture and repository review",
+      "end_before": "### Slice and hand off",
+      "destination": "skills/drive-the-epic/references/stages-design.md",
+      "sha256": "15b99d7021d4a150518c663354cd22ce3d1ca806f108b8de8da90e1f71455384",
+      "characters": 4018,
+      "link_rewrites": [
+        {
+          "from": "[its workflow integration](../architect-the-epic/references/workflow.md)",
+          "to": "[its workflow integration](../../architect-the-epic/references/workflow.md)"
+        },
+        {
+          "from": "[design publication contract](../../docs/design-publication.md)",
+          "to": "[design publication contract](../../../docs/design-publication.md)"
+        },
+        {
+          "from": "[its workflow contract](../design-the-details/references/workflow.md)",
+          "to": "[its workflow contract](../../design-the-details/references/workflow.md)"
+        },
+        {
+          "from": "[design publication and attachment choices](../../docs/design-publication.md)",
+          "to": "[design publication and attachment choices](../../../docs/design-publication.md)"
+        }
+      ],
+      "destination_eof_suffix": "\n"
+    },
+    {
+      "start": "### Slice and hand off",
+      "end_before": "## Checkpoints, changes, and failures",
+      "destination": "skills/drive-the-epic/references/stages-slicing.md",
+      "sha256": "5d1e52fbd32daf325c3af70451ac03d98e5a8b0402489359727605f2393105ab",
+      "characters": 7291,
+      "link_rewrites": [
+        {
+          "from": "[the grouped refinement contract](references/refinement.md)",
+          "to": "[the grouped refinement contract](refinement.md)"
+        },
+        {
+          "from": "[its focused spike interview contract](../architect-the-epic/references/spike-resolution.md)",
+          "to": "[its focused spike interview contract](../../architect-the-epic/references/spike-resolution.md)"
+        },
+        {
+          "from": "[its integration contract](references/implementation.md)",
+          "to": "[its integration contract](implementation.md)"
+        }
+      ],
+      "destination_eof_suffix": "\n"
+    },
+    {
+      "start": "## Session evidence and preparation cost",
+      "end_before": "## Finish",
+      "destination": "skills/drive-the-epic/references/stages-finalization.md",
+      "sha256": "3646bc51bf4a2f18454499b9e19a5400fb9785da0ddfc2c1c44c4d3d08c8b33a",
+      "characters": 3379,
+      "link_rewrites": [
+        {
+          "from": "[session evidence](references/session-evidence.md)",
+          "to": "[session evidence](session-evidence.md)"
+        },
+        {
+          "from": "[references/publication.md](references/publication.md)",
+          "to": "[references/publication.md](publication.md)"
+        },
+        {
+          "from": "[implementation sessions](references/implementation.md)",
+          "to": "[implementation sessions](implementation.md)"
+        }
+      ],
+      "destination_eof_suffix": "\n"
+    }
+  ]
+}

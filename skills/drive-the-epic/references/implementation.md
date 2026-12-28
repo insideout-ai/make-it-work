@@ -1,3 +1,5 @@
+Read [implementation controller procedures](controller-implementation.md) before applicable post-preparation launch/tracking or batch operations.
+
 # Optional sequential implementation sessions
 
 Read this only after preparation completes or when the user explicitly requests

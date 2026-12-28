@@ -1,3 +1,5 @@
+Read [design controller procedures](../../drive-the-epic/references/controller-design.md) before drafting, acceptance, publication or revision.
+
 # When run by drive-the-epic
 
 Use the existing run, mode, controller path, accepted Epic/HLD, confirmed repositories, decisions and saved draft. Read the parent's [controller contract](../../drive-the-epic/references/controller.md). Do not initialize a nested run or write outside the managed run. Parent-owned artifacts, persistence and review override standalone mechanics.

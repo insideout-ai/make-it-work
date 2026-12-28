@@ -90,7 +90,10 @@ export function packageMarkdown(pkg, { purpose = true } = {}) {
     '',
   ];
   for (const repo of pkg.repos) {
-    lines.push(`### ${repo.name}`, '', `Branch: \`${repo.branch}\` · Base: \`${repo.base}\` (${repo.base_sha.slice(0, 12)})`, '');
+    const base = repo.comparison_base_sha
+      ? `Base branch: \`${repo.base}\` · Comparison commit: \`${repo.comparison_base_sha.slice(0, 12)}\``
+      : `Base: \`${repo.base}\` (${repo.base_sha.slice(0, 12)})`;
+    lines.push(`### ${repo.name}`, '', `Branch: \`${repo.branch}\` · ${base}`, '');
     lines.push(`Diff: [${repo.diff_file}](${linkForReport(repo.diff_file)})`, '');
     lines.push(repo.paths.length ? repo.paths.map((p) => `- \`${p}\``).join('\n') : '- No changed paths', '');
   }
@@ -243,8 +246,10 @@ async function assemble(root, state, repoInputs, baseInputs, draftArtifact, draf
   const seen = new Set();
   for (let i = 0; i < repoInputs.length; i += 1) {
     const canonical = await realpath(repoInputs[i]);
-    const selected = contract?.repo_naming_version === 1 ? contract.repos.find(repo => repo.root === canonical) : null;
-    const snap = await snapshotDeliveryRepo(repoInputs[i], baseInputs[i] ?? f.base, selected ? { name: selected.id } : {});
+    const selected = contract?.repos.find(repo => repo.root === canonical);
+    const snap = await snapshotDeliveryRepo(repoInputs[i], baseInputs[i] ?? f.base, {
+      name: contract?.repo_naming_version === 1 ? selected?.id : undefined, comparison_base_sha: selected?.comparison_base_sha,
+    });
     if (seen.has(snap.name)) fail(`Duplicate repo name: ${snap.name}`);
     seen.add(snap.name);
     snap.diff_file = path.relative(runDirectory(root, f.ticket), implementArtifactJoin(runDirectory(root, f.ticket), textFileName(f.ticket, `${snap.name}.diff`))).split(path.sep).join('/');
@@ -326,6 +331,15 @@ async function build(root, statePath, repos, bases, draftPath) {
   return { package: target.md, json: target.json, sha256: hash, ...(result.pkg.change_assessment ? { change_assessment: result.pkg.change_assessment } : {}) };
 }
 
+export function jiraComplexity(pkg) {
+  const assessment = pkg.change_assessment;
+  const ratings = ['Low', 'Medium', 'High'];
+  if (!assessment?.stale && ratings.includes(assessment?.complexity)) return assessment.complexity;
+  if (ratings.includes(assessment?.initial_risk) || (!assessment?.stale && ratings.includes(assessment?.risk)) ||
+      ['low', 'medium', 'high'].includes(pkg.adaptive?.risk)) return 'Unknown';
+  return null;
+}
+
 export async function checkFinalPackage(root, statePath, requireApproval = false) {
   const state = parseState(await readFile(statePath, 'utf8'), statePath);
   const target = names(root, state.fields.ticket);
@@ -351,7 +365,7 @@ export async function checkFinalPackage(root, statePath, requireApproval = false
     if (error.code !== 'ENOENT') throw error;
   }
   if (requireApproval && !approved) fail('Final package has no current approval.');
-  return { current: true, approved, sha256: hash, package: target.md, assurance_summary: summarizeAssurance(saved), verification_summary: summarizeAcceptance(saved.acceptance), review_scope: saved.review_scope ?? compareReviewScope(null, saved.repos), ui_verification: uiVerification(saved.ui_verification), validation_notes: saved.validation_notes ?? [], testing_summary: saved.testing_summary ?? [], testing_notes: testingSummaryNotes(saved.testing_summary ?? []), ...(saved.command_facts ? { command_facts: saved.command_facts } : {}) };
+  return { current: true, approved, sha256: hash, package: target.md, jira_complexity: jiraComplexity(saved), assurance_summary: summarizeAssurance(saved), verification_summary: summarizeAcceptance(saved.acceptance), review_scope: saved.review_scope ?? compareReviewScope(null, saved.repos), ui_verification: uiVerification(saved.ui_verification), validation_notes: saved.validation_notes ?? [], testing_summary: saved.testing_summary ?? [], testing_notes: testingSummaryNotes(saved.testing_summary ?? []), ...(saved.command_facts ? { command_facts: saved.command_facts } : {}) };
 }
 
 export async function approve(root, statePath, expectedHash) {

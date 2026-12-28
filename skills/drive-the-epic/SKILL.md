@@ -53,6 +53,20 @@ Inputs may be combined. Strip flags before resolving source paths or Jira refere
 
 Use the project root explicitly supplied by the user, otherwise the current working directory. Resolve the plugin root from the exact absolute base directory supplied with this loaded skill (`../..`). Preserve that path literally; do not reconstruct it from a branch or commit suffix. Read [references/controller.md](references/controller.md) before starting. If that read fails, compare the attempted path with the supplied base directory and correct any spelling/truncation before declaring the installation unavailable. Do not substitute another installed plugin copy. Use `scripts/epic-workflow.mjs` for initialization, checkpoints, artifact saving, and HTML updates. The controller calls the existing epic/slice writers; do not duplicate their renderers or maintain independent dashboard state.
 
+## Load current instructions
+
+Read the common controller contract before startup and keep its checkpoint/input
+protocol active. Load each linked operation procedure only when its named stage
+or operation applies; do not preload architecture, LLD, quality, evidence or
+implementation procedures for a refinement-only run. Existing startup flag and
+scope decisions still apply before initialization.
+
+Read required guides separately and completely. Reuse current instructions
+already loaded, except where an explicit loading gate or required readback calls
+for another read. If a response is truncated or persisted, read missing ranges
+instead of repeating the full original request. Keep stage reasoning inline and
+preserve mandatory project guidance, saved-version behavior and actual approvals.
+
 ## Human decisions
 
 For all shaping, product-refinement, architecture, detailed-design and focused
@@ -170,66 +184,23 @@ Autopilot: forward `--autopilot` to shaping, architecture and detailed design wh
 
 ### Architecture and repository review
 
-After the accepted Epic, follow the controller's phase. If `architecture-choice` is pending, present its choice and checkpoint `architecture-choice` with `include` and the actual answer reference. Skip goes directly to slicing. Include enters repository discovery.
-
-Read and run `architect-the-epic` inline using [its workflow integration](../architect-the-epic/references/workflow.md). Pass the accepted Epic, sources, mode, run directory and existing decisions. The architecture skill owns repository discovery, the single confirm-or-adjust checkpoint, current-state explanation, supporting-document-first adaptive interview, phase design, complete-document review, and optional Confluence publication. Use the existing controller and `.event.json`; never initialize a nested standalone run or duplicate confirmation questions/logs.
-
-Only after the complete design is accepted (or automatically continued with recorded proposals in Autopilot), offer the accepted design’s save/publication choices through the shared [design publication contract](../../docs/design-publication.md): Confluence or another supported shared destination plus Epic-description link, Jira attachment, or folder-based manual attachment handoff. This scoped offer precedes slicing; later combined Jira backlog publication remains a separate offer after local preparation. Suppress duplicate offers. Autopilot stays local throughout.
-
-Product questions discovered during architecture are handled there through focused close-the-gaps Q&A before design review, not silently parked for post-slicing follow-up. Reuse current evidence and prior answers; explicit user deferral is distinct from non-blocking impact. Apply the architecture contract's question registration and acceptance checks in legacy runs too, without changing their stage routes.
-
-Submit `architecture-ready` after the existing save/publication offer. Follow the returned phase: it may enter the detailed-design choice/stage before slicing. Carry the accepted local HLD, phase definitions, assumptions, decisions, and scoped unresolved items onward. Material repository changes use `revise` scope `repositories`; design changes use `architecture`; product conflicts return to `epic`. Resume from pending checkpoints rather than replaying earlier questions.
+When entering architecture/repository review, read [design stage procedures](references/stages-design.md)
+in full before running its stage. Preserve full-design review and scoped publication.
 
 ### Design the details
 
-At `lld-choice`, present the saved include-or-skip question and record `lld-choice` with matching `pending_id`, `include` boolean and actual answer `reference`. Do not ask again if a flag or saved choice already resolved it. Skipping goes to slicing; Autopilot includes without a user wait unless explicitly skipped.
-
-Read and run `design-the-details` inline using [its workflow contract](../design-the-details/references/workflow.md). Pass the accepted Epic and HLD, confirmed repositories, mode, sources, phase IDs, saved questions/decisions, existing draft, run directory and controller path. It owns the shared design interview and supporting docs. Reuse repository scope and settled architecture; do not start a nested run, repeat confirmation, or edit target-repository documentation.
-
-Persist drafts and complete sets through `lld`. Interactive complete submissions enter the full-document `lld-review` checkpoint; present the artifact with a substantive summary and wait for `accept-lld`. Acceptance may preserve scoped open items. Autopilot records proposed local continuation. Use `lld-ready` after acceptance; it returns to an active spike round when applicable, otherwise slicing. For new runs, acceptance enters `lld-publication`: offer the shared [design publication and attachment choices](../../docs/design-publication.md) before `lld-ready`. Keep pending manual uploads and failures separate from local preparation; Autopilot stays local. Legacy accepted runs may still be at `lld`; preserve their route until explicit layout upgrade. LLD revisions use scope `lld`; conflicts with architecture or product return to their upstream scopes.
+When detailed design is included and its stage begins, use the same
+[design stage procedures](references/stages-design.md#design-the-details).
 
 ### Slice and hand off
 
-For an unanswered interactive slicing-approach choice, save a `question` event with the exact question, option labels/descriptions and `multi_select: false` before calling the question tool. Use the returned `pending.id`; this checkpoints `phase: slice`, `status: Paused` and the dashboard's waiting-for-input card. After the real choice, save `answer` with that pending ID and actual answer reference before drafting slices. A chat question alone leaves the dashboard In Progress and is not a checkpoint. Reuse a saved chosen approach on resume or re-slicing; Autopilot keeps automatic selection without a user wait.
-
-Follow `slice-the-epic`'s approach preview and choice, complete story/evidence requirements, graph validation, and visible summary table. Save the semantic slice set through the controller. When architecture exists, supply each slice's applicable `architecture_phases` IDs and preserve its key contracts, transition constraints and unresolved decisions. Architectural phases are viable system states, not implementation waves. The controller applies phase-scoped blockers without promoting them to global Epic blockers. When detailed design is included, supply each slice's nonempty `lld_sections` with applicable section IDs, and carry shared constraints, proposal qualifications and scoped open decisions into slicing. The controller scopes blockers by architecture phase and LLD section and propagates them through hard prerequisites. Include the detailed-design reference, accepted-design folder link, and per-design Epic synchronization status in the final handoff. Supply each slice's explicit parallel suitability (`candidate`, `sequential`, or `unassessed`) and reason. Identify proposed parallel groups only where justified; hard-dependency independence alone does not prove concurrent implementation is safe. Do not invent a staffing plan or start workers.
-
-Classify each slice with `kind: story|task|spike`; do not hide research work under a story label. When architecture exists, check that slices jointly cover every intended delivery state, honor real phase prerequisites and transition conditions, and carry applicable constraints onward. Missing phase coverage or conflicts require refinement or architecture revision before handoff; phase labels alone do not prove alignment.
+Before slicing, read [slicing and follow-up procedures](references/stages-slicing.md)
+in full. Preserve complete slice content, dependencies and unresolved decisions.
 
 ### Resolve pending questions before final handoff
 
-For `refinement_version: 1`, follow [the grouped refinement contract](references/refinement.md): offer review or explicit deferral, run close-the-gaps for product questions first, then architect-the-epic for technical follow-up with design-the-details for existing LLD changes. The combined checkpoint includes spike uncertainties. Apply the legacy spike-only procedure below **only to runs without this marker**.
-
-After the `slices` event, inspect the returned phase/status. For interactive spikes the controller saves the complete draft and pauses at `spike-review`; show its full summary, call it a saved draft, and ask the persisted resolve-or-keep choice. Do not announce preparation complete, suggest starting implementation, or offer backlog publication yet. Save the actual choice with `spike-resolution-choice` and matching `pending_id`, `resolve` boolean and `reference`. Declining completes preparation with the saved spikes.
-
-If accepted, invoke architect-the-epic inline with [its focused spike interview contract](../architect-the-epic/references/spike-resolution.md). Pass saved context and targeted spikes; the architecture skill owns question selection and answers, while this workflow owns routing and persistence. Never duplicate its interview reasoning. No full design is required just because architecture was skipped. Changed existing designs use normal revision and review; return to the active round afterward.
-
-After all answerable questions, save `spike-resolution-complete` with an outcome `text` and actual answer/evidence `reference`. Re-run slice-the-epic using those decisions and the latest reviewed design; reuse the chosen approach, reconsider affected boundaries, criteria, dependencies, order and parallel suitability, and preserve unrelated content. Explicitly `retire` resolved spikes with reasons before saving the revised set; use fresh IDs for new identities and remove obsolete references from prerequisites, reasons, stages, MVP and parallel groups. Keep evidence-dependent spikes with clear completion criteria and scoped open items. Only the resulting saved set completes preparation. Do not automatically offer another round for remaining spikes; an explicit later revision can open another round.
-
-Autopilot skips the offer and Q&A, preserves uncertainties and completion evidence, and completes locally without invented answers. Standalone slicing never offers this round. Resume restores the saved checkpoint/round rather than repeating offers or questions.
-
-Before submitting the slice set, compare each proposed requirement and acceptance
-criterion with the latest epic and recorded decisions. Carry unresolved questions,
-explicit TBDs and unconfirmed proposals into slicing, including those written
-inline in epic content rather than only in its Open Items list. Put each relevant
-unknown in the affected slice's existing `open_items`; keeping it only at epic
-or overview level, or showing Needs refinement, does not qualify a firm criterion.
-
-Apply this check to prose and examples too. A slice that emits a value owns its
-unresolved representation even when a later slice adds filtering or friendly
-formatting; calling it "raw", "stored" or "default" still makes a choice and does
-not resolve the question.
-
-Do not settle an unknown by inference. For example, if the epic leaves logged-out
-handling unspecified, do not add an unconditional “Then I am asked to log in.”
-Keep the login behavior as an open question; an optional suggested answer belongs
-in a clearly labeled proposal, outside firm acceptance criteria. Autopilot can
-finish preparation with that question open. A firm criterion requires a recorded
-resolution and the corresponding update through the existing decision/revision
-flow. Use the latest resolved epic when a question has actually been answered;
-do not revive historical uncertainty or alter unrelated requirements.
-
-The saved handoff retains stable IDs, full requirements, source/epic context, hard prerequisites, recommended order, external prerequisites, open items, and proposed parallel groups. Follow slice-the-epic's self-contained implementation-brief contract: supply the epic goal and preserve applicable scope, criteria, design constraints and concrete contracts in each slice's content. Overview/design links supplement that content. The shared writer derives direct downstream obligations and recommended successors from the graph; do not maintain a second relationship list. Check each producer's criteria against the contracts its dependents consume, and retain unresolved details in affected open items. Each slice reserves its own implementation status/run/dashboard/results, initially **Not started**. Epic-level preparation progress remains distinct. Optional sequential implementation launch/tracking reuses this handoff after preparation, under [its integration contract](references/implementation.md).
+Before grouped follow-up or final handoff, follow
+[pending-question resolution](references/stages-slicing.md#resolve-pending-questions-before-final-handoff).
 
 ## Checkpoints, changes, and failures
 
@@ -241,27 +212,19 @@ If a helper/file write fails, report what is saved, preserve the latest recovera
 
 ## Session evidence and preparation cost
 
-For `evidence_version: 1`, read [session evidence](references/session-evidence.md) after final preparation completes. Run the returned capture command (or reuse the Stop hook outcome), link the local ZIP and partial cost details, and invite optional comments once outside Autopilot. This deterministic, non-blocking step precedes the optional backlog-publication offer. Do not start a retrospective or share raw data automatically.
+At eligible full-preparation completion, read
+[finalization stage procedures](references/stages-finalization.md) before evidence/cost work.
+Refinement-only runs keep their earlier endpoint.
 
 ## Optional Jira publication
 
-Only after all local deliverables are saved, interactive runs may offer optional publication if a usable Jira connector exists. Read [references/publication.md](references/publication.md) then. Retain source references separately from the publication destination. Reading a ticket grants no write permission. This orchestration owns the one combined offer; nested stages must not issue duplicate offers. Autopilot skips creation, updates, links, and comments, even if publication is requested alongside `--autopilot`; report that instruction as unapplied under this run's local-only policy.
+For applicable authorized publication, read
+[publication procedures](references/stages-finalization.md#optional-jira-publication).
 
 ## Optional implementation launch and tracking
 
-After the preparation summary and existing evidence/publication steps, new runs
-with `implementation_execution_version: 1` offer optional shared-checkout implementation after either preparation mode; older Interactive runs offer optional implementation launch using [implementation sessions](references/implementation.md).
-Use its concrete shared-checkout preview and one choice: Run all slices in Autopilot / Launch one slice / Not now. After batch approval, execute the returned coordinator command through this session's command tool and monitor the same process through completion or a saved blocker. Autopilot batches always run here; do not open another terminal, offer a terminal picker or ask the user to paste a command. Single-slice launch stays unchanged. The exact approval covers repository setup and local checkpoint commits; publication stays separate. Legacy separate-worktree previews retain Run eligible slices in Autopilot. Not now keeps preparation complete.
-For new runs with `implementation_handoff_version: 1`, follow the controller's
-`offer-implementation` action after evidence capture. Save the preview's question
-with `scope: post-preparation` and `site: implementation-batch-choice`, then present it.
-The Stop guard holds an omitted offer while keeping preparation Complete; a
-generic closing invitation or manual Implement command does not satisfy it.
-Record a concrete external blocker with `implementation-handoff-blocked` and its
-evidence reference when the offer cannot be prepared. Missing scope uses a saved
-question instead. Existing saved runs retain their previous behavior.
-Explicit requests on completed runs use the same contract after reconciliation.
-Preparation Autopilot never supplies implementation consent. New runs offer the choice after preparation; older saved Autopilot routes keep their no-offer behavior. Save an already supplied implementation request or explicit opt-out through `implementation-intent` (`source: user`, `choice: shared-autopilot|skip`, actual `reference`) as soon as it is known; do not re-ask mode or offer execution after an explicit opt-out. Read the implementation reference before preparing checkout setup. Never infer an opt-out or approval from silence.
+After full preparation and an applicable explicit opt-in, read
+[implementation handoff procedures](references/stages-finalization.md#optional-implementation-launch-and-tracking).
 
 ## Finish
 

@@ -25,7 +25,7 @@ Batch source attachments: 1; distinct source fingerprints: 1; input/identity lim
 
 ## Cumulative
 
-4 sessions; 0 associated tickets; 4 unassociated sessions.
+6 sessions; 0 associated tickets; 6 unassociated sessions.
 
 | Sample | Tickets / sessions | Assumed tickets | Cost tickets / SP | API USD | USD/SP | Median USD/SP | Time tickets / SP | Gross workflow min/SP |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

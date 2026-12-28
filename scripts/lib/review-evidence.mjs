@@ -31,7 +31,7 @@ export function validationNotes(input = []) {
   if (!Array.isArray(input)) fail('validation_notes must be an array.');
   return input.map(note => requireText(note, 'Validation qualification'));
 }
-export async function captureReviewEvidence(input, report) {
+export async function captureReviewEvidence(input, report, targetRepos = []) {
   const repos = [];
   const limitations = input.review_limitations ?? [];
   if (!Array.isArray(limitations)) fail('review_limitations must be an array.');
@@ -50,7 +50,10 @@ export async function captureReviewEvidence(input, report) {
     if (repos.some((repo) => repo.root === root)) fail('Duplicate reviewed repository.');
     requireText(selected.base, 'Review base');
     const head = git(root, ['rev-parse', 'HEAD']).toString().trim();
-    const base = selected.scope === 'working-tree' ? head : git(root, ['merge-base', baseRevision(root, selected.base), head]).toString().trim();
+    const pinned = targetRepos.find(repo => repo.path === root && repo.comparison_base_sha);
+    if (pinned && selected.base !== pinned.base) fail('Review base branch differs from the approved destination.');
+    const comparison = pinned?.comparison_base_sha ?? (selected.scope === 'branch' ? baseRevision(root, selected.base) : head);
+    const base = selected.scope === 'working-tree' ? head : git(root, ['merge-base', comparison, head]).toString().trim();
     const paths = [...new Set(selected.paths.map(validPath))].sort();
     const repoLimitations = limitations.filter(item => item.repo === selected.repo);
     if (repoLimitations.some(item => item.paths.some(file => !paths.includes(file)))) fail('Review limitation paths must belong to the declared scope.');

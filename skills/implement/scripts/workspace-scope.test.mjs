@@ -179,9 +179,11 @@ test('a rewritten tracking-ref base says when the local branch it now names is a
   const preview = await prepareScope(root, input), selection = preview.plan.repos[0];
   assert.equal(selection.base, 'main');
   assert.equal(selection.base_sha, local, 'an existing local branch stays the comparison base');
+  assert.equal(selection.comparison_base_sha, undefined, 'normalizing the base name alone does not pin a remote comparison');
   assert.equal(preview.notes.length, 1);
-  assert.match(preview.notes[0], new RegExp(`Local main is at ${local}, not origin/main at ${remote}`));
-  assert.match(preview.notes[0], /comparisons and the default start use local main/);
+  assert.ok(preview.notes[0].includes(`Local main is at ${local}`));
+  assert.ok(preview.notes[0].includes(`origin/main is at ${remote}`));
+  assert.match(preview.notes[0], /The default start uses local main/);
 });
 test('a base already saved in an applied selection is never rewritten on a later revision', async t => {
   const { root, input } = await fixture(t), repo = artifactJoin(root, 'api');

@@ -123,6 +123,17 @@ Each assertion has exact `clause` text, the concrete `expected` behavior/value, 
 
 An acceptance row such as `{ "criterion": "AC1 income", "clause": "Include prepaid product value in income", "scenario": "Prepaid total", "status": "automated", "step": 1, "note": "Exact total assertion passed" }` needs a passing check of the same type/subject on that step with an assertion for that exact clause. Otherwise record `status: "unverified"`, `step: null`, and a reason. A missing assertion blocks a verified claim; it does not require inventing a test or waiving a missing observation. Existing manual-policy completion rules still apply.
 
+### Match checks to acceptance scenarios
+
+Before recording step completion, use the exact planned scenario as the check
+`subject` when the check's observations satisfy that scenario. Put command or
+test names in `command`, `note`, or assertion `source`. If one execution proves
+several scenarios, record a check for each exact scenario with its own supporting
+assertions. Retain supplemental probes under their own subjects when they prove
+only part of a scenario and explain the remaining gap on its unverified row. At
+the terminal gate, reconcile pending rows with the recorded checks using both the
+scenario and the clause.
+
 Pass `--require-clauses 1` to every verification helper call in a clause-contract run, including delegated partial checks; the parent also passes `--state` as usual. Controller plan/Execute handoff acceptance, dashboard validation and packaging independently enforce the state's contract. The final package shows each clause, pending reason, and verified assertion's source/expected/observed values. A criterion is verified only when all of its mapped clauses/scenarios are verified.
 
 `verification.mjs check` takes `--state`; `execute/scripts/step-control.mjs inspect|apply` takes `--dashboard-state`. Both accept `--require-clauses 1`, including delegated step completion without a workflow state. Step control also derives the clause requirement from its bound workflow state; omitting the explicit flag cannot downgrade a clause-contract run. Do not move flags between unrelated helpers.

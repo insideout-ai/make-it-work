@@ -14,7 +14,7 @@ Workflow skills for Claude Code that connect project knowledge, requirements, im
 
 Build reusable project context, prepare an epic, or implement a story. Choose the workflow that matches where you are today.
 
-![Three boxed workflows: onboarding builds project knowledge and a test strategy; Drive the Epic shapes, refines, reviews, optionally designs, and slices an epic, with an optional handoff to launch one slice or run slices sequentially in Autopilot; Implement refines a story, chooses Lightweight or Planned by risk, with TDD available explicitly, prepares documentation, reviews changes, and produces a final package. Delivery requires separate explicit approval.](docs/assets/workflow-overview.png)
+![Three boxed workflows: onboarding builds project knowledge and a test strategy; Drive the Epic shapes, refines, reviews, optionally designs, and slices an epic, with an optional handoff to launch one slice or run slices sequentially in Autopilot; Implement refines a story and assesses risk: low risk defaults to Lightweight coding; medium/high risk defaults to Planned (plan-the-work then execute); an explicit TDD choice adds write-the-tests between planning and execution. All routes prepare documentation, review changes, and produce a final package. TDD uses progression by default; regression requires opt-in. Delivery requires separate explicit approval.](docs/assets/workflow-overview.png)
 
 ### Onboarding: give the work a foundation
 

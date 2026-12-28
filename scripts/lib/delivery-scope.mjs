@@ -21,7 +21,7 @@ export const SENSITIVE_PATH = /(^|\/)(\.env[^/]*|\.npmrc|[^/]*\.(?:pem|key)|[^/]
 
 function uniquePaths(changed, untracked) { return [...new Set([...changed, ...untracked])].sort(); }
 
-export async function snapshotDeliveryRepo(repoPath, base, { name: selectedName } = {}) {
+export async function snapshotDeliveryRepo(repoPath, base, { name: selectedName, comparison_base_sha } = {}) {
   const repo = await realpath(repoPath);
   if (!base) fail('A base branch is required.');
   if (selectedName !== undefined && (typeof selectedName !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(selectedName))) fail('Invalid selected repository name.');
@@ -30,9 +30,12 @@ export async function snapshotDeliveryRepo(repoPath, base, { name: selectedName 
   if (await realpath(top) !== repo) fail(`Not a repository root: ${repoPath}`);
   const branch = git(repo, ['symbolic-ref', '--quiet', '--short', 'HEAD']).toString('utf8').trim();
   const head = git(repo, ['rev-parse', 'HEAD']).toString('utf8').trim();
-  // A base with no local branch is compared through its origin tracking ref.
-  const baseSha = resolveBaseRevision(repo, base).sha;
+  // Legacy selections resolve the base by branch name, with origin as a fallback.
+  if (comparison_base_sha !== undefined && (typeof comparison_base_sha !== 'string' ||
+      !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(comparison_base_sha))) fail('Invalid saved comparison commit.');
+  const baseSha = comparison_base_sha ?? resolveBaseRevision(repo, base).sha;
   const mergeBase = git(repo, ['merge-base', baseSha, head]).toString('utf8').trim();
+  if (comparison_base_sha !== undefined && mergeBase !== baseSha) fail('Branch no longer contains the approved comparison commit. Use the workspace reconciliation route.');
   const excludes = ['--', '.', ':(exclude)make-it-work'];
   const changed = git(repo, ['diff', '--name-only', '--no-renames', '-z', mergeBase, ...excludes]).toString('utf8').split('\0').filter(Boolean);
   const untracked = git(repo, ['ls-files', '--others', '--exclude-standard', '-z', ...excludes]).toString('utf8').split('\0').filter(Boolean);
@@ -52,7 +55,7 @@ export async function snapshotDeliveryRepo(repoPath, base, { name: selectedName 
   }
   const diff = Buffer.concat(pieces);
   return {
-    name, path: repo, base, base_sha: baseSha, merge_base: mergeBase, branch, head,
+    name, path: repo, base, base_sha: baseSha, ...(comparison_base_sha ? { comparison_base_sha } : {}), merge_base: mergeBase, branch, head,
     paths, diff_sha256: sha(diff), diff,
   };
 }

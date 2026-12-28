@@ -14,6 +14,7 @@ import { applyWorkflow, transition } from './workflow.mjs';
 import { parseState } from './render-status.mjs';
 import { captureCommand } from '../../../scripts/command-evidence.mjs';
 import { approve, checkFinalPackage } from './final-package.mjs';
+import { captureScope, prepareAssessment } from '../../../scripts/change-assessment.mjs';
 
 const git = (root, ...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
 async function fixture(t) {
@@ -329,13 +330,66 @@ test('workspace review honors each approved base and keeps unchanged supporting 
   const one = await fixture(t), two = await fixture(t);
   git(two.root, 'branch', 'staging', 'main');
   git(two.root, 'reset', '--hard', 'main');
+  const comparison = git(one.root, 'rev-parse', 'HEAD');
   const state = { fields: { workspace_version: '1', workspace_contract: JSON.stringify({ repos: [
-    { root: one.root, branch: 'feature', base: 'main' }, { root: two.root, branch: 'feature', base: 'staging' },
+    { root: one.root, branch: 'feature', base: 'main', comparison_base_sha: comparison }, { root: two.root, branch: 'feature', base: 'staging' },
   ] }) } };
   const snapshots = await deliverySnapshots(one.root, state);
   assert.equal(snapshots.find((repo) => repo.path === one.root).base, 'main');
+  assert.equal(snapshots.find((repo) => repo.path === one.root).merge_base, comparison);
   assert.equal(snapshots.find((repo) => repo.path === two.root).base, 'staging');
   assert.deepEqual(snapshots.find((repo) => repo.path === two.root).paths, []);
+});
+
+test('approved remote start keeps a single comparison across review, assessment and package', async t => {
+  const f = await fixture(t);
+  const local = git(f.root, 'rev-parse', 'main');
+  await writeFile(path.join(f.root, 'remote.txt'), 'already upstream\n');
+  git(f.root, 'add', 'remote.txt'); git(f.root, 'commit', '-qm', 'Remote base');
+  const pin = git(f.root, 'rev-parse', 'HEAD');
+  const ahead = git(f.root, 'commit-tree', `${pin}^{tree}`, '-p', pin, '-m', 'Local branch ahead');
+  const diverged = git(f.root, 'commit-tree', `${local}^{tree}`, '-p', local, '-m', 'Local branch diverged');
+  git(f.root, 'update-ref', 'refs/remotes/origin/main', pin);
+  await writeFile(path.join(f.root, 'inherited.txt'), 'branch work after the approved start\n');
+  git(f.root, 'add', 'inherited.txt'); git(f.root, 'commit', '-qm', 'Retained branch work');
+  await writeFile(path.join(f.root, 'dirty.txt'), 'working tree change\n');
+
+  const original = await readFile(f.statePath, 'utf8');
+  const old = await prepareReviewScope(f.root, f.statePath);
+  assert.ok(old.repos[0].paths.includes('remote.txt'), 'legacy run uses local main');
+  const workspace = { version: 1, repo_naming_version: 1, repos: [
+    { id: 'app', root: f.root, base: 'main', branch: 'feature', comparison_base_sha: pin },
+  ] };
+  await writeFile(f.statePath, original.replace('review_scope_version: 1', `review_scope_version: 1\nchange_assessment_version: 1\nworkspace_version: 1\nworkspace_contract: ${JSON.stringify(workspace)}`));
+  const target = await prepareReviewScope(f.root, f.statePath);
+  assert.equal(target.repos[0].base, 'main');
+  assert.equal(target.repos[0].merge_base, pin);
+  assert.deepEqual(target.repos[0].paths, ['dirty.txt', 'inherited.txt', 'src/code.js']);
+  for (const next of [pin, ahead, diverged, local]) {
+    git(f.root, 'update-ref', 'refs/heads/main', next);
+    assert.equal((await prepareReviewScope(f.root, f.statePath)).sha256, target.sha256);
+  }
+  git(f.root, 'update-ref', 'refs/remotes/origin/main', ahead);
+  const input = f.input();
+  input.review_scope[0].paths = target.repos[0].paths;
+  await writeReview(f.root, { ...input, review_target: target.review_target, review_target_sha256: target.sha256 });
+  const reviewed = await checkReviewScope(f.root, f.statePath);
+
+  const assessment = await prepareAssessment(f.root, 'DEMO', { label: 'Approved branch', repos: [{ path: f.root, base: 'main' }] });
+  const assessedScope = JSON.parse(await readFile(path.join(f.root, assessment.scope), 'utf8'));
+  const assessed = await captureScope(assessedScope);
+  assert.equal(assessed.snapshot_id, assessment.snapshot_id);
+  assert.deepEqual(assessed.repos, reviewed.repos);
+
+  const draft = path.join(f.dir, 'DEMO-final-draft.json');
+  await writeFile(draft, JSON.stringify({ commit_message: 'Keep reviewed changes', pr_title: 'Keep reviewed changes', pr_description: 'Reviewed branch scope.' }));
+  await writeFile(f.statePath, (await readFile(f.statePath, 'utf8')).replace('phase: review', 'phase: final-approval').replace('review: not-started', 'review: clean'));
+  const built = JSON.parse(execFileSync(process.execPath, [path.resolve('skills/implement/scripts/final-package.mjs'), 'build', '--root', f.root, '--state', f.statePath, '--draft', draft, '--repo', f.root], { encoding: 'utf8' }));
+  await approve(f.root, f.statePath, built.sha256);
+  const pkg = JSON.parse(await readFile(built.json, 'utf8'));
+  assert.deepEqual(pkg.repos.map(({ diff_file, ...repo }) => repo), assessed.repos);
+  git(f.root, 'update-ref', 'refs/heads/feature', diverged);
+  await assert.rejects(checkFinalPackage(f.root, f.statePath, true), /no longer contains the approved comparison commit/);
 });
 
 

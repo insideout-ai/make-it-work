@@ -1,3 +1,5 @@
+Read [session-evidence controller procedures](controller-finalization.md) before eligible preparation evidence/cost finalization or retries.
+
 # Local session evidence and preparation cost
 
 Apply to newly initialized Epic runs with `evidence_version: 1`. Older saved

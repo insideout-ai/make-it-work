@@ -1,3 +1,5 @@
+Read [design controller procedures](../../drive-the-epic/references/controller-design.md) before standalone architecture intake or orchestrated architecture actions.
+
 # Resumable architecture and artifact integration
 
 Read the shared [controller contract](../../drive-the-epic/references/controller.md), [artifact conventions](../../../docs/artifact-observability.md), and [architecture artifact contract](../../../docs/deterministic-artifacts.md#epic-architecture-artifacts). Run helpers from the plugin root; all project paths use the user-supplied root or current working directory, not an inferred parent.

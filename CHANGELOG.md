@@ -15,6 +15,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The organisation's local files of the visual-code-flow skills (environments, known causes, playbooks, notes, the service map) are kept in `<workspace>/.claude/make-it-work-local/`, outside the skill folders, so a skills or plugin update never replaces them. Files an older install left inside the skill folders are still read, and `check-local.mjs` names them.
 - `/visual-code-flow <TICKET> --spec <path> [--out <dir>] --no-serve` draws the page once from an accepted spec and ends: no server, chat, login or question, plus a short `handoff.md`. A page drawn this way never offers Implement.
 
+## [5.30.2] — 2026-12-23
+
+### Added
+
+- Publish the final code complexity to an editable Jira Complexity field when the run has permission. Record Unknown in an empty field when risk was assessed and there is no current complexity rating.
+
+### Fixed
+
+- Use the approved remote starting commit for review, repository impact, assessment, and final packaging when creating a fresh worktree from that commit. Delivery checks freshness against the current PR destination.
+- Check representative supported and rejected inputs during corrective work, and reconcile affected assertions when planning an escalated repair.
+- Record passing Planned checks under the exact planned observation when they establish a clause, preserving partial probes and unobserved behavior in the evidence.
+
+## [5.30.1] — 2026-12-22
+
+### Changed
+
+- Load Implement and Drive the Epic procedures when their stage or operation applies. Keep inline execution, existing questions, approvals and outputs. Split shared planning/execution guidance from the selected Planned or TDD route. Smaller startup instructions do not establish lower context use across complete workflows.
+
+### Fixed
+
+- Load the full testing-scope contract when resuming TDD into Review and pass it to each fresh reviewer, including the separate policy-check and command-authorization calls for needed live checks. Make the existing mapping-contract and current-evidence reads explicit, and reuse completed validation during documentation/map maintenance.
+- Use literal absolute slicing-helper invocations so the existing preview hook can continue Autopilot into backlog generation; inline callers without active skill hooks continue directly after the visible preview. Keep Go Deep's completed or stopped phases explicit in its final summary.
+
 ## [5.30.0] — 2026-12-22
 
 ### Added

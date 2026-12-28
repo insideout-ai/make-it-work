@@ -52,7 +52,9 @@ export async function deliverySnapshots(root, state) {
     : (f.workspace_snapshot ? JSON.parse(f.workspace_snapshot) : [{ root, branch: f.branch }]).map((repo) => ({ ...repo, base: f.base }));
   const repos = [];
   for (const repo of selected) {
-    const snapshot = await snapshotDeliveryRepo(repo.root, repo.base, contract?.repo_naming_version === 1 ? { name: repo.id } : {});
+    const snapshot = await snapshotDeliveryRepo(repo.root, repo.base, {
+      name: contract?.repo_naming_version === 1 ? repo.id : undefined, comparison_base_sha: repo.comparison_base_sha,
+    });
     if (snapshot.branch !== repo.branch) fail('Review branch differs from the saved delivery branch.');
     if (repos.some((item) => item.name === snapshot.name)) fail(`Duplicate delivery repo name: ${snapshot.name}`);
     repos.push(snapshot);
@@ -235,7 +237,7 @@ async function readTarget(root, state, relative, { allowCommandFactDrift = false
   return { target, sha256: digest(bytes), commandFactsChanged };
 }
 
-export async function reviewCommandFacts(root, input) {
+export async function reviewTargetForInput(root, input) {
   if (!input.implement) return null;
   const statePath = implementArtifactJoin(root, runArtifact(input.ticket, `${input.ticket}-state.md`));
   let text;
@@ -245,7 +247,7 @@ export async function reviewCommandFacts(root, input) {
   const state = parseState(text, statePath);
   const { target, sha256 } = await readTarget(root, state, input.review_target);
   if (sha256 !== input.review_target_sha256) fail('Review target hash differs from the dispatched snapshot.');
-  return target.verification_context?.command_facts ?? null;
+  return target;
 }
 
 function sameTarget(target, repos, f) {

@@ -7,10 +7,25 @@ Existing runs without the marker retain their saved contracts.
 
 # Documentation maintenance before review
 
+When the saved route requires native test-map maintenance, read the complete
+[bounded mapping procedure](../final-sync-mapping.md) and
+[shared mapping contract](../../../../docs/test-map-contract.md) separately
+before inspecting or editing mappings. Reuse complete, current loaded copies;
+helper help, search excerpts and fresh hashes do not replace these procedures.
+The saved mode override above still decides whether mapping applies.
+
+For applicable mappings, load the affected current assertions, exercised source
+and finished documentation before recording reassessment. Reuse already inspected
+evidence only when it remains current. Retain the assertion, behavior and
+documentation rationale in the existing maintenance evidence; mechanical
+inspection output and new hashes alone do not establish that assessment.
+
 Routine documentation and native test-map updates belong before the independent
 review target is frozen. This is the single authoring procedure for initial
 implementation, fixes and review preparation; it adds no workflow phase.
 [Final Sync](final-sync.md#final-context-sync) confirms the reviewed result.
+
+**Reuse completed validation.** Do not run tests merely because documentation or maps were maintained. Retain the completed gate when tested behavior, test selection and verification assumptions are unchanged. A changed delivery snapshot still needs current independent review; an earlier review never certifies changed bytes. If maintenance changes test selection, verification assumptions or source/test behavior, use the existing stop/correction route for affected Execute validation and Review, recording the concrete reason in the current phase. Do not invent a phase transition or label old validation as current for changed assumptions.
 
 ## Ownership and preparation boundary
 
@@ -82,5 +97,3 @@ Resolve each changed context file with `node "<base>/../../scripts/artifact-outp
 **Reconcile test maps after documentation edits.** For each affected product repo with a map or inspected automated tests, with or without a strategy, follow [references/final-sync-mapping.md](../final-sync-mapping.md) and `<base>/../../docs/test-map-contract.md` against the finished documentation tree. Inspect baseline readiness first, then reassess the affected behavior and documentation with bounded inputs. Pre-existing incomplete onboarding is not an implicit full-rebuild task. Persist meaningful map updates and regenerate `.claude/testing/TEST-MAP.md`; include changed paths in `context_updated` and disclose remaining uncertainty in the final package. Do not modify source/tests for mapping or migrate old metadata.
 
 Resolve affected-test relationships during preparation when assertions and domain/UC guidance establish them. Preserve actual missing/ambiguous evidence or access blockers with their reasons. After review, Final Sync reuses the saved assessment and discloses nonblocking gaps without edits; it does not clear an existing blocker or waive required verification. Evidence that invalidates test selection or prior validation follows the existing stop/correction rules outside Final Sync.
-
-**Reuse completed validation.** Do not run tests merely because documentation or maps were maintained. Retain the completed gate when tested behavior, test selection and verification assumptions are unchanged. A changed delivery snapshot still needs current independent review; an earlier review never certifies changed bytes. If maintenance changes test selection, verification assumptions or source/test behavior, use the existing stop/correction route for affected Execute validation and Review, recording the concrete reason in the current phase. Do not invent a phase transition or label old validation as current for changed assumptions.

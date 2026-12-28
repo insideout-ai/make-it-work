@@ -268,3 +268,11 @@ C09, one dated 5.28.0 parent episode with aborted and formal runs; associated pa
 ## [R051](R051.md)
 
 C10, captured 5.29.0, one parent/restart episode with U1 final-sync and U2 context-pressure feedback plus screenshot. Archive `47bf4b33d1ccb27257ea9bf832ebd34d9351f4431b824099bd579b0cf70c1a2f`; main `916cf20c4a4d7418865f5ed7a24e33463fee9145a2f7fb9bab8648ae4b476d3e`; V1 `af0a73807c667ca2d631f522a47a5a31e975c297d3cda104f7912010dc6ae9cd`. All 30 captured hashes/lengths verified; 31 regular members. Three children and all hashes/physical ranges in [review](R051.md#source-aliases-and-hashes). Archive/main/children differ from prior indexed episodes; generic run artifact matches R050 without establishing session overlap; older unhashed identities limited. Selective semantic coverage, completion result/later delivery transcript unavailable. Supplements WF-049/025/071/055, related WF-012 context without cap-count increment. Complete/Limited-assurance, 9m51.749s partial gross interval; $5.71 incomplete observed API subtotal, no tickets/SP. No new finding IDs, ranking, selection or implementation.
+
+## [R052](R052.md)
+
+C11, one parent episode with a reverted 5.29.5 attempt and formal 5.30.0 completion; U1 says experience felt faster and cheaper. Archive `6798c02ba9e32c1f6870130bda9d41f7ca783b5f1a158588304b26e87cbbfb11`; main `33b97016f52c15a49d3fe1bb3763d32ee1b55195fc91c402541d9d6559a2d55f`. Both child hashes and full physical ranges in [review](R052.md#source-coverage-and-hashes). No exact prior archive/main/child match or stored parent identity. All 25 declared captured hashes and lengths match. Selective semantic coverage, terminal command output and delivery unavailable. Complete / Limited assurance. 8m07.989s partial gross controller interval and $3.76 incomplete observed API subtotal. New Minor WF-142–144 and related evidence for WF-055/057/071/125. Prior decisions retained.
+
+## [R053](R053.md)
+
+- Anonymous C12: supplied ZIP SHA-256 `2be9ce0e61026e25ddfd390e001c15dca686337efdcd5f4520389689853118a0`; main transcript SHA-256 `046b3d9d7d7c0845e2650467ac64e9dab5eb4d7f2062f2156f24c8a795dd119e` (1,497 records). Distinct invocation and timing; no prior source-hash match. Ten children and derived files belong to the same session. U1 is relayed feedback.

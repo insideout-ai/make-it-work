@@ -165,7 +165,7 @@ async function runCase(item, remaining) {
     await writeFile(path.join(caseReportDir, 'stderr.txt'), result.stderr || '');
     // Optional observations never change a behavioral verdict or fabricate zero usage.
     try {
-      const metrics = contextMetrics(result.stdout || '');
+      const metrics = contextMetrics(result.stdout || '', { instructionRoots: [REPO_ROOT] });
       await writeFile(path.join(caseReportDir, 'context-metrics.json'), JSON.stringify(metrics, null, 2) + '\n');
       contextMetricsReport = path.relative(REPO_ROOT, path.join(caseReportDir, 'context-metrics.json'));
     } catch { /* The summary's null report explicitly leaves telemetry unavailable. */ }

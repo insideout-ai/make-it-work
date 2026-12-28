@@ -58,7 +58,7 @@ For an actually executed, passing automated check, the completion payload has th
 }
 ```
 
-`compile` and `unit` describe command purposes, not accepted `type` values. Executed compiler and test commands use `automated`; identify their purpose in `subject` or `note`. Compilation success does not prove behavior assertions ran. Match the plan's scenario subject and include actual clause assertions where its contract requires them. Keep the existing `manual`, `exempt` and separately authorized `skipped` rules; an unavailable or unperformed check is never a passing automated check.
+`compile` and `unit` describe command purposes. Executed compiler and test commands use `automated`. For clause evidence, use the exact planned scenario or Planned Observation as `subject` and record the actual clause assertions. Use `note` for the command's purpose. Compilation success alone provides compilation evidence. Keep the existing `manual`, `exempt` and separately authorized `skipped` rules.
 
 Run the completion command directly, preserving its full output and exit status; do not pipe/project it or treat a downstream command's success as completion. Inspect that result before dependent dispatch. On a schema rejection, repair only the representation supported by retained observations and retry completion in this same active step/batch. Do not repeat implementation, redispatch its worker or consume a code-fix attempt merely to correct JSON. Never blindly convert types or turn a failed, unavailable or unrun check into pass; use the existing correction/blocker route for actual verification failures. If the failure cannot be resolved from retained evidence, report the concrete blocker. This does not add a mandatory second inspect or change saved evidence automatically.
 

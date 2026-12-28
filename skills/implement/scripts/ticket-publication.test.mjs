@@ -7,6 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { descriptionHash, initializePublication, publicationCommand, updatePublication, validatePublication } from './ticket-publication.mjs';
 import { generateDashboard } from './render-status.mjs';
+import { jiraComplexity } from './final-package.mjs';
 
 const source = { ticket: 'DEMO', workflow_start: '2026-10-22T10:00:00Z' };
 const target = { tracker: 'jira', site: 'https://example.atlassian.net', issue: 'DEMO', url: 'https://example.atlassian.net/browse/DEMO' };
@@ -15,6 +16,81 @@ const capabilities = { description: true, attachment: true, comment: true };
 const initial = (mode = 'updates') => initializePublication(source, { target, original_description: 'Original requirements', mode, decision });
 const request = (kind = 'comment', overrides = {}) => ({ kind, key: kind === 'attachment' ? 'plan-v1' : 'spec', content: 'Finalized requirements', filename: kind === 'attachment' ? 'DEMO-plan-v1.md' : undefined, current_description: 'Original requirements', capabilities, ...overrides });
 const withTarget = (overrides) => initializePublication(source, { target: { ...target, ...overrides }, original_description: null });
+
+const complexityInput = (current = null) => ({
+  capabilities: { complexity: true },
+  editable_fields: { customfield_10300: { name: 'Complexity', operations: ['set'],
+    schema: { custom: 'com.atlassian.jira.plugin.system.customfieldtypes:select' },
+    allowedValues: [{ id: '10001', value: 'Unknown' }, { id: '10002', value: 'Low' },
+      { id: '10003', value: 'Medium' }, { id: '10004', value: 'High' }] } },
+  issue_fields: { customfield_10300: current },
+});
+const completionPackage = (rating, hash = 'a') => ({ jira_complexity: rating, sha256: hash.repeat(64) });
+const complexityConsent = () => updatePublication(initial(), 'consent', { mode: 'updates', allowed: ['complexity'], decision }).journal;
+
+test('Jira projection uses the current rating, a recorded risk, or no outcome', () => {
+  assert.equal(jiraComplexity({ change_assessment: { complexity: 'Medium', completeness: 'partial' } }), 'Medium');
+  assert.equal(jiraComplexity({ change_assessment: { status: 'not-requested', initial_risk: 'Low' } }), 'Unknown');
+  assert.equal(jiraComplexity({ change_assessment: { risk: 'High' } }), 'Unknown');
+  assert.equal(jiraComplexity({ change_assessment: { stale: true, complexity: 'High' }, adaptive: { risk: 'low' } }), 'Unknown');
+  assert.equal(jiraComplexity({ change_assessment: { stale: true, complexity: 'High', risk: 'High' } }), null);
+  assert.equal(jiraComplexity({}), null);
+});
+
+test('Complexity is a scoped Jira operation and requires a unique editable option and observed current value', () => {
+  const read = complexityInput();
+  const checked = completionPackage('Medium');
+  assert.throws(() => updatePublication(initial(), 'prepare-complexity', read, checked), /outside saved consent/);
+  assert.throws(() => updatePublication(initial(), 'consent', { mode: 'comments', allowed: ['complexity'], decision }), /selected publication mode/);
+  const nonJira = withTarget({ tracker: 'other' });
+  assert.throws(() => updatePublication(nonJira, 'consent', { mode: 'updates', allowed: ['complexity'], decision }), /Jira only/);
+  const journal = complexityConsent();
+  assert.throws(() => updatePublication(journal, 'prepare', { kind: 'complexity' }), /Use prepare-complexity/);
+  assert.throws(() => updatePublication(journal, 'prepare-complexity', { ...read, capabilities: {} }, checked), /lacks complexity capability/);
+  const field = read.editable_fields.customfield_10300;
+  for (const input of [
+    { ...read, editable_fields: {} },
+    { ...read, editable_fields: { ...read.editable_fields, customfield_10301: field } },
+    { ...read, editable_fields: { customfield_10300: { ...field, operations: [] } } },
+    { ...read, editable_fields: { customfield_10300: { ...field, allowedValues: [{ id: '10003', value: 'Medium', disabled: true }] } } },
+    { ...read, issue_fields: {} },
+    complexityInput({ id: '10003' }),
+  ]) {
+    const result = updatePublication(journal, 'prepare-complexity', input, checked);
+    assert.equal(result.result.action, 'skip');
+    assert.deepEqual(result.journal.operations, []);
+  }
+  assert.equal(updatePublication(journal, 'prepare-complexity', read, completionPackage(null)).result.action, 'skip');
+  assert.equal(updatePublication(journal, 'prepare-complexity', complexityInput({ id: '10002' }), completionPackage('Unknown')).result.action, 'skip');
+  const unknown = updatePublication(journal, 'prepare-complexity', read, completionPackage('Unknown'));
+  assert.equal(JSON.parse(unknown.result.operation.content).option_id, '10001');
+});
+
+test('Complexity binds the final package and live option and reconciles an interrupted write', () => {
+  const read = complexityInput({ id: '10002' });
+  const checked = completionPackage('High');
+  const ready = updatePublication(complexityConsent(), 'prepare-complexity', read, checked);
+  const operation_id = ready.result.operation.id;
+  assert.deepEqual(JSON.parse(ready.result.operation.content), {
+    value: 'High', field_id: 'customfield_10300', option_id: '10004', previous_option_id: '10002', package_sha256: checked.sha256,
+  });
+  assert.equal(updatePublication(ready.journal, 'prepare-complexity', read, checked).result.operation.id, operation_id);
+  assert.throws(() => updatePublication(ready.journal, 'begin', { operation_id, ...read }, completionPackage('High', 'b')), /changed after preparation/);
+  assert.throws(() => updatePublication(ready.journal, 'begin', { operation_id, ...complexityInput({ id: '10003' }) }, checked), /changed after preparation/);
+  const revoked = updatePublication(ready.journal, 'consent', { mode: 'local', decision }).journal;
+  assert.throws(() => updatePublication(revoked, 'begin', { operation_id, ...read }, checked), /outside saved consent/);
+
+  const started = updatePublication(ready.journal, 'begin', { operation_id, ...read }, checked);
+  assert.equal(started.result.target.issue, 'DEMO');
+  const uncertain = updatePublication(started.journal, 'record', { operation_id, status: 'unknown', evidence: 'Lost response' }).journal;
+  assert.throws(() => updatePublication(uncertain, 'prepare-complexity', read, checked), /Reconcile unresolved/);
+  const result = { operation_id, status: 'succeeded', evidence: 'Confirmed by a fresh Jira read',
+    receipt: { id: '10500', issue: 'DEMO', field_id: 'customfield_10300', option_id: '10004' } };
+  assert.throws(() => updatePublication(uncertain, 'reconcile', { ...result, receipt: { ...result.receipt, option_id: '10003' } }), /actual issue, field and option/);
+  const confirmed = updatePublication(uncertain, 'reconcile', result);
+  assert.equal(updatePublication(confirmed.journal, 'prepare-complexity', read, checked).result.operation.id, operation_id);
+  assert.doesNotThrow(() => validatePublication(confirmed.journal));
+});
 
 test('normalizes connector hostnames and preserves explicit HTTP/HTTPS sites and ticket URLs', () => {
   for (const [site, url, origin] of [

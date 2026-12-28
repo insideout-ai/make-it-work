@@ -36,6 +36,7 @@ This section applies only when `/make-it-work:implement` runs this skill; a stan
 - Remaining work receives explicit test-first coverage requirements.
 - When a review triggered the escalation, `implement` also passes that review report and the decided findings list; treat both as constraints, as in Replan mode.
 - Before reducing the plan to the last reported defect, inventory the accepted baseline against the spec: cite existing passing tests, identify untested requirements, and carry concrete gaps into the plan or an explicit verification limitation. For a repeat defect class, carry the bounded sibling/complement cases from the fix diagnosis into test scenarios. Do not assume a previously implemented component has render/behavior coverage merely because its helper tests pass. Keep the investigation scoped to the affected behavior; a complete input-space sweep is neither possible nor required.
+- During the existing self-review, compare the proposed behavior with affected positive and negative assertions. Name any assertion that must change and the accepted behavior that justifies it. Keep the full accepted clause inventory in traceability even when only one implementation step remains.
 
 **Replan mode** (`N > 1`, with the previous plan path, a feedback path — the review report or `execute`'s saved report — and the decided findings list):
 

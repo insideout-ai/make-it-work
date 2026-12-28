@@ -1,5 +1,7 @@
 ## Final approval (new runs only)
 
+Read [stage-event payloads](../controller-stage-events.md) before final sync/complete events and [completion controller procedures](../controller-completion.md) before terminal follow-up.
+
 After Final context sync, runs with `final_package_version: 1` checkpoint `phase: final-approval` and follow the Final approval package section below. Older runs proceed directly to Completion.
 
 ---
