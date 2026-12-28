@@ -1,0 +1,50 @@
+skills/implement/scripts/ticket-publication.test.mjs
+  s_18a6302c61b70f::t_82cd12b2e5f2eb 95-153
+skills/implement/references/orchestration/refinement.md
+  s_18a6302c61b70f::t_7084f74460cf3a 108,110
+  s_18a6302c61b70f::t_d50132786bb9bf 109
+skills/implement/scripts/final-package.test.mjs
+  s_18a6302c61b70f::t_e35164f00a90ee 445-449
+skills/implement/scripts/render-status.mjs
+  s_18a6302c61b70f::t_254134f9692bb6 324-325
+  s_18a6302c61b70f::t_50efe46ec23caa 1242-1243
+skills/implement/scripts/workflow.test.mjs
+  s_18a6302c61b70f::t_7ff207420008c4 114
+  s_18a6302c61b70f::t_51b6334e32b201 18,49-87,96-113,116-118
+  s_18a6302c61b70f::t_b99ebe315d32f4 88-95,115
+  s_18a6302c61b70f::t_e2d5b603b828d4 119
+skills/implement/references/orchestration/startup-fresh.md
+  s_18a6302c61b70f::t_0ac34176b40548 159-160
+  s_18a6302c61b70f::t_185fdd62e14e46 223
+skills/implement/references/orchestration/startup.md
+  s_18a6302c61b70f::t_89be689e6c4fcf 10
+skills/implement/references/ticket-publication.md
+  s_18a6302c61b70f::t_377a81e76af11e 74
+  s_18a6302c61b70f::t_e2ee28c174e2ef 21,27,31,57,70-73,75,78-84,93,101,197
+skills/implement/scripts/workflow.mjs
+  s_18a6302c61b70f::t_d8eb27c4e28176 843-846,972-973
+skills/implement/scripts/ticket-publication.mjs
+  s_18a6302c61b70f::t_cdc3570031f287 124-128,193,212,240,252-255,260,291-293,295-297,301,303,314,368,374-376
+  s_18a6302c61b70f::t_0ce6f42ef2f2b9 10,17,20,79,82-84,87,92-104,118-123,129-130,133-135,140-143,145
+  s_18a6302c61b70f::t_6b9f992a17dbf1 542-544
+  s_18a6302c61b70f::t_b2447736bbb1f7 456,463-477,535-541,545-552,554
+  s_18a6302c61b70f::t_50802479275244 19,78,250-251,373
+skills/implement/references/orchestration/resume.md
+  s_18a6302c61b70f::t_4696b01566c34b 20-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2eaec1662b9f5a0ec1f5665e3567b067e22d8ddf",
+  "prompts": {},
+  "sessions": {
+    "s_18a6302c61b70f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a208-b17a-7090-aa81-401218a6f7a9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
