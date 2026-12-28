@@ -1,0 +1,21 @@
+CHANGELOG.md
+  s_ae8a69dd0f85f7::t_1bc8f0ebd323ce 9-12
+skills/close-the-gaps/SKILL.md
+  s_ae8a69dd0f85f7::t_ad0798bb36a0be 203
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3b4792f28d53e9efc64577a4683eaf58edc0cf9c",
+  "prompts": {},
+  "sessions": {
+    "s_ae8a69dd0f85f7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b82b72cf-1d43-4311-9cef-93977c75dcd4",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "gilevi1 <gille@papayaglobal.com>"
+    }
+  }
+}
