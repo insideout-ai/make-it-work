@@ -105,6 +105,9 @@ request before acceptance. Record the current `spec_hash` at approval.
 
 On actual approval, publish that exact accepted version if authorized, before advancing — to `lightweight` or `plan` by `mode` (an older run: Plan). A publication error leaves the artifact local and does not invalidate spec approval.
 
+At the first transition from spec acceptance into `lightweight` or `plan`, follow
+[Initial Jira Complexity](../ticket-publication.md#initial-jira-complexity) at the same checkpoint as spec publication, before any readiness, compaction or stage dispatch. This also applies when the validated handoff accepts a spec without a user approval step. Use the accepted spec and the context already gathered for risk assessment to estimate the scope of the implementation.
+
 ### Pause before planning
 
 The controller result that moves the run to `plan` says whether the compaction pause is due (`next_action.type: compaction`). When it is, follow [compaction](../compaction.md) now: apply the checkpoint, show its command and wait, before loading the planning guide or starting any planning work. This holds for Interactive with Autopilot queued; it is the last wait before the run continues unattended. Lightweight runs and runs that started as Autopilot have no pause. A saved run with `compaction_version: 1` keeps [its offer before Write Tests](../compaction-legacy.md).

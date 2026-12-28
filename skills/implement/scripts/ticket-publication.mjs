@@ -7,14 +7,17 @@ import { lstat, realpath, rename, stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertRunState, runArtifactName, runDirectory } from './artifact-layout.mjs';
-import { atomicWrite, withLock } from '../../../scripts/lib/artifacts.mjs';
+import { atomicWrite, withLock, within } from '../../../scripts/lib/artifacts.mjs';
 import { appendAuditCell } from './audit-notes.mjs';
 import { decisionCell } from './workflow-decisions.mjs';
 
 const MODES = ['updates', 'comments', 'local'];
 const DEFAULT_UPDATES = ['description', 'attachment', 'comment'];
 const KINDS = [...DEFAULT_UPDATES, 'complexity'];
+const INITIAL_COMPLEXITY_KEY = 'initial-complexity';
 const COMPLEXITY_KEY = 'final-complexity';
+const SCOPES = [...KINDS, INITIAL_COMPLEXITY_KEY];
+const COMPLEXITY_RATINGS = ['Low', 'Medium', 'High'];
 const isJira = journal => journal.target.tracker.toLowerCase() === 'jira';
 // Known comment-body limits, in characters. A connector-reported limit wins.
 const COMMENT_LIMITS = { jira: 32767 };
@@ -72,21 +75,33 @@ function consent(mode, decision, allowed = mode === 'local' ? [] : mode === 'com
   if (!['user', 'default'].includes(decision?.source)) fail('Decision source must be user or default.');
   if (mode !== 'local' && decision.source !== 'user') fail('Ticket writes require explicit user consent.');
   text(decision.text, 'decision.text');
-  if (!Array.isArray(allowed) || new Set(allowed).size !== allowed.length || allowed.some((kind) => !KINDS.includes(kind) || mode === 'local' ||
-      (['description', 'complexity'].includes(kind) && mode !== 'updates'))) fail('Allowed operations exceed the selected publication mode.');
+  if (!Array.isArray(allowed) || new Set(allowed).size !== allowed.length || allowed.some((scope) => !SCOPES.includes(scope) || mode === 'local' ||
+      (['description', 'complexity', INITIAL_COMPLEXITY_KEY].includes(scope) && mode !== 'updates'))) fail('Allowed operations exceed the selected publication mode.');
   return [...allowed];
 }
-function permitted(journal, kind, capabilities) {
+const complexityScope = allowed => allowed.includes('complexity') || allowed.includes(INITIAL_COMPLEXITY_KEY);
+const operationScope = (kind, key) => kind === 'complexity' && key === INITIAL_COMPLEXITY_KEY ? INITIAL_COMPLEXITY_KEY : kind;
+function permitted(journal, kind, capabilities, key) {
   if (!KINDS.includes(kind)) fail('Unsupported publication kind.');
   if (kind === 'complexity' && !isJira(journal)) fail('Complexity publication is supported for Jira only.');
-  if (!journal.allowed.includes(kind)) fail('Publication is outside saved consent.');
+  if (!journal.allowed.includes(operationScope(kind, key))) fail('Publication is outside saved consent.');
   if (capabilities?.[kind] !== true) fail(`Connector lacks ${kind} capability.`);
 }
 const optionId = value => typeof value === 'string' && /^\d+$/.test(value);
 const fieldId = value => typeof value === 'string' && /^customfield_\d+$/.test(value);
-function complexityUpdate(input, checkedPackage) {
-  const value = checkedPackage?.jira_complexity;
-  if (!['Low', 'Medium', 'High', 'Unknown'].includes(value)) return { reason: 'No current assessment outcome to publish.' };
+const sha256 = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+const rationaleLine = value => typeof value === 'string' && value.trim() !== '' && !/[\r\n]/.test(value);
+function complexityUpdate(journal, key, input, evidence) {
+  const initial = key === INITIAL_COMPLEXITY_KEY;
+  const preserveExisting = initial || evidence?.preserveExisting === true;
+  const value = initial ? input.estimate?.value : evidence?.jira_complexity;
+  if (initial && !sha256(evidence?.spec_hash)) fail('Initial Jira Complexity requires the first accepted spec checkpoint.');
+  if (!COMPLEXITY_RATINGS.includes(value) && (preserveExisting || value !== 'Unknown')) {
+    return { reason: 'No supported Complexity rating to publish.' };
+  }
+  if (initial && (input.estimate.spec_hash !== evidence.spec_hash || !rationaleLine(input.estimate.rationale))) {
+    fail('Supply a one-line estimate rationale and the current accepted spec hash.');
+  }
   const fields = Object.entries(input.editable_fields ?? {}).filter(([, field]) => field?.name === 'Complexity');
   if (fields.length !== 1) return { reason: 'The issue has no unique editable Complexity field.' };
   const [field_id, field] = fields[0];
@@ -100,17 +115,34 @@ function complexityUpdate(input, checkedPackage) {
   const current = input.issue_fields?.[field_id];
   if (current !== null && !optionId(current?.id)) return { reason: 'The current Complexity value could not be verified.' };
   const previous_option_id = current?.id ?? null;
+  if (preserveExisting) {
+    const estimate = initial ? null : journal.operations.find(op => op.key === INITIAL_COMPLEXITY_KEY && op.status === 'succeeded');
+    if (estimate) {
+      if (estimate.receipt.field_id !== field_id || estimate.receipt.option_id !== previous_option_id) {
+        return { reason: 'Jira Complexity changed after this run published its estimate. Preserved the current value.' };
+      }
+    } else if (current !== null) {
+      const liveOptions = field.allowedValues.filter(option => option?.id === previous_option_id);
+      if (liveOptions.length !== 1 || liveOptions[0].value !== 'Unknown' || (current.value !== undefined && current.value !== 'Unknown')) {
+        return { reason: 'Jira already has a Complexity value. Preserved the current value.' };
+      }
+    }
+  }
   if (previous_option_id === option_id) return { reason: 'The issue already has the desired Complexity value.' };
   if (value === 'Unknown' && previous_option_id !== null) return { reason: 'The issue already has a Complexity value.' };
-  return { payload: { value, field_id, option_id, previous_option_id, package_sha256: checkedPackage.sha256 } };
+  const payload = { value, field_id, option_id, previous_option_id };
+  return { payload: initial ? { ...payload, spec_hash: evidence.spec_hash, rationale: input.estimate.rationale.trim() }
+    : { ...payload, package_sha256: evidence.sha256 } };
 }
 
 function validateComplexityOperation(op) {
   const payload = JSON.parse(op.content);
-  if (op.key !== COMPLEXITY_KEY || !['Low', 'Medium', 'High', 'Unknown'].includes(payload?.value) ||
+  const validSource = op.key === INITIAL_COMPLEXITY_KEY
+    ? COMPLEXITY_RATINGS.includes(payload?.value) && sha256(payload.spec_hash) && rationaleLine(payload.rationale)
+    : op.key === COMPLEXITY_KEY && [...COMPLEXITY_RATINGS, 'Unknown'].includes(payload?.value) && sha256(payload.package_sha256);
+  if (!validSource ||
       !fieldId(payload.field_id) || !optionId(payload.option_id) ||
-      (payload.previous_option_id !== null && (!optionId(payload.previous_option_id) || payload.value === 'Unknown')) ||
-      !/^[a-f0-9]{64}$/.test(payload.package_sha256 ?? '')) fail('Invalid Jira Complexity operation.');
+      (payload.previous_option_id !== null && (!optionId(payload.previous_option_id) || payload.value === 'Unknown'))) fail('Invalid Jira Complexity operation.');
   return payload;
 }
 
@@ -158,7 +190,7 @@ export function validatePublication(journal) {
   for (const item of journal.decisions) {
     if (!Array.isArray(item.allowed)) fail('Publication decision lacks its allowed operations.');
     consent(item.mode, item, item.allowed);
-    if (item.allowed.includes('complexity') && !isJira(journal)) fail('Complexity publication is supported for Jira only.');
+    if (complexityScope(item.allowed) && !isJira(journal)) fail('Complexity publication is supported for Jira only.');
     artifactCommentScope(item.artifact_comments, item.allowed);
   }
   if (journal.mode !== journal.decisions.at(-1).mode) fail('Publication mode disagrees with saved consent.');
@@ -177,7 +209,7 @@ export function validatePublication(journal) {
     if (hash(op.content) !== op.content_hash) fail('Prepared content hash does not match.');
     if (op.source_hash !== undefined && hash(op.source_content ?? op.content) !== op.source_hash) fail('Artifact source hash does not match.');
     if (!Number.isSafeInteger(op.consent_revision) || op.consent_revision < 1 || op.consent_revision > journal.consent_revision) fail('Invalid operation consent revision.');
-    if (!journal.decisions[op.consent_revision - 1].allowed.includes(op.kind)) fail('Operation was prepared outside saved consent.');
+    if (!journal.decisions[op.consent_revision - 1].allowed.includes(operationScope(op.kind, op.key))) fail('Operation was prepared outside saved consent.');
     if (op.attachment_fallback && (op.kind !== 'comment' || journal.decisions[op.consent_revision - 1].artifact_comments !== true)) fail('Artifact comment was prepared outside saved consent.');
     if (op.kind === 'attachment') attachmentFilename(op.filename);
     else if (op.filename !== null) fail('Only attachments have filenames.');
@@ -205,7 +237,7 @@ export function initializePublication({ ticket, workflow_start }, input) {
   if (!Object.hasOwn(input, 'original_description')) fail('Save the original tracker description, including null for an empty description.');
   const now = new Date().toISOString();
   const resolvedTarget = target(input.target);
-  if (allowed.includes('complexity') && resolvedTarget.tracker.toLowerCase() !== 'jira') fail('Complexity publication is supported for Jira only.');
+  if (complexityScope(allowed) && resolvedTarget.tracker.toLowerCase() !== 'jira') fail('Complexity publication is supported for Jira only.');
   return {
     version: 1, ticket, workflow_start, run_id: randomUUID(), target: resolvedTarget,
     original_description: input.original_description,
@@ -215,12 +247,17 @@ export function initializePublication({ ticket, workflow_start }, input) {
   };
 }
 
-export function updatePublication(previous, action, input = {}, checkedPackage = null) {
+function checkUnresolvedComplexity(journal) {
+  const unresolved = journal.operations.find(op => op.kind === 'complexity' && ['in-flight', 'unknown'].includes(op.status));
+  if (unresolved) fail(`Reconcile unresolved operation ${unresolved.id} before publishing this update.`);
+}
+
+export function updatePublication(previous, action, input = {}, complexityEvidence = null) {
   const journal = structuredClone(validatePublication(previous));
   const now = new Date().toISOString();
   if (action === 'consent') {
     const allowed = consent(input.mode, input.decision, input.allowed);
-    if (allowed.includes('complexity') && !isJira(journal)) fail('Complexity publication is supported for Jira only.');
+    if (complexityScope(allowed) && !isJira(journal)) fail('Complexity publication is supported for Jira only.');
     const artifact_comments = artifactCommentScope(input.artifact_comments ?? (journal.artifact_comments === true && allowed.includes('comment')), allowed);
     if (input.decision.source !== 'user') fail('Consent changes require an explicit user instruction.');
     journal.mode = input.mode;
@@ -251,19 +288,19 @@ export function updatePublication(previous, action, input = {}, checkedPackage =
     if (!hasDescription(input.current_description)) return { journal, result: { action: 'skip', reason: 'The current description is empty.' } };
     input = { ...input, kind: 'comment', key: `description-backup:${descriptionHash(input.current_description)}`, content: backupContent(input.current_description), filename: null };
   }
-  if (action === 'prepare' && (input.kind === 'complexity' || input.key === COMPLEXITY_KEY)) fail('Use prepare-complexity for Jira Complexity.');
-  const preparingComplexity = action === 'prepare-complexity';
+  if (action === 'prepare' && (input.kind === 'complexity' || [COMPLEXITY_KEY, INITIAL_COMPLEXITY_KEY].includes(input.key))) fail('Use prepare-complexity or prepare-initial-complexity for Jira Complexity.');
+  const preparingComplexity = action === 'prepare-initial-complexity' ? INITIAL_COMPLEXITY_KEY
+    : action === 'prepare-complexity' ? COMPLEXITY_KEY : null;
   if (preparingComplexity) {
-    permitted(journal, 'complexity', input.capabilities);
-    const attempts = journal.operations.filter(op => op.key === COMPLEXITY_KEY);
-    const unresolved = attempts.find(op => ['in-flight', 'unknown'].includes(op.status));
-    if (unresolved) fail(`Reconcile unresolved operation ${unresolved.id} before publishing this update.`);
+    permitted(journal, 'complexity', input.capabilities, preparingComplexity);
+    checkUnresolvedComplexity(journal);
+    const attempts = journal.operations.filter(op => op.key === preparingComplexity);
     const done = attempts.find(op => op.status === 'succeeded');
     if (done) return { journal, result: { action: 'skip', operation: done } };
     if (attempts.some(op => op.status === 'failed') && input.retry !== true) fail('A failed publication requires an explicit retry request.');
-    const { reason, payload } = complexityUpdate(input, checkedPackage);
+    const { reason, payload } = complexityUpdate(journal, preparingComplexity, input, complexityEvidence);
     if (!payload) return { journal, result: { action: 'skip', reason } };
-    input = { kind: 'complexity', key: COMPLEXITY_KEY, content: JSON.stringify(payload), capabilities: input.capabilities, retry: input.retry };
+    input = { kind: 'complexity', key: preparingComplexity, content: JSON.stringify(payload), capabilities: input.capabilities, retry: input.retry };
   }
   if (action === 'prepare' || preparingBackup || preparingComplexity) {
     if (!preparingBackup && input.key?.startsWith('description-backup:')) fail('Use prepare-backup for an original-description backup.');
@@ -274,7 +311,7 @@ export function updatePublication(previous, action, input = {}, checkedPackage =
     } else if (artifactRequest && input.source_content !== undefined) {
       input = { ...input, content: input.source_content };
     }
-    permitted(journal, input.kind, input.capabilities);
+    permitted(journal, input.kind, input.capabilities, input.key);
     text(input.key, 'key');
     text(input.content, 'content');
     const limit = input.kind === 'comment' ? commentLimit(journal.target.tracker, input.capabilities) : null;
@@ -328,13 +365,15 @@ export function updatePublication(previous, action, input = {}, checkedPackage =
   const operation = journal.operations.find((op) => op.id === input.operation_id);
   if (!operation) fail('Unknown publication operation.');
   if (action === 'begin') {
-    permitted(journal, operation.kind, input.capabilities);
+    permitted(journal, operation.kind, input.capabilities, operation.key);
     if (operation.status !== 'prepared') fail('Only a prepared operation can begin; reconcile uncertain writes instead of retrying.');
     if (operation.consent_revision !== journal.consent_revision) fail('Consent changed; prepare this update again.');
     if (hash(operation.content) !== operation.content_hash) fail('Prepared content hash does not match.');
     if (operation.kind === 'complexity') {
-      const { payload } = complexityUpdate(input, checkedPackage);
-      if (!payload || JSON.stringify(payload) !== operation.content) fail('Complexity, its allowed options, or the final package changed after preparation.');
+      checkUnresolvedComplexity(journal);
+      const estimate = operation.key === INITIAL_COMPLEXITY_KEY ? validateComplexityOperation(operation) : undefined;
+      const { payload } = complexityUpdate(journal, operation.key, { ...input, estimate }, complexityEvidence);
+      if (!payload || JSON.stringify(payload) !== operation.content) fail('Complexity, its allowed options, or the assessment evidence changed after preparation.');
     }
     if (operation.kind === 'description') {
       descriptionMatches(journal, input);
@@ -414,11 +453,26 @@ function args(argv) {
     if (!['--root', '--state', '--input'].includes(rest[i]) || !rest[i + 1] || options[rest[i]]) fail('Expected --root, --state, and optionally --input <JSON file>.');
     options[rest[i]] = rest[i + 1];
   }
-  const actions = ['init', 'consent', 'baseline', 'prepare-backup', 'prepare', 'prepare-complexity', 'begin', 'record', 'reconcile', 'status'];
+  const actions = ['init', 'consent', 'baseline', 'prepare-backup', 'prepare', 'prepare-initial-complexity', 'prepare-complexity', 'begin', 'record', 'reconcile', 'status'];
   if (!actions.includes(action) || !options['--root'] || !options['--state'] || (action !== 'status' && !options['--input'])) {
     fail(`Usage: ticket-publication.mjs ${actions.join('|')} --root <root> --state <state.md> [--input <JSON file>]`);
   }
   return { action, ...options };
+}
+
+async function checkInitialComplexity(root, { fields, audit }) {
+  const accepted = audit.findIndex(row => ['context-check', 'close-the-gaps', 'spec-approval'].includes(row.from)
+    && ['plan', 'lightweight'].includes(row.to));
+  if (fields.jira_complexity_version !== '1' || fields.status !== 'In Progress' || accepted < 0 ||
+      fields.phase !== audit[accepted].to || fields.current_activity !== 'none' ||
+      audit.slice(accepted + 1).some(row => row.from !== row.to || row.note?.kind === 'activity') ||
+      !sha256(fields.initial_complexity_spec_hash) || fields.initial_complexity_spec_hash !== fields.spec_hash) {
+    fail('Initial Jira Complexity requires the first accepted spec checkpoint, before planning or implementation starts.');
+  }
+  if (hash(await readFile(await within(root, fields.spec))) !== fields.initial_complexity_spec_hash) {
+    fail('The accepted spec changed before initial Jira Complexity publication.');
+  }
+  return { spec_hash: fields.initial_complexity_spec_hash };
 }
 
 export async function publicationCommand(options) {
@@ -478,15 +532,26 @@ export async function publicationCommand(options) {
   try {
     const previous = await readBoundJournal(journalPath, fields);
     if (action === 'status') return previous;
-    let checkedPackage = null;
-    if (action === 'prepare-complexity' ||
-        (action === 'begin' && previous.operations.some(op => op.id === input.operation_id && op.kind === 'complexity'))) {
-      permitted(previous, 'complexity', input.capabilities);
-      if (fields.phase !== 'complete' || fields.status !== 'Complete') fail('Jira Complexity publication requires a completed run.');
-      const { checkFinalPackage } = await import('./final-package.mjs');
-      checkedPackage = await checkFinalPackage(root, statePath, fields.autonomy === 'guided');
+    let complexityEvidence = null;
+    const complexityKey = action === 'prepare-initial-complexity' ? INITIAL_COMPLEXITY_KEY
+      : action === 'prepare-complexity' ? COMPLEXITY_KEY
+      : action === 'begin' ? previous.operations.find(op => op.id === input.operation_id && op.kind === 'complexity')?.key : null;
+    if (complexityKey) {
+      permitted(previous, 'complexity', input.capabilities, complexityKey);
+      const state = parseState(await readFile(statePath, 'utf8'), statePath);
+      if (state.fields.start_time !== fields.start_time || state.fields.ticket_publication !== fields.ticket_publication) {
+        fail('The workflow run changed while preparing Jira Complexity publication.');
+      }
+      if (complexityKey === INITIAL_COMPLEXITY_KEY) {
+        complexityEvidence = await checkInitialComplexity(root, state);
+      } else {
+        if (state.fields.phase !== 'complete' || state.fields.status !== 'Complete') fail('Jira Complexity publication requires a completed run.');
+        const { checkFinalPackage } = await import('./final-package.mjs');
+        const checkedPackage = await checkFinalPackage(root, statePath, state.fields.autonomy === 'guided');
+        complexityEvidence = { ...checkedPackage, preserveExisting: state.fields.jira_complexity_version === '1' };
+      }
     }
-    const { journal, result } = updatePublication(previous, action, input, checkedPackage);
+    const { journal, result } = updatePublication(previous, action, input, complexityEvidence);
     await writeFile(temporary, `${JSON.stringify(journal, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
     await rename(temporary, journalPath);
     if (action === 'consent') {

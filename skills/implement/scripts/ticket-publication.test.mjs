@@ -92,6 +92,65 @@ test('Complexity binds the final package and live option and reconciles an inter
   assert.doesNotThrow(() => validatePublication(confirmed.journal));
 });
 
+test('the initial estimate requires its own consent and a supported rating for the accepted spec', () => {
+  const journal = updatePublication(initial(), 'consent', { mode: 'updates', allowed: ['initial-complexity'], decision }).journal;
+  const evidence = { spec_hash: 'b'.repeat(64) };
+  const estimate = { value: 'Low', rationale: 'One existing UI flow changes.', spec_hash: evidence.spec_hash };
+  const prepare = (input, from = journal) => updatePublication(from, 'prepare-initial-complexity', input, evidence);
+  const read = complexityInput();
+  assert.throws(() => prepare({ ...read, estimate }, complexityConsent()), /outside saved consent/);
+  assert.throws(() => updatePublication(journal, 'prepare-complexity', read, completionPackage('High')), /outside saved consent/);
+  assert.throws(() => prepare({ ...read, estimate: { ...estimate, spec_hash: 'c'.repeat(64) } }), /accepted spec hash/);
+  assert.throws(() => prepare({ ...read, estimate: { ...estimate, rationale: 'first\nsecond' } }), /one-line/);
+  for (const input of [read, { ...read, estimate: { ...estimate, value: 'Unknown' } },
+    { ...read, estimate, issue_fields: {} }, { ...read, estimate, editable_fields: {} },
+    { ...complexityInput({ id: '10003' }), estimate }]) {
+    assert.equal(prepare(input).result.action, 'skip');
+  }
+  const unknown = complexityInput({ id: '10001', value: 'Unknown' });
+  const prepared = prepare({ ...unknown, estimate });
+  const operation = prepared.result.operation;
+  assert.equal(operation.key, 'initial-complexity');
+  assert.deepEqual(JSON.parse(operation.content), { ...estimate, field_id: 'customfield_10300', option_id: '10002', previous_option_id: '10001' });
+  assert.equal(prepare({ ...unknown, estimate }, prepared.journal).result.operation.id, operation.id);
+  assert.throws(() => updatePublication(prepared.journal, 'begin', { operation_id: operation.id, ...read }, evidence), /changed after preparation/);
+  const revoked = updatePublication(prepared.journal, 'consent', { mode: 'updates', allowed: ['complexity'], decision }).journal;
+  assert.throws(() => updatePublication(revoked, 'begin', { operation_id: operation.id, ...unknown }, evidence), /outside saved consent/);
+});
+
+test('final Complexity preserves live values except blank, Unknown, or its own confirmed estimate', () => {
+  const journal = updatePublication(initial(), 'consent', { mode: 'updates', allowed: ['initial-complexity', 'complexity'], decision }).journal;
+  const earlyEvidence = { spec_hash: 'b'.repeat(64) };
+  const read = complexityInput();
+  const early = updatePublication(journal, 'prepare-initial-complexity', { ...read,
+    estimate: { value: 'Low', rationale: 'Localized change.', spec_hash: earlyEvidence.spec_hash } }, earlyEvidence);
+  const earlyId = early.result.operation.id;
+  const inFlight = updatePublication(early.journal, 'begin', { ...read, operation_id: earlyId }, earlyEvidence).journal;
+  const uncertain = updatePublication(inFlight, 'record', { operation_id: earlyId, status: 'unknown', evidence: 'Lost response.' }).journal;
+  const final = (from, input, rating = 'High') => updatePublication(from, 'prepare-complexity', input,
+    { ...completionPackage(rating), preserveExisting: true });
+  assert.throws(() => final(uncertain, read), /Reconcile unresolved/);
+  const confirmed = updatePublication(uncertain, 'reconcile', { operation_id: earlyId, status: 'succeeded', evidence: 'Read back the write.',
+    receipt: { id: '10500', issue: 'DEMO', field_id: 'customfield_10300', option_id: '10002' } }).journal;
+  const low = complexityInput({ id: '10002' });
+  const medium = complexityInput({ id: '10003' });
+  const unknown = complexityInput({ id: '10001' });
+  assert.equal(final(journal, read).result.action, 'ready');
+  assert.equal(final(journal, unknown).result.action, 'ready');
+  assert.equal(final(journal, low).result.action, 'skip', 'an existing Low alone does not establish provenance');
+  assert.equal(final(journal, read, 'Unknown').result.action, 'skip');
+  for (const input of [medium, read, unknown]) {
+    assert.match(final(confirmed, input).result.reason, /changed after this run/);
+  }
+  for (const rating of ['Low', 'Unknown', null]) assert.equal(final(confirmed, low, rating).result.action, 'skip');
+  const prepared = final(confirmed, low);
+  assert.equal(prepared.result.operation.key, 'final-complexity');
+  const evidence = { ...completionPackage('High'), preserveExisting: true };
+  const operation_id = prepared.result.operation.id;
+  assert.throws(() => updatePublication(prepared.journal, 'begin', { operation_id, ...medium }, evidence), /changed after preparation/);
+  assert.equal(updatePublication(prepared.journal, 'begin', { operation_id, ...low }, evidence).result.operation.status, 'in-flight');
+});
+
 test('normalizes connector hostnames and preserves explicit HTTP/HTTPS sites and ticket URLs', () => {
   for (const [site, url, origin] of [
     ['example.atlassian.net', target.url, target.site],

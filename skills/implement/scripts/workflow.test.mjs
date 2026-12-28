@@ -15,6 +15,7 @@ import { prematureImplementation } from './implementation-guard.mjs';
 import { readReviewBaseline } from './review-baseline.mjs';
 import { updateLog } from '../../../scripts/decision-log.mjs';
 import { assessmentPolicy, newAssessmentPolicy, skipsFinalAssessment } from '../../../scripts/lib/change-assessment-policy.mjs';
+import { publicationCommand } from './ticket-publication.mjs';
 
 async function fixture(t, { prefix = 'workflow-controller-', init = {}, dirty = false, beforeInit = async () => {} } = {}) {
   const root = await mkdtemp(artifactJoin(os.tmpdir(), prefix));
@@ -44,6 +45,77 @@ async function fixture(t, { prefix = 'workflow-controller-', init = {}, dirty = 
 }
 const fields = (phase, overrides = {}) => ({ fields: { ticket: 'DEMO', phase, status: 'In Progress', autonomy: 'autonomous', plan_version: '1', review_cycle: '1', fix_cycle: '0', replans_used: '0', context_updated: 'none', current_activity: 'Working', ...overrides } });
 const review = (outcome, findings) => ({ version: 1, ticket: 'DEMO', plan_version: 1, stage: 'review', review_cycle: 1, status: 'done', outcome, artifacts: { report: 'make-it-work/DEMO/DEMO-review.md' }, data: { findings, context_gaps: [] } });
+
+for (const autonomy of ['guided', 'autonomous', 'autopilot']) {
+  test(`${autonomy} authorizes an initial Jira estimate only at accepted-spec routing`, async t => {
+    const { root, statePath, apply, result } = await fixture(t, { init: { autonomy } });
+    const spec = 'make-it-work/DEMO/DEMO-spec.md';
+    const content = '# Spec\nChange text in the settlement screen.\n';
+    const spec_hash = digest(content);
+    await writeFile(artifactJoin(root, spec), content);
+    const inputPath = artifactJoin(path.dirname(statePath), 'publication.json');
+    const publish = async (action, input) => {
+      await writeFile(inputPath, JSON.stringify(input));
+      return publicationCommand({ action, '--root': root, '--state': statePath, '--input': inputPath });
+    };
+    await publish('init', { original_description: null, target: { tracker: 'jira', issue: 'DEMO',
+      site: 'https://example.atlassian.net', url: 'https://example.atlassian.net/browse/DEMO' } });
+    await publish('consent', { mode: 'updates', allowed: ['initial-complexity', 'complexity'],
+      decision: { source: 'user', text: 'Update Jira Complexity at both checkpoints.' } });
+    const read = { capabilities: { complexity: true }, issue_fields: { customfield_14731: null },
+      editable_fields: { customfield_14731: { name: 'Complexity', operations: ['set'],
+        schema: { custom: 'com.atlassian.jira.plugin.system.customfieldtypes:select' }, allowedValues: [{ value: 'Low', id: '1' }] } } };
+    const estimate = { ...read, estimate: { value: 'Low', rationale: 'A single UI component changes.', spec_hash } };
+    assert.equal(result.fields.initial_complexity_spec_hash, 'none');
+    await assert.rejects(publish('prepare-initial-complexity', estimate), /first accepted spec checkpoint/);
+    let accepted;
+    if (autonomy === 'autonomous') {
+      await apply('mode', { mode: 'lightweight', risk: 'low', source: 'assessed', rationale: 'Localized display change.' });
+      accepted = await apply('context-ready', { reuse_spec: true, spec, source: 'user', via: 'chat' });
+      assert.equal(accepted.fields.phase, 'lightweight');
+    } else {
+      await apply('context-ready');
+      await apply('mode', { mode: 'planned', risk: 'high', source: 'assessed', rationale: 'Customers rely on the wording to approve settlements.' });
+      const handoff = 'make-it-work/DEMO/DEMO-handoffs/gaps-1.json';
+      await mkdir(path.dirname(artifactJoin(root, handoff)), { recursive: true });
+      const gaps = { version: 1, ticket: 'DEMO', plan_version: 1, stage: 'gaps', status: 'done', outcome: 'SPEC_SAVED', artifacts: { spec },
+        data: { tbd_items: 0, context_updated: [] } };
+      await writeFile(artifactJoin(root, handoff), JSON.stringify(gaps));
+      accepted = await apply('handoff', { handoff });
+      if (autonomy === 'guided') {
+        assert.equal(accepted.fields.phase, 'spec-approval');
+        await assert.rejects(publish('prepare-initial-complexity', estimate), /first accepted spec checkpoint/);
+        const request = accepted.pending.find(record => record.blocking);
+        const rejected = await apply('resolve-input', { pending_id: request.id, answer: 'redo', source: 'user', via: 'chat' });
+        assert.equal(rejected.fields.initial_complexity_spec_hash, 'none');
+        await assert.rejects(publish('prepare-initial-complexity', estimate), /first accepted spec checkpoint/);
+        const revisedHandoff = handoff.replace('gaps-1.json', 'gaps-2.json');
+        await writeFile(artifactJoin(root, revisedHandoff), JSON.stringify(gaps));
+        const ready = await apply('handoff', { handoff: revisedHandoff });
+        const pending = ready.pending.find(record => record.blocking);
+        accepted = await apply('resolve-input', { pending_id: pending.id, answer: 'approve', source: 'user', via: 'chat' });
+      }
+      assert.equal(accepted.fields.phase, 'plan');
+      assert.equal(accepted.fields.risk, 'high');
+    }
+    assert.equal(accepted.fields.initial_complexity_spec_hash, spec_hash);
+    const prepared = await publish('prepare-initial-complexity', estimate);
+    assert.equal(JSON.parse(prepared.operation.content).value, 'Low');
+    const operation_id = prepared.operation.id;
+    assert.equal((await publish('prepare-initial-complexity', estimate)).operation.id, operation_id);
+    await writeFile(artifactJoin(root, spec), `${content}Additional scope.\n`);
+    await assert.rejects(publish('begin', { ...read, operation_id }), /accepted spec changed/);
+    await writeFile(artifactJoin(root, spec), content);
+    const begun = await publish('begin', { ...read, operation_id });
+    assert.equal(begun.operation.status, 'in-flight');
+    await publish('record', { operation_id, status: 'succeeded', evidence: 'Verified test Jira field read-back.',
+      receipt: { id: '101', issue: 'DEMO', field_id: 'customfield_14731', option_id: '1' } });
+    assert.equal((await publish('prepare-initial-complexity', estimate)).action, 'skip');
+    await checkpointDashboard(statePath, { activity: 'Starting stage work' });
+    await checkpointDashboard(statePath, { activity: 'none' });
+    await assert.rejects(publish('prepare-initial-complexity', estimate), /before planning or implementation starts/);
+  });
+}
 
 test('initialization saves independent review provenance and resume never recaptures later notes', async t => {
   const f = await fixture(t, { dirty: true });

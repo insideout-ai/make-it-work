@@ -321,6 +321,8 @@ export function parseState(markdown, statePath = '') {
   if (fields.handoff_version !== undefined && fields.handoff_version !== '1') fail(`Unsupported handoff_version: ${fields.handoff_version}`);
   if (fields.review_scope_version !== undefined && fields.review_scope_version !== '1') fail('Unsupported review_scope_version.');
   if (fields.final_package_version !== undefined && fields.final_package_version !== '1') fail(`Unsupported final_package_version: ${fields.final_package_version}`);
+  if (fields.jira_complexity_version !== undefined && (fields.jira_complexity_version !== '1' ||
+      !/^(?:none|[a-f0-9]{64})$/.test(fields.initial_complexity_spec_hash ?? ''))) fail('Invalid initial Jira Complexity checkpoint.');
   if (fields.acceptance_evidence_version !== undefined && (fields.acceptance_evidence_version !== '1' || fields.verification_version !== '1')) fail('Clause evidence requires acceptance_evidence_version: 1 and verification_version: 1.');
   if (fields.compaction_version !== undefined && !['1', '2'].includes(fields.compaction_version)) fail('Unsupported compaction_version.');
   if (fields.compaction_version !== undefined) {
@@ -1237,7 +1239,8 @@ function renderPublicationBadge(permission) {
   const label = { allowed: 'Allowed', off: 'Off', unknown: 'Unknown' }[status];
   let tooltip = 'No ticket writes are authorized for this run.';
   if (status === 'allowed') {
-    const names = { description: 'description replacement', attachment: 'attachments', comment: 'comments', complexity: 'Complexity field' };
+    const names = { description: 'description replacement', attachment: 'attachments', comment: 'comments',
+      'initial-complexity': 'initial Complexity estimate', complexity: 'Complexity at completion' };
     tooltip = `Authorized for ${permission.target.issue} at ${permission.target.site}: ${permission.allowed.map((kind) => names[kind]).join(', ')}.`;
     if (permission.artifact_comments) tooltip += ' Artifact comments are allowed when uploads are unavailable.';
     tooltip += ' This shows permission, not whether an update succeeded.';

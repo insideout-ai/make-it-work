@@ -17,6 +17,8 @@ If `ticket_publication` names a journal, read it using the publication reference
 
 Compare the current `branch`, `head`, `worktree_fingerprint`, `spec_hash`, and `plan_hash` against the state file.
 
+After the normal resume checks, resume [initial Jira Complexity publication](../ticket-publication.md#initial-jira-complexity) if the run is still at its first accepted-spec checkpoint before downstream activity. Reconcile an uncertain attempt from Jira even if the run has moved on. Use `jira_complexity_version` and `initial_complexity_spec_hash` only as originally saved by the controller.
+
 When saved artifacts include `Requirement Sources`, restore those inputs and
 their decisions under [the source contract](../../../../docs/requirement-sources.md).
 Do not silently replace accepted requirements with newly supplied/changed source

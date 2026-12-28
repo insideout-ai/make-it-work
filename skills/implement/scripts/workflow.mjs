@@ -840,6 +840,10 @@ export async function applyWorkflow({ root, statePath, input, render = refresh }
       if (['resume', 'waive-manual-verification'].includes(input.event) && f[`${name}_hash`] !== hash) fail(`${name} changed since checkpoint.`);
       f[`${name}_hash`] = hash;
     }
+    if (f.jira_complexity_version === '1' && f.initial_complexity_spec_hash === 'none' && f.spec_hash !== 'none' &&
+        ['context-check', 'close-the-gaps', 'spec-approval'].includes(state.fields.phase) && ['lightweight', 'plan'].includes(f.phase)) {
+      f.initial_complexity_spec_hash = f.spec_hash;
+    }
     if (state.fields.spec_revision_pending === 'true' && f.spec_revision_pending === 'false' && f.test_recovery && f.test_recovery !== 'none' && !state.audit.some(row => ['execute', 'lightweight'].includes(row.to))) {
       const recovery = await readTestRecovery(statePath, state.fields);
       if (recovery?.version === 2 && recovery.revision_pending) {
@@ -965,6 +969,8 @@ export async function initializeWorkflow(root, input, revalidation = null) {
   if (input.refinement_worker && (input.autonomy !== 'autopilot' || workspace || input.offline_pending || ![undefined, 'here'].includes(input.refinement_destination))) fail('Refinement worker requires a new local single-repository Autopilot run.');
   const fields = await workflowDefaults();
   fields.change_assessment_policy = assessment;
+  fields.jira_complexity_version = '1';
+  fields.initial_complexity_spec_hash = 'none';
   if (execution) Object.assign(fields, { epic_execution: JSON.stringify(execution), testing_scope: execution.testing.mode,
     testing_scope_source: execution.testing.source, testing_scope_via: execution.testing.via });
   const epicLaunch = input.epic_launch ? epicLaunchMetadata(input.epic_launch)
