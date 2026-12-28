@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.30.3] — 2026-12-28
+
+### Added
+
+- With permission, fill a blank or Unknown Jira Complexity field with a provisional estimate after spec acceptance. The final code assessment can revise that estimate while Jira still holds the value written by the run. Preserve existing ratings and later manual edits.
+
 ## [5.30.2] — 2026-12-23
 
 ### Added
