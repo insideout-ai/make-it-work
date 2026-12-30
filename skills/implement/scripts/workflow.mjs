@@ -962,6 +962,7 @@ export async function initializeWorkflow(root, input, revalidation = null) {
     explicit(input);
   }
   if (input.refinement_worker !== undefined && typeof input.refinement_worker !== 'boolean') fail('refinement_worker must be boolean.');
+  if (input.visual_flow !== undefined && typeof input.visual_flow !== 'boolean') fail('visual_flow must be boolean.');
   if (input.refinement_worker && (input.autonomy !== 'autopilot' || workspace || input.offline_pending || ![undefined, 'here'].includes(input.refinement_destination))) fail('Refinement worker requires a new local single-repository Autopilot run.');
   const fields = await workflowDefaults();
   fields.change_assessment_policy = assessment;
@@ -995,6 +996,7 @@ export async function initializeWorkflow(root, input, revalidation = null) {
     worktree_fingerprint: digest(JSON.stringify(repos)), workspace_snapshot: JSON.stringify(repos) });
   if (workspace?.checkout === 'worktree') Object.assign(fields, { branch_rename_version: '1', code_review_started: 'false' });
   if (input.refinement_worker) fields.refinement_worker_version = '1';
+  if (input.visual_flow) fields.visual_flow_version = '1';
   fields.implementation_baseline = JSON.stringify({ version: 1, runId: time, origin_hash: digest(JSON.stringify(baseline)), repos: baseline });
   fields.test_map_baseline = JSON.stringify(await captureTestMapBaseline(repos.map(repo => repo.root)));
   fields.review_baseline_version = '1';

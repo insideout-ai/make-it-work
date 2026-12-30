@@ -9,6 +9,10 @@ Read [shared planning procedures](planning-common.md) before any planning,
 requirements-conflict handling or Plan approval. They retain progress/evidence,
 inline dispatch, publication, explicit spec decisions and exact approval behavior.
 
+For `visual_flow_version: 1`, read [the visual-flow contract](../visual-flow.md#what-planning-receives)
+before dispatching plan-the-work, and pass the visual flow input it resolves when
+one exists. Runs without the marker skip this.
+
 - For saved `mode: planned`, read [Planned execution](../../../../docs/planned-execution.md)
   and follow its planning/verification contract. Run plan-the-work inline with its
   Implement integration, exact state, spec, current plan/version, roots and autonomy.

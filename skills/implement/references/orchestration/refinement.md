@@ -4,6 +4,8 @@ Each phase reads its stage skill (see Stage skills), passes the inputs that skil
 
 **Version 1 handoff routing:** pass `handoff_version: 1`, the current `plan_version`, and (for Review) `review_cycle` to every stage invocation. After `close-the-gaps`, `plan-the-work` (including amend mode), `write-the-tests` (via its coordinator-validated worker result), `execute`, or `review-the-code` completes, read the new JSON handoff path from its return report. Validate the handoff with `<base>/scripts/handoff.mjs validate`, then call `handoff.mjs next` with the current state. Follow `<base>/references/handoffs.md` for options and follow-up calls. Never route from the prose outcome line alone in such a run. If validation or routing fails, checkpoint `Stopped` with the exact error and leave the current phase in place; on Resume, repair or rerun that phase and produce a new handoff. An absent handoff is an error, never a reason to fall back to prose. Do not increment a loop counter or advance a phase until the helper returns a valid route. The helper does not write the state or dashboard; this skill still performs the ordinary Checkpoint rule and all existing route side effects. Approval gates and decisions outside a completed stage continue under their existing instructions.
 
+**Opt-in visual flow:** for a run with `visual_flow_version: 1`, read [the visual-flow contract](../visual-flow.md) now. It draws the investigation before refinement is dispatched and the accepted design after risk assessment and spec review, before the gaps handoff is routed. Runs without the marker skip it entirely.
+
 ### Close the gaps
 
 For explicitly supplied multiple requirement sources, follow
@@ -91,6 +93,7 @@ entry check for Lightweight-to-TDD escalation, without re-asking a saved choice.
 ### Spec approval (Step-by-step; every mode after a requirements conflict)
 
 Show the spec path and, in an adaptive run, the assessed risk, mode, and rationale.
+For `visual_flow_version: 1`, also show the drawn page path when one exists.
 Present the exact question, labels and descriptions from the controller's saved
 pending request; do not add options to the displayed question. Its choices are
 **Approve** / **Switch to TDD and review** (Lightweight or Planned) or **Approve with Lightweight**

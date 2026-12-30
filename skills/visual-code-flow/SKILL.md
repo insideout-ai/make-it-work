@@ -7,7 +7,7 @@ description: Use when asked to map, draw or explain the process a Jira ticket to
 
 `/visual-code-flow <TICKET | id | pasted alert> [--env <env>] [--date YYYY-MM-DD] [--resume | --rebuild-html] [--logs <export.csv> …]`
 
-`/visual-code-flow <TICKET> --spec <accepted spec> [--out <dir>] --no-serve`: draw once and finish, for another skill to call. See "Draw once (`--spec`)".
+`/visual-code-flow <TICKET> (--investigate | --spec <accepted spec>) [--out <dir>] --no-serve`: draw once and finish, for another skill to call. `--investigate` draws what happens today, before a spec exists; `--spec` adds the accepted design. See "Draw once (`--investigate`, `--spec`)".
 
 `/visual-code-flow --init` instead of an input: set up all three skills for this workspace in one go. See "Init (`--init`)".
 
@@ -40,7 +40,7 @@ These skills ship the method, the page and the helpers, and nothing about any on
    - never print, quote or save a secret, a cookie, a connection string or card data;
    - every claim cites a query you ran or a `file:line` you read;
    - exit code 4 means a read-only guard refused the query: rewrite it as a plain read.
-2. Treat an existing `docs/flows/<TICKET>/` as taken: never overwrite it. Without `--resume`, stop and tell the person to run it again with `--resume`. The one exception is a folder named with `--out` in a draw-once run: it is the caller's, and its `flow.json`, page and `handoff.md` are written again on every call.
+2. Treat an existing `docs/flows/<TICKET>/` as taken: never overwrite it. Without `--resume`, stop and tell the person to run it again with `--resume`. The one exception is a folder named with `--out` in a draw-once run: it is the caller's, and its `flow.json`, page and `handoff.md` are written on every call. Rules 3 and 4 still hold there: a later call adds to the `flow.json` an earlier call wrote and never rewrites its settled variants.
 3. Settled variants stay as they are: never change one whose `origin` is `observed` or `ticket`. They record what happened and what the ticket asks.
 4. Use a new variant for every revision, with `revises` set to the one it replaces. Both stay on the page.
 5. Release nothing yourself: the page and its folder are local. Publish or share them only when the person asks.
@@ -151,17 +151,34 @@ Run steps 1 to 7 straight through, without stopping to ask for approval. The pag
 
 **On exit:** run `node .claude/skills/flow-kit/bin/flow-server.mjs stop docs/flows/<TICKET>`, stop the watcher, and write `notes.md`: the flows and where each ends, every variant with its origin, the open questions, and what was decided in the chat. End your reply with the folder path.
 
-## Draw once (`--spec`)
+## Draw once (`--investigate`, `--spec`)
 
-`/visual-code-flow <TICKET> --spec <path> [--out <dir>] --no-serve` is for another skill (an implement run, after its spec is accepted) or a script. It draws the page once and ends. Nobody is there to answer, so:
+`/visual-code-flow <TICKET> (--investigate | --spec <path>) [--out <dir>] --no-serve` is for another skill (an implement run) or a script. It draws once and ends. Nobody is there to answer, so both passes share these rules:
 
-- **Ask nothing, start nothing.** No server, no watcher, no chat, no opening message, no login, no question. `--no-serve` is required with `--spec`; without it, refuse and say so.
+- **Ask nothing, start nothing.** No server, no watcher, no chat, no opening message, no login, no question. `--no-serve` is required with `--investigate` and with `--spec`; without it, refuse and say so. The two flags are never given together.
 - **Access as it is.** Run the access check once. Use the sources that answer; a source that does not is drawn from code (`source: "designed"`), and `handoff.md` says which flows were not observed. Never ask for a login here.
-- **The spec is the fix.** Read the accepted spec at `--spec` and build the proposed variant (`fix` or `after`, `origin: "ticket"`) and its `impact` from it, not from the raw ticket. The ticket is read only for its key and type. Where the spec leaves something open, write it under `impact.open_questions`; do not decide it.
-- **The folder is the caller's.** Write to `--out` (default `docs/flows/<TICKET>/`). With `--out`, hard rule 2 does not stop the run: `flow.json`, the page and `handoff.md` are replaced, and `chat.jsonl`, `notes.md` and `implement.jsonl` are left alone if they exist. Without `--out`, an existing folder still stops the run.
+- **The folder is the caller's.** Write to `--out` (default `docs/flows/<TICKET>/`). With `--out`, hard rule 2 does not stop the run; `chat.jsonl`, `notes.md` and `implement.jsonl` are left alone if they exist. Without `--out`, an existing folder still stops the run.
+- **The caller's code.** When the caller names repository roots and branches, read the code there and nowhere else.
 - **No way back in.** Set `"drawn_by": "implement"` in `flow.json`. A page with it never offers Implement or Open a ticket, even when the folder is served later: the run that drew it is the implementation.
+- **End the same way.** Set `"status": "done"`, render until exit 0, write `handoff.md` in the same folder (at most a page), print the three paths (`flow.json`, `flow.diagram.html`, `handoff.md`) and end.
 
-Steps: 1b, 3, 4 (only with sources that already answer), the proposed variant from the spec, 6, then set `"status": "done"` and render until exit 0. Then write `handoff.md` in the same folder, at most a page: the flows and where each ends; for each hop the fix changes, what changes and the `file:line`; the `impact` lists; what was drawn from code and not observed; the open questions. Print the three paths (`flow.json`, `flow.diagram.html`, `handoff.md`) and end.
+### Pass 1: investigate (`--investigate`)
+
+Before a spec exists. It shows how the process works today, so that whoever refines the ticket starts from evidence.
+
+- **Draw today.** Steps 1b, 2, 3 and 4 (only with sources that already answer): the flows, and one full variant each (`today`, or `works` and `fails` for a bug), with a `diagnosis` for a bug.
+- **The ticket's own solution, when it states one.** If the description or acceptance criteria name a solution, draw it by step 5 as the ticket's proposal (`origin: "ticket"`) with its `impact` (step 6). Where the traced flow shows the proposal does not fit the code, say so under `impact.open_questions`. A ticket that states no solution gets no proposed variant.
+- **Propose nothing yourself.** No variant with `origin: "claude"`, no alternative, no recommendation. What you would otherwise propose is written as an open question.
+- **`handoff.md`:** the flows and where each ends; what was observed and what was drawn from code; whether the ticket states a solution and where it meets the traced flow badly; then **Questions for refinement**, each with the `file:line` or evidence line that raised it. Decide none of them.
+
+### Pass 2: the accepted design (`--spec`)
+
+After the spec is accepted. The spec is the design; the ticket is read only for its key and type.
+
+- **Keep what is there.** When `--out` already holds a `flow.json` from pass 1 or an earlier pass 2, read it and trace nothing again: its flows and every variant stay exactly as they are. Trace only a flow the spec touches that the file does not have. With no `flow.json`, do steps 1b, 3 and 4 first, as pass 1 does.
+- **Add the spec's design.** Build one proposed variant per affected flow from the spec (`fix` or `after`, `origin: "ticket"`), as `changes` from its base, with its `impact` (step 6). When the flow already has a proposed variant of that kind (the ticket's proposal, or an earlier accepted design), set `revises` to the newest of them, so the page shows what was first asked and what was agreed. A spec that changes nothing in a flow adds nothing to it.
+- **Decide nothing.** Where the spec leaves something open, write it under `impact.open_questions`.
+- **`handoff.md`** is written again for the accepted design: the flows and where each ends; for each hop the design changes, what changes and the `file:line`; the `impact` lists; what was drawn from code and not observed; the open questions.
 
 ## Open a ticket, from the page
 

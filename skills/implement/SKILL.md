@@ -87,6 +87,7 @@ read their full procedures at these boundaries:
 | Lightweight assessment policy | At startup for an explicit assessment request; otherwise before assessment work |
 | Shared testing-scope contract | Before any TDD testing-related work, including Resume and Review preparation for saved TDD or supported legacy TDD runs; forward the contract and saved command inventory to fresh reviewers |
 | Planned execution | After Planned is selected, before planning, execution or testing-related work |
+| [Visual flow](references/visual-flow.md) | Only for `visual_flow_version: 1` (explicit `--visual-flow`): when refinement begins, and again before planning |
 | Controller stage-event, execution, testing, compaction and completion procedures | Before the named operation, as routed by the common controller guide |
 
 This changes loading time only; preserve explicit startup flags, saved policies,

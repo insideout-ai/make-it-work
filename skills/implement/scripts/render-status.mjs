@@ -89,6 +89,12 @@ const PHASE_INFO = {
     skill: '',
     tooltip: 'verifies the project already has the context (skills, rules) this pipeline needs before starting.',
   },
+  // Shown only by projectVisualFlow; it is a step of the dashboard, not a workflow phase.
+  'visual-flow': {
+    label: 'Visual flow',
+    skill: 'visual-code-flow',
+    tooltip: 'draws how the process works today, before the refinement questions start.',
+  },
   'close-the-gaps': {
     label: 'Refinement',
     skill: 'close-the-gaps',
@@ -523,6 +529,33 @@ export function groupFinalization(timeline) {
   return { slots, activeSlot };
 }
 
+export const VISUAL_FLOW_REVIEW = 'visual-flow-review';
+/**
+ * Show a visual-flow run's first drawing as its own step before Refinement. The workflow phase is
+ * close-the-gaps for both, so this is a projection for display: costs stay with Refinement.
+ * The step ends when the drawing's review is answered, when its outcome is recorded as a decision
+ * (Autopilot, or a drawing that failed), or at the first refinement question.
+ */
+export function projectVisualFlow(timeline, state) {
+  if (state.fields.visual_flow_version !== '1') return timeline;
+  const index = timeline.slots.findIndex((slot) => slot.phase === 'close-the-gaps');
+  if (index < 0) return timeline;
+  const refinement = timeline.slots[index];
+  const start = refinement.activationRow;
+  let end = null;
+  for (const row of start ? state.audit : []) {
+    if (row.number <= start.number) continue;
+    if (row.to !== 'close-the-gaps') break;
+    if (row.outcome.startsWith(`Input ${VISUAL_FLOW_REVIEW} resolved:`) || row.outcome.startsWith('Decision: Visual flow ') ||
+        (row.outcome.startsWith('Awaiting user input:') && !row.outcome.includes(`[pending-input: ${VISUAL_FLOW_REVIEW}]`))) { end = row; break; }
+  }
+  const drawing = Boolean(start) && !end && refinement === timeline.activeSlot && state.fields.phase === 'close-the-gaps';
+  const step = newSlot('visual-flow', end || drawing ? start : null);
+  const next = drawing ? { ...refinement, activationRow: null } : end ? { ...refinement, activationRow: end } : refinement;
+  const slots = [...timeline.slots.slice(0, index), step, next, ...timeline.slots.slice(index + 1)];
+  return { slots, activeSlot: drawing ? step : timeline.activeSlot === refinement ? next : timeline.activeSlot };
+}
+
 function costPhaseForSlot(slot) {
   return slot.finalizing ? 'finalizing' : slot.lightweightFix ? 'lightweight-fix' : slot.phase;
 }
@@ -630,6 +663,7 @@ function renderTimeline(state, timeline, planStatus, invalidTimestampFrom, deliv
 
     let modeText = null;
     let modeDetails = null;
+    if (isActive && slot.phase === 'visual-flow' && state.pendingInputs?.some((input) => input.id === VISUAL_FLOW_REVIEW)) modeText = 'Ready for you to look at';
     if (isActive && slot.phase === 'write-tests') modeText = 'Preparing coverage · implementation has not advanced';
     if (slot.phase === 'write-tests' && slot.preparationExempt) modeText = 'Not applicable — manual verification';
     if (isActive && slot.phase === 'plan' && state.fields.phase === 'plan-approval') modeText = 'Awaiting plan approval';
@@ -1213,6 +1247,66 @@ function renderImplementationTile(state) {
   return `\n  <div class="artifact-tile">${artifactTileContent('Lightweight report', link)}</div>`;
 }
 
+const VISUAL_FLOW_SLOT = '<!--miw-visual-flow-->';
+/**
+ * The dashboard reloads itself while a run is active, and the framed page would start over each time.
+ * The page reports where it is (flow, fix, step, scroll) as a URL hash; this keeps the last one for the
+ * tab and opens the frame there. The frame is sandboxed, so a message is the only thing it can send.
+ */
+export const VISUAL_FLOW_VIEW = `<script>
+(() => {
+  const frame = document.querySelector('iframe.visual-flow-frame');
+  if (!frame) return;
+  const key = 'miw-visual-flow-view:' + location.pathname;
+  const clean = (hash) => typeof hash === 'string' && hash.length <= 2000 && /^[A-Za-z0-9=&%,:._~-]*$/.test(hash) ? hash : '';
+  let saved = '';
+  try { saved = clean(sessionStorage.getItem(key)); } catch { /* storage is off: the frame opens at its start */ }
+  frame.src = frame.dataset.src + (saved ? '#' + saved : '');
+  addEventListener('message', (event) => {
+    if (event.source !== frame.contentWindow || event.data?.type !== 'flow-view') return;
+    const hash = clean(event.data.hash);
+    if (!hash) return;
+    try { sessionStorage.setItem(key, hash); } catch { /* nothing to keep it in */ }
+  });
+})();
+</script>`;
+/**
+ * While the run waits for the person to look at the drawing, bring it into view: once per tab, so the
+ * dashboard's own reloads never pull the page back after the person scrolls away.
+ */
+export const VISUAL_FLOW_FOCUS = `<script>
+(() => {
+  const key = 'miw-visual-flow-shown:' + location.pathname;
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+  } catch { return; }
+  addEventListener('load', () => document.getElementById('visual-flow')?.scrollIntoView());
+})();
+</script>`;
+/** Where a visual-flow run's page is, relative to the dashboard; null for any other run. */
+export function visualFlowPage(fields) {
+  if (fields.visual_flow_version !== '1') return null;
+  return `${implementLayoutVersion(fields) ? 'artifacts/' : ''}visual-flow/flow.diagram.html`;
+}
+
+/**
+ * The page drawn by an opt-in visual-flow run, embedded as it is. It is a static file here:
+ * its chat needs its own server, and a page drawn inside a run offers no Implement of its own.
+ */
+function renderVisualFlow(page, focus = false) {
+  const body = page
+    ? `<p><a href="${escapeHtml(page)}" target="_blank" rel="noopener noreferrer">Open the page alone</a></p>
+<iframe class="visual-flow-frame" data-src="${escapeHtml(page)}" title="Visual flow" sandbox="allow-scripts" style="width:100%;height:80vh;border:1px solid #d0d7de;border-radius:6px;background:#fff"></iframe>
+${VISUAL_FLOW_VIEW}${focus ? `\n${VISUAL_FLOW_FOCUS}` : ''}`
+    : '<p><span class="none">Not drawn yet</span></p>';
+  return `<section data-dashboard-section="visual-flow" id="visual-flow" aria-label="Visual flow">
+
+<h2>Visual flow</h2>
+${body}
+</section>`;
+}
+
 function applyTemplate(template, replacements) {
   let output = template;
   for (const [name, value] of Object.entries(replacements)) {
@@ -1293,12 +1387,12 @@ function renderAssessmentBadges(state, report) {
   return [['Code complexity', report.complexity], ['Production risk', report.risk]].map(([label, rating]) => `<span class="pill assessment-${rating.toLowerCase()}" title="${title}">${label}: ${rating}</span>`).join('');
 }
 
-export function renderStatus({ state, template, logoBase64, planStatus = null, invalidTimestampFrom = Infinity, delivery = null, publication = null, scope = null, verification = null, feedback = null, assessment = null, usageSnapshot = null, cost = null, now = null, artifactDirectory = null, preparation = null, summaryDetails = {}, postImplement = null }) {
+export function renderStatus({ state, template, logoBase64, planStatus = null, invalidTimestampFrom = Infinity, delivery = null, publication = null, scope = null, verification = null, feedback = null, assessment = null, usageSnapshot = null, cost = null, now = null, artifactDirectory = null, preparation = null, summaryDetails = {}, postImplement = null, visualFlow = null }) {
   const acceptance = acceptancePresentation(state, verification);
   const preparationNote = preparation?.status === 'unavailable' ? 'Preparation evidence unavailable'
     : preparation && preparation.plan_hash !== (preparation.current_plan_hash ?? state.fields.plan_hash)
       ? 'Superseded — refresh preparation for the current plan' : '';
-  const timeline = groupFinalization(buildTimeline(state));
+  const timeline = projectVisualFlow(groupFinalization(buildTimeline(state)), state);
   const needsPlan = timeline.activeSlot && ['execute', 'fix-plan'].includes(timeline.activeSlot.phase);
   if (needsPlan && !planStatus) fail('This timeline requires plan progress, but no plan was available.');
 
@@ -1363,6 +1457,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     SESSION_TIMING: renderSessionTiming(state, timing, invalidTimestampFrom),
     KNOWN_REGRESSIONS: renderListSection('Unrelated test failures', state.knownRegressions),
     DECIDED_FINDINGS: renderListSection('Review decisions', state.decidedFindings),
+    VISUAL_FLOW: state.fields.visual_flow_version === '1' ? VISUAL_FLOW_SLOT : '',
   };
   let html = applyTemplate(template, replacements);
   if (state.fields.artifact_naming_version === '1') html = html.replace(/href="([^"#:]+)"/g, (match, href) => {
@@ -1373,7 +1468,8 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
       return `href="${path.relative(artifactDirectory, resolved).split(path.sep).map(encodeURIComponent).join('/')}"`;
     } catch { return match; }
   });
-  return html;
+  // Filled after the link rewrite above: the page keeps the name its own renderer gave it.
+  return html.replace(VISUAL_FLOW_SLOT, renderVisualFlow(visualFlow, state.pendingInputs?.some((input) => input.id === VISUAL_FLOW_REVIEW)));
 }
 
 function resolvedPlanPath(statePath, planField, ticket) {
@@ -1405,7 +1501,7 @@ export async function generateDashboard(statePath) {
     stateInfo = await stat(absoluteStatePath);
   }
   const invalidTimestampFrom = state.audit.find((row) => row.epoch > stateInfo.mtimeMs + 60_000)?.number ?? Infinity;
-  const timeline = groupFinalization(buildTimeline(state));
+  const timeline = projectVisualFlow(groupFinalization(buildTimeline(state)), state);
   const needsPlan = timeline.activeSlot && ['execute', 'fix-plan'].includes(timeline.activeSlot.phase);
   let planStatus = null;
   let planMarkdown = null;
@@ -1530,7 +1626,11 @@ export async function generateDashboard(statePath) {
     const timing = timingDetails(state, invalidTimestampFrom, feedback, null);
     if (!incomplete && timing) summaryDetails.waitingMs = recordedWaiting(intervals, timing.first.epoch, feedbackEndpoint(feedback, null, timing.last.epoch));
   }
-  const rendered = renderStatus({ summaryDetails, cost, postImplement, preparation, assessment, state, template, logoBase64, planStatus, invalidTimestampFrom, delivery, publication, scope, verification, feedback, usageSnapshot: await readUsage(path.dirname(absoluteStatePath)), artifactDirectory: path.dirname(absoluteStatePath) });
+  let visualFlow = visualFlowPage(state.fields);
+  if (visualFlow) {
+    try { if (!(await stat(path.resolve(path.dirname(absoluteStatePath), visualFlow))).isFile()) visualFlow = null; } catch { visualFlow = null; }
+  }
+  const rendered = renderStatus({ visualFlow, summaryDetails, cost, postImplement, preparation, assessment, state, template, logoBase64, planStatus, invalidTimestampFrom, delivery, publication, scope, verification, feedback, usageSnapshot: await readUsage(path.dirname(absoluteStatePath)), artifactDirectory: path.dirname(absoluteStatePath) });
   const html = await generateArtifactPreviews(await qualifyAuditLinks(rendered, outputPath), { dashboardPath: outputPath, sourceRoot: path.resolve(path.dirname(absoluteStatePath), '../..'), ...(implementLayoutVersion(state.fields) ? { previewDirectory: 'previews' } : {}) });
   const temporaryPath = `${outputPath}.${process.pid}.${randomUUID()}.tmp`;
   try {

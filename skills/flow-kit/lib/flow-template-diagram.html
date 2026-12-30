@@ -515,6 +515,35 @@ const PROCESS = /*__PROCESS__*/null;
     if (isProcess()) FLOW.variants.filter((variant) => variant.proposed && variant.origin === 'ticket').forEach((variant) => page.open.add(variant.id));
     else state.show_fix = true;
   }
+  // A page shown inside another one (an implement dashboard, which reloads itself) is reopened where it was:
+  // #open=<fix ids>, #sel=<n> for a chosen step that is not being stepped, #ov=<what the overview shows>, #y=<scroll>.
+  if (wanted.has('open')) wanted.get('open').split(',').forEach((id) => { if (FLOW.variants.some((variant) => variant.proposed && variant.id === id)) page.open.add(id); });
+  if (wanted.has('sel') && !wanted.has('step')) state.sel = Math.max(0, Math.min(seq.length - 1, Number(wanted.get('sel')) - 1 || 0));
+  if (wanted.has('ov')) {
+    const [type, ...rest] = wanted.get('ov').split(':');
+    const value = rest.join(':');
+    if (type === 'outcome') page.ov = { type };
+    else if (type === 'arrow' && value) page.ov = { type, key: value };
+    else if (type === 'actor' && /^\d+$/.test(value)) page.ov = { type, index: Number(value) };
+  }
+
+  /** Where the page is now, written as the hash that opens it there again. */
+  function viewHash() {
+    const parts = [`flow=${encodeURIComponent(FLOW.id)}`];
+    if (page.view === 'services') parts.push('view=services');
+    parts.push(`${state.stepping ? 'step' : 'sel'}=${state.sel + 1}`);
+    if (page.open.size) parts.push(`open=${[...page.open].map(encodeURIComponent).join(',')}`);
+    if (!isProcess() && state.show_fix) parts.push('fix');
+    if (page.ov) parts.push(`ov=${encodeURIComponent(page.ov.type === 'actor' ? `actor:${page.ov.index}` : page.ov.type === 'arrow' ? `arrow:${page.ov.key}` : 'outcome')}`);
+    const y = Math.round(window.scrollY || 0);
+    if (y > 0) parts.push(`y=${y}`);
+    return parts.join('&');
+  }
+  /** Tell the page this one is framed in, if any, where we are: it reopens the frame there after it reloads. */
+  function reportView() {
+    if (window.parent === window) return;
+    try { window.parent.postMessage({ type: 'flow-view', hash: viewHash() }, '*'); } catch { /* nobody to tell */ }
+  }
   // An older page shows its proposed fix behind the checkbox; a process shows the fixes whose cards are open.
   function visibleVariants() {
     if (!isProcess()) return FLOW.variants.filter((variant) => !variant.proposed || state.show_fix);
@@ -1460,6 +1489,7 @@ const PROCESS = /*__PROCESS__*/null;
     const chosen = stage.querySelector('.track .sel');
     // A process page opens at the start of the path; it follows the selected step only while stepping.
     if (chosen && stage.scrollWidth > stage.clientWidth && (!isProcess() || state.stepping)) stage.scrollLeft = chosen.offsetLeft - (stage.clientWidth - chosen.offsetWidth) / 2;
+    reportView();
   }
 
   let typed = '';
@@ -1501,6 +1531,9 @@ const PROCESS = /*__PROCESS__*/null;
     if (event.key.length === 1) { typed = (typed + event.key.toLowerCase()).slice(-4); if (typed === 'tsur') { typed = ''; sign(); } }
   });
   draw();
+  if (wanted.has('y')) window.scrollTo(0, Number(wanted.get('y')) || 0);
+  let view_timer = null;
+  window.addEventListener('scroll', () => { clearTimeout(view_timer); view_timer = setTimeout(reportView, 200); }, { passive: true });
 
   // ── The chat, when the local server serves this page (flow-server.mjs). Opened as a file, none of this runs.
   const chat_box = document.getElementById('chat');
