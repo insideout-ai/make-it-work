@@ -167,12 +167,26 @@ Do not mention which skills were loaded unless the user asks. Just use them.
 
 ## Phase 3 — Targeted Code Exploration
 
-For substantial delegated surveys, follow the [bounded survey handback contract](../../docs/survey-handbacks.md). Keep source read-only, save detailed evidence in an artifact and return a concise decision-focused summary with pointers, uncertainty and blockers.
+**Choose who investigates before reading source bodies.** Scope the question
+from the loaded skills; a small path/symbol lookup is fine. First honor caller
+ownership: an existing refinement worker forbidden to spawn nested agents
+investigates within its assignment. Otherwise:
 
-Using the loaded skills as a map, explore only the code areas relevant to this ticket.
-Do not do broad exploration — be surgical.
+- **Single targeted lookup:** confirm one narrow fact inline, such as a function's
+  existence or an enum's values. Reassess the route if it grows into a survey.
+- **Substantial survey:** dispatch an independently reviewable investigation
+  spanning multiple files, loaded skills or repositories to a fresh, write-capable
+  general-purpose Agent before the parent reads those source bodies. Follow the
+  [bounded survey handback contract](../../docs/survey-handbacks.md) for its assignment,
+  read-only source scope, evidence artifact and concise return.
 
-When this exploration spans multiple files, multiple loaded skills, or multiple repos in a workspace — an independently reviewable unit of work, not a single targeted lookup — dispatch it to a fresh subagent (the `Explore` or `general-purpose` agent type, via the Agent tool) and work from its returned report, rather than reading every file directly in this session. This does not relax the surgical-not-broad rule above; it changes who does the surgical reading. A single, narrow confirmation (does this function exist, what are this enum's values) stays inline — forking has overhead that isn't worth it for a one-grep fact-check.
+For parent-run refinement, use the returned facts, pointers, uncertainties and
+blockers to build questions. Inspect specific evidence as needed without repeating
+the survey. Required project loading and full artifact/report readbacks remain
+binding. The parent owns gap analysis, product questions, actual user answers and
+spec authoring; survey workers return facts, not product decisions.
+
+Keep either route surgical and relevant to the ticket.
 
 Look for:
 - Enums, status definitions, and state machines that this ticket touches
