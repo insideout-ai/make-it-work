@@ -1,0 +1,26 @@
+skills/implement/scripts/review-scope.test.mjs
+  s_44ef1e100350dc::t_9988f748eaee9c 67-73,77
+skills/review-the-code/SKILL.md
+  s_44ef1e100350dc::t_9988f748eaee9c 281-285,300
+  s_44ef1e100350dc::t_3ee1af4d40b171 294-299,301-306
+skills/implement/references/compilation-evidence.md
+  s_44ef1e100350dc::t_3ee1af4d40b171 73-81
+skills/implement/references/orchestration/review.md
+  s_44ef1e100350dc::t_3ee1af4d40b171 81-83,127-128,132,138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9cac1d580da7d32775e2ae6bebe4f0acc98b88d5",
+  "prompts": {},
+  "sessions": {
+    "s_44ef1e100350dc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cac9-94d9-79a2-be22-9797f2063778",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
