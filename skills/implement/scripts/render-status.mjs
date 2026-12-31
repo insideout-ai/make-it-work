@@ -39,6 +39,7 @@ import { finalScenarioResults, outcomeSentence, recordedWaiting } from './comple
 import { summarizeAcceptance, acceptanceMarkdown } from './acceptance-summary.mjs';
 import { atomicWrite } from '../../../scripts/lib/artifacts.mjs';
 import { reportEpicProgress } from './epic-reporting.mjs';
+import { readTicketSketch } from './ticket-sketch.mjs';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_PATH = artifactResolve(SCRIPT_DIR, '../assets/status-template.html');
@@ -1326,7 +1327,7 @@ function renderAssessmentBadges(state, report) {
   return [['Code complexity', report.complexity], ['Production risk', report.risk]].map(([label, rating]) => `<span class="pill assessment-${rating.toLowerCase()}" title="${title}">${label}: ${rating}</span>`).join('');
 }
 
-export function renderStatus({ state, template, logoBase64, planStatus = null, invalidTimestampFrom = Infinity, delivery = null, publication = null, scope = null, verification = null, feedback = null, assessment = null, usageSnapshot = null, cost = null, now = null, artifactDirectory = null, preparation = null, summaryDetails = {}, postImplement = null }) {
+export function renderStatus({ state, template, logoBase64, planStatus = null, invalidTimestampFrom = Infinity, delivery = null, publication = null, scope = null, verification = null, feedback = null, assessment = null, usageSnapshot = null, cost = null, now = null, artifactDirectory = null, preparation = null, summaryDetails = {}, postImplement = null, ticketSketch = null }) {
   const acceptance = acceptancePresentation(state, verification);
   const preparationNote = preparation?.status === 'unavailable' ? 'Preparation evidence unavailable'
     : preparation && preparation.plan_hash !== (preparation.current_plan_hash ?? state.fields.plan_hash)
@@ -1350,6 +1351,9 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     WORKFLOW_STYLES,
     WORKFLOW_TIMESTAMPS: WORKFLOW_TIMESTAMPS + WORKFLOW_STAGE_TIMERS,
     WORKFLOW_SCROLL_HINTS,
+    TICKET_SKETCH: ticketSketch
+      ? `<img class="ticket-sketch" src="${escapeHtml(ticketSketch.src)}" alt="Sketch of the initial requirement" width="140" height="100"${ticketSketch.pending ? ' hidden onload="this.hidden = false"' : ''}>`
+      : '',
     WORKFLOW_HEADER: renderWorkflowHeader({
       workflow: 'Implementation Workflow', title: state.fields.ticket, logoBase64, pluginVersion: state.fields.plugin_version, usageSnapshot: usageSnapshot ? { ...usageSnapshot, estimated_cost_usd: null } : null,
       badges: renderAutonomyBadge(state) +
@@ -1563,7 +1567,9 @@ export async function generateDashboard(statePath) {
     const timing = timingDetails(state, invalidTimestampFrom, feedback, null);
     if (!incomplete && timing) summaryDetails.waitingMs = recordedWaiting(intervals, timing.first.epoch, feedbackEndpoint(feedback, null, timing.last.epoch));
   }
-  const rendered = renderStatus({ summaryDetails, cost, postImplement, preparation, assessment, state, template, logoBase64, planStatus, invalidTimestampFrom, delivery, publication, scope, verification, feedback, usageSnapshot: await readUsage(path.dirname(absoluteStatePath)), artifactDirectory: path.dirname(absoluteStatePath) });
+  const artifactDirectory = path.dirname(absoluteStatePath);
+  const [usageSnapshot, ticketSketch] = await Promise.all([readUsage(artifactDirectory), readTicketSketch(artifactDirectory)]);
+  const rendered = renderStatus({ summaryDetails, cost, postImplement, preparation, assessment, state, template, logoBase64, planStatus, invalidTimestampFrom, delivery, publication, scope, verification, feedback, usageSnapshot, artifactDirectory, ticketSketch });
   const html = await generateArtifactPreviews(await qualifyAuditLinks(rendered, outputPath), { dashboardPath: outputPath, sourceRoot: path.resolve(path.dirname(absoluteStatePath), '../..'), ...(implementLayoutVersion(state.fields) ? { previewDirectory: 'previews' } : {}) });
   const temporaryPath = `${outputPath}.${process.pid}.${randomUUID()}.tmp`;
   try {

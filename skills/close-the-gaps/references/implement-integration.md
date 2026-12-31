@@ -21,6 +21,24 @@ This section applies only when `/make-it-work:implement` runs this skill; a stan
 
 **Inputs** — the ticket ID or pasted ticket content, the run's autonomy level (Step-by-step, Interactive, or Autopilot), and optional **redo notes** (when the user asked to redo refinement at the approval gate). With redo notes, read the existing spec first, treat the notes as clarifications already given, and ask only the questions they don't settle.
 
+### Initial dashboard sketch
+
+In Phase 1 of fresh Implement-owned ingestion, pass a plain-text description of
+at most 600 characters as a JSON string on stdin to
+`node "<implement-base>/scripts/ticket-sketch.mjs" start "<state-path>"`.
+Use the original title and requested behavior. Omit tracker URLs, people,
+credentials, and internal identifiers. Supply the JSON as literal input and
+keep ticket text out of shell arguments. Skip this step for saved drafts,
+offline answers, redo notes, and planning-returned revisions.
+
+The launcher is enabled by `MIW_TICKET_SKETCH_API_KEY` in the runtime environment.
+Continue immediately after the launcher returns, regardless of its output.
+The worker owns only the local sketch file. Normal workflow checkpoints own all
+state and dashboard writes. A saved attempt covers the ticket's workflow run,
+including failures. There is no retry or regeneration.
+
+### Continuing refinement
+
 **Planning-returned requirements** — when the parent supplies the current accepted spec, a revision snapshot and a planning conflict/material omission, revise that spec rather than re-ingesting the original ticket. Carry supplied answers with their actual decision-maker/source; do not re-ask an explicit answer that settles the requirement or promote an automatic recommendation to a user decision. Update the affected requirement and acceptance criteria, record the resolution/provenance and snapshot in the Decision Log, and preserve unrelated requirements and answers. Ask only remaining or newly applicable questions under the existing question/draft rules. The parent still obtains explicit revised-spec approval; an earlier behavior answer is not that approval.
 
 **Live autonomy** — the caller also supplies the workflow state path. Follow [implement's chat autonomy contract](../../implement/references/autonomy-changes.md) in this inline session. Before each question/default and return route, use its current saved mode, overriding the entry `--autopilot` flag after a chat change. Keep the current interview progress and answers; never restart refinement just to change mode.

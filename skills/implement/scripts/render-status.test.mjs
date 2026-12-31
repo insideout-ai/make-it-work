@@ -293,6 +293,21 @@ async function renderFixture(t, state, plan = null) {
   return { directory, outputPath, html: await readFile(outputPath, 'utf8') };
 }
 
+test('dashboard can display the initial ticket sketch before and after it is embedded', async t => {
+  const f = await renderFixture(t, stateMarkdown({ rows: [['2026-01-01T10:00:00Z', 'start', 'context-check', 'Start']] }));
+  const statePath = artifactJoin(f.directory, 'DEMO-state.md');
+  assert.doesNotMatch(f.html, /<img class="ticket-sketch"/);
+  await writeFile(path.join(f.directory, 'miw-ticket-sketch.attempt'), 'pending\n');
+  const pending = await readFile(await generateDashboard(statePath), 'utf8');
+  assert.match(pending, /<img class="ticket-sketch" src="miw-ticket-sketch\.png"[^>]* hidden onload=/);
+
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR42mMAAQAABQABoIJXOQAAAABJRU5ErkJggg==';
+  await writeFile(path.join(f.directory, 'miw-ticket-sketch.png'), Buffer.from(png, 'base64'));
+  const ready = await readFile(await generateDashboard(statePath), 'utf8');
+  assert.ok(ready.includes(`<img class="ticket-sketch" src="data:image/png;base64,${png}"`));
+  assert.ok(ready.indexOf('<img class="ticket-sketch"') < ready.indexOf('data-dashboard-section="workflow"'));
+});
+
 test('audit ZIP outcome links the saved archive and does not link unavailable or unsafe references', () => {
   const outcome = reference => noteCell({ kind: 'result', id: 'feedback-archive-saved:fixture',
     text: 'Local transcript ZIP saved (raw, potentially sensitive)', reference });

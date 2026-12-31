@@ -7,6 +7,9 @@
 <title>{{TICKET}} — implement status</title>
 <style>
 {{WORKFLOW_STYLES}}
+  .implementation-dashboard [data-dashboard-section="title"] { display: flex; align-items: center; gap: 1rem; }
+  .implementation-dashboard .workflow-heading { flex: 1; min-width: 0; }
+  .implementation-dashboard .ticket-sketch { flex: none; width: clamp(64px, 15vw, 140px); height: auto; aspect-ratio: 7 / 5; object-fit: contain; }
   .implementation-dashboard [data-dashboard-section="repositories"] th,
   .implementation-dashboard [data-dashboard-section="repositories"] td { vertical-align: top; }
   .implementation-dashboard .repository-notes { min-width: 220px; max-width: 34rem; overflow-wrap: anywhere; }
@@ -45,7 +48,10 @@
 </head>
 <body class="implementation-dashboard">
 <section data-dashboard-section="title" aria-label="Workflow">
+<div class="workflow-heading">
 {{WORKFLOW_HEADER}}
+</div>
+{{TICKET_SKETCH}}
 </section>
 <section data-dashboard-section="workflow" aria-label="Workflow phases">
 
