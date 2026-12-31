@@ -1,0 +1,27 @@
+skills/implement/references/orchestration/refinement.md
+  s_18a6302c61b70f::t_f2f246369833d2 18-20
+skills/implement/SKILL.md
+  s_18a6302c61b70f::t_f2f246369833d2 95-98
+skills/implement/references/context-discovery.md
+  s_18a6302c61b70f::t_f2f246369833d2 16,22
+skills/implement/references/orchestration/startup-fresh.md
+  s_18a6302c61b70f::t_f2f246369833d2 174-183,201,220
+skills/implement/scripts/startup-loading.test.mjs
+  s_18a6302c61b70f::t_a475eb3ef220f0 116-133,177-179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4ea815b5f93e0252385d068d93d5c99f0619a5c8",
+  "prompts": {},
+  "sessions": {
+    "s_18a6302c61b70f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a208-b17a-7090-aa81-401218a6f7a9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
