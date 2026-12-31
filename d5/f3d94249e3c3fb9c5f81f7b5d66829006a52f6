@@ -1,0 +1,21 @@
+skills/implement/SKILL.md
+  s_18a6302c61b70f::t_3b9d93e9119ca3 99-102,148
+skills/implement/references/controller.md
+  s_18a6302c61b70f::t_3b9d93e9119ca3 38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d5f3d94249e3c3fb9c5f81f7b5d66829006a52f6",
+  "prompts": {},
+  "sessions": {
+    "s_18a6302c61b70f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a208-b17a-7090-aa81-401218a6f7a9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
