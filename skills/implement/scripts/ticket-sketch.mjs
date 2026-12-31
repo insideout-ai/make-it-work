@@ -7,19 +7,32 @@ import { writeFile } from '../../../scripts/lib/artifact-io.mjs';
 import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
 import { within } from '../../../scripts/lib/artifacts.mjs';
 import { assertRunState } from './artifact-layout.mjs';
+import { sketchViewBox } from './ticket-sketch-bounds.mjs';
 
 const imageName = 'miw-ticket-sketch.svg';
 const attemptName = 'miw-ticket-sketch.attempt';
 const pendingWindow = 5 * 60_000;
 const pathData = /^[Mm][MmLlHhVvCcSsQqTtAaZz0-9.,+\- \t]*$/;
+const originalCanvas = 'viewBox="0 0 140 100" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
+
+function fitSavedSketch(svg) {
+  if (!svg.includes(originalCanvas)) return svg;
+  const paths = Array.from(svg.matchAll(/<path d="([^"]+)" stroke="#(?:20252c|2454cf)"\/>/g), match => match[1]);
+  if (!paths.length || !paths.every(data => pathData.test(data))) return svg;
+  try {
+    return svg.replace(originalCanvas, originalCanvas.replace('0 0 140 100', sketchViewBox(paths)));
+  } catch {
+    return svg;
+  }
+}
 
 export async function readTicketSketch(directory) {
   const image = path.join(directory, imageName);
   try {
     const info = await lstat(image);
     if (info.isFile() && info.size <= 8192) {
-      const svg = await readFile(image);
-      return { src: `data:image/svg+xml;base64,${svg.toString('base64')}` };
+      const svg = fitSavedSketch(await readFile(image, 'utf8'));
+      return { src: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}` };
     }
   } catch { /* The agent may still be drawing. */ }
   try {
@@ -37,7 +50,8 @@ function draw(strokes) {
     }
     return `<path d="${d}" stroke="${accent ? '#2454cf' : '#20252c'}"/>`;
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 100" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">\n${paths.join('\n')}\n</svg>\n`;
+  const canvas = originalCanvas.replace('0 0 140 100', sketchViewBox(strokes.map(stroke => stroke.d)));
+  return `<svg xmlns="http://www.w3.org/2000/svg" ${canvas}>\n${paths.join('\n')}\n</svg>\n`;
 }
 
 async function runDirectory(stateFile) {
