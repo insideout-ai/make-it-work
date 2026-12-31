@@ -1,0 +1,26 @@
+skills/implement/scripts/ticket-sketch.mjs
+  s_90473ee80b00b7::t_03bd9c84d124a9 10,16-27,34-35,53-54
+skills/implement/scripts/ticket-sketch-bounds.mjs
+  s_90473ee80b00b7::t_7f3b955ca1d9c8 1-76,88-92,97-99,106-114,116-125,129
+  s_90473ee80b00b7::t_42bcb6b4d3d544 126-128
+  s_90473ee80b00b7::t_b474c05f135b4f 77-87,93-96,100-105,115
+skills/implement/scripts/ticket-sketch.test.mjs
+  s_90473ee80b00b7::t_15c3959cb03021 92
+  s_90473ee80b00b7::t_42bcb6b4d3d544 9,63-91,93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c75bc7945ef2ddf7b8940fabfd29d99f84085a12",
+  "prompts": {},
+  "sessions": {
+    "s_90473ee80b00b7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cbd2-56c7-74c1-a253-502bfe24e63c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
