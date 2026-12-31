@@ -34,7 +34,7 @@ export async function readTicketSketch(directory) {
       const svg = fitSavedSketch(await readFile(image, 'utf8'));
       return { src: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}` };
     }
-  } catch { /* The agent may still be drawing. */ }
+  } catch { /* This run may have no saved sketch. */ }
   try {
     const attempt = await lstat(path.join(directory, attemptName));
     if (attempt.isFile() && Date.now() - attempt.mtimeMs < pendingWindow) return { src: imageName, pending: true };
@@ -88,10 +88,17 @@ async function save(directory, strokes) {
   }
 }
 
-async function cli([action, stateFile]) {
-  if (!stateFile || !['claim', 'save'].includes(action)) throw new Error('Expected claim or save and the workflow state path.');
+async function cli([action, stateFile, paths]) {
+  if (!stateFile || !['record', 'claim', 'save'].includes(action)) {
+    throw new Error('Expected record, claim or save and the workflow state path.');
+  }
   const directory = await runDirectory(stateFile);
   if (action === 'claim') return console.log(`Ticket sketch: ${await claim(directory)}`);
+  if (action === 'record') {
+    if (await claim(directory) !== 'claimed') return console.log('Ticket sketch: already attempted');
+    if (!paths || paths.length > 8192) throw new Error('Expected a bounded JSON path array.');
+    return console.log(`Ticket sketch: ${await save(directory, JSON.parse(paths))}`);
+  }
   let input = '';
   process.stdin.setEncoding('utf8');
   for await (const chunk of process.stdin) {

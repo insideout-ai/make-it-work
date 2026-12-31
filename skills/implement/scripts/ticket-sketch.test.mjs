@@ -25,13 +25,15 @@ async function fixture(t) {
 
 function command(action, state, strokes) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [script, action, state], { timeout: 5000 });
+    const json = strokes === undefined ? undefined : JSON.stringify(strokes);
+    const args = action === 'record' && json !== undefined ? [script, action, state, json] : [script, action, state];
+    const child = spawn(process.execPath, args, { timeout: 5000 });
     let stdout = '';
     child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk; });
     child.stdin.on('error', reject);
     child.once('error', reject);
     child.once('close', code => code === 0 ? resolve(stdout.trim()) : reject(new Error(`Launcher exited ${code}`)));
-    child.stdin.end(strokes === undefined ? undefined : JSON.stringify(strokes));
+    child.stdin.end(action === 'save' ? json : undefined);
   });
 }
 
@@ -59,6 +61,24 @@ test('a malformed drawing stays optional and the attempt cannot be relaunched', 
   assert.equal(await command('save', state, [{ d: 'M 10 10" onload="alert(1)' }]), 'Ticket sketch: unavailable');
   assert.deepEqual(await readTicketSketch(directory), { src: 'miw-ticket-sketch.svg', pending: true });
   assert.equal(await command('claim', state), 'Ticket sketch: already attempted');
+});
+
+test('the main-session command records and saves in one call without redrawing', async t => {
+  const { directory, state } = await fixture(t);
+  const paths = [{ d: 'M 25 25 L 110 25 L 110 75 L 25 75 Z' }];
+  const results = await Promise.all([command('record', state, paths), command('record', state, paths)]);
+  assert.deepEqual(results.sort(), ['Ticket sketch: already attempted', 'Ticket sketch: saved']);
+  const first = await readFile(path.join(directory, 'miw-ticket-sketch.svg'), 'utf8');
+  assert.ok(first.includes(paths[0].d));
+  assert.equal(await command('record', state, [{ d: 'M 10 10 L 90 90' }]), 'Ticket sketch: already attempted');
+  assert.equal(await readFile(path.join(directory, 'miw-ticket-sketch.svg'), 'utf8'), first);
+});
+
+test('a failed main-session save returns without a sketch or a second attempt', async t => {
+  const { directory, state } = await fixture(t);
+  assert.equal(await command('record', state, [{ d: 'M 10 10 L' }]), 'Ticket sketch: unavailable');
+  await assert.rejects(readFile(path.join(directory, 'miw-ticket-sketch.svg')), { code: 'ENOENT' });
+  assert.equal(await command('record', state, [{ d: 'M 10 10 L 90 90' }]), 'Ticket sketch: already attempted');
 });
 
 test('the calendar and funnel fit above the lower edge, including round strokes', async t => {

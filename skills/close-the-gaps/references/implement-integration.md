@@ -23,37 +23,24 @@ This section applies only when `/make-it-work:implement` runs this skill; a stan
 
 ### Initial dashboard sketch
 
-In Phase 1 of fresh inline Implement refinement, attempt the sketch launch
-immediately after loading the original requirement when the host supports
-background agents. Make the attempt before refinement analysis, the survey or
-the first refinement question.
+In Phase 1 of fresh inline Implement refinement, draw one small captionless
+sketch yourself from the original title and requested behavior. Do this
+immediately after ingestion, before refinement analysis, a survey or questions.
+Use an array of up to 12 SVG paths in a 140 × 100 view box. Each object contains
+`d` (path data) and optionally `accent: true` for a blue stroke. For example,
+`[{"d":"M 25 25 L 110 25 L 110 75 L 25 75 Z"},{"d":"M 25 25 L 68 58 L 110 25","accent":true}]`
+draws an envelope.
 
-Skip the claim only when background agents are unavailable or the run is
-handling a saved draft, offline answers, redo notes, a planning-returned
-revision or refinement already assigned to a worker.
+Pass the array as one single-quoted JSON argument to
+`node "<implement-base>/scripts/ticket-sketch.mjs" record "<state-path>" '<path-array-json>'`
+in one standalone tool call. The helper records the attempt and saves the fitted
+image. The next normal dashboard checkpoint displays it. Continue refinement
+after the call regardless of its result. A denied or failed save ends the
+attempt without retrying.
 
-1. Run `node "<implement-base>/scripts/ticket-sketch.mjs" claim "<state-path>"`
-   as the only command in its own tool call. Queue Autopilot and apply workflow
-   checkpoints in separate calls. The claim records one attempt for the ticket
-   run, including across resumes. If it reports `Ticket sketch: claimed`,
-   dispatch the agent in step 2. If the claim is denied, fails or reports an
-   existing attempt, continue refinement without retrying the claim.
-2. Dispatch a general-purpose agent in fresh context with
-   `run_in_background: true` or the host equivalent. Supply only a short
-   description of the original title and requested behavior, the helper's
-   absolute path and the state path. Ask it to draw one small captionless
-   doodle as JSON, using up to 12 SVG paths with numeric coordinates in a
-   140 × 100 view box. Each object contains `d` (path data) and optionally
-   `accent: true` for a blue stroke. For example,
-   `[{"d":"M 25 25 L 110 25 L 110 75 L 25 75 Z"},{"d":"M 25 25 L 68 58 L 110 25","accent":true}]`
-   draws an envelope. Have the agent pass its array as literal JSON on stdin to
-   `node "<helper-path>" save "<state-path>"`. Its only output file is the
-   local sketch. Tell it to stop if the helper is unavailable under its
-   existing permissions. No other tool action or file edit is needed.
-3. Continue refinement as soon as dispatch returns. The sketch result is
-   outside the activity and handoff lifecycle. If dispatch or the local save
-   fails or needs additional permissions, continue refinement without retrying.
-   Normal dashboard refreshes show the saved sketch.
+This step applies to fresh inline ingestion only. Saved drafts, offline
+answers, redo notes, planning-returned revisions and delegated refinement
+workers retain their existing routes.
 
 ### Continuing refinement
 
