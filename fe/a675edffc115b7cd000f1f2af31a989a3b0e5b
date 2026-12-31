@@ -1,0 +1,40 @@
+skills/implement/references/controller.md
+  s_18a6302c61b70f::t_7c2b714a70a1f7 38-40
+skills/implement/references/orchestration/startup-fresh.md
+  s_18a6302c61b70f::t_7c2b714a70a1f7 7-10,40-43
+skills/implement/scripts/workflow.mjs
+  s_18a6302c61b70f::t_d6ba8ad364f9af 36,1078-1081,1083,1090
+skills/implement/scripts/startup-presentation.mjs
+  s_18a6302c61b70f::t_d6ba8ad364f9af 18,20,45,147-148,233-234,256
+  s_18a6302c61b70f::t_1f0159c5b23c01 186
+  s_18a6302c61b70f::t_f4ca2cd828c1e8 167
+skills/implement/scripts/startup-presentation.test.mjs
+  s_18a6302c61b70f::t_1f0159c5b23c01 152,154-157,192
+  s_18a6302c61b70f::t_f4ca2cd828c1e8 39-40
+  s_18a6302c61b70f::t_a45c1183a3bef4 12,119-151,153,158-191,193-202
+  s_18a6302c61b70f::t_f8d1c84bbee172 203
+skills/implement/SKILL.md
+  s_18a6302c61b70f::t_7c2b714a70a1f7 144-146
+skills/implement/scripts/startup-initialization.mjs
+  s_18a6302c61b70f::t_865b8333ed32c1 1-5,7-11,13-18,20-65,69-71,73-74,79,83-98,102-106
+  s_18a6302c61b70f::t_f9a38bd2264044 72
+  s_18a6302c61b70f::t_ae030f706885f8 6,12,19,66-68,75-78,80-82,99-101
+skills/implement/scripts/runtime-output.mjs
+  s_18a6302c61b70f::t_d6ba8ad364f9af 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fea675edffc115b7cd000f1f2af31a989a3b0e5b",
+  "prompts": {},
+  "sessions": {
+    "s_18a6302c61b70f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a208-b17a-7090-aa81-401218a6f7a9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
