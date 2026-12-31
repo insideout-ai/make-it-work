@@ -1,0 +1,32 @@
+README.md
+  s_90473ee80b00b7::t_753a4cadd97c4d 335-340
+skills/close-the-gaps/references/implement-integration.md
+  s_90473ee80b00b7::t_753a4cadd97c4d 26-44,47-50
+  s_90473ee80b00b7::t_ace28cf9ca175a 45-46
+skills/close-the-gaps/SKILL.md
+  s_90473ee80b00b7::t_753a4cadd97c4d 127
+skills/implement/scripts/render-status.test.mjs
+  s_90473ee80b00b7::t_a081db2de110da 300,302,304-305,307
+skills/implement/scripts/ticket-sketch.mjs
+  s_90473ee80b00b7::t_753a4cadd97c4d 13,20-22,24,26-28,41,43,47-50,52-53,58,60-61,77-80,87
+  s_90473ee80b00b7::t_a7d87172aa50f3 1,3,8,11,14,32-40,62-65,67-68,70,73,85,90
+  s_90473ee80b00b7::t_7f90ab5c8d9932 42
+skills/implement/scripts/ticket-sketch.test.mjs
+  s_90473ee80b00b7::t_ffbef15c566475 7,12,22,25,27,33,37-42,44-51,54-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "abbcb203391ba7f069255634029bd3a4490e8063",
+  "prompts": {},
+  "sessions": {
+    "s_90473ee80b00b7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cbd2-56c7-74c1-a253-502bfe24e63c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
