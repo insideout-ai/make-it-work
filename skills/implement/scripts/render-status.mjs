@@ -1191,7 +1191,7 @@ function renderCompletion({ state, timing, invalidTimestampFrom, delivery, feedb
 <dl class="completion-summary">
 ${line('Changed', escapeHtml(summaryDetails.changed && !/not committed|uncommitted|not pushed|not yet (?:committed|pushed)|changes remain local/i.test(summaryDetails.changed) ? summaryDetails.changed : 'See the implementation report in Artifacts.'))}
 ${line('Time', `${elapsed}. ${escapeHtml(waiting)}.`)}
-${cost ? line('Cost', renderCost(cost)) : ''}
+${cost ? line('Cost', renderCost(cost, state.fields)) : ''}
 ${line('Delivery', escapeHtml(deliverySummary(delivery)) + renderDeliveryPlanLink(state, delivery) + renderDeliveryReceiptLinks(delivery))}
 ${renderPostImplement(postImplement)}
 ${line('Testing', `${escapeHtml(tests)}; ${escapeHtml(acceptanceText)}.${postImplement && postImplement.status !== 'started' && !['pending', 'absent', 'disabled'].includes(postImplement.status) && postImplement.freshness !== 'current' ? ' Historical checks; current edits are unverified.' : ''}`)}
@@ -1200,12 +1200,13 @@ ${attention.length ? line('Attention', `${escapeHtml(attentionPreview)}. <a href
 </dl>` };
 }
 
-function renderCost(cost) {
+function renderCost(cost, fields) {
   if (cost.status === 'calculating') return '<span role="status">Calculating cost…</span>';
   if (cost.status === 'pending') return 'Cost available after completion';
   const amount = cost.status === 'partial' ? `Estimated ~$${cost.usd.toFixed(2)} (partial)` : 'Unavailable';
   const explanation = cost.status === 'partial' ? ' — based on saved session data; some usage and later steps are excluded.' : '';
-  return `${escapeHtml(amount)}${explanation} <a href="implementation-cost.json">Cost details</a>`;
+  const report = runArtifactName(runArtifact(fields.ticket, 'implementation-cost.json', fields), fields.ticket);
+  return `${escapeHtml(amount)}${explanation} <a href="${escapeHtml(report)}">Cost details</a>`;
 }
 
 function renderRepositoryLocations(state, scope) {
@@ -1367,7 +1368,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     PHASE_TIMELINE: renderTimeline(state, timeline, planStatus, invalidTimestampFrom, delivery, timingFeedback, now, cost),
     CURRENT_ACTIVITY: renderCurrentActivity(state, timeline),
     STATUS_CLASS: state.fields.status === 'Complete' ? 'complete' : state.fields.status === 'Paused' ? 'paused' : '',
-    STATUS_PANEL: `${renderCurrentActivity(state, timeline)}${banner}${cost && state.fields.status !== 'Complete' ? `<p>Cost: ${renderCost(cost)}</p>` : ''}`,
+    STATUS_PANEL: `${renderCurrentActivity(state, timeline)}${banner}${cost && state.fields.status !== 'Complete' ? `<p>Cost: ${renderCost(cost, state.fields)}</p>` : ''}`,
     STATUS_BANNER: banner,
     FEEDBACK_PROGRESS: renderFeedbackProgress(feedback),
     // Older templates may still contain this placeholder. Details live in artifacts.

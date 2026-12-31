@@ -292,6 +292,29 @@ test('new prefixed runs save the cost artifact using their established naming co
   assert.doesNotMatch(html, /based on saved session data/);
 });
 
+test('grouped dashboards link unavailable costs to the saved report and reason', async t => {
+  const f = await fixture(t, { finalized: false, archived: false });
+  const grouped = path.join(f.dir, 'miw-DEMO-state.md');
+  await writeFile(path.join(f.dir, 'miw-run.json'), JSON.stringify({ workflow: 'implement', artifact_naming_version: 1, artifact_layout_version: 1 }));
+  await writeFile(grouped, (await readFile(f.statePath, 'utf8')).replace('ticket: DEMO', 'ticket: DEMO\nartifact_naming_version: 1\nartifact_layout_version: 1'));
+  await rm(f.statePath);
+  await mkdir(path.join(f.dir, 'reports'));
+  const state = parseState(await readFile(grouped, 'utf8'), grouped);
+  const binding = { runId: state.fields.start_time, stateHash: feedbackStateHash(state.fields, state.audit) };
+  await finalizeFeedback(grouped, { ...binding, status: 'unavailable', reason: 'Fixture feedback unavailable' }, { refresh: false });
+  assert.doesNotMatch(await readFile(await generateDashboard(grouped), 'utf8'), />Cost details<\/a>/);
+
+  assert.equal((await calculateImplementationCost(grouped, { enabled: true })).status, 'unavailable');
+  const html = await readFile(await generateDashboard(grouped), 'utf8');
+  const summary = html.match(/<dt>Cost<\/dt><dd>(.*?)<\/dd>/)?.[1];
+  assert.match(summary, /^Unavailable /);
+  const href = summary.match(/href="([^"]+)"[^>]*>Cost details<\/a>/)?.[1];
+  assert.equal(href, 'previews/reports/miw-implementation-cost.json.preview.html');
+  const preview = await readFile(path.join(f.dir, href), 'utf8');
+  assert.match(preview, /href="\.\.\/\.\.\/reports\/miw-implementation-cost.json">Open original JSON/);
+  assert.match(preview, /No current saved transcript archive is available/);
+});
+
 test('eligible retry-limit stops retain stopped behavior when optional cost is unavailable', async t => {
   const f = await fixture(t, { finalized: false, archived: false });
   await writeFile(f.statePath, (await readFile(f.statePath, 'utf8')).replace('status: Complete', 'status: Stopped')
