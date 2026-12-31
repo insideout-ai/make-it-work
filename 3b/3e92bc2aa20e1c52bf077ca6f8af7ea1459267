@@ -1,0 +1,22 @@
+skills/close-the-gaps/SKILL.md
+  s_90473ee80b00b7::t_470c7dff70277a 127
+skills/close-the-gaps/references/implement-integration.md
+  s_90473ee80b00b7::t_470c7dff70277a 26-32,35-37,50-51
+  s_90473ee80b00b7::t_2bbaf68224c228 52-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3b3e92bc2aa20e1c52bf077ca6f8af7ea1459267",
+  "prompts": {},
+  "sessions": {
+    "s_90473ee80b00b7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cbd2-56c7-74c1-a253-502bfe24e63c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
