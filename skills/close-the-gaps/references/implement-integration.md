@@ -23,15 +23,18 @@ This section applies only when `/make-it-work:implement` runs this skill; a stan
 
 ### Initial dashboard sketch
 
-In Phase 1 of fresh inline Implement refinement, use the host's background
-Agent capability when available. Skip this step for saved drafts, offline
-answers, redo notes, planning-returned revisions, or an already delegated
-refinement worker. The optional sketch is outside the blocking activity and
-handoff lifecycle.
+In Phase 1 of fresh inline Implement refinement, claiming and dispatching the
+sketch is required when the host supports background agents. Do this before
+refinement analysis, the survey or the first refinement question.
+
+Skip the claim only when background agents are unavailable or the run is
+handling a saved draft, offline answers, redo notes, a planning-returned
+revision or refinement already assigned to a worker.
 
 1. Call `node "<implement-base>/scripts/ticket-sketch.mjs" claim "<state-path>"`.
-   Dispatch only if it reports `Ticket sketch: claimed`. This records the one
-   attempt for the ticket run, including across resumes.
+   This records the one attempt for the ticket run, including across resumes.
+   When it reports `Ticket sketch: claimed`, dispatch the agent in step 2.
+   If the claim fails or reports an existing attempt, continue refinement.
 2. Dispatch a general-purpose agent in fresh context with
    `run_in_background: true` or the host equivalent. Supply only a short
    description of the original title and requested behavior, the helper's
@@ -44,10 +47,10 @@ handoff lifecycle.
    `node "<helper-path>" save "<state-path>"`. Its only output file is the
    local sketch. Tell it to stop if the helper is unavailable under its
    existing permissions. No other tool action or file edit is needed.
-3. Continue refinement as soon as dispatch returns. Never wait, ask for
-   permissions, retry or handle a sketch result as a workflow transition.
-   If background dispatch or the local save is unavailable, continue with
-   the same refinement. Normal dashboard refreshes show the saved sketch.
+3. Continue refinement as soon as dispatch returns. The sketch result is
+   outside the activity and handoff lifecycle. If dispatch or the local save
+   fails or needs additional permissions, continue refinement without retrying.
+   Normal dashboard refreshes show the saved sketch.
 
 ### Continuing refinement
 
