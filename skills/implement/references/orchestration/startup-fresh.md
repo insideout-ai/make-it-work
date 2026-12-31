@@ -171,6 +171,16 @@ under its existing authority before claiming this boundary complete.
 
 ## Context check
 
+Load required repository guidance and use paths, symbols and a single targeted
+confirmation to establish readiness. Before opening application source bodies,
+decide whether the question needs a multi-file survey. Comparing a page with a
+shared calculation or tracing a rule through several modules belongs in
+refinement. Carry the question and candidate paths into `close-the-gaps` after
+the normal Context Check checkpoint. If the scope grows during an inline lookup,
+stop reading source and carry the remaining research forward. Open required
+guidance separately from source; a glob, loop or combined command that prints
+several source bodies is already a survey.
+
 For fresh multi-repo runs, apply [repository impact](../repository-impact.md): initial discovery is bounded/read-only, and provisional context-only repos require no setup or onboarding repair. Finalize the impact assessment against the accepted spec before readiness or implementation. Existing repository/branch approvals and older-run behavior remain unchanged.
 
 
@@ -188,7 +198,7 @@ Outcomes:
 - **No signal or partial context** → continue using [ticket-scoped context discovery](../context-discovery.md). Report missing pieces as context limitations, not instructions to repair before starting.
 - **Complete** → continue with existing repository loading gates and context.
 
-In every case, stop for unresolved essential facts or unavailable explicitly mandatory skills/rules, not merely missing optional go-deep structure. Inventory read/type errors remain errors; never treat unreadable guidance as absent.
+Stop when an essential startup fact cannot be established or an explicitly mandatory skill or rule is unavailable. A question that can be investigated in refinement can proceed to that phase. Missing optional go-deep structure remains a limitation. Inventory read/type errors remain errors; never treat unreadable guidance as absent.
 
 Test strategy (absence never stops Context check): check the same root, and when it is a workspace root, each repo directory under it. Record repos with missing or old strategies for testing readiness before planning:
 
@@ -207,7 +217,7 @@ After resolving the repository set and checking whether this is a new or resumed
 
 Missing or partial go-deep structure does not stop startup. Record the affected repo and missing pieces for the ordinary Context check and use [ticket-scoped context discovery](../context-discovery.md) in every autonomy mode. Explicit repository requirements still apply; an unavailable mandatory skill/rule or unresolved essential fact stops with a concrete reason. Do not invoke onboarding or repair automatically. Existing runs retain their saved Resume path, pending answers and approvals; never restart a stopped run silently.
 
-Keep the inventory result for the ordinary post-initialization Context check; rerun only if the selected roots or context files changed. The controller records missing context at `context-ready`. This is a cheap read-only precondition check, not another user question, agent or onboarding stage.
+Keep the inventory result for the ordinary post-initialization Context check; rerun only if the selected roots or context files changed. The controller records missing context at `context-ready`. Keep this precheck to inventory and mandatory context requirements. Source investigations follow the Context Check and refinement procedure above.
 
 ## Choose autonomy
 

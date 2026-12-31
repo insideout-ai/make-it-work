@@ -113,6 +113,24 @@ test('instruction-read recovery reuses complete content without weakening requir
   assert.match(instructions, /not an instruction to preload\nfuture procedures during startup/);
 });
 
+test('startup carries multi-file source research into the active refinement survey', async () => {
+  const entry = await read(entryPath);
+  const startup = entry.slice(0, entry.indexOf('## Execute the saved phase\n'));
+  assert.match(startup, /Carry multi-file source research into refinement before opening the\nsource bodies it needs/);
+  assert.match(startup, /startup-fresh\.md#context-check/);
+
+  const guide = await read('skills/implement/references/orchestration/startup-fresh.md');
+  const contextCheck = guide.slice(guide.indexOf('## Context check\n'), guide.indexOf('## Early context precheck\n'));
+  assert.match(contextCheck, /single targeted\nconfirmation/);
+  assert.match(contextCheck, /Carry the question and candidate paths into `close-the-gaps` after\nthe normal Context Check checkpoint/);
+  assert.match(contextCheck, /a glob, loop or combined command that prints\nseveral source bodies is already a survey/);
+
+  const context = await read('skills/implement/references/context-discovery.md');
+  assert.match(context, /startup-fresh\.md#context-check\) for both complete and incomplete repository context/);
+  const refinement = await read('skills/implement/references/orchestration/refinement.md');
+  assert.match(refinement, /dispatch the bounded survey agent before any parent source-body reads for that survey/);
+});
+
 test('review and scope-update loading boundaries retain the old anchor entry points', async () => {
   const controller = await read(controllerPath);
   const review = await read('skills/implement/references/orchestration/review.md');
@@ -156,6 +174,9 @@ test('all local Markdown destinations in the pilot and its deferred guides exist
     ...baseline.relocations.map(relocation => relocation.destination),
     ...(baseline.phase_extractions ?? []).flatMap(phase => [phase.source, phase.carrier, ...phase.sections.map(section => section.destination)]),
     'skills/implement/references/orchestration/stage-contract.md',
+    'skills/implement/references/orchestration/startup-fresh.md',
+    'skills/implement/references/orchestration/refinement.md',
+    'skills/implement/references/context-discovery.md',
     'skills/implement/references/orchestration/documentation-maintenance.md',
     'skills/implement/references/orchestration/review.md'])];
   for (const relative of files) {

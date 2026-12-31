@@ -92,6 +92,10 @@ read their full procedures at these boundaries:
 This changes loading time only; preserve explicit startup flags, saved policies,
 repository requirements and every approval/verification boundary.
 
+**Context Check:** Load required project guidance and locate relevant files and
+symbols. Carry multi-file source research into refinement before opening the
+source bodies it needs. Follow the [Context Check procedure](references/orchestration/startup-fresh.md#context-check).
+
 ## Start and resume
 
 Only for an explicit `--epic-launch` input or saved `epic_launch` metadata, read

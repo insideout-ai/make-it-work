@@ -13,13 +13,13 @@ This contract applies only to implement-owned runs, in every autonomy mode, inde
 
 Read applicable AGENTS.md, CLAUDE.md, README, existing docs/ADRs, rules and matching skills. Honor explicit skill-loading timing and method before source exploration. Missing optional go-deep files are limitations, not blockers. An explicitly mandatory referenced skill/rule that cannot be loaded remains a blocker; report its locator and requirement. Unreadable or malformed inventory inputs are errors, not evidence of absence.
 
-Investigate the ticket's affected code, callers, shared dependencies, state transitions and tests. Use existing exploration/delegation rules. Distinguish documented requirements, observed current behavior and assumptions; code is evidence of behavior, not proof of business intent. Retain sources and material gaps in Context discoveries and stage artifacts. Resolve essential unknowns through existing question policies; Autopilot stops rather than guessing essential facts. Preserve requirements-conflict and approval rules.
+During startup, follow the [Context Check source boundary](orchestration/startup-fresh.md#context-check) for both complete and incomplete repository context. Carry substantial research to the next owning stage.
 
 For discoveries about data representation or contracts, cite the relevant code path or contract that establishes the claim. Trace transformations across the affected boundary; an intermediate representation alone does not establish what is persisted, transmitted or consumed. Label unverified inferences as assumptions rather than carrying them forward as facts.
 
 ## Stages and independent review
 
-Refinement and planning use this evidence to define behavior and affected flows. Implementation and fixes load the same applicable rules before edits. No domain/UC vocabulary means record None with a reason; do not invent tokens for test mappings. Testing readiness, validation and risk assessment remain unchanged.
+In refinement and planning, investigate the affected code, callers, shared dependencies, state transitions and tests through the stage's exploration and delegation rules. Distinguish documented requirements, observed behavior and assumptions. Retain sources and material gaps in Context discoveries and stage artifacts. Resolve essential unknowns through existing question policies and preserve requirements-conflict and approval rules. Implementation and fixes load the same applicable rules before edits. No domain/UC vocabulary means record None with a reason; do not invent tokens for test mappings. Testing readiness, validation and risk assessment remain unchanged.
 
 When designing or adding tests, derive representative inputs from the boundary under test and its actual producers or declared contract. Account for relevant serialization, normalization and other transformations; synthetic intermediate values alone do not cover the external representation. Include boundary cases where those transformations can change the expected behavior. This guides tests already in scope; it does not require new test infrastructure or a broader regression gate.
 
