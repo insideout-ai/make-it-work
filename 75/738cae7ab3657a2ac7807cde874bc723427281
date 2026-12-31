@@ -1,0 +1,21 @@
+skills/implement/scripts/workspace-view.mjs
+  s_18a6302c61b70f::t_39fe33aa48cad0 62
+skills/implement/scripts/workspace-view.test.mjs
+  s_18a6302c61b70f::t_39fe33aa48cad0 34-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "75738cae7ab3657a2ac7807cde874bc723427281",
+  "prompts": {},
+  "sessions": {
+    "s_18a6302c61b70f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a208-b17a-7090-aa81-401218a6f7a9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
