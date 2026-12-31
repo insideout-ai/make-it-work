@@ -1,0 +1,31 @@
+skills/implement/scripts/ticket-sketch.mjs
+  s_90473ee80b00b7::t_7525635021b57a 37,92-94
+  s_90473ee80b00b7::t_a32d0326304008 91,97-101
+skills/implement/scripts/ticket-sketch.test.mjs
+  s_90473ee80b00b7::t_a32d0326304008 28-30,36
+  s_90473ee80b00b7::t_24f140c6e8251b 66-83
+README.md
+  s_90473ee80b00b7::t_7525635021b57a 335-339
+skills/close-the-gaps/references/implement-integration.md
+  s_90473ee80b00b7::t_a32d0326304008 34-35
+  s_90473ee80b00b7::t_7525635021b57a 26-32,36-43
+  s_90473ee80b00b7::t_942f1768e5a3dd 33
+skills/close-the-gaps/SKILL.md
+  s_90473ee80b00b7::t_7525635021b57a 127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "568ee32326b8857eef23d6ed4df5b67d8742a300",
+  "prompts": {},
+  "sessions": {
+    "s_90473ee80b00b7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cbd2-56c7-74c1-a253-502bfe24e63c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
