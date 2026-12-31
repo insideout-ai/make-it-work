@@ -1,0 +1,19 @@
+skills/close-the-gaps/SKILL.md
+  s_a64b423e92b763::t_37336dad991391 170-189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1d8c0aab466ad0112f682e78d9cb6969db660236",
+  "prompts": {},
+  "sessions": {
+    "s_a64b423e92b763": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29c94-722b-76d2-aa9d-d430375add4b",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
