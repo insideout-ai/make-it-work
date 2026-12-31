@@ -64,14 +64,17 @@ async function validationCapture(f, exit) {
 test('captured failure and pass survive omitted reviewer notes, exact package approval and delivery preparation', async t => {
   const f = await fixture(t);
   await validationCapture(f, 1); const passed = await validationCapture(f, 0);
-  const target = await prepareReviewScope(f.root, f.statePath);
-  assert.equal(target.command_facts.records.length, 2);
-  assert.equal((await prepareReviewScope(f.root, f.statePath)).sha256, target.sha256, 'unchanged facts do not refresh review or rerun commands');
-  const reviewed = await writeReview(f.root, { ...f.input(), validation_notes: ['Reviewer did not rerun typecheck.'], review_target: target.review_target, review_target_sha256: target.sha256 });
+  const { review_target, sha256 } = await prepareReviewScope(f.root, f.statePath);
+  const targetBytes = await readFile(artifactJoin(f.root, review_target));
+  assert.equal(digest(targetBytes), sha256);
+  const { command_facts } = JSON.parse(targetBytes).verification_context;
+  assert.equal(command_facts.records.length, 2);
+  assert.equal((await prepareReviewScope(f.root, f.statePath)).sha256, sha256, 'unchanged facts do not refresh review or rerun commands');
+  const reviewed = await writeReview(f.root, { ...f.input(), validation_notes: ['Reviewer did not rerun typecheck.'], review_target, review_target_sha256: sha256 });
   assert.equal(reviewed.outcome, 'CLEAN', 'a supplemental failed command is not a new test gate');
   const evidence = JSON.parse(await readFile(artifactJoin(f.dir, 'DEMO-review-evidence.json'), 'utf8'));
   assert.equal(evidence.command_facts.records.length, 2);
-  for (const note of target.command_facts.notes) {
+  for (const note of command_facts.notes) {
     assert.ok(evidence.validation_notes.includes(note)); assert.ok(reviewed.summary.includes(note));
     assert.ok((await readFile(reviewed.report, 'utf8')).includes(note));
   }
