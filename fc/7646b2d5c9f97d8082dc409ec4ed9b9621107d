@@ -1,0 +1,23 @@
+skills/implement/scripts/deliver.test.mjs
+  s_18a6302c61b70f::t_a21a28de5c03d9 1242-1245
+skills/close-the-gaps/SKILL.md
+  s_18a6302c61b70f::t_a21a28de5c03d9 183-191
+skills/implement/scripts/startup-loading.test.mjs
+  s_18a6302c61b70f::t_a21a28de5c03d9 134-141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fc7646b2d5c9f97d8082dc409ec4ed9b9621107d",
+  "prompts": {},
+  "sessions": {
+    "s_18a6302c61b70f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a208-b17a-7090-aa81-401218a6f7a9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
