@@ -49,8 +49,21 @@ Update the same semantic epic, preserving sections, mode, scope, evidence,
 readiness and decision history. Review the saved candidate using close-the-gaps'
 bounded artifact quality procedure in the parent run; retain its review record,
 including unfinished attempts. A review record does not grant user approval.
+In the reviewer prompt, include the settled product constraints and ask the
+reviewer to inspect the technical queue for open decisions that could change
+observable behavior. A product clause still routed as technical is a blocker.
+For example, investigate export throughput as technical work while preserving
+an accepted download route and record coverage. How many records a customer
+receives, how they receive them, and whether visible values change are product
+decisions whenever they are still open.
 Before issuing `epic-refined`, read that record for the exact final saved
-candidate. Save corrections through `epic-candidate` with revised semantic `input`
+candidate. Read the findings as well as the verdict. If even an advisory identifies
+a product clause still routed as technical, treat the pass as blocked and correct
+the candidate before the handoff. Put settled behavior into the criteria and keep
+technical investigation within those constraints. Register each genuinely open
+product clause and resolve or defer it through the existing product-question route
+before confirmation. A caveat in the completion message cannot resolve the finding.
+Save corrections through `epic-candidate` with revised semantic `input`
 and the current `stage_binding`. This writes a versioned requirement and keeps
 `product-refinement` active; do not use `epic-refined` just to obtain a saved file.
 If a reviewer returned BLOCKED and the author corrected the candidate,
