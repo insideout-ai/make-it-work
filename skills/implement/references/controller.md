@@ -35,7 +35,9 @@ This creates the state from the maintained template, captures plugin version, ti
 `startup_message`, a chat-ready **Open implementation dashboard** Markdown link,
 and a structured `next_action` with `type: assistant_message`, the exact chat
 `text`, and `delivery_status: not_sent`. The command only returns the message;
-it has not delivered assistant chat. Run initialization by itself.
+it has not delivered assistant chat. Run initialization by itself and preserve
+the full stdout. The startup hooks can recover clipped output when it retains
+the initial link and receipt ID and matches the local record for the Bash call.
 Immediately send `next_action.text` to user-visible assistant chat before any
 further tool call, including activity checkpoints and reference reads. Use a
 standalone assistant response with no tool calls, then finish that response. Stop

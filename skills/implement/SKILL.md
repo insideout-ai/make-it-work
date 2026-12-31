@@ -141,7 +141,9 @@ links. Apply the existing [autonomy-change](references/autonomy-changes.md),
 that contract's required point. Read [ticket publication](references/ticket-publication.md)
 only for an explicit tracker destination or an existing publication journal.
 
-For new controller runs use `workflow.mjs init`; the initializer loads
+For new controller runs, finish worktree setup and write the input file first.
+Run `workflow.mjs init` in its own Bash call with full stdout. Keep the command
+free of pipes, truncation, redirection and chained commands. The initializer loads
 [the machine-readable defaults](assets/workflow-defaults.json), not this entry's
 prose. Preserve every returned action, especially the immediate standalone
 startup dashboard chat message before any subsequent tool and the continuation

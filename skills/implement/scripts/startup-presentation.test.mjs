@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { applyWorkflow } from './workflow.mjs';
 import { initializeFlatWorkflow as initializeWorkflow } from '../../../scripts/test-support/flat-implement.mjs';
 import { digest } from '../../../scripts/lib/artifacts.mjs';
-import { pendingStartup, startupHook, startupProgress } from './startup-presentation.mjs';
+import { pendingStartup, startupHook, startupProgress, startupResult } from './startup-presentation.mjs';
 import { testingReadiness } from './testing-readiness.mjs';
 import { authorizePlanningTests } from './planning-tests.mjs';
 import { readHookEvents } from './hook-feedback.mjs';
@@ -36,6 +36,8 @@ const startup = () => [assistant({ type: 'tool_use', id: 'init', name: 'Bash', i
 
 test('tool output, thinking, wrong targets and code samples cannot substitute for assistant chat', () => {
   for (const message of [assistant({ type: 'thinking', thinking: initialized.startup_message }),
+    { ...assistant(text(initialized.startup_message)), isSidechain: true },
+    { ...assistant(text(initialized.startup_message)), isSynthetic: true },
     assistant(text('[Open implementation dashboard](</tmp/other-status.html>)')),
     assistant(text(`\`${initialized.startup_message}\``)),
     assistant(text(`\`\`\`markdown\n${initialized.startup_message}\n\`\`\``))]) {
@@ -113,6 +115,91 @@ async function freshRun(t, autonomy, offline = false) {
   const apply = async (event) => applyWorkflow({ root, statePath: result.state, input: { id: `event-${++id}`, event, repos: [root], reason: 'Recorded checkpoint', expected_hash: digest(await readFile(result.state, 'utf8')) } });
   return { root, result, events, transcript, saveEvents, check, apply };
 }
+
+async function clippedInitialization(run, ticket, { session = 'clipped-startup-session', offline = false } = {}) {
+  const inputFile = artifactJoin(run.root, 'make-it-work/init.json');
+  await writeFile(inputFile, JSON.stringify({ ticket, autonomy: 'guided', base: 'main', repos: [run.root],
+    branch_guard: 'Existing feature branch', offline_pending: offline }));
+  const args = [path.resolve('skills/implement/scripts/workflow.mjs'), 'init', '--root', run.root, '--input', inputFile];
+  const output = execFileSync(process.execPath, args, { cwd: run.root });
+  const initialized = JSON.parse(output);
+  const stdout = `"status":"applied"\n"status":"applied"\n${output.subarray(0, 500)}`;
+  assert.equal(startupResult(stdout), null);
+  const command = `node ${args.map(value => JSON.stringify(value)).join(' ')} | head -c 500`;
+  const id = `init-${ticket}`;
+  const tool = { type: 'tool_use', id, name: 'Bash', input: { command } };
+  const result = { type: 'tool_result', tool_use_id: id, content: stdout };
+  const events = [assistant(tool), { type: 'user', message: { role: 'user', content: [result] } }];
+  const runtime = { session_id: session, transcript_path: run.transcript };
+  const post = (overrides = {}) => startupHook({ ...runtime, hook_event_name: 'PostToolUse', tool_name: 'Bash',
+    tool_use_id: id, tool_input: tool.input, tool_response: { stdout }, ...overrides });
+  const stop = (overrides = {}) => startupHook({ ...runtime, hook_event_name: 'Stop',
+    last_assistant_message: initialized.startup_message, ...overrides });
+  const apply = async (input) => applyWorkflow({ root: run.root, statePath: initialized.state, input: {
+    expected_hash: digest(await readFile(initialized.state, 'utf8')), repos: [run.root], ...input,
+  } });
+  return { initialized, events, post, stop, apply, runtime };
+}
+
+test('a clipped initialization continues Context check in the same turn after the dashboard link', async t => {
+  const run = await freshRun(t, 'guided');
+  const clipped = await clippedInitialization(run, 'DASHBOARD-ALL-UPCOMING-MEETINGS');
+  run.events.splice(0, run.events.length, ...clipped.events);
+  await run.saveEvents();
+  assert.deepEqual(await clipped.stop(), {}, 'stdout alone cannot bind the initialization');
+  assert.match((await clipped.post()).reason, /ASSISTANT CHAT MESSAGE/);
+  assert.match((await clipped.stop()).reason, /Continue Context check now/);
+  assert.deepEqual(await readHookEvents(clipped.initialized.state), []);
+  assert.deepEqual(await startupHook({ ...clipped.runtime, hook_event_name: 'PreToolUse', tool_name: 'Bash' }), {});
+  const prematureEdit = artifactJoin(run.root, 'app.js');
+  await writeFile(prematureEdit, 'premature implementation');
+  assert.match((await clipped.stop()).reason, /Application files changed/);
+  await rm(prematureEdit);
+  await clipped.apply({ id: 'ctx-ready', event: 'context-ready' });
+  assert.match((await clipped.stop()).reason, /In Progress at close-the-gaps/);
+  await clipped.apply({ id: 'request-approval', event: 'await-input', pending: {
+    id: 'approval-wait', kind: 'approval', question: 'Approve this scope?', choices: [{ id: 'approve', label: 'Approve' }],
+  } });
+  const paused = await readFile(clipped.initialized.state, 'utf8');
+  assert.equal(parseState(paused).pendingInputs[0].kind, 'approval');
+  assert.deepEqual(await clipped.stop(), {});
+  assert.equal(await readFile(clipped.initialized.state, 'utf8'), paused);
+});
+
+test('clipped startup records stay bound to their run, session and tool call and preserve offline waits', async t => {
+  const run = await freshRun(t, 'guided');
+  const first = await clippedInitialization(run, 'FIRST');
+  const second = await clippedInitialization(run, 'SECOND', { offline: true });
+  run.events.splice(0, run.events.length, ...first.events);
+  await run.saveEvents();
+  await first.post();
+  assert.match((await first.stop()).reason, /Continue Context check now/);
+  assert.deepEqual(await first.stop({ session_id: 'other-session' }), {});
+
+  const newTurn = { type: 'user', message: { role: 'user', content: 'Start another run' } };
+  const replay = structuredClone(first.events);
+  replay[0].message.content[0].id = 'replayed-init';
+  replay[1].message.content[0].tool_use_id = 'replayed-init';
+  run.events.push(newTurn, ...replay);
+  await run.saveEvents();
+  assert.deepEqual(await first.post({ tool_use_id: 'replayed-init' }), {});
+  assert.deepEqual(await first.stop(), {});
+
+  run.events.splice(-replay.length, replay.length, ...second.events);
+  await run.saveEvents();
+  assert.match((await second.post()).reason, /ASSISTANT CHAT MESSAGE/);
+  assert.match((await first.stop()).reason, /ASSISTANT CHAT MESSAGE/, 'the first dashboard cannot stand in for the second');
+  assert.match((await second.stop({ last_assistant_message: `\`${second.initialized.startup_message}\`` })).reason, /ASSISTANT CHAT MESSAGE/);
+  assert.deepEqual(await second.stop(), {});
+  const saved = parseState(await readFile(second.initialized.state, 'utf8'));
+  assert.equal(saved.fields.status, 'Paused');
+  assert.equal(saved.pendingInputs[0].id, 'offline-refinement');
+
+  const recordPath = artifactJoin(path.dirname(second.initialized.state), 'startup-initialization.json');
+  const record = JSON.parse(await readFile(recordPath, 'utf8'));
+  await writeFile(recordPath, JSON.stringify({ ...record, runId: first.initialized.runId }));
+  assert.deepEqual(await second.stop({ last_assistant_message: '' }), {}, 'a mismatched run record cannot impose startup continuation');
+});
 
 test('new planning activity checks recover through real chat and persisted boundary checkpoints', async t => {
   const run = await freshRun(t, 'guided');

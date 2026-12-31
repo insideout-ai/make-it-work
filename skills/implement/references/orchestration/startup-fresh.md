@@ -4,7 +4,10 @@ Read only after shared [startup routing](startup.md) establishes a fresh run. Sh
 
 **Fresh-run response order (Step-by-step, Interactive and Autopilot):**
 
-1. Create the state and HTML with `workflow.mjs init` in its own tool call.
+1. Finish worktree setup and write the initializer input file. Create the state
+   and HTML with `workflow.mjs init` in its own Bash call. Return the full stdout
+   directly. Keep the command free of pipes, truncation, redirection and chained
+   commands.
 2. The initializer returns `next_action.type: assistant_message`. Perform that
    action immediately: send `next_action.text` as a user-visible assistant chat
    message before calling any further tool, including an activity checkpoint,
@@ -34,6 +37,10 @@ can use that receipt while the transcript catches up. This is evidence of
 assistant output, not evidence that a person read or approved it. Older runtimes
 without that payload retain the bounded transcript fallback. Partial final JSONL
 writes and diagnostic request replays do not count as new announcements.
+If stdout is clipped after the startup link and receipt ID, the hooks can recover
+the initializer result from the local record bound to that Bash call and session.
+The same chat-link and saved-workflow checks still apply. If recovery cannot be
+verified, use the saved run to Resume.
 If a tool was denied after the link streamed, finish the standalone response;
 do not repeat the link or keep retrying tools. Stop requires the actual chat link
 and checks that a fresh run is no longer In Progress at any stage. Continue the

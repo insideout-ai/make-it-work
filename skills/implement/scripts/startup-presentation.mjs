@@ -15,8 +15,9 @@ import { isPlanningActivityCall, planningActivityCheck, planningActivityHold } f
 import { recordHookEvent } from './hook-feedback.mjs';
 import { feedbackEligible, feedbackHold, feedbackTerminalRow } from './feedback-handoff.mjs';
 import { assertPostImplementReady, postImplementHold } from './post-implement.mjs';
-import { runtimeObjects } from './runtime-output.mjs';
+import { runtimeObjects, toolResultText } from './runtime-output.mjs';
 import { readStartupConfirmation, saveStartupConfirmation, isConfirmationBoundary, hasDashboardLink as hasLink } from './startup-confirmation.mjs';
+import { bindInitializationRecord, recoverInitializationRecords } from './startup-initialization.mjs';
 import { bindRevalidationStart, recoverRevalidationEvents } from './revalidation-runtime.mjs';
 
 function refinementDispatchHold(input, state) {
@@ -41,7 +42,7 @@ export function startupResult(output) {
   return null;
 }
 
-export function startupProgress(events) {
+export function startupProgress(events, recoveredInitializations = new Map()) {
   let initialized = null;
   let terminalFeedback = null;
   let feedbackRun = null;
@@ -143,9 +144,8 @@ export function startupProgress(events) {
         if (agentCalls.get(part.tool_use_id) === 'TaskOutput' && task && ['completed', 'failed', 'killed', 'cancelled', 'stopped'].includes(task.status)) agents.delete(task.task_id);
       }
       if (role === 'user' && part.type === 'tool_result' && !part.is_error && bashCalls.has(part.tool_use_id)) {
-        const output = typeof part.content === 'string' ? part.content :
-          Array.isArray(part.content) ? part.content.filter((item) => item.type === 'text').map((item) => item.text).join('\n') : '';
-        const result = startupResult(output);
+        const output = toolResultText(part);
+        const result = startupResult(output) ?? recoveredInitializations.get(part);
         if (result) {
           initialized = result; feedbackRun = { state: result.state, runId: result.runId ?? result.fields?.start_time };
           compactionRun = null;
@@ -164,7 +164,7 @@ export function startupProgress(events) {
           if (parentRuntime && postContext && typeof postContext.state === 'string' && path.isAbsolute(postContext.state) && Number.isFinite(Date.parse(postContext.runId))) feedbackRun = postContext;
         }
       }
-      if (initialized && role === 'assistant' && part.type === 'text' && hasLink(part.text ?? '', initialized.dashboard)) announced = true;
+      if (initialized && parentRuntime && role === 'assistant' && part.type === 'text' && hasLink(part.text ?? '', initialized.dashboard)) announced = true;
     }
   }
   return { initialized, initializationId, terminalFeedback, feedbackRun, compactionRun, announced, agents: [...agents.values()], tasks: [...tasks.values()].filter(task => !task.expiresAt || task.expiresAt > Date.now()) };
@@ -183,6 +183,7 @@ async function continuationHold(initialized, toolCheck = false, agents = [], tas
   } catch (error) {
     return { decision: 'block', reason: `Startup continuation could not verify the saved workflow state: ${error.message}. Inspect and repair the state or checkpoint a genuine blocker before ending the turn. Do not ask the user for a message merely to continue startup.` };
   }
+  if (initialized.runId && initialized.runId !== state.fields.start_time) return {};
   const violation = await prematureImplementation(initialized, state);
   if (violation) return { decision: 'block', reason: violation };
   if (toolCheck) return {};
@@ -229,7 +230,8 @@ export async function startupHook(input) {
     if (reason) return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } };
   }
   if (input.hook_event_name === 'PostToolUse' && input.tool_name === 'Bash' && !input.tool_response?.interrupted) {
-    const initialized = startupResult(input.tool_response?.stdout);
+    const saved = await bindInitializationRecord(input);
+    const initialized = startupResult(input.tool_response?.stdout) ?? saved;
     if (initialized) return { decision: 'block', reason: reminder(initialized) };
   }
   if (!['PreToolUse', 'PostToolUse', 'Stop'].includes(input.hook_event_name) || !input.transcript_path) return {};
@@ -251,7 +253,7 @@ export async function startupHook(input) {
     }
     const recovered = await recoverRevalidationEvents(input, events);
     events = recovered.events;
-    progress = startupProgress(events);
+    progress = startupProgress(events, await recoverInitializationRecords(input, events));
     if (recovered.problem && input.hook_event_name === 'Stop') return { decision: 'block', reason: recovered.problem };
     if (input.hook_event_name === 'Stop') {
       const context = progress.compactionRun ?? progress.initialized;
