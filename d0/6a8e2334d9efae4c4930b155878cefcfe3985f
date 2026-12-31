@@ -1,0 +1,21 @@
+docs/planned-execution.md
+  s_e181f696eb4520::t_a9ae4993ae4de2 59,62-63
+  s_e181f696eb4520::t_4a10028fa4ceab 74-78
+  s_e181f696eb4520::t_ce08cc27e3e0f2 60-61,64-73,79-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d06a8e2334d9efae4c4930b155878cefcfe3985f",
+  "prompts": {},
+  "sessions": {
+    "s_e181f696eb4520": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cafd-0620-72f2-be9b-856aef9a9fd4",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
