@@ -124,6 +124,7 @@ otherwise. Existing single-input behavior remains unchanged.
 - Record the **source**: either "Fetched from `<tracker>` issue `<ID>`" or "Pasted directly, no tracker ticket" — Phase 5B will embed this so Phase 5C can later check for ticket drift.
 - Derive `<TICKET-or-slug>`: the ticket ID if there is one; otherwise a kebab-case slug of the title; otherwise `spec-YYYY-MM-DD` — the same rule Phase 6 uses for its own output filename. Reuse this one value for the rest of this phase, for Phase 5B's export filename, and for Phase 6's final spec filename, so all three always agree.
 - **Check for a pending offline export:** if `make-it-work/<TICKET-or-slug>/<TICKET-or-slug>-questions.md` exists with a `**Status:** Awaiting Answers` marker, warn the user: "A pending offline export exists at `<path>` with unanswered questions." and ask them to choose: **resume it** (re-invoke with that file's path instead — stop here), **overwrite it and continue this fresh session** (delete the stale file, then continue below), or **abort** (stop here, no changes). Do not continue past this check silently. (autopilot: see Autopilot Mode — this is a hard-stop, never auto-resolved.)
+- For fresh inline Implement ingestion, draw the [initial dashboard sketch](references/implement-integration.md#initial-dashboard-sketch) yourself and run `ticket-sketch.mjs record` once with its JSON paths and the run's state path. Do this immediately after loading the original requirement, before refinement analysis, survey or questions. Continue regardless of the save result.
 - Record the selected mode flag (`--offline`, `--slack`, or `--slack-send`) for Phase 5. Reject conflicting mode flags before any analysis. `--slack` always means draft-only; generic or legacy Slack selection does not authorize sending.
 - Acknowledge to the user: "Loaded ticket [ID]: [summary]. Starting analysis..."
 
@@ -167,12 +168,30 @@ Do not mention which skills were loaded unless the user asks. Just use them.
 
 ## Phase 3 — Targeted Code Exploration
 
-For substantial delegated surveys, follow the [bounded survey handback contract](../../docs/survey-handbacks.md). Keep source read-only, save detailed evidence in an artifact and return a concise decision-focused summary with pointers, uncertainty and blockers.
+**Choose who investigates before reading source bodies.** Scope the question
+from the loaded skills; a small path/symbol lookup is fine. First honor caller
+ownership: an existing refinement worker forbidden to spawn nested agents
+investigates within its assignment. Otherwise:
 
-Using the loaded skills as a map, explore only the code areas relevant to this ticket.
-Do not do broad exploration — be surgical.
+- **Single targeted lookup:** confirm one narrow fact inline, such as a function's
+  existence or an enum's values. Reassess the route if it grows into a survey.
+- **Substantial survey:** dispatch an independently reviewable investigation
+  spanning multiple files, loaded skills or repositories to a fresh, write-capable
+  general-purpose Agent before the parent reads those source bodies. Follow the
+  [bounded survey handback contract](../../docs/survey-handbacks.md) for its assignment,
+  read-only source scope, evidence artifact and concise return.
 
-When this exploration spans multiple files, multiple loaded skills, or multiple repos in a workspace — an independently reviewable unit of work, not a single targeted lookup — dispatch it to a fresh subagent (the `Explore` or `general-purpose` agent type, via the Agent tool) and work from its returned report, rather than reading every file directly in this session. This does not relax the surgical-not-broad rule above; it changes who does the surgical reading. A single, narrow confirmation (does this function exist, what are this enum's values) stays inline — forking has overhead that isn't worth it for a one-grep fact-check.
+**After a survey returns:** Use the handback as the starting evidence. Read the
+relevant sections of the saved survey report before reopening application source.
+If the handback and report settle the facts, proceed directly to gap analysis and
+product questions. Do not reopen the surveyed files as a batch, even when they
+are small. If a material fact is missing or contradictory, identify the exact
+question and inspect only the relevant source section, or ask the survey agent
+to supplement its evidence when further investigation spans files. Keep mandatory
+project loading and artifact readbacks. The parent owns gap analysis, product
+questions, actual user answers and spec authoring; survey workers return facts.
+
+Keep either route surgical and relevant to the ticket.
 
 Look for:
 - Enums, status definitions, and state machines that this ticket touches

@@ -4,7 +4,10 @@ Read only after shared [startup routing](startup.md) establishes a fresh run. Sh
 
 **Fresh-run response order (Step-by-step, Interactive and Autopilot):**
 
-1. Create the state and HTML with `workflow.mjs init` in its own tool call.
+1. Finish worktree setup and write the initializer input file. Create the state
+   and HTML with `workflow.mjs init` in its own Bash call. Return the full stdout
+   directly. Keep the command free of pipes, truncation, redirection and chained
+   commands.
 2. The initializer returns `next_action.type: assistant_message`. Perform that
    action immediately: send `next_action.text` as a user-visible assistant chat
    message before calling any further tool, including an activity checkpoint,
@@ -34,6 +37,10 @@ can use that receipt while the transcript catches up. This is evidence of
 assistant output, not evidence that a person read or approved it. Older runtimes
 without that payload retain the bounded transcript fallback. Partial final JSONL
 writes and diagnostic request replays do not count as new announcements.
+If stdout is clipped after the startup link and receipt ID, the hooks can recover
+the initializer result from the local record bound to that Bash call and session.
+The same chat-link and saved-workflow checks still apply. If recovery cannot be
+verified, use the saved run to Resume.
 If a tool was denied after the link streamed, finish the standalone response;
 do not repeat the link or keep retrying tools. Stop requires the actual chat link
 and checks that a fresh run is no longer In Progress at any stage. Continue the
@@ -156,6 +163,8 @@ the ticket key. The list describes one scope; it does not start unrelated ticket
 
 ---
 
+When `context-ready` accepts a reused spec and enters `plan` or `lightweight`, apply [Initial Jira Complexity](../ticket-publication.md#initial-jira-complexity) before readiness, compaction or dispatch. If it enters Spec approval, apply that procedure after acceptance instead. Honor a requested stop at Context check before attempting publication.
+
 **A requested stop after Context check:** for a controller run, finish the
 post-link check and save the successful `context-ready` event before pausing.
 Reuse the early inventory when still current; the controller inventories the
@@ -168,6 +177,16 @@ context blocker retains the existing Stop route. Resolve any pending reuse choic
 under its existing authority before claiming this boundary complete.
 
 ## Context check
+
+Load required repository guidance and use paths, symbols and a single targeted
+confirmation to establish readiness. Before opening application source bodies,
+decide whether the question needs a multi-file survey. Comparing a page with a
+shared calculation or tracing a rule through several modules belongs in
+refinement. Carry the question and candidate paths into `close-the-gaps` after
+the normal Context Check checkpoint. If the scope grows during an inline lookup,
+stop reading source and carry the remaining research forward. Open required
+guidance separately from source; a glob, loop or combined command that prints
+several source bodies is already a survey.
 
 For fresh multi-repo runs, apply [repository impact](../repository-impact.md): initial discovery is bounded/read-only, and provisional context-only repos require no setup or onboarding repair. Finalize the impact assessment against the accepted spec before readiness or implementation. Existing repository/branch approvals and older-run behavior remain unchanged.
 
@@ -186,7 +205,7 @@ Outcomes:
 - **No signal or partial context** → continue using [ticket-scoped context discovery](../context-discovery.md). Report missing pieces as context limitations, not instructions to repair before starting.
 - **Complete** → continue with existing repository loading gates and context.
 
-In every case, stop for unresolved essential facts or unavailable explicitly mandatory skills/rules, not merely missing optional go-deep structure. Inventory read/type errors remain errors; never treat unreadable guidance as absent.
+Stop when an essential startup fact cannot be established or an explicitly mandatory skill or rule is unavailable. A question that can be investigated in refinement can proceed to that phase. Missing optional go-deep structure remains a limitation. Inventory read/type errors remain errors; never treat unreadable guidance as absent.
 
 Test strategy (absence never stops Context check): check the same root, and when it is a workspace root, each repo directory under it. Record repos with missing or old strategies for testing readiness before planning:
 
@@ -205,7 +224,7 @@ After resolving the repository set and checking whether this is a new or resumed
 
 Missing or partial go-deep structure does not stop startup. Record the affected repo and missing pieces for the ordinary Context check and use [ticket-scoped context discovery](../context-discovery.md) in every autonomy mode. Explicit repository requirements still apply; an unavailable mandatory skill/rule or unresolved essential fact stops with a concrete reason. Do not invoke onboarding or repair automatically. Existing runs retain their saved Resume path, pending answers and approvals; never restart a stopped run silently.
 
-Keep the inventory result for the ordinary post-initialization Context check; rerun only if the selected roots or context files changed. The controller records missing context at `context-ready`. This is a cheap read-only precondition check, not another user question, agent or onboarding stage.
+Keep the inventory result for the ordinary post-initialization Context check; rerun only if the selected roots or context files changed. The controller records missing context at `context-ready`. Keep this precheck to inventory and mandatory context requirements. Source investigations follow the Context Check and refinement procedure above.
 
 ## Choose autonomy
 
@@ -218,7 +237,7 @@ When the question will be shown and the user supplied an explicit tracker ticket
 - **Interactive (Recommended)** — asks every initial refinement question and, for TDD only, the testing-scope question, then continues as Autopilot: later stages take their recommended option and record it instead of asking. It stops where Autopilot stops. Repository, branch and delivery approvals are asked as they are today.
 - **Step-by-step** — pauses for approval after the spec (with the assessed run mode), after the plan when the run has one, and for every human decision.
 - **Autopilot** — defaults to an isolated worktree with an exact repository/branch creation approval, then runs implementation without ordinary approval or stage-question prompts, with ticket updates off unless separately explicitly authorized. It uses the policy in Autopilot mode and stops safely when no documented default exists.
-- **Autopilot + update ticket** — when eligible, the same unattended implementation plus updates to **<issue> at <site>**: refined description replacement after preserving each nonempty description being replaced in an original-description comment, accepted plans as attachments or comments when uploads are unavailable, significant blocker comments, implementation/review/verification summaries and one final HTML dashboard attachment at completion for Jira where uploads are supported, plus the Jira **Complexity** field when editable and supported. Name the actual supported operations and anything unavailable in this option's description or question body, so selection authorizes a concrete scope. Comments-only connectors remain eligible; their offer excludes description replacement, uploads and Complexity. If backup comments are unavailable, exclude nonempty description replacement too.
+- **Autopilot + update ticket** — when eligible, the same unattended implementation plus updates to **<issue> at <site>**: refined description replacement after preserving each nonempty description being replaced in an original-description comment, accepted plans as attachments or comments when uploads are unavailable, significant blocker comments, implementation/review/verification summaries and one final HTML dashboard attachment at completion for Jira where uploads are supported, plus an initial Jira **Complexity** estimate after spec acceptance and an update at completion when editable and supported. Name the actual supported operations and anything unavailable in this option's description or question body, so selection authorizes a concrete scope. Comments-only connectors remain eligible; their offer excludes description replacement, uploads and Complexity. If backup comments are unavailable, exclude nonempty description replacement too.
 
 Offer the three ordinary choices plus the combined option only when eligible. Keep **Interactive (Recommended)** first as the recommended default; still wait for the user's selection unless they already supplied an explicit mode. Both Autopilot choices persist `autonomy: autopilot`; do not add a fourth autonomy enum, dispatch flag or execution policy.
 

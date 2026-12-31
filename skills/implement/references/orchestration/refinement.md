@@ -15,6 +15,9 @@ Autopilot default merely because its implementation was proposed by the agent.
 
 **Opt-in worker exception:** when `refinement_worker_version: 1` is eligible under [refinement-worker.md](../refinement-worker.md), follow that parent dispatch/acceptance route instead of the inline call below. Keep all risk assessment, routing and publication steps here in the parent. Otherwise retain the inline route.
 
+For inline refinement, carry forward the research question and candidate paths
+identified during Context Check. In [Phase 3](../../../close-the-gaps/SKILL.md#phase-3--targeted-code-exploration), dispatch the bounded survey agent before any parent source-body reads for that survey. Use its findings to inform product questions or Autopilot decisions and keep spec authorship in the parent. If a narrow lookup grows, dispatch the remaining survey before reading any more source bodies.
+
 Before dispatch, resolve **Choose refinement destination** from the saved state or explicit instruction; if missing, recover a recorded choice or ask now under Step-by-step/Interactive instead of silently assuming live questions. Follow `close-the-gaps` inline with the ticket, autonomy, exact state path, and — when redoing the phase — the user's redo notes. Under `autopilot`, append `--autopilot` to the stage invocation. A saved `slack-draft` destination appends `--slack`; `slack-send` appends `--slack-send`. Persisted explicit choices also apply under Autopilot; autonomy alone never authorizes sending. If this run already has a pending questions file from a prior delivery attempt, resume it through Phase 5C instead of exporting or sending again. A redo that would send a new message requires a new explicit send instruction.
 
 **Questions prepared for the PM** — when the stage reports `Questions sent: <path>` (a version 1 run: a validated `QUESTIONS_SENT` handoff, which the helper routes to `pause`), checkpoint `status: Paused` with `pause_reason: Slack refinement pending`, keep `phase: close-the-gaps`, and log a same-phase row `Decision: Refinement questions prepared for the Product Manager; delivery <draft|sent|unknown|offline>; questions file <path>`. Take the actual delivery from the questions file's Slack metadata and the stage's `Slack delivery:` line, never from the compatibility outcome name. Regenerate the dashboard. For `draft`, tell the user to review and send the Slack draft; for `sent`, show the message link when available and say it is waiting for replies; for `unknown`, report delivery as unconfirmed without retrying; for `offline`, explain how to forward the questions file manually. Then tell the user to run `implement` again once the PM has replied. Older reports without delivery metadata retain draft-only behavior. No spec exists yet, so nothing is published.
@@ -104,6 +107,9 @@ complete the required review again within its existing allowance and refresh the
 request before acceptance. Record the current `spec_hash` at approval.
 
 On actual approval, publish that exact accepted version if authorized, before advancing — to `lightweight` or `plan` by `mode` (an older run: Plan). A publication error leaves the artifact local and does not invalidate spec approval.
+
+At the first transition from spec acceptance into `lightweight` or `plan`, follow
+[Initial Jira Complexity](../ticket-publication.md#initial-jira-complexity) at the same checkpoint as spec publication, before any readiness, compaction or stage dispatch. This also applies when the validated handoff accepts a spec without a user approval step. Use the accepted spec and the context already gathered for risk assessment to estimate the scope of the implementation.
 
 ### Pause before planning
 

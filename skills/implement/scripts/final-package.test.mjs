@@ -442,8 +442,11 @@ test('packages a Lightweight run from spec, implementation report and review onl
   await assert.rejects(publish('prepare-complexity', input), /completed run/);
   run('approve', root, state, '--hash', built.sha256);
   assert.equal(run('check', root, state, '--require-approval').approved, true);
-  await writeFile(state, (await readFile(state, 'utf8')).replace('status: In Progress', 'status: Complete')
-    .replace('phase: final-approval', 'phase: complete'));
+  const completed = (await readFile(state, 'utf8')).replace('status: In Progress', 'status: Complete')
+    .replace('phase: final-approval', 'phase: complete');
+  await writeFile(state, completed.replace('phase: complete', 'phase: complete\njira_complexity_version: 1\ninitial_complexity_spec_hash: none'));
+  assert.equal((await publish('prepare-complexity', input)).action, 'skip', 'new runs do not publish Unknown without a final rating');
+  await writeFile(state, completed);
   const prepared = await publish('prepare-complexity', input);
   assert.equal(prepared.action, 'ready');
   const { value, package_sha256 } = JSON.parse(prepared.operation.content);

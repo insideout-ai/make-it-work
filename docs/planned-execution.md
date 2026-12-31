@@ -56,6 +56,31 @@ Goal; Requirement Summary; Approach; Affected Code; Risks; Steps; Definition of 
 Use concrete decisions without unresolved placeholders. Include repo-qualified
 paths in workspaces and the ordinary Repository Impact JSON contract when enabled.
 
+**First plan for Medium-risk work**
+
+When drafting the first plan for an Implement run with saved `risk: medium`,
+keep the handoff short enough for the implementer to read in one pass. Use the
+saved plan on resume and the existing procedures for amendments and replans.
+
+- Link the accepted spec and use its criterion IDs. Summarize the outcome
+  briefly in What This Changes and Goal. Keep the required Requirement Summary
+  complete, then reference its criteria where the rest of the plan needs them.
+- Use Approach and Decision Log for decisions the implementer needs to carry
+  forward. Record consequential assumptions, supporting evidence, and real
+  blockers. Use a short `None.` for Open Questions & Blockers or Decision Log
+  when there are no entries. Keep risk analysis specific to this change.
+- Use one step per independently verifiable slice of behavior. List the
+  declared files, give the expected observation in Verify, and record real
+  dependencies. When a boundary case distinguishes the accepted behavior from a
+  plausible wrong implementation, give it an explicit verification observation
+  even if it shares a step. Keep separate steps when sequencing, independent
+  verification, or recovery requires them. Include technical detail where it
+  affects scope, compatibility, or verification.
+
+Keep the required sections, plan validation, scope declarations, clause-level
+traceability, and bounded artifact quality review. Use enough detail to resolve
+material uncertainty before dependent work starts.
+
 Requirement Summary inventories every material spec clause:
 
 | Acceptance criterion | Requirement clause | Observation |

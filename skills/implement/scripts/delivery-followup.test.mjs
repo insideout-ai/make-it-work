@@ -114,7 +114,10 @@ test('refresh CLI honors the execution lock, saves merged observations and prese
   await writeFile(gh, '#!/bin/sh\nexit 91\n');
   const status = JSON.parse(execFileSync(process.execPath, [cli, 'status', '--root', root, '--state', state], { env, encoding: 'utf8' }));
   assert.equal(status.followup.lifecycle, 'merged'); assert.deepEqual(status.repos, progress.repos);
-  assert.match(await readFile(state.replace('-state.md', '-status.html'), 'utf8'), /Delivery — Merged/);
+  const dashboard = await readFile(state.replace('-state.md', '-status.html'), 'utf8');
+  const deliverySummary = dashboard.match(/<dt>Delivery<\/dt><dd>(.*?)<\/dd>/)?.[1];
+  assert.match(deliverySummary, /^Pull requests merged\./);
+  assert.match(deliverySummary, /href="https:\/\/github.com\/example\/delivery-fixture\/pull\/25"/);
   const after = await Promise.all([files.plan, files.journal, state].map(file => readFile(file)));
   assert.deepEqual(after, before);
 });

@@ -70,7 +70,15 @@ Capture is optional. It does not register a new state feature, add fields to the
 
 ### Existing report and approval qualifications
 
-When preparing a new delivery-aligned review target, the scope helper inventories local capture records for this saved run and returns `command_facts` with safe factual notes and private record references. Pass the complete target/inventory to the reviewer, who reads the record files to identify exact commands and assess diagnostics. `review-report.mjs write` independently adds the generated facts to the reviewer-supplied `validation_notes`; omitting a model note cannot drop a captured outcome. A failed supplemental command remains disclosed without becoming an additional passing gate. Earlier failures and later passes both remain historical observations; no baseline inference or automatic supersession occurs.
+When preparing a delivery-aligned review target, the scope helper records available
+capture evidence in `verification_context.command_facts`, with safe factual notes
+and private record references. The reviewer reads that inventory from the verified
+target and uses the record files to identify exact commands and assess diagnostics.
+`review-report.mjs write` independently adds the generated facts to the reviewer's
+`validation_notes`. A failed supplemental command remains disclosed without
+becoming an additional passing gate. Earlier failures and later passes both remain
+historical observations. Assess baseline inheritance and current-tree coverage
+against the recorded revisions and diagnostics.
 
 Final packaging verifies and binds the same captured record/log hashes, includes the generated qualifications and private record links, and returns them from `check`. Preserve every returned note in the exact approval prompt and completion summary. Existing delivery preparation carries those safe qualifications into its separately approved PR draft. Generated notes omit raw arguments, paths, error text and output; those remain private, not PR/feedback content. Records/logs are hashed with streaming reads, not rerun to regenerate a summary. Changed, added or removed bound captures follow the existing review/package consistency route and invalidate old approval as applicable.
 

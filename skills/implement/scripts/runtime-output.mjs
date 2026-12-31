@@ -1,3 +1,8 @@
+export function toolResultText(part) {
+  if (typeof part.content === 'string') return part.content;
+  return Array.isArray(part.content) ? part.content.filter(item => item.type === 'text').map(item => item.text).join('\n') : '';
+}
+
 // Parse complete runtime JSON only. A truncated projection is never evidence.
 export function runtimeObjects(output) {
   if (typeof output !== 'string') return [];

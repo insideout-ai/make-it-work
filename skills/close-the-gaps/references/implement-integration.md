@@ -21,6 +21,29 @@ This section applies only when `/make-it-work:implement` runs this skill; a stan
 
 **Inputs** — the ticket ID or pasted ticket content, the run's autonomy level (Step-by-step, Interactive, or Autopilot), and optional **redo notes** (when the user asked to redo refinement at the approval gate). With redo notes, read the existing spec first, treat the notes as clarifications already given, and ask only the questions they don't settle.
 
+### Initial dashboard sketch
+
+In Phase 1 of fresh inline Implement refinement, draw one small captionless
+sketch yourself from the original title and requested behavior. Do this
+immediately after ingestion, before refinement analysis, a survey or questions.
+Use an array of up to 12 SVG paths in a 140 × 100 view box. Each object contains
+`d` (path data) and optionally `accent: true` for a blue stroke. For example,
+`[{"d":"M 25 25 L 110 25 L 110 75 L 25 75 Z"},{"d":"M 25 25 L 68 58 L 110 25","accent":true}]`
+draws an envelope.
+
+Pass the array as one single-quoted JSON argument to
+`node "<implement-base>/scripts/ticket-sketch.mjs" record "<state-path>" '<path-array-json>'`
+in one standalone tool call. The helper records the attempt and saves the fitted
+image. The next normal dashboard checkpoint displays it. Continue refinement
+after the call regardless of its result. A denied or failed save ends the
+attempt without retrying.
+
+This step applies to fresh inline ingestion only. Saved drafts, offline
+answers, redo notes, planning-returned revisions and delegated refinement
+workers retain their existing routes.
+
+### Continuing refinement
+
 **Planning-returned requirements** — when the parent supplies the current accepted spec, a revision snapshot and a planning conflict/material omission, revise that spec rather than re-ingesting the original ticket. Carry supplied answers with their actual decision-maker/source; do not re-ask an explicit answer that settles the requirement or promote an automatic recommendation to a user decision. Update the affected requirement and acceptance criteria, record the resolution/provenance and snapshot in the Decision Log, and preserve unrelated requirements and answers. Ask only remaining or newly applicable questions under the existing question/draft rules. The parent still obtains explicit revised-spec approval; an earlier behavior answer is not that approval.
 
 **Live autonomy** — the caller also supplies the workflow state path. Follow [implement's chat autonomy contract](../../implement/references/autonomy-changes.md) in this inline session. Before each question/default and return route, use its current saved mode, overriding the entry `--autopilot` flag after a chat change. Keep the current interview progress and answers; never restart refinement just to change mode.
