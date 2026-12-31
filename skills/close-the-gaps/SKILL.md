@@ -180,11 +180,15 @@ investigates within its assignment. Otherwise:
   [bounded survey handback contract](../../docs/survey-handbacks.md) for its assignment,
   read-only source scope, evidence artifact and concise return.
 
-For parent-run refinement, use the returned facts, pointers, uncertainties and
-blockers to build questions. Inspect specific evidence as needed without repeating
-the survey. Required project loading and full artifact/report readbacks remain
-binding. The parent owns gap analysis, product questions, actual user answers and
-spec authoring; survey workers return facts, not product decisions.
+**After a survey returns:** Use the handback as the starting evidence. Read the
+relevant sections of the saved survey report before reopening application source.
+If the handback and report settle the facts, proceed directly to gap analysis and
+product questions. Do not reopen the surveyed files as a batch, even when they
+are small. If a material fact is missing or contradictory, identify the exact
+question and inspect only the relevant source section, or ask the survey agent
+to supplement its evidence when further investigation spans files. Keep mandatory
+project loading and artifact readbacks. The parent owns gap analysis, product
+questions, actual user answers and spec authoring; survey workers return facts.
 
 Keep either route surgical and relevant to the ticket.
 

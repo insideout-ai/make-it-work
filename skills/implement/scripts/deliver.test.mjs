@@ -1239,7 +1239,10 @@ test('draft creation with a lost response resumes without duplicate creation or 
   assert.equal(log.match(/^pr create /gm).length, 1);
   assert.equal(log.match(/^pr edit /gm).length, 1);
   assert.doesNotMatch(log, /pr ready/);
-  assert.match(await readFile(path.join(f.artifacts, 'DEMO-status.html'), 'utf8'), /Draft pull request/);
+  assert.equal(result.repos.service.pr.url, 'https://github.com/example/service/pull/7');
+  const dashboard = await readFile(path.join(f.artifacts, 'DEMO-status.html'), 'utf8');
+  const deliverySummary = dashboard.match(/<dt>Delivery<\/dt><dd>(.*?)<\/dd>/)?.[1];
+  assert.match(deliverySummary, /href="https:\/\/github.com\/example\/service\/pull\/7"/);
 });
 
 test('existing drafts are preserved by default; explicit conflicts and changed identities stop before commit', async t => {

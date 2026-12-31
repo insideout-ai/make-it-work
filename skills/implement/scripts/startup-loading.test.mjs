@@ -131,6 +131,14 @@ test('startup carries multi-file source research into the active refinement surv
   assert.match(refinement, /dispatch the bounded survey agent before any parent source-body reads for that survey/);
 });
 
+test('Phase 3 consumes a returned survey before reopening a specific source section', async () => {
+  const skill = await read('skills/close-the-gaps/SKILL.md');
+  const handback = skill.slice(skill.indexOf('**After a survey returns:**'), skill.indexOf('Keep either route surgical'));
+  assert.match(handback, /Read the\nrelevant sections of the saved survey report before reopening application source/);
+  assert.match(handback, /Do not reopen the surveyed files as a batch/);
+  assert.match(handback, /identify the exact\nquestion and inspect only the relevant source section/);
+});
+
 test('review and scope-update loading boundaries retain the old anchor entry points', async () => {
   const controller = await read(controllerPath);
   const review = await read('skills/implement/references/orchestration/review.md');
