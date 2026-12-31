@@ -1,0 +1,21 @@
+skills/implement/scripts/implementation-cost.test.mjs
+  s_18a6302c61b70f::t_6fdd40bc344db8 295-317
+skills/implement/scripts/render-status.mjs
+  s_18a6302c61b70f::t_725f96bb84189f 1194,1203,1208-1209,1371
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6b3483e09c8324018cf48c68cec6bcca6d26626d",
+  "prompts": {},
+  "sessions": {
+    "s_18a6302c61b70f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a208-b17a-7090-aa81-401218a6f7a9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
