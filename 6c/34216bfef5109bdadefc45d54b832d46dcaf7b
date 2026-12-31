@@ -1,0 +1,24 @@
+evals/feedback-on-session/feedback-on-session-problems/graders/boundaries.md
+  s_18a6302c61b70f::t_6edb530afac55f 8
+evals/slice-the-epic/well-specified-epic-autopilot/graders/backlog-with-gherkin.md
+  s_18a6302c61b70f::t_6edb530afac55f 11-12
+  s_18a6302c61b70f::t_c1e36134f37c46 10
+skills/drive-the-epic/references/refinement.md
+  s_18a6302c61b70f::t_6edb530afac55f 52-58,60-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6c34216bfef5109bdadefc45d54b832d46dcaf7b",
+  "prompts": {},
+  "sessions": {
+    "s_18a6302c61b70f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a208-b17a-7090-aa81-401218a6f7a9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
