@@ -31,6 +31,17 @@ test('applied previews and approved dashboard rows show historical notes without
   }
 });
 
+test('selection history stays in the repository selection report', () => {
+  const selection = journal([repo()], { history: [{ time: '2026-12-31T10:32:30Z',
+    status: 'awaiting-approval', repos: [{ id: 'api', branch: 'feature', base: 'main' }] }] });
+  const preview = renderScopePreview(selection);
+  assert.match(preview, /<h2>Selection history<\/h2>/);
+  assert.match(preview, /awaiting-approval · api: feature → main/);
+  const dashboard = renderWorkspacePanel(state(), selection);
+  assert.match(dashboard, /<strong>api<\/strong>/);
+  assert.doesNotMatch(dashboard, /Selection history|2026-12-31T10:32:30Z/);
+});
+
 test('alternate starts retain actual comparison without claiming they share local-base lag', () => {
   const html = renderScopePreview(journal([repo({ start_point: { sha: 'remote-commit', ahead: 6, behind: 0 } })]));
   assert.match(html, /⚠ Local main: 6 commits behind origin\/main/);
