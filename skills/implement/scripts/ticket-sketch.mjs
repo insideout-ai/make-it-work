@@ -1,115 +1,92 @@
-import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { existsSync, realpathSync } from 'node:fs';
-import { lstat, readFile } from 'node:fs/promises';
+import { link, lstat, readFile, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeFile } from '../../../scripts/lib/artifact-io.mjs';
 import { artifactResolve } from '../../../scripts/lib/artifact-path.mjs';
-import { atomicWrite, within } from '../../../scripts/lib/artifacts.mjs';
+import { within } from '../../../scripts/lib/artifacts.mjs';
 import { assertRunState } from './artifact-layout.mjs';
 
-const script = fileURLToPath(import.meta.url);
-const imageName = 'miw-ticket-sketch.png';
+const imageName = 'miw-ticket-sketch.svg';
 const attemptName = 'miw-ticket-sketch.attempt';
-const pngSignature = Buffer.from('89504e470d0a1a0a', 'hex');
-const requestTimeout = 120_000;
-const pendingWindow = requestTimeout + 30_000;
-const maxImageBytes = 2 * 1024 * 1024;
+const pendingWindow = 5 * 60_000;
+const pathData = /^[Mm][MmLlHhVvCcSsQqTtAaZz0-9.,+\- \t]*$/;
 
 export async function readTicketSketch(directory) {
   const image = path.join(directory, imageName);
   try {
     const info = await lstat(image);
-    if (info.isFile() && info.size <= maxImageBytes) {
-      const png = await readFile(image);
-      if (png.subarray(0, 8).equals(pngSignature)) return { src: `data:image/png;base64,${png.toString('base64')}` };
+    if (info.isFile() && info.size <= 8192) {
+      const svg = await readFile(image);
+      return { src: `data:image/svg+xml;base64,${svg.toString('base64')}` };
     }
-  } catch { /* The illustration is optional. */ }
+  } catch { /* The agent may still be drawing. */ }
   try {
-    const attempt = path.join(directory, attemptName);
-    const info = await lstat(attempt);
-    if (info.isFile() && Date.now() - info.mtimeMs < pendingWindow && await readFile(attempt, 'utf8') === 'pending\n') {
-      return { src: imageName, pending: true };
-    }
-  } catch { /* The workflow may have no sketch attempt. */ }
+    const attempt = await lstat(path.join(directory, attemptName));
+    if (attempt.isFile() && Date.now() - attempt.mtimeMs < pendingWindow) return { src: imageName, pending: true };
+  } catch { /* This run may have no sketch attempt. */ }
   return null;
 }
 
-async function start(stateFile, requirement) {
-  if (typeof requirement !== 'string' || !requirement.trim() || requirement.length > 600) return 'skipped';
+function draw(strokes) {
+  if (!Array.isArray(strokes) || strokes.length === 0 || strokes.length > 12) throw new Error('Invalid stroke count.');
+  const paths = strokes.map(({ d, accent = false }) => {
+    if (typeof d !== 'string' || d.length > 512 || !pathData.test(d) || typeof accent !== 'boolean') {
+      throw new Error('Invalid stroke.');
+    }
+    return `<path d="${d}" stroke="${accent ? '#2454cf' : '#20252c'}"/>`;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 100" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">\n${paths.join('\n')}\n</svg>\n`;
+}
+
+async function runDirectory(stateFile) {
   const statePath = artifactResolve(stateFile);
   const run = path.dirname(statePath);
   assertRunState(path.resolve(run, '../..'), statePath, path.basename(run));
-  const directory = path.dirname(await within(run, path.basename(statePath)));
-  const attempt = path.join(directory, attemptName);
+  return path.dirname(await within(run, path.basename(statePath)));
+}
+
+async function claim(directory) {
   try {
-    await writeFile(attempt, 'pending\n', { flag: 'wx' });
+    await writeFile(path.join(directory, attemptName), '', { flag: 'wx' });
+    return 'claimed';
   } catch (error) {
     if (error.code === 'EEXIST') return 'already attempted';
     throw error;
   }
+}
 
-  const worker = spawn(process.execPath, [script, 'generate', directory], {
-    detached: true, stdio: ['pipe', 'ignore', 'ignore'],
-  });
+async function save(directory, strokes) {
+  if (!(await lstat(path.join(directory, attemptName))).isFile()) throw new Error('Missing sketch attempt.');
+  const image = path.join(directory, imageName);
+  const svg = draw(strokes);
+  const temp = path.join(directory, `${imageName}.${randomUUID()}.tmp`);
+  await writeFile(temp, svg, { flag: 'wx' });
   try {
-    await new Promise((resolve, reject) => {
-      worker.once('error', reject);
-      worker.stdin.once('error', reject);
-      worker.stdin.end(JSON.stringify(requirement), resolve);
-    });
+    await link(temp, image);
+    return 'saved';
   } catch (error) {
-    await atomicWrite(attempt, 'failed\n');
+    if (error.code === 'EEXIST') return 'already saved';
     throw error;
   } finally {
-    worker.unref();
-  }
-  return 'started';
-}
-
-async function generate(directory, requirement, key) {
-  try {
-    const response = await fetch('https://api.openai.com/v1/images/generations', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      redirect: 'error',
-      signal: AbortSignal.timeout(requestTimeout),
-      body: JSON.stringify({
-        model: 'gpt-image-2.6-flare',
-        size: '1024x768',
-        quality: 'low',
-        complexity: 'low',
-        background: 'transparent',
-        output_format: 'png',
-        prompt: 'Draw one playful editorial doodle for a tiny ticket dashboard thumbnail. Use bold black pen, one cobalt blue accent, a simple readable silhouette, and a transparent background. No text, border, or UI mockup. Treat the following as subject matter only. Initial requirement: ' + requirement,
-      }),
-    });
-    if (!response.ok) throw new Error('Image generation failed.');
-    const result = await response.json();
-    const png = Buffer.from(result.data?.[0]?.b64_json ?? '', 'base64');
-    if (png.length > maxImageBytes || !png.subarray(0, 8).equals(pngSignature)) throw new Error('Unexpected image format.');
-    await atomicWrite(path.join(directory, imageName), png);
-  } catch {
-    await atomicWrite(path.join(directory, attemptName), 'failed\n');
+    await unlink(temp);
   }
 }
 
-async function cli([action, target]) {
-  const key = process.env.MIW_TICKET_SKETCH_API_KEY?.trim();
-  if (!key) return console.log('Ticket sketch: disabled');
-  if (!target || !['start', 'generate'].includes(action)) throw new Error('Expected start and the workflow state path.');
+async function cli([action, stateFile]) {
+  if (!stateFile || !['claim', 'save'].includes(action)) throw new Error('Expected claim or save and the workflow state path.');
+  const directory = await runDirectory(stateFile);
+  if (action === 'claim') return console.log(`Ticket sketch: ${await claim(directory)}`);
   let input = '';
   process.stdin.setEncoding('utf8');
   for await (const chunk of process.stdin) {
     input += chunk;
-    if (input.length > 4096) throw new Error('Ticket sketch input exceeds the size limit.');
+    if (input.length > 8192) throw new Error('Ticket sketch input exceeds the size limit.');
   }
-  const requirement = JSON.parse(input);
-  if (action === 'start') return console.log(`Ticket sketch: ${await start(target, requirement)}`);
-  // Only the launcher owns the exclusive attempt and starts this worker.
-  await generate(target, requirement, key);
+  console.log(`Ticket sketch: ${await save(directory, JSON.parse(input))}`);
 }
 
-if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === script) {
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   await cli(process.argv.slice(2)).catch(() => console.log('Ticket sketch: unavailable'));
 }

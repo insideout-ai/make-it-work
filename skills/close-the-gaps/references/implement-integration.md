@@ -23,19 +23,31 @@ This section applies only when `/make-it-work:implement` runs this skill; a stan
 
 ### Initial dashboard sketch
 
-In Phase 1 of fresh Implement-owned ingestion, pass a plain-text description of
-at most 600 characters as a JSON string on stdin to
-`node "<implement-base>/scripts/ticket-sketch.mjs" start "<state-path>"`.
-Use the original title and requested behavior. Omit tracker URLs, people,
-credentials, and internal identifiers. Supply the JSON as literal input and
-keep ticket text out of shell arguments. Skip this step for saved drafts,
-offline answers, redo notes, and planning-returned revisions.
+In Phase 1 of fresh inline Implement refinement, use the host's background
+Agent capability when available. Skip this step for saved drafts, offline
+answers, redo notes, planning-returned revisions, or an already delegated
+refinement worker. The optional sketch is outside the blocking activity and
+handoff lifecycle.
 
-The launcher is enabled by `MIW_TICKET_SKETCH_API_KEY` in the runtime environment.
-Continue immediately after the launcher returns, regardless of its output.
-The worker owns only the local sketch file. Normal workflow checkpoints own all
-state and dashboard writes. A saved attempt covers the ticket's workflow run,
-including failures. There is no retry or regeneration.
+1. Call `node "<implement-base>/scripts/ticket-sketch.mjs" claim "<state-path>"`.
+   Dispatch only if it reports `Ticket sketch: claimed`. This records the one
+   attempt for the ticket run, including across resumes.
+2. Dispatch a general-purpose agent in fresh context with
+   `run_in_background: true` or the host equivalent. Supply only a short
+   description of the original title and requested behavior, the helper's
+   absolute path and the state path. Ask it to draw one small captionless
+   doodle as JSON, using up to 12 SVG paths with numeric coordinates in a
+   140 × 100 view box. Each object contains `d` (path data) and optionally
+   `accent: true` for a blue stroke. For example,
+   `[{"d":"M 25 25 L 110 25 L 110 75 L 25 75 Z"},{"d":"M 25 25 L 68 58 L 110 25","accent":true}]`
+   draws an envelope. Have the agent pass its array as literal JSON on stdin to
+   `node "<helper-path>" save "<state-path>"`. Its only output file is the
+   local sketch. Tell it to stop if the helper is unavailable under its
+   existing permissions. No other tool action or file edit is needed.
+3. Continue refinement as soon as dispatch returns. Never wait, ask for
+   permissions, retry or handle a sketch result as a workflow transition.
+   If background dispatch or the local save is unavailable, continue with
+   the same refinement. Normal dashboard refreshes show the saved sketch.
 
 ### Continuing refinement
 

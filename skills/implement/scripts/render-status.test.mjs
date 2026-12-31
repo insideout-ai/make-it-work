@@ -297,14 +297,14 @@ test('dashboard can display the initial ticket sketch before and after it is emb
   const f = await renderFixture(t, stateMarkdown({ rows: [['2026-01-01T10:00:00Z', 'start', 'context-check', 'Start']] }));
   const statePath = artifactJoin(f.directory, 'DEMO-state.md');
   assert.doesNotMatch(f.html, /<img class="ticket-sketch"/);
-  await writeFile(path.join(f.directory, 'miw-ticket-sketch.attempt'), 'pending\n');
+  await writeFile(path.join(f.directory, 'miw-ticket-sketch.attempt'), '');
   const pending = await readFile(await generateDashboard(statePath), 'utf8');
-  assert.match(pending, /<img class="ticket-sketch" src="miw-ticket-sketch\.png"[^>]* hidden onload=/);
+  assert.match(pending, /<img class="ticket-sketch" src="miw-ticket-sketch\.svg"[^>]* hidden onload=/);
 
-  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR42mMAAQAABQABoIJXOQAAAABJRU5ErkJggg==';
-  await writeFile(path.join(f.directory, 'miw-ticket-sketch.png'), Buffer.from(png, 'base64'));
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 100"><path d="M 10 10 L 130 90" stroke="black" /></svg>';
+  await writeFile(path.join(f.directory, 'miw-ticket-sketch.svg'), svg);
   const ready = await readFile(await generateDashboard(statePath), 'utf8');
-  assert.ok(ready.includes(`<img class="ticket-sketch" src="data:image/png;base64,${png}"`));
+  assert.ok(ready.includes(`<img class="ticket-sketch" src="data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}"`));
   assert.ok(ready.indexOf('<img class="ticket-sketch"') < ready.indexOf('data-dashboard-section="workflow"'));
 });
 

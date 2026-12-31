@@ -332,13 +332,12 @@ in `reports/`, and HTML readers in `previews/`, below their ticket run directory
 The dashboard, state and workflow controls stay at its root. Existing runs keep
 their saved layout. See [Implement output layout](docs/artifact-observability.md#implement-output-layout).
 
-To enable the optional dashboard sketch, set `MIW_TICKET_SKETCH_API_KEY` in the
-workflow environment to an OpenAI API key with access to image generation.
-When fresh refinement loads a ticket, the worker sends a short description
-of its initial requirement to OpenAI for one billed image request. The sketch
-appears on the local HTML dashboard as soon as it can load the saved image.
-Refinement and implementation continue independently. Redos, resumes and
-image-service failures do not start another attempt.
+When fresh inline refinement loads a ticket, a background subagent draws a
+small line sketch of the initial requirement while the workflow continues.
+A local renderer saves it for the HTML dashboard. The sketch uses the
+session's existing model access. It requires no separate image service or API
+key. A ticket run gets one attempt. Hosts without background subagents skip
+the sketch.
 
 New Planned and TDD runs in Step-by-step and Interactive pause once when refinement is finished, before planning starts. The run saves a recovery point and shows a `/compact` command: run it, then say **continue**, or just say **continue** to go on without compacting. This is the point where the session carries the most material that planning does not need, and where you are still at the keyboard; Interactive pauses here before it continues as Autopilot. A run started as Autopilot does not pause and relies on Claude Code’s native auto-compaction. Lightweight runs skip the pause. Runs started before this change keep their earlier offer before test preparation.
 
