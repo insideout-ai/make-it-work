@@ -33,7 +33,8 @@ test('latest merged observations replace obsolete warnings while keeping history
       local: { status: 'available', head: updated, dirty: false }, base: { status: 'not-applicable' }, ci: { status: 'none reported' }, review: 'changed' }] }] };
   const html = renderStatus({ state, delivery, template: '{{STATUS_BANNER}}{{DELIVERY_STATUS}}{{PHASE_TIMELINE}}', logoBase64: '',
     summaryDetails: { changed: 'Implemented in the worktree (not committed).' } });
-  assert.match(html, /Delivery — Merged/); assert.match(html, /Merged pull request/); assert.match(html, /Not applicable — PR merged/);
+  assert.match(html, /Pull requests merged\./); assert.match(html, /Delivery needs attention/);
+  assert.match(html, /Merged pull request/); assert.match(html, /Not applicable — PR merged/);
   assert.match(html, /Branch changed since review; revalidation pending/); assert.match(html, /none reported/);
   assert.doesNotMatch(html, /Implemented in the worktree \(not committed\)/);
   const history = html.match(/<details><summary>Earlier observations<\/summary>[\s\S]*?<\/details>/)?.[0];
@@ -1531,7 +1532,7 @@ test('delivery identifies the remote repository separately from the checkout nam
   assert.equal(delivery.repos[0].name, name, 'checkout identifier remains intact for receipt matching');
 });
 
-test('delivered dashboard shows commit and PR links, stops polling and preserves implementation timing', async (t) => {
+test('delivered dashboard links the commit and PR from the completion summary and omits the delivery panel', async (t) => {
   const { html, statePath } = await deliveryFixture(t, { status: 'delivered', repos: { api: deliveredRepo() } });
   assert.match(html, /phase-dot passed[^>]+Optional delivery: Delivered/);
   assert.match(html, /Changes committed and pushed; pull requests opened or updated/);
@@ -1540,13 +1541,31 @@ test('delivered dashboard shows commit and PR links, stops polling and preserves
   assert.match(deliveryLine, /href="DEMO-delivery-plan.md.preview.html"[^>]*>Delivery plan<\/a>/);
   assert.doesNotMatch(html, /href="[^"]*delivery-progress\.json|Progress record/);
   assert.doesNotMatch(dashboardSection(html, 'artifacts'), /Delivery plan|Progress record/);
-  assert.match(html, /href="https:\/\/github.com\/example\/api\/commit\/a{40}"/);
-  assert.match(html, /href="https:\/\/github.com\/example\/api\/pull\/1"/);
+  assert.match(deliveryLine, /href="https:\/\/github.com\/example\/api\/commit\/a{40}"[^>]*>example\/api commit<\/a>/);
+  assert.match(deliveryLine, /href="https:\/\/github.com\/example\/api\/pull\/1"[^>]*>example\/api PR<\/a>/);
+  assert.doesNotMatch(html, /aria-label="Delivery progress"|Last recorded update|Publication and merge readiness/);
   assert.match(html, /Elapsed time \(includes waits and pauses\): 1m\./);
   assert.match(html, /phase-mode">Delivered<\/div>[\s\S]*phase-duration">2m/);
   assert.doesNotMatch(html, /http-equiv="refresh"|Changes remain local and uncommitted/);
   assert.doesNotMatch(html, /Delivery is waiting for your|Review delivery plan/);
   assert.equal(withoutFeedbackNotes(await readFile(statePath, 'utf8')), completedState());
+});
+
+test('delivered dashboard only shows observed checks in the panel when there is a delivery issue', () => {
+  const state = parseState(completedState());
+  const repo = { name: 'api', pr: 'https://github.com/example/api/pull/1', pushed: true };
+  const observed_at = '2026-01-01T10:04:00Z';
+  const render = (ci, mergeability) => renderStatus({
+    state, delivery: { status: 'delivered', repos: [{ ...repo, observations: { post_pr: { observed_at, ci, mergeability } } }] },
+    template: '{{STATUS_BANNER}}{{DELIVERY_STATUS}}', logoBase64: '',
+  });
+  assert.doesNotMatch(render({ status: 'passing' }, { status: 'mergeable' }), /aria-label="Delivery progress"/);
+  assert.doesNotMatch(render({ status: 'none reported' }, { status: 'blocked', provider_state: 'DRAFT' }), /aria-label="Delivery progress"/);
+  const blocked = render({ status: 'passing' }, { status: 'conflicting' });
+  assert.match(blocked, /<h3>Delivery needs attention<\/h3>/);
+  assert.match(blocked, /<td>passing<br>Last checked: 2026-01-01T10:04:00Z<\/td><td>conflicting<br>Last checked: 2026-01-01T10:04:00Z<\/td>/);
+  assert.doesNotMatch(blocked, /Last recorded update|Publication and merge readiness/);
+  assert.match(render({ status: 'failing' }, { status: 'mergeable' }), /aria-label="Delivery progress"/);
 });
 
 test('partial multi-repo delivery retains completed results and the failed repo instead of a false complete', async (t) => {

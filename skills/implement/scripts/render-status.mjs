@@ -1033,6 +1033,23 @@ function reviewNotice(delivery) {
   return null;
 }
 
+function deliveryLink(url, label) {
+  return url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>` : escapeHtml(label);
+}
+
+function deliveryNeedsAttention(delivery) {
+  if (delivery.error || delivery.followupError || reviewNotice(delivery)) return true;
+  return delivery.repos.some(repo => {
+    const latest = repo.followups?.at(-1);
+    if (latest?.lifecycle?.status === 'merged') return false;
+    const observation = latest ?? repo.observations?.post_pr;
+    const mergeability = observation?.mergeability;
+    return latest?.lifecycle?.status === 'closed' || observation?.ci?.status === 'failing'
+      || mergeability?.status === 'conflicting'
+      || (mergeability?.status === 'blocked' && mergeability.provider_state !== 'DRAFT');
+  });
+}
+
 export function renderDeliveryDetails(delivery, ticket = null) {
   if (!delivery || ['not-started', 'declined'].includes(delivery.status) || (!ticket && delivery.status === 'offered')) return '';
   if (ticket && ['offered', 'awaiting-approval'].includes(delivery.status)) {
@@ -1051,10 +1068,13 @@ export function renderDeliveryDetails(delivery, ticket = null) {
       : '<details class="pending-details"><summary>View question</summary><p class="pending-question">Would you like to deliver these changes? Reply in the workflow conversation to prepare a delivery plan or keep the changes local.</p></details>';
     return `<section class="next-action pending-input" aria-label="Pending input"><strong class="pending-title">Delivery is waiting for your ${approval ? 'approval' : 'decision'}</strong>${action}${blocked}${warnings}</section>`;
   }
-  const link = (url, label) => url
-    ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>` : escapeHtml(label);
+  const completedDelivery = ticket && delivery.status === 'delivered';
+  if (completedDelivery && !deliveryNeedsAttention(delivery)) return '';
+  const heading = completedDelivery ? 'Delivery needs attention' : `Delivery — ${deliveryLabel(delivery)}`;
   const commit = value => value ? `<span title="${escapeHtml(value)}">${escapeHtml(value.slice(0, 12))}</span>` : 'Unknown';
   const detail = value => value ? `${value.status}${value.reason ? ` — ${value.reason}` : ''}${value.provider_state ? ` (${value.provider_state})` : ''}` : 'Not recorded';
+  const check = (value, observedAt) => escapeHtml(detail(value))
+    + (value && observedAt ? `<br>Last checked: ${escapeHtml(observedAt)}` : '');
   const snapshotText = snapshot => `Observed: ${snapshot.observed_at ?? 'Not recorded'} · Head: ${snapshot.head ?? 'Unknown'} · PR: ${snapshot.lifecycle?.status ?? 'Not recorded'} · ${baseLabel(snapshot.base)} · CI: ${detail(snapshot.ci)} · Mergeability: ${detail(snapshot.mergeability)}`;
   const rows = delivery.repos.map(repo => {
     const latest = repo.followups?.at(-1);
@@ -1066,21 +1086,19 @@ export function renderDeliveryDetails(delivery, ticket = null) {
     const history = [...(repo.observations ? [{ ...repo.observations.post_pr, base: repo.observations.post_pr?.base ?? repo.observations.before_publication ?? repo.observations.prepared_base }] : []), ...(repo.followups?.slice(0, -1) ?? [])];
     const merged = lifecycle?.status === 'merged';
     const local = latest?.local;
-    return `<tr><td>${escapeHtml(repo.repository ?? repo.name)}${repo.branch ? `<br>Branch: ${escapeHtml(repo.branch)}` : ''}${latest ? `<br>Latest refresh: ${escapeHtml(latest.observed_at)}` : ''}${history.length && latest ? `<details><summary>Earlier observations</summary><ul>${history.map(item => `<li>${escapeHtml(snapshotText(item))}</li>`).join('')}</ul></details>` : ''}</td><td>${repo.commit ? link(repo.commitUrl, repo.commit.slice(0, 12)) : 'Not committed'}<br>Original delivery receipt</td><td>${repo.pushed ? latest ? 'Original commit pushed' : 'Pushed' : 'Not pushed'}${local ? `<br>Local HEAD: ${commit(local.head)}<br>${escapeHtml(local.status === 'available' ? local.dirty ? 'Uncommitted local changes' : 'Local checkout clean' : local.reason)}` : ''}</td><td>${repo.pr ? link(repo.pr, prLabel) : repo.prRecorded ? 'Created (link unavailable)' : 'Not created'}${latest ? `<br>Observed PR head: ${commit(latest.head)}${merged ? `<br>Merge commit: ${commit(lifecycle.merge_commit)}<br>Merged at: ${escapeHtml(lifecycle.merged_at ?? 'Not reported by provider')}` : ''}` : ''}</td><td>${escapeHtml(baseLabel(base))}${base?.observed_at ? `<br>Observed: ${escapeHtml(base.observed_at)}` : ''}${latest && !merged ? `<br>Local branch: ${escapeHtml(baseLabel(latest.local_base))}` : ''}</td><td>${escapeHtml(detail(post?.ci))}</td><td>${escapeHtml(merged ? 'Not applicable — PR merged' : detail(post?.mergeability))}${post?.observed_at ? `<br>Observed: ${escapeHtml(post.observed_at)}` : ''}</td></tr>`;
+    return `<tr><td>${escapeHtml(repo.repository ?? repo.name)}${repo.branch ? `<br>Branch: ${escapeHtml(repo.branch)}` : ''}${history.length && latest ? `<details><summary>Earlier observations</summary><ul>${history.map(item => `<li>${escapeHtml(snapshotText(item))}</li>`).join('')}</ul></details>` : ''}</td><td>${repo.commit ? deliveryLink(repo.commitUrl, repo.commit.slice(0, 12)) : 'Not committed'}<br>Original delivery receipt</td><td>${repo.pushed ? latest ? 'Original commit pushed' : 'Pushed' : 'Not pushed'}${local ? `<br>Local HEAD: ${commit(local.head)}<br>${escapeHtml(local.status === 'available' ? local.dirty ? 'Uncommitted local changes' : 'Local checkout clean' : local.reason)}` : ''}</td><td>${repo.pr ? deliveryLink(repo.pr, prLabel) : repo.prRecorded ? 'Created (link unavailable)' : 'Not created'}${latest ? `<br>Observed PR head: ${commit(latest.head)}${merged ? `<br>Merge commit: ${commit(lifecycle.merge_commit)}<br>Merged at: ${escapeHtml(lifecycle.merged_at ?? 'Not reported by provider')}` : ''}` : ''}</td><td>${escapeHtml(baseLabel(base))}${base?.observed_at ? `<br>Observed: ${escapeHtml(base.observed_at)}` : ''}${latest && !merged ? `<br>Local branch: ${escapeHtml(baseLabel(latest.local_base))}` : ''}</td><td>${check(post?.ci, post?.observed_at)}</td><td>${merged ? 'Not applicable — PR merged' : check(post?.mergeability, post?.observed_at)}</td></tr>`;
   }).join('');
-  return `<section class="delivery-details" aria-label="Delivery progress"><h3>Delivery — ${escapeHtml(deliveryLabel(delivery))}</h3>
+  return `<section class="delivery-details" aria-label="Delivery progress"><h3>${escapeHtml(heading)}</h3>
 ${delivery.activity ? `<p>${escapeHtml(delivery.activity)}</p>` : ''}
 ${delivery.error ? `<p class="delivery-error"><strong>Delivery error:</strong> ${escapeHtml(delivery.error)}</p>` : ''}
 ${delivery.followupError ? `<p class="delivery-error">${escapeHtml(delivery.followupError)}</p>` : ''}
 ${reviewNotice(delivery) ? `<p><strong>${escapeHtml(reviewNotice(delivery))}</strong></p>` : ''}
-${delivery.updatedAt ? `<p class="delivery-updated">Last recorded update: <span class="ts" data-ts="${escapeHtml(delivery.updatedAt)}"></span></p>` : ''}
-<p>Publication and merge readiness are separate. Observations are saved snapshots, not live monitoring; missing checks do not establish success.</p>
 ${rows ? `<div class="table-scroll" tabindex="0" aria-label="Repository delivery"><table><tr><th>Repository</th><th>Original commit</th><th>Push / local checkout</th><th>Pull request</th><th>Base freshness</th><th>CI</th><th>Mergeability</th></tr>${rows}</table></div>` : ''}
 </section>`;
 }
 
 function deliverySummary(delivery) {
-  if (delivery?.lifecycle === 'merged') return 'Pull requests merged; original delivery receipts retained in history.';
+  if (delivery?.lifecycle === 'merged') return 'Pull requests merged.';
   if (delivery?.status === 'offered' && delivery.readiness?.ready === false) {
     return delivery.readiness.available.length
       ? 'Delivery decision pending; some repositories are blocked, see the list with the repositories. Changes remain local and uncommitted.'
@@ -1103,6 +1121,17 @@ function renderDeliveryPlanLink(state, delivery) {
   if (!delivery || ['not-started', 'offered', 'declined'].includes(delivery.status)) return '';
   const ticket = encodeURIComponent(state.fields.ticket);
   return ` <a href="${ticket}-delivery-plan.md">Delivery plan</a>`;
+}
+
+function renderDeliveryReceiptLinks(delivery) {
+  const links = delivery?.repos?.flatMap(repo => {
+    const name = repo.repository ?? repo.name;
+    return [
+      ...(repo.pr ? [deliveryLink(repo.pr, `${name} PR`)] : []),
+      ...(repo.commitUrl ? [deliveryLink(repo.commitUrl, `${name} commit`)] : []),
+    ];
+  }) ?? [];
+  return links.length ? ` · ${links.join(' · ')}` : '';
 }
 
 function renderCompletionDownloads(state, feedback) {
@@ -1163,7 +1192,7 @@ function renderCompletion({ state, timing, invalidTimestampFrom, delivery, feedb
 ${line('Changed', escapeHtml(summaryDetails.changed && !/not committed|uncommitted|not pushed|not yet (?:committed|pushed)|changes remain local/i.test(summaryDetails.changed) ? summaryDetails.changed : 'See the implementation report in Artifacts.'))}
 ${line('Time', `${elapsed}. ${escapeHtml(waiting)}.`)}
 ${cost ? line('Cost', renderCost(cost)) : ''}
-${line('Delivery', escapeHtml(deliverySummary(delivery)) + renderDeliveryPlanLink(state, delivery))}
+${line('Delivery', escapeHtml(deliverySummary(delivery)) + renderDeliveryPlanLink(state, delivery) + renderDeliveryReceiptLinks(delivery))}
 ${renderPostImplement(postImplement)}
 ${line('Testing', `${escapeHtml(tests)}; ${escapeHtml(acceptanceText)}.${postImplement && postImplement.status !== 'started' && !['pending', 'absent', 'disabled'].includes(postImplement.status) && postImplement.freshness !== 'current' ? ' Historical checks; current edits are unverified.' : ''}`)}
 ${line('Downloads', renderCompletionDownloads(state, feedback))}
