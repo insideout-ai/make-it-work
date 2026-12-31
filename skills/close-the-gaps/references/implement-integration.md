@@ -23,18 +23,21 @@ This section applies only when `/make-it-work:implement` runs this skill; a stan
 
 ### Initial dashboard sketch
 
-In Phase 1 of fresh inline Implement refinement, claiming and dispatching the
-sketch is required when the host supports background agents. Do this before
-refinement analysis, the survey or the first refinement question.
+In Phase 1 of fresh inline Implement refinement, attempt the sketch launch
+immediately after loading the original requirement when the host supports
+background agents. Make the attempt before refinement analysis, the survey or
+the first refinement question.
 
 Skip the claim only when background agents are unavailable or the run is
 handling a saved draft, offline answers, redo notes, a planning-returned
 revision or refinement already assigned to a worker.
 
-1. Call `node "<implement-base>/scripts/ticket-sketch.mjs" claim "<state-path>"`.
-   This records the one attempt for the ticket run, including across resumes.
-   When it reports `Ticket sketch: claimed`, dispatch the agent in step 2.
-   If the claim fails or reports an existing attempt, continue refinement.
+1. Run `node "<implement-base>/scripts/ticket-sketch.mjs" claim "<state-path>"`
+   as the only command in its own tool call. Queue Autopilot and apply workflow
+   checkpoints in separate calls. The claim records one attempt for the ticket
+   run, including across resumes. If it reports `Ticket sketch: claimed`,
+   dispatch the agent in step 2. If the claim is denied, fails or reports an
+   existing attempt, continue refinement without retrying the claim.
 2. Dispatch a general-purpose agent in fresh context with
    `run_in_background: true` or the host equivalent. Supply only a short
    description of the original title and requested behavior, the helper's
