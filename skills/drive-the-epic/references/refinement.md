@@ -56,13 +56,18 @@ For example, investigate export throughput as technical work while preserving
 an accepted download route and record coverage. How many records a customer
 receives, how they receive them, and whether visible values change are product
 decisions whenever they are still open.
-Before issuing `epic-refined`, read that record for the exact final saved
-candidate. Read the findings as well as the verdict. If even an advisory identifies
-a product clause still routed as technical, treat the pass as blocked and correct
-the candidate before the handoff. Put settled behavior into the criteria and keep
-technical investigation within those constraints. Register each genuinely open
-product clause and resolve or defer it through the existing product-question route
-before confirmation. A caveat in the completion message cannot resolve the finding.
+After each review pass, read the findings as well as the verdict before saving a
+correction or requesting confirmation. Treat any product clause still routed as
+technical as a blocker, including one the reviewer labeled advisory. Put settled
+behavior into the criteria and keep technical investigation within those
+constraints. Register each genuinely open product clause and resolve or defer it
+through the existing product-question route. In Autopilot, record the automatic
+deferral and its unresolved product impact in the saved candidate.
+Give the confirmation reviewer each blocking finding from the first pass and the
+corresponding correction or saved deferral. A CLEAN verdict cannot clear an
+earlier finding that the candidate still leaves in the technical queue. Before
+issuing `epic-refined`, verify the review record covers the exact final saved
+candidate and each blocking finding has been addressed.
 Save corrections through `epic-candidate` with revised semantic `input`
 and the current `stage_binding`. This writes a versioned requirement and keeps
 `product-refinement` active; do not use `epic-refined` just to obtain a saved file.
