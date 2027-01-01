@@ -1,0 +1,21 @@
+skills/drive-the-epic/references/refinement.md
+  s_a942e555bd08f8::t_b4512b5d07315c 35-40,59-60
+docs/artifact-quality-review.md
+  s_a942e555bd08f8::t_b4512b5d07315c 155-160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7573d6b1050852327f7050976882782d8d05c42f",
+  "prompts": {},
+  "sessions": {
+    "s_a942e555bd08f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cd2e-2770-7731-84ec-dad2b4dbb7b3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
