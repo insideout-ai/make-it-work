@@ -1,0 +1,21 @@
+skills/implement/scripts/startup-loading.test.mjs
+  s_a942e555bd08f8::t_1e89ef44c08ae7 71-76
+skills/drive-the-epic/references/refinement.md
+  s_a942e555bd08f8::t_64da8b182023ea 59-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3876bc8e53a135f35a02012267b463d360566a50",
+  "prompts": {},
+  "sessions": {
+    "s_a942e555bd08f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cd2e-2770-7731-84ec-dad2b4dbb7b3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
