@@ -118,6 +118,16 @@ it is distinct from route selection. Use per-step dispatch and the existing
 step-control helper, not Execute's TDD preparation, red/green or regression phases.
 For the first release dispatch steps sequentially, respecting dependencies.
 
+For a delegated step, reserve its evidence file with
+`node <plugin-root>/scripts/artifact-output.mjs allocate --root <artifact-root> --directory make-it-work/<TICKET> --name worker-evidence.json`.
+Pass the returned absolute `file` to that worker. Retain the allocation for the
+same worker on continuation and reserve a separate file for each new worker.
+Use the saved step's declared scope and expected observation in the assignment.
+Keep edits within the declared scope, leave changes uncommitted, and use the
+existing scope or requirements-conflict route if a correction needs a wider
+scope or changed behavior. Use step-control to record a terminal failure after a
+started step and preserve the actual reason in the Execute handoff.
+
 Resolve the saved absolute plan and ledger paths with artifact-output. Pass
 `--dashboard-state <absolute-state>` to every step-control call, including Inline
 execution. Supply `--ledger <absolute-ledger> --ticket <ticket> --plan-version N`.

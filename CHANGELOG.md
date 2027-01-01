@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Choose System, Light, or Dark on the Implementation and Epic dashboards. The dashboards remember explicit choices in the browser and follow system appearance by default.
 
+### Changed
+
+- Load worker dispatch and stop instructions directly from the Planned execution guide during Implement.
+
 ## [5.30.3] — 2026-12-28
 
 ### Added
