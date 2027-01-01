@@ -1,0 +1,48 @@
+evals/implement/planned-step-handoff/spec.md
+  s_7b4b0f0f8a44c8::t_e8e3de10353900 1-6
+skills/execute/SKILL.md
+  s_7b4b0f0f8a44c8::t_ae53774feba95d 36-37
+evals/implement/planned-step-handoff/case.yaml
+  s_7b4b0f0f8a44c8::t_e8e3de10353900 1-5
+evals/implement/planned-step-handoff/plan.md
+  s_7b4b0f0f8a44c8::t_e8e3de10353900 1-10,15-63,65-71,73-76
+  s_7b4b0f0f8a44c8::t_303246a3a632cb 11-14
+  s_7b4b0f0f8a44c8::t_bc8b7df2d63d72 64,72
+evals/implement/planned-step-handoff/prompt.md
+  s_7b4b0f0f8a44c8::t_e8e3de10353900 1-11
+skills/execute/references/step-control.md
+  s_7b4b0f0f8a44c8::t_ae53774feba95d 35
+evals/implement/planned-step-handoff/fixture.sh
+  s_7b4b0f0f8a44c8::t_e8e3de10353900 1-20
+evals/suites.json
+  s_7b4b0f0f8a44c8::t_e8e3de10353900 27
+CHANGELOG.md
+  s_7b4b0f0f8a44c8::t_59459eefe1d136 15-18
+evals/implement/planned-step-handoff/graders/verification.md
+  s_7b4b0f0f8a44c8::t_e8e3de10353900 1-7
+evals/implement/planned-step-handoff/seed.mjs
+  s_7b4b0f0f8a44c8::t_303246a3a632cb 7,23
+  s_7b4b0f0f8a44c8::t_e8e3de10353900 1-6,8-22,24-45
+evals/implement/planned-step-handoff/graders/handoff.md
+  s_7b4b0f0f8a44c8::t_e8e3de10353900 1-9
+skills/implement/references/orchestration/execution.md
+  s_7b4b0f0f8a44c8::t_ae53774feba95d 12-16
+docs/planned-execution.md
+  s_7b4b0f0f8a44c8::t_ae53774feba95d 121-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cf882fa9c5c470bdb87889e73fc84003a4a736cf",
+  "prompts": {},
+  "sessions": {
+    "s_7b4b0f0f8a44c8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cd2e-335e-7fb3-859f-0b4438fcd3fd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
