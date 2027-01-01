@@ -152,6 +152,12 @@ criteria, inline/consolidated open items, readiness and decision log with curren
 answers and question outcomes. Confirmed answers must not remain assumptions or
 TBDs. Split mixed items: record/data-source mechanics may be technical, while
 missing-data inclusion, fallback and visible error behavior are product decisions.
+Return BLOCKED if a technical item leaves a change to delivery mode, record
+coverage, output format, or visible failure behavior open for architecture to
+decide. Name the product clause and its saved location in the blockers list.
+A CLEAN verdict with an advisory is valid only when the technical item already
+constrains the investigation to the stated product behavior, or the unresolved
+product choice has its own recorded disposition and cannot be settled by design.
 Every remaining product gap must be answered or explicitly user-deferred before
 interactive epic review; a technical/research label cannot substitute for this.
 For drive-the-epic Autopilot, the existing automatic/policy deferrals are allowed:
