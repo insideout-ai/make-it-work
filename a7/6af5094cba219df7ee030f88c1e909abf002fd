@@ -1,0 +1,38 @@
+CHANGELOG.md
+  s_a942e555bd08f8::t_375eb2642389b5 9-14
+scripts/lib/workflow-dashboard.mjs
+  s_a942e555bd08f8::t_5edda82a948382 76-79,81-118,120-123,125-170,172-173,178-182,185,189-193,195,197,200,202-206,228,231,233-237,240,247-250,252-256,258-264,266-268,271-272,274-275,283
+  s_a942e555bd08f8::t_b7cea93f523118 16
+  s_a942e555bd08f8::t_e3d56f4c2bf94a 21-30,33-75,174,213,215-217
+  s_a942e555bd08f8::t_83850927fa895c 80,124,221
+  s_a942e555bd08f8::t_bea5cb024d97da 214
+skills/implement/scripts/render-status.mjs
+  s_a942e555bd08f8::t_cdaf78bd8fdb15 32,1352
+scripts/lib/workflow-dashboard.test.mjs
+  s_a942e555bd08f8::t_acfc56f05733f1 72,76
+  s_a942e555bd08f8::t_8aac6e4515fe38 4-71,73-75,77-80
+.claude-plugin/plugin.json
+  s_a942e555bd08f8::t_375eb2642389b5 6
+scripts/epic-dashboard.mjs
+  s_a942e555bd08f8::t_cdaf78bd8fdb15 10,260
+  s_a942e555bd08f8::t_5edda82a948382 58-60,63-66,83,86,95
+skills/implement/assets/status-template.html
+  s_a942e555bd08f8::t_cdaf78bd8fdb15 8
+  s_a942e555bd08f8::t_5edda82a948382 17-18,26-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a76af5094cba219df7ee030f88c1e909abf002fd",
+  "prompts": {},
+  "sessions": {
+    "s_a942e555bd08f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cd2e-2770-7731-84ec-dad2b4dbb7b3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
