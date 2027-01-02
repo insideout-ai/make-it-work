@@ -1,7 +1,83 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { WORKFLOW_SCROLL_HINTS } from './workflow-dashboard.mjs';
+import { WORKFLOW_SCROLL_HINTS, WORKFLOW_THEME } from './workflow-dashboard.mjs';
+
+const themeKey = 'make-it-work.dashboard-theme';
+
+function loadTheme(browser) {
+  const dataset = {};
+  const select = { parentElement: { hidden: true }, addEventListener: (event, callback) => { select[event] = callback; } };
+  const events = {};
+  runInNewContext(WORKFLOW_THEME.replace(/<\/?script>/g, ''), {
+    document: {
+      documentElement: { dataset },
+      getElementById: id => id === 'dashboard-theme' ? select : null,
+      addEventListener: (event, callback) => { events[event] = callback; },
+    },
+    window: browser,
+  });
+  const beforeReady = dataset.dashboardTheme;
+  assert.equal(select.parentElement.hidden, true);
+  events.DOMContentLoaded();
+  assert.equal(select.parentElement.hidden, false);
+  return {
+    beforeReady,
+    select,
+    dataset,
+    choose(value) { select.value = value; select.change(); },
+  };
+}
+
+test('dashboard theme starts at System, restores explicit choices before ready, and clears them on System', () => {
+  const storage = new Map([[themeKey, 'invalid']]);
+  const browser = {
+    localStorage: {
+      getItem: key => storage.get(key),
+      setItem: (key, value) => storage.set(key, value),
+      removeItem: key => storage.delete(key),
+    },
+    history: { state: null },
+  };
+  let page = loadTheme(browser);
+  assert.equal(page.beforeReady, undefined);
+  assert.equal(page.select.value, 'system');
+  for (const choice of ['dark', 'light']) {
+    page.choose(choice);
+    assert.equal(page.dataset.dashboardTheme, choice);
+    assert.equal(storage.get(themeKey), choice);
+    page = loadTheme(browser);
+    assert.equal(page.beforeReady, choice);
+    assert.equal(page.select.value, choice);
+  }
+  page.choose('system');
+  assert.equal(page.dataset.dashboardTheme, undefined);
+  assert.equal(storage.has(themeKey), false);
+  assert.equal(loadTheme(browser).select.value, 'system');
+});
+
+test('dashboard theme falls back to history when storage is blocked or read-only', () => {
+  const deny = () => { throw new Error('Storage unavailable'); };
+  const history = { state: { other: true }, replaceState(state) { this.state = state; } };
+  const browser = { history, get localStorage() { return deny(); } };
+  loadTheme(browser).choose('dark');
+  assert.equal(loadTheme(browser).beforeReady, 'dark');
+  assert.equal(history.state.other, true);
+
+  const readOnly = { history, localStorage: { getItem: () => 'light', setItem: deny, removeItem: deny } };
+  loadTheme(readOnly).choose('system');
+  assert.equal(loadTheme(readOnly).beforeReady, undefined);
+  assert.equal(loadTheme(readOnly).select.value, 'system');
+
+  loadTheme({ history, localStorage: { getItem: () => null, removeItem() {} } }).choose('system');
+  assert.equal(history.state[themeKey], undefined);
+  assert.equal(history.state.other, true);
+
+  const unavailable = { history: { state: null, replaceState: deny }, get localStorage() { return deny(); } };
+  const page = loadTheme(unavailable);
+  page.choose('light');
+  assert.equal(page.dataset.dashboardTheme, 'light');
+});
 
 function fixture({ scrollWidth, clientWidth, scrollLeft = 0 }) {
   const events = {};

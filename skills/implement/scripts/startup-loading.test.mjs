@@ -68,7 +68,12 @@ test('mode-specific phase extraction preserves the captured shared and TDD proce
     const router = await read(phase.source);
     assert.match(router, /saved `mode: planned`/);
     assert.match(router, /supported saved legacy TDD route/);
-    assert.match(router, /Required stage entrypoints/);
+    if (path.basename(phase.source) === 'execution.md') {
+      assert.match(router, /Load the Execute entrypoint and\s+its Implement integration/);
+      assert.match(router, /Planned's dispatch procedure and the linked\s+step-control contract/);
+    } else {
+      assert.match(router, /Required stage entrypoints/);
+    }
     assert.ok(router.includes(path.basename(phase.carrier)));
     assert.ok(router.includes(path.basename(phase.sections[0].destination)));
     const headings = [...restored.matchAll(/^#{1,6} (.+)$/gm)].map(match => match[1]);

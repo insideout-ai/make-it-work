@@ -33,7 +33,8 @@ For selected checks, follow [compilation evidence and branch provenance](../impl
 Resolve links in this entrypoint from this skill’s directory; links inside a guide resolve from that guide. Read only the guides required by the current route, in full before the action they govern; follow linked routes when entered. A missing required guide is a blocker, not permission to improvise.
 
 - **Implement-owned invocation:** read [implement integration](references/implement-integration.md) before any workflow action; its overrides take precedence over standalone procedures below.
-- **Step execution:** read [dispatch](references/dispatch.md) and [stop handling](references/stop-handling.md) before the first Phase 2 step in either mode; Phase 1’s complete policy remains mandatory in delegated prompts. Resume directly to Phase 4 when Phase 0 finds every step complete.
+- **Implement-owned Planned execution:** use the dispatch and stop procedure in [Planned execution](../../docs/planned-execution.md#execution) and its linked step-control instructions. The generic dispatch and stop-handling guides below govern the other execution routes.
+- **Other execution routes:** read [dispatch](references/dispatch.md) and [stop handling](references/stop-handling.md) before the first Phase 2 step in either execution placement; Phase 1’s complete policy remains mandatory in delegated prompts. Resume directly to Phase 4 when Phase 0 finds every step complete.
 
 ## Usage
 

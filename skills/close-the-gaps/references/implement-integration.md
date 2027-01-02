@@ -27,9 +27,17 @@ In Phase 1 of fresh inline Implement refinement, draw one small captionless
 sketch yourself from the original title and requested behavior. Do this
 immediately after ingestion, before refinement analysis, a survey or questions.
 Use an array of up to 12 SVG paths in a 140 × 100 view box. Each object contains
-`d` (path data) and optionally `accent: true` for a blue stroke. For example,
-`[{"d":"M 25 25 L 110 25 L 110 75 L 25 75 Z"},{"d":"M 25 25 L 68 58 L 110 25","accent":true}]`
-draws an envelope.
+`d` (path data) and optionally `accent: true` for a blue stroke.
+
+- Draw one recognizable subject and one mark that shows what the ticket changes.
+  Use blue for the change, such as a return arrow around an envelope for resending
+  an invitation.
+- Give the subject a loose-pen silhouette with subtly uneven contours, slightly
+  off-angle corners, or an occasional intentional gap. Use simple curves and
+  slight asymmetry so it reads as a quick drawing at thumbnail size.
+- Fill most of the canvas with the main subject and action mark. Keep the shapes
+  clear at about 72 px wide by leaving space between strokes and skipping small
+  details, texture, and captions.
 
 Pass the array as one single-quoted JSON argument to
 `node "<implement-base>/scripts/ticket-sketch.mjs" record "<state-path>" '<path-array-json>'`

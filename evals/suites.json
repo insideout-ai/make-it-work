@@ -24,6 +24,7 @@
     "plan-integrated-neutral-review": ["fixture-plugins/feature-dev"]
   },
   "headless": [
+    "implement-planned-step-handoff",
     "drive-the-epic-refinement-autopilot",
     "implement-post-implement-missing",
     "implement-post-implement-available",

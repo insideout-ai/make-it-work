@@ -32,7 +32,12 @@ product part first or obtain the user's explicit deferral; calling the whole ite
 architecture, research or non-blocking must not postpone an unasked product
 decision. Inspect available code/docs for technical facts before asking the user
 to choose implementation mechanics. Keep genuinely unresolved technical choices
-scoped for the technical round without forcing a full architecture stage.
+scoped for the technical round without forcing a full architecture stage. Write
+each technical item with the product constraints it must preserve. For example,
+investigate performance for a complete in-product download without letting that
+investigation choose emailing, file splitting or a date limit. If one of those
+alternatives is genuinely open, register the delivery or coverage choice as a
+separate product question before handing off the technical work.
 
 Close-the-gaps owns product gap detection and Q&A. Follow
 [interview batching](interview-batching.md): ask independent choice questions in
@@ -51,18 +56,24 @@ bounded artifact quality procedure in the parent run; retain its review record,
 including unfinished attempts. A review record does not grant user approval.
 In the reviewer prompt, include the settled product constraints and ask the
 reviewer to inspect the technical queue for open decisions that could change
-observable behavior. A product clause still routed as technical is a blocker.
+observable behavior. Instruct the reviewer to return BLOCKED with the exact
+clause and location if the technical queue still contains such a product choice.
 For example, investigate export throughput as technical work while preserving
 an accepted download route and record coverage. How many records a customer
 receives, how they receive them, and whether visible values change are product
 decisions whenever they are still open.
-Before issuing `epic-refined`, read that record for the exact final saved
-candidate. Read the findings as well as the verdict. If even an advisory identifies
-a product clause still routed as technical, treat the pass as blocked and correct
-the candidate before the handoff. Put settled behavior into the criteria and keep
-technical investigation within those constraints. Register each genuinely open
-product clause and resolve or defer it through the existing product-question route
-before confirmation. A caveat in the completion message cannot resolve the finding.
+After each review pass, read the findings as well as the verdict before saving a
+correction or requesting confirmation. Treat any product clause still routed as
+technical as a blocker, including one the reviewer labeled advisory. Put settled
+behavior into the criteria and keep technical investigation within those
+constraints. Register each genuinely open product clause and resolve or defer it
+through the existing product-question route. In Autopilot, record the automatic
+deferral and its unresolved product impact in the saved candidate.
+Give the confirmation reviewer each blocking finding from the first pass and the
+corresponding correction or saved deferral. A CLEAN verdict cannot clear an
+earlier finding that the candidate still leaves in the technical queue. Before
+issuing `epic-refined`, verify the review record covers the exact final saved
+candidate and each blocking finding has been addressed.
 Save corrections through `epic-candidate` with revised semantic `input`
 and the current `stage_binding`. This writes a versioned requirement and keeps
 `product-refinement` active; do not use `epic-refined` just to obtain a saved file.

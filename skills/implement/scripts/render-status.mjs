@@ -29,7 +29,7 @@ import { parseNoteCell } from './audit-notes.mjs';
 import { pendingInputs } from './pending-input.mjs';
 import { renderWorkspacePanel } from './workspace-view.mjs';
 import { readScope } from './workspace-scope.mjs';
-import { WORKFLOW_STYLES, WORKFLOW_TIMESTAMPS, WORKFLOW_SCROLL_HINTS, renderWorkflowHeader } from '../../../scripts/lib/workflow-dashboard.mjs';
+import { WORKFLOW_STYLES, WORKFLOW_THEME, WORKFLOW_TIMESTAMPS, WORKFLOW_SCROLL_HINTS, renderWorkflowHeader } from '../../../scripts/lib/workflow-dashboard.mjs';
 import { generateArtifactPreviews } from '../../../scripts/lib/artifact-preview.mjs';
 import { coverageSummary } from '../../../scripts/lib/test-coverage.mjs';
 import { parseSteps, nextBatch, planHash } from '../../../scripts/lib/plan.mjs';
@@ -1349,6 +1349,7 @@ export function renderStatus({ state, template, logoBase64, planStatus = null, i
     : artifactLink(runArtifact(state.fields.ticket, `${state.fields.ticket}-review.md`, state.fields), 'review', state.fields.ticket, 'Review');
   const replacements = {
     WORKFLOW_STYLES,
+    WORKFLOW_THEME,
     WORKFLOW_TIMESTAMPS: WORKFLOW_TIMESTAMPS + WORKFLOW_STAGE_TIMERS,
     WORKFLOW_SCROLL_HINTS,
     TICKET_SKETCH: ticketSketch

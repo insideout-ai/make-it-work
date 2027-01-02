@@ -7,7 +7,7 @@ import { EPIC_STAGES as STAGES, refinementEnabled, stageForPhase } from './lib/e
 import { unresolvedQuestions } from './epic-refinement.mjs';
 import { refinementBoundary, refinementOnly, refinementPublicationBusy } from './lib/epic-preparation.mjs';
 import { readFileSync } from 'node:fs';
-import { escapeHtml as escape, renderWorkflowHeader, WORKFLOW_STYLES, WORKFLOW_TIMESTAMPS, WORKFLOW_SCROLL_HINTS } from './lib/workflow-dashboard.mjs';
+import { escapeHtml as escape, renderWorkflowHeader, WORKFLOW_STYLES, WORKFLOW_THEME, WORKFLOW_TIMESTAMPS, WORKFLOW_SCROLL_HINTS } from './lib/workflow-dashboard.mjs';
 import { epicAuditMessage, epicDecisionMessage, auditLink } from './lib/audit-presentation.mjs';
 
 const logo = readFileSync(new URL('../skills/implement/assets/insideout-ai-logo-base64.txt', import.meta.url), 'utf8').trim();
@@ -55,15 +55,15 @@ const NEXT = {
 const EPIC_STYLES = `
   body { line-height: 1.45; }
   h3 { font-size: 0.95rem; margin: 1rem 0 0.4rem; }
-  a { color: #096bae; text-underline-offset: 0.15em; }
-  a:focus-visible, [tabindex]:focus-visible { outline: 2px solid #096bae; outline-offset: 3px; }
-  .muted, small { color: #596773; }
+  a { color: var(--accent); text-underline-offset: 0.15em; }
+  a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .muted, small { color: var(--muted); }
   small { display: block; font-size: 0.75rem; }
   .phase-timeline { list-style: none; padding-left: 0; }
-  .phase-dot.paused { border-color: #e65100; box-shadow: 0 0 0 4px rgba(230,81,0,0.12); }
-  .phase-step.outside-scope .phase-dot { background: #e4e8ec; border: 2px solid #b6bfc7; }
-  .phase-step.outside-scope .phase-label, .phase-step.outside-scope .phase-status { color: #596773; }
-  .scope-note { color: #596773; font-size: 0.85rem; margin: 0.6rem 0; }
+  .phase-dot.paused { border-color: var(--paused); box-shadow: 0 0 0 4px var(--paused-ring); }
+  .phase-step.outside-scope .phase-dot { background: var(--outside-surface); border: 2px solid var(--outside-border); }
+  .phase-step.outside-scope .phase-label, .phase-step.outside-scope .phase-status { color: var(--muted); }
+  .scope-note { color: var(--muted); font-size: 0.85rem; margin: 0.6rem 0; }
   .table-scroll { width: 100%; overflow-x: auto; }
   .artifact-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); max-width: none; }
   .artifact-tile .label { text-transform: none; letter-spacing: normal; }
@@ -80,10 +80,10 @@ const EPIC_STYLES = `
     white-space: nowrap; overflow-wrap: normal; word-break: normal; min-width: 5rem;
   }
   .audit-decision { margin: 0.35rem 0; white-space: pre-wrap; }
-  .future-phase { margin: 1rem 0; color: #596773; font-size: 0.85rem; }
+  .future-phase { margin: 1rem 0; color: var(--muted); font-size: 0.85rem; }
   .readiness-summary { margin: 1rem 0; overflow-wrap: anywhere; }
   .readiness-summary summary { cursor: pointer; font-weight: 600; }
-  .readiness-summary summary:focus-visible { outline: 2px solid #096bae; outline-offset: 3px; }
+  .readiness-summary summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .complete, .next-action, .current-activity { padding: 0.6rem 0.8rem; margin: 0.6rem 0; font-size: 0.9rem; line-height: 1.4; }
   .current-activity .phase-activity { font-size: inherit; }
   .current-activity .activity-updated { margin: 0.2rem 0 0; }
@@ -92,7 +92,7 @@ const EPIC_STYLES = `
   .completion-summary dt { flex: 0 0 5.5rem; font-weight: 600; white-space: nowrap; }
   .completion-summary dd { margin: 0; min-width: 0; }
   .phase-duration .duration-rounds { display: block; font-size: inherit; }
-  footer { margin: 1rem 0; font-size: 0.75rem; color: #596773; overflow-wrap: anywhere; }
+  footer { margin: 1rem 0; font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
   @media (max-width: 540px) {
     .artifact-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   }
@@ -257,6 +257,7 @@ export function renderEpicDashboard(state, { usageSnapshot = null } = {}) {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 ${refresh ? '<meta http-equiv="refresh" content="15">' : ''}
 <title>${escape(state.title)} — ${state.workflow === 'architecture' ? 'architect-the-epic' : 'drive-the-epic'} status</title>
+${WORKFLOW_THEME}
 <style>${WORKFLOW_STYLES}\n${EPIC_STYLES}</style></head><body>
 ${renderWorkflowHeader({ workflow: state.workflow === 'architecture' ? 'Epic Architecture' : 'Epic Workflow', title: state.title, pluginVersion: state.plugin_version, usageSnapshot: state.evidence_version === 1 && usageSnapshot ? { ...usageSnapshot, estimated_cost_usd: null } : usageSnapshot, logoBase64: logo, badges })}
 <main><ol class="phase-timeline" tabindex="0" aria-label="Workflow phases">${renderTimeline(state)}</ol>
