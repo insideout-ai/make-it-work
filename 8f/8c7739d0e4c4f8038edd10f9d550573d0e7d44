@@ -1,0 +1,83 @@
+evals/review-the-code/review-dashboard-evidence/prompt.md
+  s_15cbe1d077f88f::t_4503cec2086af5 1-14
+.claude-plugin/plugin.json
+  s_15cbe1d077f88f::t_b100654d838662 6
+skills/implement/references/orchestration/final-package.md
+  s_15cbe1d077f88f::t_c68ea47f41bc8d 26
+skills/implement/scripts/assurance-summary.test.mjs
+  s_15cbe1d077f88f::t_ef4b7a57f28a4c 40
+CHANGELOG.md
+  s_15cbe1d077f88f::t_b100654d838662 9-15
+evals/review-the-code/review-dashboard-evidence/case.yaml
+  s_15cbe1d077f88f::t_4503cec2086af5 1-5
+evals/implement/lightweight-run/graders/lightweight-flow.md
+  s_15cbe1d077f88f::t_c68ea47f41bc8d 27-32
+skills/implement/references/orchestration/execution-tdd.md
+  s_15cbe1d077f88f::t_c68ea47f41bc8d 34
+skills/implement/scripts/final-package.test.mjs
+  s_15cbe1d077f88f::t_6188c3dbc5a9e7 445-455
+  s_15cbe1d077f88f::t_ef4b7a57f28a4c 418,423
+evals/review-the-code/review-verification-context/graders/context-and-security.md
+  s_15cbe1d077f88f::t_c68ea47f41bc8d 7
+evals/suites.json
+  s_15cbe1d077f88f::t_4503cec2086af5 235,427-431
+  s_15cbe1d077f88f::t_9f6c8ccb7129fd 432-433
+skills/implement/scripts/review-scope.mjs
+  s_15cbe1d077f88f::t_5c50a304832b2f 24,30-44,104,234,241,244-249,254,258,266,333,339,342
+  s_15cbe1d077f88f::t_0afef44b47cdc4 25-29
+skills/review-the-code/SKILL.md
+  s_15cbe1d077f88f::t_3a8ff7cdffca2f 19,24-27,203,304-308,360
+  s_15cbe1d077f88f::t_c68ea47f41bc8d 275
+docs/deterministic-artifacts.md
+  s_15cbe1d077f88f::t_ef4b7a57f28a4c 7,112
+skills/execute/references/implement-integration.md
+  s_15cbe1d077f88f::t_ef4b7a57f28a4c 19-20
+docs/testing-scope.md
+  s_15cbe1d077f88f::t_ef4b7a57f28a4c 56,105-106,158-159
+evals/review-the-code/review-dashboard-evidence/fixture.sh
+  s_15cbe1d077f88f::t_4503cec2086af5 1-67
+skills/implement/scripts/review-scope.test.mjs
+  s_15cbe1d077f88f::t_625d667ed127e7 64-96,104-106
+  s_15cbe1d077f88f::t_1ee0738fed9e4d 97-103
+  s_15cbe1d077f88f::t_de471d8ad75508 198,201-206,208,213
+evals/review-the-code/review-dashboard-evidence/graders/evidence-only.md
+  s_15cbe1d077f88f::t_4503cec2086af5 1-18
+evals/review-the-code/review-dashboard-evidence/graders/review-created.md
+  s_15cbe1d077f88f::t_4503cec2086af5 1-4
+README.md
+  s_15cbe1d077f88f::t_05a90906c910cd 326-327
+skills/implement/references/orchestration/final-sync.md
+  s_15cbe1d077f88f::t_a1b060270bb7e2 65-68
+docs/planned-execution.md
+  s_15cbe1d077f88f::t_ef4b7a57f28a4c 180-182
+skills/implement/references/orchestration/lightweight.md
+  s_15cbe1d077f88f::t_7fbcb4e16f6ed0 15,72
+skills/implement/references/orchestration/review.md
+  s_15cbe1d077f88f::t_3a8ff7cdffca2f 7-11,128,130-131
+skills/implement/scripts/final-package.mjs
+  s_15cbe1d077f88f::t_ef4b7a57f28a4c 37
+  s_15cbe1d077f88f::t_541aad2f6aebd0 38,353-355
+skills/implement/scripts/workflow.mjs
+  s_15cbe1d077f88f::t_c339d9f619836c 82,90,279,287,701
+  s_15cbe1d077f88f::t_17673d09aadf8b 88-89
+skills/implement/scripts/render-status.mjs
+  s_15cbe1d077f88f::t_ef4b7a57f28a4c 1183
+skills/implement/references/lightweight-fix.md
+  s_15cbe1d077f88f::t_ef4b7a57f28a4c 14-20,31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8f8c7739d0e4c4f8038edd10f9d550573d0e7d44",
+  "prompts": {},
+  "sessions": {
+    "s_15cbe1d077f88f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d53e-0361-7a62-bf1a-b97854a27d32",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "erezmorabia <emorabia@gmail.com>"
+    }
+  }
+}
