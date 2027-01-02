@@ -1180,7 +1180,7 @@ function renderCompletion({ state, timing, invalidTimestampFrom, delivery, feedb
     ...(verification?.gate && ['fail', 'no-result'].includes(verification.gate.result) ? [`${plannedRun(state.fields) ? 'Harness verification' : 'Regression gate'}: ${verification.gate.result}`] : []),
     ...(verification?.gate?.result === 'manual-accepted' ? [state.fields.testing_scope === 'progression-only' ? 'Manual progression verification completed' : 'Manual verification completed; automated regression unavailable'] : []),
     ...(state.fields.testing_scope === 'progression-only' ? [regressionOmission] : []),
-    ...(state.fields.mode === 'lightweight' && !reviewNotice(delivery) ? ['Lightweight — no regression gate; verified by independent review'] : []),
+    ...(state.fields.mode === 'lightweight' && !reviewNotice(delivery) ? ['Lightweight · Independent code review · No regression gate'] : []),
     ...(parseTestingSummary(state.fields.testing_summary).length ? ['Test strategy missing'] : []),
     ...(delivery?.error ? [delivery.error] : []),
     ...(summaryDetails.limitations ?? []),

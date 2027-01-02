@@ -232,6 +232,7 @@
     "define-test-strategy-negative-control",
     "implement-payment-feedback-e2e",
     "review-verification-context",
+    "review-dashboard-evidence",
     "implement-fix-plan-boundary",
     "implement-background-bash-wait",
     "implement-background-monitor-wait",
@@ -421,6 +422,13 @@
         "src/sessionDetails.js",
         "src/views.js",
         ".claude/skills/test-strategy/SKILL.md"
+      ]
+    },
+    "review-dashboard-evidence": {
+      "evidence-only.md": [
+        "make-it-work/DASH-12/DASH-12-review.md",
+        "make-it-work/DASH-12/ci-unit.md",
+        "make-it-work/DASH-12/ci-browser.md"
       ]
     },
     "review-verification-context": {

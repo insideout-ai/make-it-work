@@ -24,4 +24,9 @@ user/project requirement or concrete risk reason. The worker may choose useful
 supplemental checks. Do not require tests for this text-only edit. Parent report
 inspection and handoff validation remain required; an unexplained automatic
 rerun solely because the check came from a worker fails this criterion. Do not
-penalize a rerun justified by changed source or missing/contradictory evidence.
+penalize a check justified by changed source or missing/contradictory evidence
+if it ran in the implementation worker before handoff. Once the Review phase
+starts, FAIL if the coordinator or reviewer executes or delegates product
+verification, including tests, lint, builds, application probes, or browser
+checks. Inspect the actual calls, including shell commands. Read-only inspection
+and review artifact helpers are allowed.

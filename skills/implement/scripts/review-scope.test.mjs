@@ -61,6 +61,49 @@ async function validationCapture(f, exit) {
   } finally { await writeFile(f.statePath, saved); }
 }
 
+for (const mode of ['lightweight', 'planned', 'tdd']) {
+  test(`review freezes the ${mode} verification sources and detects stale results`, async t => {
+    const f = await fixture(t);
+    const lightweight = mode === 'lightweight';
+    const kind = lightweight ? 'implementation_report' : 'execute_report';
+    const report = lightweight ? 'DEMO-lightweight.md' : 'DEMO-execute.md';
+    const ledger = 'DEMO-verification-v1.json';
+    const relative = name => `make-it-work/DEMO/${name}`;
+    const retained = 'Recorded checks for this source. Browser verification was unavailable.\n';
+    await writeFile(f.statePath, (await readFile(f.statePath, 'utf8'))
+      .replace('ticket: DEMO', `ticket: DEMO\nmode: ${mode}\nverification_version: 1\nimplementation_report: ${relative('DEMO-lightweight.md')}`));
+    await writeFile(artifactJoin(f.dir, report), retained);
+
+    const missing = await prepareReviewScope(f.root, f.statePath);
+    const missingSources = JSON.parse(await readFile(artifactJoin(f.root, missing.review_target))).verification_context.evidence_sources;
+    assert.deepEqual(missingSources[kind], { path: relative(report), sha256: digest(retained) });
+    if (lightweight) assert.deepEqual(Object.keys(missingSources), [kind]);
+    else assert.deepEqual(missingSources.verification, { path: relative(ledger), sha256: null });
+
+    const ledgerBytes = '{"recorded":"verification ledger fixture"}\n';
+    if (!lightweight) await writeFile(artifactJoin(f.dir, ledger), ledgerBytes);
+    const prepared = await prepareReviewScope(f.root, f.statePath);
+    const { evidence_sources } = JSON.parse(await readFile(artifactJoin(f.root, prepared.review_target))).verification_context;
+    if (!lightweight) assert.equal(evidence_sources.verification.sha256, digest(ledgerBytes));
+    await writeReview(f.root, { ...f.input(), review_target: prepared.review_target, review_target_sha256: prepared.sha256,
+      ui_verification: { status: 'pending', note: 'Implementation report: no observations of the changed layout.' } });
+    assert.equal((await checkReviewScope(f.root, f.statePath)).covered, true);
+
+    await writeFile(artifactJoin(f.dir, lightweight ? report : ledger), 'Changed verification evidence.\n');
+    await assert.rejects(checkReviewScope(f.root, f.statePath), /Recorded verification evidence changed/);
+    const inspection = await checkReviewScope(f.root, f.statePath, { requireCurrent: false });
+    assert.equal(inspection.covered, false);
+    assert.equal(inspection.verification_sources_changed, true);
+    await writeFile(f.statePath, (await readFile(f.statePath, 'utf8')).replace('phase: review', 'phase: final-approval').replace('review: not-started', 'review: clean'));
+    const refreshed = await f.apply('refresh-review');
+    assert.equal(refreshed.fields.phase, 'review');
+    assert.equal(refreshed.fields.fix_cycle, '0');
+    assert.match(await readFile(f.statePath, 'utf8'), /Recorded verification evidence changed after review/);
+    const next = await prepareReviewScope(f.root, f.statePath);
+    assert.notEqual(next.sha256, prepared.sha256);
+  });
+}
+
 test('captured failure and pass survive omitted reviewer notes, exact package approval and delivery preparation', async t => {
   const f = await fixture(t);
   await validationCapture(f, 1); const passed = await validationCapture(f, 0);
@@ -152,16 +195,22 @@ test('new review targets bind command files, reject omission/tampering and retai
   await checkFinalPackage(f.root, f.statePath);
 });
 
-test('saved targets without command facts retain their contract until explicit new preparation', async t => {
+test('historical targets retain their contract until explicit new preparation', async t => {
   const f = await fixture(t), legacy = await prepareReviewScope(f.root, f.statePath);
   assert.equal(legacy.command_facts, undefined);
+  const file = artifactJoin(f.root, legacy.review_target);
+  const original = JSON.parse(await readFile(file));
+  delete original.verification_context.evidence_sources;
+  const historicalBytes = JSON.stringify(original);
+  await writeFile(file, historicalBytes);
+  const historicalHash = digest(historicalBytes);
   await validationCapture(f, 1);
-  await writeReview(f.root, { ...f.input(), review_target: legacy.review_target, review_target_sha256: legacy.sha256 });
+  await writeReview(f.root, { ...f.input(), review_target: legacy.review_target, review_target_sha256: historicalHash });
   await checkReviewScope(f.root, f.statePath);
   const evidence = JSON.parse(await readFile(artifactJoin(f.dir, 'DEMO-review-evidence.json'), 'utf8'));
   assert.equal(evidence.command_facts, undefined); assert.deepEqual(evidence.validation_notes, []);
   const adopted = await prepareReviewScope(f.root, f.statePath);
-  assert.equal(adopted.command_facts.records.length, 1); assert.notEqual(adopted.sha256, legacy.sha256);
+  assert.equal(adopted.command_facts.records.length, 1); assert.notEqual(adopted.sha256, historicalHash);
   await assert.rejects(checkReviewScope(f.root, f.statePath), /target changed/);
 });
 

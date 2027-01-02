@@ -177,8 +177,9 @@ it does not establish every acceptance clause. Review receives every gap.
 Follow the normal independent full-delivery review and final-sync procedures.
 Pass this route and the version 2 ledger; do not request a Test Plan, TDD scope
 answer or preparation receipt. Independently assess the spec, implementation,
-actual evidence and gaps. The harness decides any additional testing under the
-same repository guidance and user constraints. Missing TDD artifacts are not
+actual evidence and gaps. The Execute harness owns any additional verification
+under the same repository guidance and user constraints. Review can request a
+specific check through the existing fix or replan route. Missing TDD artifacts are not
 findings by themselves; correctness defects and insufficient evidence still are.
 
 Package the accepted spec, Planned plan, execution report, version 2 verification,

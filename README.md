@@ -323,6 +323,8 @@ Acts as a reviewer grounded in the project's own documentation instead of generi
 
 Use it to review a pull request or diff in any repo that keeps the `go-deep` knowledge base (`CLAUDE.md` plus `uc-*`/`domain-*` skills and `.claude/rules` docs). Within `implement`, it reviews uncommitted working-tree changes before a PR exists. The accepted refined spec is the requirements source of truth; the plan cannot override it. Conflicts requiring a requirements decision return to refinement, and the revised spec requires explicit approval in every autonomy mode.
 
+Code review uses existing verification evidence. It inspects test assertions and results for the reviewed revision, and reports what remains unverified. The Lightweight worker or Execute owns verification runs, including browser walkthroughs. In standalone PR review, the reviewer asks the author for any missing evidence that blocks approval.
+
 ---
 
 ### `/make-it-work:implement`

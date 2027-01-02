@@ -31,7 +31,7 @@ defects and broader scope changes retain their normal correction/replan routes.
 
 If the user explicitly asks to continue without unavailable supplemental manual checks, use `waive-manual-verification` from references/controller.md, then execute's `waive-manual` action. This resumes only a final manual-verification step after implementation is complete, retains the original plan and unverified ACs, and still requires the configured automated completion gate before review. Never reword the plan into a record-only step or use `manual_evidence_complete` for checks not performed. Correctness stops, failed gates and all-manual verification gates remain subject to their existing routes.
 
-If the developer accepts the existing `GATE_NO_RESULT` manual-walkthrough route in a `verification_version: 1` run, update only the ledger's `gate` to `mode: none`, `result: manual-accepted`, with the decision and actual manual walkthrough in `note`; keep ACs without passing manual step evidence marked `unverified`. Validate the ledger again. This records the existing decision, not a new validation phase or an inferred pass.
+If the developer accepts the existing `GATE_NO_RESULT` manual-walkthrough route, perform and record the authorized walkthrough in Execute before entering Review. In a `verification_version: 1` run, update only the ledger's `gate` to `mode: none`, `result: manual-accepted`, with the decision and actual manual walkthrough in `note`; keep ACs without passing manual step evidence marked `unverified`. Validate the ledger again. This records the existing decision, not a new validation phase or an inferred pass.
 
 ### Gate triage (on `GATE_FAILED`)
 

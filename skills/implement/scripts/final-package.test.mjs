@@ -415,12 +415,12 @@ test('packages a Lightweight run from spec, implementation report and review onl
   const pkg = JSON.parse(await readFile(artifactJoin(dir, 'DEMO-final-package.json'), 'utf8'));
   assert.deepEqual(Object.keys(pkg.evidence), ['spec', 'implementation', 'review']);
   assert.equal(pkg.evidence.implementation.path, 'make-it-work/DEMO/DEMO-lightweight.md');
-  assert.deepEqual(pkg.validation, { mode: 'lightweight', result: 'Lightweight — no regression gate; verified by independent review' });
+  assert.deepEqual(pkg.validation, { mode: 'lightweight', result: 'Lightweight · Independent code review · No regression gate' });
   assert.deepEqual(pkg.adaptive, { mode: 'lightweight', risk: 'low', mode_source: 'assessed', escalations: 0 });
   assert.equal(pkg.acceptance, undefined);
   assert.deepEqual(pkg.repos[0].paths, ['src/existing.txt']);
   const md = await readFile(built.package, 'utf8');
-  assert.match(md, /Validation: Lightweight — no regression gate; verified by independent review\./);
+  assert.match(md, /Validation: Lightweight · Independent code review · No regression gate\./);
   assert.match(md, /Mode: Lightweight \(assessed\) · Risk: low · Escalations: 0 \/ 1/);
   assert.doesNotMatch(md, /- plan:|- execute:/);
   const inputPath = path.join(dir, 'jira-input.json');
@@ -442,6 +442,17 @@ test('packages a Lightweight run from spec, implementation report and review onl
   await assert.rejects(publish('prepare-complexity', input), /completed run/);
   run('approve', root, state, '--hash', built.sha256);
   assert.equal(run('check', root, state, '--require-approval').approved, true);
+  const historicalLabel = 'Lightweight — no regression gate; verified by independent review';
+  const historicalPackage = { ...pkg, validation: { ...pkg.validation, result: historicalLabel } };
+  const historicalHash = createHash('sha256').update(JSON.stringify(historicalPackage)).digest('hex');
+  const packageFile = artifactJoin(dir, 'DEMO-final-package.json');
+  await writeFile(packageFile, JSON.stringify(historicalPackage));
+  await writeFile(built.package, md.replace(pkg.validation.result, historicalLabel));
+  run('approve', root, state, '--hash', historicalHash);
+  assert.equal(run('check', root, state, '--require-approval').sha256, historicalHash);
+  await writeFile(packageFile, JSON.stringify(pkg));
+  await writeFile(built.package, md);
+  run('approve', root, state, '--hash', built.sha256);
   const completed = (await readFile(state, 'utf8')).replace('status: In Progress', 'status: Complete')
     .replace('phase: final-approval', 'phase: complete');
   await writeFile(state, completed.replace('phase: complete', 'phase: complete\njira_complexity_version: 1\ninitial_complexity_spec_hash: none'));

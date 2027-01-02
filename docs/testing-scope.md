@@ -53,7 +53,7 @@ for scope changes to the coordinator rather than authorizing themselves.
 
 ## Plan and command contract
 
-Before preparation edits, any Execute dispatch or reviewer-run test command, run
+Before preparation edits or any Execute dispatch, run
 `node "<plugin-root>/skills/implement/scripts/testing-policy.mjs" check --plan <plan>`.
 This requires the current scope contract and validates purposes/command declarations
 before side effects. Before launching each test command or verification wrapper,
@@ -102,8 +102,8 @@ Do not change wrappers or drop required checks to work around a denial. If the
 plan needs a different command, use normal plan correction and validate the
 replacement against the saved scope. A command that actually ran and failed
 still follows normal failure handling. This recovery route covers test
-preparation; Execute and reviewer-run commands retain their existing blocker
-routes and must not claim results for commands that never started.
+preparation. Execute retains its existing blocker routes and reports commands
+that never started as unrun. Review assesses existing evidence.
 
 Every new TDD plan carries `**Testing scope contract:** 1` after its header and a
 `## Testing Scope` section with JSON of this shape (use actual choices/commands):
@@ -155,8 +155,8 @@ With progression only:
 - Readiness uses non-test tooling/configuration checks. Defer progression red to
   Write Tests. Do not run an existing behavior baseline just to establish readiness;
   record Baseline `not-run` with that reason even for newly established tooling.
-- Limit setup scripts, preparation, step Verify, final checks, manual walkthroughs
-  and reviewer-run commands to scope. Inspect wrappers and build/test hooks.
+- Limit setup scripts, preparation, step Verify, final checks and manual walkthroughs
+  to scope. Inspect wrappers and build/test hooks.
 - If no supported selector isolates progression, explain which existing tests the
   command would execute and ask **Enable regression for this run** / **Stop**.
   Enabling regression returns to planning to revise scope and coverage before the
