@@ -37,7 +37,7 @@ test('manual acceptance and Lightweight checks do not imply a passing automated 
   pkg.validation = { mode: 'none', result: 'manual-accepted' };
   assert.match(summarizeAssurance(pkg).text, /automated regression unavailable; manual gate accepted/);
   assert.doesNotMatch(summarizeAssurance(pkg).text, /acceptance verification pending/);
-  pkg.validation = { mode: 'lightweight', result: 'Lightweight — no regression gate; verified by independent review' };
+  pkg.validation = { mode: 'lightweight', result: 'Lightweight · Independent code review · No regression gate' };
   delete pkg.acceptance;
   assert.match(summarizeAssurance(pkg).text, /acceptance verification not recorded.*no regression gate \(Lightweight\)/);
 });

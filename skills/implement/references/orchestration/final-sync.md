@@ -62,8 +62,10 @@ run artifacts alone is not a reason to request another review.
 For `review_scope_version: 1`, `sync-complete` still checks the final tree against
 the reviewed delivery target. If repository changes are already present,
 including external edits, preserve them and follow the controller's existing
-return to Review before packaging. The existing `refresh-review` event can request
-that recovery during Final Sync or Final Approval; it refuses an unchanged tree.
+return to Review before packaging. The same recovery applies when a verification
+source bound to the target changes or goes missing. The existing `refresh-review`
+event can request it during Final Sync or Final Approval when coverage or evidence
+is stale. Review uses the current records without rerunning verification.
 Do not edit, revert or conceal drift to make confirmation pass. Existing caps,
 fix/replan accounting and approval binding remain unchanged. Saved runs without
 `review_scope_version` keep their existing disclosure behavior; never retrofit

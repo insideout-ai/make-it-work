@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.30.5] — 2027-01-02
+
+### Changed
+
+- Make code review evidence-only in every implementation mode and for standalone pull requests. Implementation and Execute run verification, and review reports any gaps using the retained results.
+- Bind implementation and verification records to the review target so updated evidence can be reviewed before packaging.
+
 ## [5.30.4] — 2027-01-01
 
 ### Added

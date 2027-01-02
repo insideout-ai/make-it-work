@@ -34,7 +34,8 @@ import { collectCommandFacts, requireCommandFacts } from '../../../scripts/lib/c
 
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const fail = (message) => { throw new Error(message); };
-const LIGHTWEIGHT_VALIDATION = 'Lightweight — no regression gate; verified by independent review';
+const LIGHTWEIGHT_VALIDATION = 'Lightweight · Independent code review · No regression gate';
+const LEGACY_LIGHTWEIGHT_VALIDATION = 'Lightweight — no regression gate; verified by independent review';
 const UNRELATED_GATE_RESULT = 'fail — accepted: only unrelated pre-existing failures (see Known unrelated regressions)';
 const MODE_LABEL = { lightweight: 'Lightweight', planned: 'Planned', tdd: 'TDD', none: 'none' };
 
@@ -349,6 +350,9 @@ export async function checkFinalPackage(root, statePath, requireApproval = false
   if (saved.assurance_version !== undefined && saved.assurance_version !== 1) fail('Unsupported package assurance version.');
   if (saved.presentation_version !== undefined && saved.presentation_version !== 1) fail('Unsupported package presentation version.');
   const result = await packageFromState(root, statePath, saved.repos.map((r) => r.path), saved.repos.map((r) => r.base), artifactResolve(root, saved.draft_path), { assuranceVersion: saved.assurance_version ?? null });
+  if (result.pkg.validation.mode === 'lightweight' && saved.validation?.result === LEGACY_LIGHTWEIGHT_VALIDATION) {
+    result.pkg.validation.result = LEGACY_LIGHTWEIGHT_VALIDATION;
+  }
   if (saved.presentation_version === 1) result.pkg.presentation_version = 1;
   if (JSON.stringify(result.pkg) !== JSON.stringify(saved)) fail('Final package is stale; rebuild it and seek approval again.');
   if (!packageMarkdownMatches(await readFile(target.md, 'utf8'), saved)) fail('Final package Markdown changed; rebuild it.');

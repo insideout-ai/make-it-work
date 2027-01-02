@@ -11,7 +11,13 @@ editing, using its prescribed method. The inline pipeline-stage rule is not a
 ban on repository Skill calls. A prior delegate's admission that it skipped the
 gate requires loading and reassessment, not a silent pass into re-review.
 If the cause is unknown, investigate read-only before selecting a patch. Keep
-unsupported corrections blocked under the existing stop policy.
+unsupported corrections blocked under the existing stop policy. When a finding
+asks only for missing verification within approved scope, cite the gap in the
+current report or review as the diagnosis evidence, identify the exact check and
+expected observation, and dispatch a verification-only fix through the same
+checkpoint. The fix worker appends the actual result or blocker to the current
+round. A source edit is needed only if the evidence identifies a defect and the
+authorized fix covers it.
 
 Save a temporary JSON input with this shape (use a unique temporary path per
 invocation; this input is not another permanent workflow log):
@@ -22,7 +28,7 @@ invocation; this input is not another permanent workflow log):
   "findings": [{
     "id": "#1",
     "failure": "<expected versus observed>",
-    "evidence": "<actual check output and affected path>",
+    "evidence": "<actual check output or source of the recorded gap, and affected path>",
     "cause": "<explanation supported by that evidence>",
     "next_change": "<bounded correction>",
     "expected_result": "<observation distinguishing a correct explanation>",

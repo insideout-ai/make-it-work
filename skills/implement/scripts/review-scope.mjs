@@ -21,6 +21,27 @@ import { collectCommandFacts, requireCommandFacts } from '../../../scripts/lib/c
 import { reviewBaselineEvidence } from './review-baseline.mjs';
 import { inspectScopeReconciliation, reconcileScopeDecisions, reconciliationSummary } from './review-reconciliation.mjs';
 
+async function verificationSources(root, fields) {
+  const lightweight = fields.mode === 'lightweight';
+  const paths = lightweight ? { implementation_report: fields.implementation_report } : { execute_report: fields.execute_report };
+  if (!lightweight && fields.verification_version === '1') {
+    paths.verification = runArtifact(fields.ticket, `${fields.ticket}-verification-v${fields.plan_version}.json`, fields);
+  }
+  const sources = {};
+  for (const [name, relative] of Object.entries(paths)) {
+    if (!relative || relative === 'none') continue;
+    runArtifactName(relative, fields.ticket, 'Verification evidence');
+    let sha256 = null;
+    try {
+      sha256 = digest(await readFile(await within(root, relative)));
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+    sources[name] = { path: relative, sha256 };
+  }
+  return sources;
+}
+
 async function verificationContext(root, f) {
   const context = { ...(f.repo_impact_version === '1' ? { repository_impact: { path: f.repo_impact, sha256: f.repo_impact_hash, definition_hash: f.repo_impact_definition_hash } } : {}), ...testMapContext(f), mode: f.mode ?? 'legacy', retained_decisions: f.retained_verification ? JSON.parse(f.retained_verification) : null, policy: null, policy_source: null };
   // Lightweight can retain an explicitly accepted verification limitation even
@@ -80,6 +101,7 @@ export async function prepareReviewScope(root, statePath) {
   const repos = await deliverySnapshots(root, state);
   const reconciliation = await inspectScopeReconciliation(root, state, repos);
   const target = { version: 1, ticket: f.ticket, runId: f.start_time, planVersion: Number(f.plan_version), cycle: Number(f.review_cycle), repos: manifestRepos(repos, f), verification_context: await verificationContext(root, f) };
+  target.verification_context.evidence_sources = await verificationSources(root, f);
   // Carry known record identities across preparations without a new registry.
   // A removed bound record becomes an explicit unknown, never silent omission.
   const knownRecords = [];
@@ -209,24 +231,31 @@ export async function excludePreexisting(root, statePath, input = {}) {
   return { repos: results, ...(warnings.length ? { warnings } : {}) };
 }
 
-async function readTarget(root, state, relative, { allowCommandFactDrift = false } = {}) {
+async function readTarget(root, state, relative, { allowEvidenceDrift = false } = {}) {
   const f = state.fields;
   if (relative !== runArtifact(f.ticket, targetName(f), f)) fail('Review target must match the current run and review cycle.');
   const bytes = await readFile(await within(root, relative));
   const target = JSON.parse(bytes);
   if (target.version !== 1 || target.ticket !== f.ticket || target.runId !== f.start_time || target.planVersion !== Number(f.plan_version) || target.cycle !== Number(f.review_cycle) || !Array.isArray(target.repos)) fail('Review target binding is stale. Prepare the current delivery scope again.');
   let commandFactsChanged = false;
+  let verificationSourcesChanged = false;
   if (target.verification_context) {
     const context = await verificationContext(root, f);
+    if (target.verification_context.evidence_sources) {
+      const sources = await verificationSources(root, f);
+      verificationSourcesChanged = JSON.stringify(sources) !== JSON.stringify(target.verification_context.evidence_sources);
+      if (verificationSourcesChanged && !allowEvidenceDrift) fail('Recorded verification evidence changed; prepare the review target and review the current evidence.');
+      context.evidence_sources = target.verification_context.evidence_sources;
+    }
     // Saved targets without captures retain their exact historical contract.
     if (target.verification_context.command_facts) {
       let currentFacts;
       try { currentFacts = await collectCommandFacts(root, f, target.verification_context.command_facts.records); }
-      catch (error) { if (!allowCommandFactDrift) throw error; commandFactsChanged = true; }
+      catch (error) { if (!allowEvidenceDrift) throw error; commandFactsChanged = true; }
       commandFactsChanged ||= JSON.stringify(currentFacts) !== JSON.stringify(target.verification_context.command_facts);
       // Inspection can route to Review on fact drift; it never certifies it.
       // Other context, target/diff integrity and report bindings remain strict.
-      context.command_facts = allowCommandFactDrift ? target.verification_context.command_facts : currentFacts;
+      context.command_facts = allowEvidenceDrift ? target.verification_context.command_facts : currentFacts;
     }
     if (JSON.stringify(target.verification_context) !== JSON.stringify(context)) fail('Verification context changed; prepare the review target and independently review the current context again.');
   }
@@ -234,7 +263,7 @@ async function readTarget(root, state, relative, { allowCommandFactDrift = false
     const diff = await readFile(await within(root, runArtifact(f.ticket, repo.diff_file, f)));
     if (digest(diff) !== repo.diff_sha256) fail('Review target diff changed. Prepare the current delivery scope again.');
   }
-  return { target, sha256: digest(bytes), commandFactsChanged };
+  return { target, sha256: digest(bytes), commandFactsChanged, verificationSourcesChanged };
 }
 
 export async function reviewTargetForInput(root, input) {
@@ -301,16 +330,16 @@ export async function checkReviewScope(root, statePath, { requireCurrent = true 
   const evidence = JSON.parse(await readFile(await within(root, runArtifact(f.ticket, `${f.ticket}-review-evidence.json`, f)), 'utf8'));
   const report = await readFile(await within(root, runArtifact(f.ticket, `${f.ticket}-review.md`, f)));
   if (evidence.version !== 1 || evidence.ticket !== f.ticket || evidence.report_sha256 !== digest(report) || !evidence.delivery_target) fail('Clean review needs delivery-bound scope evidence; rerun the independent review.');
-  const { target, sha256, commandFactsChanged } = await readTarget(root, state, evidence.delivery_target.path, { allowCommandFactDrift: !requireCurrent });
+  const { target, sha256, commandFactsChanged, verificationSourcesChanged } = await readTarget(root, state, evidence.delivery_target.path, { allowEvidenceDrift: !requireCurrent });
   if (f.review_checks_version === '1') validateReviewChecks(evidence.review_checks, target.review_requirements ?? []);
   if (sha256 !== evidence.delivery_target.sha256) fail('Review target changed after review. Prepare and review the current delivery scope again.');
   requireCommandFacts(evidence.command_facts, target.verification_context?.command_facts, evidence.validation_notes, report.toString('utf8'));
   const repos = await deliverySnapshots(root, state);
   const result = fullCoverage(evidence, repos);
-  result.covered = result.covered && sameTarget(target, repos, f) && !commandFactsChanged;
+  result.covered = result.covered && sameTarget(target, repos, f) && !commandFactsChanged && !verificationSourcesChanged;
   if (requireCurrent && !result.covered) fail('Delivery scope is not fully reviewed. Prepare and independently review the full current branch-to-base diff before final packaging.');
   const reconciliation = await inspectScopeReconciliation(root, state, repos);
-  return { ...result, ...(commandFactsChanged ? { command_facts_changed: true } : {}), ...(reconciliation.enabled ? { reconciliation: reconciliationSummary(reconciliation) } : {}), target: evidence.delivery_target, target_diffs: target.repos.map((repo) => runArtifact(f.ticket, repo.diff_file, f)), repos: repos.map(({ diff, ...repo }) => repo) };
+  return { ...result, ...(commandFactsChanged ? { command_facts_changed: true } : {}), ...(verificationSourcesChanged ? { verification_sources_changed: true } : {}), ...(reconciliation.enabled ? { reconciliation: reconciliationSummary(reconciliation) } : {}), target: evidence.delivery_target, target_diffs: target.repos.map((repo) => runArtifact(f.ticket, repo.diff_file, f)), repos: repos.map(({ diff, ...repo }) => repo) };
 }
 
 cli(import.meta.url, async (argv) => {
